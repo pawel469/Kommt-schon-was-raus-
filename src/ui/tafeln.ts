@@ -1,0 +1,152 @@
+// Inhalte der Tafeln als HTML-Text. Reine Anzeige: liest die Welt, ändert nichts. Knöpfe tragen data-a="was:mehr".
+import { AUSLAGER, BERUFE, GEB, LAGERPLATZ, NAHRUNG, RUBRIKEN, W, WAREN, WARENNAME, WERKZEUGE, WUNDER, def, istSoldat } from '../sim/daten.ts';
+import type { Beruf, Rubrik, Typ, Ware } from '../sim/daten.ts';
+import type { Gebaeude } from '../sim/typen.ts';
+import type { Welt } from '../sim/welt.ts';
+import { BAUZEIT } from '../sim/wirtschaft.ts';
+import { bild } from './bildchen.ts';
+
+const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
+const n0 = (v: number | undefined): number => v ?? 0;
+export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const zeile = (bi: string, t: string, rest: string): string => `<div class="zeile">${bi}<span>${t}</span>${rest}</div>`;
+
+export function kopfWaren(w: Welt, ich: number): string {
+  const s = w.zaehleWaren(ich), l = w.zaehleLeute(ich);
+  const nahr = NAHRUNG.reduce((a, q) => a + s[W[q]]!, 0), so = n0(l.schwert) + n0(l.bogen) + n0(l.hauptmann);
+  const f = (b: string, v: number, t: string, knapp = -1): string => `<span title="${t}" class="${v <= knapp ? 'knapp' : ''}">${bild(b)}${v}</span>`;
+  return f('w:brett', s[W.brett]!, 'Bretter', 3) + f('w:stein', s[W.stein]!, 'Steine', 3) + f('w:brot', nahr, 'Nahrung für Bergleute') + f('w:kohle', s[W.kohle]!, 'Kohle')
+    + f('w:eisen', s[W.eisen]!, 'Eisen') + f('w:gold', s[W.gold]!, 'Gold') + f('f:traeger', l.frei, 'Freie Träger', 1) + f('f:schwert', so, 'Soldaten');
+}
+
+export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): string {
+  const s = w.zaehleWaren(ich);
+  let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="bauten">`;
+  for (const t of Object.keys(GEB) as Typ[]) {
+    const d = def(t);
+    if (d.rubrik !== rubrik || t === 'burg') continue;
+    h += `<button data-a="bau:${t}" class="${t === rat ? 'rat' : ''}" title="${esc(d.text)}">${bild('g:' + t)}<span>${d.name}</span><span class="preis"><b class="${s[W.brett]! < d.brett ? 'fehlt' : ''}">${bild('w:brett')}${d.brett}</b><b class="${s[W.stein]! < d.stein ? 'fehlt' : ''}">${bild('w:stein')}${d.stein}</b></span></button>`;
+  }
+  return h + '</div>';
+}
+
+function kette(d: ReturnType<typeof def>): string {
+  const t = (o: Partial<Record<Ware, number>>): string => Object.entries(o).map(([k, m]) => `<span>${m! > 1 ? m + '×' : ''}${bild('w:' + k)}</span>`).join('');
+  if (d.art === 'mine') return `<div class="fluss"><span>${bild('w:' + d.liebling)}</span>→ ${t(d.aus!)}</div>`;
+  if (!d.ein && !d.aus) return '';
+  return `<div class="fluss">${d.ein ? t(d.ein) + '→' : ''} ${d.aus ? t(d.aus) : ''}</div>`;
+}
+
+export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number): string {
+  const d = def(g.typ), mein = g.v === ich;
+  let h = `<div class="zeile" style="align-items:flex-start">${bild('g:' + g.typ, 'bild')}<span class="leise">${d.text}</span></div>`;
+  if (!mein) {
+    h += `<p><span class="punkt" style="background:${w.voelker[g.v]!.farbe}"></span>Gehört den ${esc(w.voelker[g.v]!.name)}</p>`;
+    if (w.istWehr(g) && g.fertig) h += `<p class="leise">Schicke Soldaten hinein, um Turm und Land zu erobern. Stehen Bogenschützen im Turm, schießen sie von oben auf dich herab.</p><div class="knoepfe"><button class="haupt" data-a="angriff:${g.id}">${anz ? `Mit ${anz} Ausgewählten angreifen` : 'Mit allen Soldaten angreifen'}</button></div>`;
+    return h;
+  }
+  if (!g.fertig) {
+    const p = g.eben < 1 ? g.eben * 0.15 : 0.15 + 0.85 * (g.fort / ((d.brett + d.stein) * BAUZEIT));
+    const fb = d.brett - g.verbautB - g.ein[W.brett]!, fs = d.stein - g.verbautS - g.ein[W.stein]!;
+    h += `<div class="balken"><i style="width:${Math.round(p * 100)}%"></i></div><p>${g.eben < 1 ? 'Der Boden wird geebnet' : 'Im Bau'}${fb + fs > 0 ? ` – es fehlen noch ${[fb > 0 ? fb + ' Bretter' : '', fs > 0 ? fs + ' Steine' : ''].filter(Boolean).join(' und ')}` : ''}</p>
+    <div class="knoepfe"><button data-a="vorrang:${g.id}" class="${g.vorrang ? 'an' : ''}">Zuerst bauen</button><button data-a="abriss:${g.id}" class="rot">Abbrechen</button></div>`;
+    return h;
+  }
+  h += kette(d);
+  if (g.meldung) h += `<p class="warn">${esc(g.meldung)}${g.meldung === 'Wartet auf Arbeiter' && d.beruf ? ` – ${BERUFE[d.beruf].name}${BERUFE[d.beruf].werkzeug ? ` braucht: ${WARENNAME[BERUFE[d.beruf].werkzeug!]}` : ''}` : ''}</p>`;
+  if (d.art === 'haus') h += g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '<p class="leise">Alle Siedler sind eingezogen. Du kannst das Haus stehen lassen oder abreißen und die Hälfte des Materials zurückbekommen.</p>';
+  if (d.beruf && d.art !== 'kaserne') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
+  if (d.art !== 'burg' && d.art !== 'lager') {
+    const da = (l: number[], max: number): string => l.map((m, i) => (m ? `<span>${bild('w:' + WAREN[i])}${m}${max ? '/' + max : ''}</span>` : '')).join('');
+    const ei = da(g.ein, 0), au = da(g.aus, AUSLAGER);
+    if (ei) h += `<div class="fluss"><em class="leise">Vorrat</em>${ei}</div>`;
+    if (au) h += `<div class="fluss"><em class="leise">Fertig</em>${au}</div>`;
+  } else {
+    const ges = g.aus.reduce((a, q) => a + q, 0);
+    if (d.art === 'lager') h += `<p class="leise">${ges} von ${LAGERPLATZ} Plätzen belegt</p>`;
+    h += `<div class="netz">${WAREN.map((q, i) => (g.aus[i] ? `<div>${bild('w:' + q)}<b>${g.aus[i]}</b>${WARENNAME[q]}</div>` : '')).join('')}</div>`;
+  }
+  if (w.istWehr(g)) {
+    let s = 0, b = 0;
+    for (const id of g.besatzung) { const u = w.einheiten.get(id); if (u?.beruf === 'bogen') b++; else if (u) s++; }
+    const kn = (ds: number, db: number, t: string): string => `<button data-a="besatzung:${g.id}:${g.sollS + ds}:${g.sollB + db}" aria-label="${t}">${ds + db > 0 ? '+' : '−'}</button>`;
+    h += `<h3>Besatzung (höchstens ${d.besatzung})</h3>` + zeile(bild('f:schwert'), 'Schwertkämpfer', `<em>${s} / ${g.sollS}</em>${kn(-1, 0, 'weniger')}${kn(1, 0, 'mehr')}`) + zeile(bild('f:bogen'), 'Bogenschützen', `<em>${b} / ${g.sollB}</em>${kn(0, -1, 'weniger')}${kn(0, 1, 'mehr')}`);
+    if (!g.besatzung.length && g.typ !== 'burg') h += '<p class="warn">Noch unbesetzt: Erst mit einem Soldaten bringt der Turm Land.</p>';
+  }
+  if (g.typ === 'kaserne') h += ausbildung(w, ich);
+  if (g.typ === 'waffenschmiede') h += waffen(w, ich);
+  if (g.typ === 'werkzeugschmiede') h += werkzeug(w, ich);
+  const k: string[] = [];
+  if (d.art === 'sammeln') k.push(`<button data-a="ort:${g.id}">Arbeitsgebiet verlegen</button>`);
+  if (d.beruf) k.push(`<button data-a="pause:${g.id}" class="${g.pause ? 'an' : ''}">${g.pause ? 'Weiterarbeiten' : 'Anhalten'}</button>`);
+  if (g.typ !== 'burg') k.push(`<button data-a="abriss:${g.id}" class="rot">Abreißen</button>`);
+  return h + `<div class="knoepfe">${k.join('')}</div>`;
+}
+
+const ausbildung = (w: Welt, ich: number): string => {
+  const v = w.voelker[ich]!;
+  return `<h3>Ausbildung</h3><div class="reiter">${['Rekrut', 'Geübt', 'Veteran'].map((t, i) => `<button data-a="ausbildung:${i}" class="${v.ausbildung === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">Geübte kosten 1 Gold, Veteranen 2. Fehlt Gold, wird einfacher ausgebildet.</p>`;
+};
+const waffen = (w: Welt, ich: number): string => {
+  const a = Math.round(w.voelker[ich]!.anteilSchwert * 100);
+  return `<h3>Waffen</h3><div class="zeile">${bild('w:schwert')}<span><input type="range" min="0" max="100" step="10" value="${100 - a}" data-r="waffen" aria-label="Anteil Bögen"></span>${bild('w:bogen')}</div><p class="leise">${a} % Schwerter, ${100 - a} % Bögen</p>`;
+};
+const werkzeug = (w: Welt, ich: number): string => {
+  const v = w.voelker[ich]!, s = w.zaehleWaren(ich);
+  return `<h3>Werkzeug</h3><button data-a="auto" class="${v.auto ? 'an' : ''}">Nach Bedarf schmieden: ${v.auto ? 'an' : 'aus'}</button>` + WERKZEUGE.map((q) => zeile(bild('w:' + q), `${WARENNAME[q]} <em>${s[W[q]]}</em>`, `<em>${v.auftrag[W[q]] ? 'Auftrag ' + v.auftrag[W[q]] : ''}</em><button data-a="werkzeug:${W[q]}:-1" aria-label="weniger">−</button><button data-a="werkzeug:${W[q]}:1" aria-label="mehr">+</button>`)).join('');
+};
+
+export function leute(w: Welt, ich: number): string {
+  const l = w.zaehleLeute(ich), s = w.zaehleWaren(ich);
+  let h = `<p>${l.gesamt} Siedler, davon ${l.frei} freie Träger.</p>${l.frei < 2 ? '<p class="warn">Fast alle haben zu tun. Baue Häuser für mehr Siedler.</p>' : ''}<h3>Fachleute</h3>`;
+  const f = (b: Beruf, knopf: string): string => zeile(bild('f:' + b), `${BERUFE[b].name} <em>${n0(l[b])}</em>`, `${knopf}<button data-a="spez:${b}:-1" aria-label="weniger">−</button><button data-a="spez:${b}:1" aria-label="mehr">+</button>`);
+  h += f('bauarbeiter', '') + f('geologe', '<button data-a="sende:geologe">Schicken</button>') + f('pionier', '<button data-a="sende:pionier">Schicken</button>');
+  h += `<p class="leise">Jeder neue Bauarbeiter und Geologe braucht einen Hammer (${s[W.hammer]}), jeder Grenzgänger eine Schaufel (${s[W.schaufel]}). Geologen suchen im Gebirge Kohle, Eisen, Gold und Granit. Grenzgänger versetzen deine Grenzsteine in freies Land.</p>`;
+  const rest = (Object.keys(BERUFE) as Beruf[]).filter((b) => !istSoldat(b) && !['traeger', 'bauarbeiter', 'geologe', 'pionier'].includes(b) && l[b]);
+  if (rest.length) h += `<h3>Handwerker</h3><div class="netz">${rest.map((b) => `<div>${bild('f:' + b)}<b>${l[b]}</b>${BERUFE[b].name}</div>`).join('')}</div>`;
+  return h;
+}
+
+export function betriebe(w: Welt, ich: number): string {
+  const s = w.zaehleWaren(ich), v = w.voelker[ich]!;
+  const stockt = [...w.gebaeude.values()].filter((g) => g.v === ich && g.fertig && g.meldung && !RUHIG.includes(g.meldung));
+  const nach = new Map<string, Gebaeude[]>();
+  for (const g of stockt) { const k = g.typ + g.meldung; const q = nach.get(k); if (q) q.push(g); else nach.set(k, [g]); }
+  let h = '';
+  if (nach.size) h += `<h3>Hier stockt es</h3><div class="liste">${[...nach.values()].slice(0, 7).map((l) => `<button data-a="zeig:${l[0]!.id}">${bild('g:' + l[0]!.typ)}<span>${def(l[0]!.typ).name}${l.length > 1 ? ` (${l.length})` : ''}<small>${esc(l[0]!.meldung)}</small></span></button>`).join('')}</div>`;
+  h += `<h3>Alle Waren</h3><div class="netz">${WAREN.map((q, i) => `<div class="${s[i] || v.erzeugt[i] ? '' : 'leise0'}" title="bisher erzeugt: ${v.erzeugt[i]}">${bild('w:' + q)}<b>${s[i]}</b>${WARENNAME[q]}</div>`).join('')}</div>`;
+  return h + werkzeug(w, ich);
+}
+
+export function heer(w: Welt, ich: number, aus: Set<number>, rahmen: boolean, touch: boolean): string {
+  const l = w.zaehleLeute(ich);
+  let frei = 0, sel = { schwert: 0, bogen: 0, hauptmann: 0 } as Record<string, number>, turm = 0;
+  for (const u of w.einheiten.values()) if (u.v === ich && istSoldat(u.beruf)) { if (u.innen) turm++; else frei++; if (aus.has(u.id)) sel[u.beruf]!++; }
+  const n = aus.size;
+  let h = `<p>${frei} Soldaten im Feld, ${turm} in Türmen.</p><div class="knoepfe"><button data-a="waehle:alle">Alle</button><button data-a="waehle:schwert">${bild('f:schwert')}</button><button data-a="waehle:bogen">${bild('f:bogen')}</button><button data-a="waehle:sicht">Im Bild</button></div>`;
+  if (touch) h += `<button data-a="rahmen" class="${rahmen ? 'an' : ''}">Mit dem Finger einrahmen</button>`;
+  if (n) h += `<h3>Ausgewählt: ${n}</h3><div class="fluss">${Object.entries(sel).map(([k, m]) => (m ? `<span>${bild('f:' + k)}${m}</span>` : '')).join('')}</div><p class="leise">${touch ? 'Tippe' : 'Klicke mit rechts'} auf den Boden zum Marschieren oder auf einen feindlichen Turm zum Erobern.</p><div class="knoepfe"><button data-a="halt">Halt</button><button data-a="waehle:keine">Auswahl aufheben</button></div>`;
+  if (!l.hauptmann) h += `<h3>Hauptmann</h3><p class="leise">Dein Hauptmann ist gefallen. Er stärkt alle Soldaten in seiner Nähe um ein Fünftel.</p><button data-a="hauptmann">Neuen Hauptmann rufen (4 Gold)</button>`;
+  h += waffen(w, ich) + ausbildung(w, ich) + '<h3>Völker</h3><table><tr><th>Volk</th><th>Land</th><th>Gefallene</th></tr>';
+  const land = w.voelker.map(() => 0); for (let k = 0; k < w.n; k++) if (w.land[k]! >= 0) land[w.land[k]!]!++;
+  for (const v of w.voelker) h += `<tr><td><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</td><td>${v.besiegt ? 'besiegt' : land[v.id]}</td><td>${v.gefallen}</td></tr>`;
+  return h + '</table>';
+}
+
+export function wetter(w: Welt, ich: number, bisWinter: string): string {
+  const v = w.voelker[ich]!, schrein = [...w.gebaeude.values()].some((g) => g.v === ich && g.typ === 'schrein' && g.fertig);
+  return `<p>${bisWinter}</p><p class="leise">Im Winter trägt das Eis auf Flüssen und flachen Seen. Beim Tauwetter bricht es: Wer dann draufsteht, wird schwer verletzt.</p>
+  <h3>Gunst: ${Math.floor(v.gunst)} von 150</h3><div class="balken"><i style="width:${v.gunst / 1.5}%;background:var(--blau)"></i></div>${schrein ? '' : '<p class="warn">Baue einen Wetterschrein und opfere Bier, um Gunst zu sammeln.</p>'}
+  <div class="liste">${WUNDER.map((q) => `<button data-a="wunder:${q.id}" ${v.gunst < q.gunst ? 'disabled' : ''}><span><b>${q.name}</b><br><em class="leise" style="font-style:normal">${q.text}</em></span><b>${q.gunst}</b></button>`).join('')}</div>`;
+}
+
+export function hilfe(touch: boolean): string {
+  return `<div class="anl">
+  <p><b>Ziel.</b> Erobere alle Türme und die Stammburg deiner Gegner. Wer keine Festung mehr hat, ist besiegt.</p>
+  <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
+  <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
+  <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
+  <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
+  <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>
+  <p><b>Steuerung.</b> ${touch ? 'Ein Finger schiebt die Karte, zwei Finger zoomen und drehen. Tippen wählt Gebäude und Soldaten aus. Mit ausgewählten Soldaten tippst du auf das Ziel.' : 'Karte schieben: rechte Maustaste ziehen, WASD oder Pfeiltasten. Zoomen: Mausrad. Drehen: Q und E. Linksklick wählt aus, Ziehen rahmt Soldaten ein, Rechtsklick schickt sie los. Leertaste: Pause. B: Bauen. Esc: abbrechen.'}</p></div>`;
+}

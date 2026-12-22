@@ -102,6 +102,7 @@ export class Szene {
     const b = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.r.setSize(b, h, false); this.kam.k.aspect = b / h; this.kam.k.updateProjectionMatrix();
   }
+  schattenAus(): void { this.sonne.castShadow = false; }
   weg(): void { this.r.dispose(); this.r.forceContextLoss(); }
   sieht(x: number, y: number): boolean {
     if (this.gel.allesSehen) return true;
