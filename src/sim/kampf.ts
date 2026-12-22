@@ -1,12 +1,14 @@
 // Soldaten, Belagerung, Türme und Heilung.
 import { BOGENWEITE, SCHADEN, SCHLAG, def } from './daten.ts';
-import { maxLp, stammVon } from './staemme.ts';
+import { maxLp, stammVon, truppeVon } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { bewege } from './wirtschaft.ts';
 
 const SICHT = 8;
 const MARSCH = 0.21;
+// Eigene Truppen der Völker
+const WEITER = 1.5, SPEER = 2, FLEGEL = 0.5, SCHILD = 0.75;
 
 const abstand = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -23,8 +25,8 @@ function hauptmannNahe(w: Welt, u: Einheit): boolean {
   return false;
 }
 
-function treffe(w: Welt, von: Einheit | null, ziel: Einheit, s: number): void {
-  ziel.lp -= s;
+function treffe(w: Welt, von: Einheit | null, ziel: Einheit, s: number, pfeil = false): void {
+  ziel.lp -= pfeil && truppeVon(w, ziel) === 3 ? s * SCHILD : s;
   if (von && !ziel.feind && !(ziel.ordre && !ziel.ordre.frei)) ziel.feind = von.id;
   if (ziel.lp <= 0 && w.einheiten.has(ziel.id)) {
     if (von) w.voelker[von.v]!.besiegte++;
@@ -109,23 +111,26 @@ function sucheFeind(w: Welt, u: Einheit): void {
 
 function kaempfe(w: Welt, u: Einheit, f: Einheit): void {
   const d = Math.hypot(f.x - u.x, f.y - u.y);
-  if (u.beruf === 'bogen' && d <= BOGENWEITE && d > 1.5) {
+  const truppe = truppeVon(w, u);
+  if (u.beruf === 'bogen' && d <= BOGENWEITE + (truppe === 0 ? WEITER : 0) && d > 1.5) {
     if (u.t > 0) { bewege(w, u, MARSCH); return; }
     u.weg = [];
     if (u.cd === 0) {
       u.cd = SCHLAG.bogen;
       w.melde({ t: 'pfeil', x: u.x, y: u.y, x2: f.x, y2: f.y, v: u.v });
-      if (w.zufall.naechste() < 0.82) treffe(w, u, f, schaden(w, u));
+      if (w.zufall.naechste() < 0.82) treffe(w, u, f, schaden(w, u), true);
     }
     return;
   }
-  if (abstand(u, f) <= 1) {
+  if (abstand(u, f) <= (truppe === 1 ? SPEER : 1)) {
     if (u.t > 0) { bewege(w, u, MARSCH); return; }
     u.weg = [];
     if (u.cd === 0) {
       u.cd = SCHLAG[u.beruf as 'schwert'];
       w.melde({ t: 'schlag', x: (u.x + f.x) / 2, y: (u.y + f.y) / 2, v: u.v });
-      treffe(w, u, f, schaden(w, u) * (u.beruf === 'bogen' ? 0.6 : 1));
+      const s = schaden(w, u) * (u.beruf === 'bogen' ? 0.6 : 1);
+      if (truppe === 2) for (const z of w.soldatenDraussen) if (z !== f && z.v !== u.v && z.lp > 0 && abstand(u, z) <= 1) { treffe(w, u, z, s * FLEGEL); break; }
+      treffe(w, u, f, s);
     }
     return;
   }
@@ -257,7 +262,7 @@ function schiesse(w: Welt, g: Gebaeude, n: number): void {
     const { f } = ziele[k % Math.min(ziele.length, 3)]!;
     if (!w.einheiten.has(f.id)) continue;
     w.melde({ t: 'pfeil', x: g.tx, y: g.ty - 1, x2: f.x, y2: f.y, v: g.v, n: 3 });
-    treffe(w, null, f, SCHADEN.bogen[1]! * w.zufall.zwischen(0.8, 1.2));
+    treffe(w, null, f, SCHADEN.bogen[1]! * w.zufall.zwischen(0.8, 1.2), true);
   }
 }
 

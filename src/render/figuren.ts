@@ -11,7 +11,7 @@ export const BERUFSFARBE: Partial<Record<Beruf, number>> = {
   zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea, haendler: 0x3f6f8f,
 };
 
-export function figur(b: Beruf): THREE.BufferGeometry {
+export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   const m = new Modell();
   const soldat = b === 'schwert' || b === 'bogen' || b === 'hauptmann';
   // Beine
@@ -35,8 +35,12 @@ export function figur(b: Beruf): THREE.BufferGeometry {
   } else if (b === 'baecker' || b === 'mueller') m.zylinder(0, 0.86, 0, 0.12, 0.12, 0xffffff, { r2: 0.16, n: 8 });
   else if (b === 'priester') m.zylinder(0, 0.84, 0, 0.16, 0.34, 0xffffff, { r2: 0, n: 7 });
   else if (soldat) {
-    m.zylinder(0, 0.82, 0, 0.165, 0.09, 0xffffff, { r2: 0.15, n: 8 }).zylinder(0, 0.91, 0, 0.15, 0.1, 0xffffff, { r2: 0.03, n: 8 });
-    m.quader(0, 0.76, 0.14, 0.04, 0.1, 0.03, 0xffffff);
+    if (truppe !== 0 && truppe !== 2) m.zylinder(0, 0.82, 0, 0.165, 0.09, 0xffffff, { r2: 0.15, n: 8 }).zylinder(0, 0.91, 0, 0.15, 0.1, 0xffffff, { r2: 0.03, n: 8 });
+    if (truppe < 0 || truppe === 3) m.quader(0, 0.76, 0.14, 0.04, 0.1, 0.03, 0xffffff);
+    if (truppe === 0) { m.aktFaerb = 0; m.zylinder(0, 0.83, -0.02, 0.19, 0.27, 0x3c6636, { r2: 0.02, n: 7 }).quader(0, 0.64, -0.1, 0.3, 0.22, 0.12, 0x3c6636).quader(0, 0.2, -0.14, 0.34, 0.5, 0.04, 0x345a30, { oben: 0.7 }).balken([0.1, 0.92, 0], [0.2, 1.12, -0.12], 0.035, 0xf2ead8); }
+    if (truppe === 1) { m.aktFaerb = 0; m.balken([0, 0.95, 0], [0, 1.14, -0.1], 0.07, 0xf4f8fa).quader(0, 0.6, 0, 0.36, 0.07, 0.26, 0xdfe8ec); }
+    if (truppe === 2) { m.aktFaerb = 0; m.zylinder(0, 0.88, 0, 0.27, 0.035, 0xe6c566, { n: 9 }).zylinder(0, 0.9, 0, 0.16, 0.13, 0xe6c566, { r2: 0.1, n: 8 }); }
+    if (truppe === 3) { m.aktFaerb = 0; for (const s of [-1, 1]) m.balken([s * 0.13, 0.9, 0], [s * 0.27, 1.06, 0.02], 0.05, 0xefe6d2); }
     if (b === 'hauptmann') { m.aktFaerb = 1; m.quader(0, 0.98, -0.02, 0.05, 0.16, 0.26, 0xffffff, { oben: 0.8 }); }
   } else m.zylinder(0, 0.84, 0, 0.15, 0.1, 0xffffff, { r2: 0.09, n: 7 });
   if (['schmied', 'schmelzer', 'metzger', 'baecker', 'mueller', 'brauer', 'saeger', 'steinmetz'].includes(b)) { m.aktFaerb = b === 'schmied' || b === 'schmelzer' ? 0 : 2; m.quader(0, 0.24, 0.1, 0.24, 0.36, 0.05, m.aktFaerb ? 0xf0f0f0 : 0x5b3f2a); }
@@ -61,11 +65,16 @@ export function figur(b: Beruf): THREE.BufferGeometry {
   else if (b === 'foerster') { m.quader(x, y - 0.08, 0.05, 0.16, 0.13, 0.16, 0x7a5230, { oben: 1.2 }).zylinder(x, y + 0.03, 0.05, 0.09, 0.22, 0x4d8038, { r2: 0, n: 5 }); }
   else if (b === 'wasserholer') { m.zylinder(x, y - 0.2, 0.03, 0.07, 0.16, 0x8a6138, { r2: 0.09, n: 7, deckel: 0x4f8fb0 }); }
   else if (b === 'priester') { m.balken([x, y - 0.35, 0.03], [x, y + 0.62, 0.03], 0.04, HOLZ).kugel(x, y + 0.68, 0.03, 0.075, 0x8fdcf0, { n: 0 }); }
-  else if (b === 'schwert' || b === 'hauptmann') {
+  else if (truppe === 1) {
+    m.balken([x, y, -0.45], [x, y, 0.95], 0.035, 0xb99a62).quader(x, y - 0.02, 1.02, 0.03, 0.05, 0.24, 0xe6edf2).balken([x, y, 0.95], [x, y - 0.1, 0.84], 0.03, EISEN).balken([x, y, 0.95], [x, y + 0.1, 0.84], 0.03, EISEN);
+    m.aktTeil = 4; m.aktFaerb = 1; m.quader(-0.27, 0.3, 0.04, 0.05, 0.24, 0.24, 0xf4f4f4);
+  } else if (truppe === 2) {
+    m.balken([x, y, -0.3], [x, y, 0.5], 0.045, HOLZ).balken([x, y, 0.5], [x, y - 0.06, 0.58], 0.025, 0x4a4a4a).balken([x, y - 0.06, 0.58], [x, y - 0.3, 0.78], 0.085, 0x6e4a2a).balken([x, y - 0.24, 0.73], [x, y - 0.3, 0.78], 0.1, EISEN);
+  } else if (b === 'schwert' || b === 'hauptmann') {
     m.quader(x, y - 0.02, 0.07, 0.05, 0.05, 0.03, 0x8a6a2c).quader(x, y - 0.075, 0.09, 0.03, 0.17, 0.03, 0xb48a36);
     m.quader(x, y - 0.03, b === 'hauptmann' ? 0.36 : 0.32, 0.022, 0.065, b === 'hauptmann' ? 0.54 : 0.44, 0xd9e0e6);
     m.aktTeil = 4; m.aktFaerb = 1;
-    m.quader(-0.27, 0.24, 0.04, 0.05, 0.36, 0.3, 0xf4f4f4, { oben: 1.0, streu: 0.02 });
+    if (truppe === 3) m.quader(-0.27, 0.08, 0.06, 0.06, 0.72, 0.46, 0xf4f4f4, { streu: 0.02 }); else m.quader(-0.27, 0.24, 0.04, 0.05, 0.36, 0.3, 0xf4f4f4, { oben: 1.0, streu: 0.02 });
     m.aktFaerb = 0; m.quader(-0.3, 0.38, 0.04, 0.05, 0.09, 0.09, EISEN);
   } else if (b === 'bogen') {
     m.aktTeil = 4;

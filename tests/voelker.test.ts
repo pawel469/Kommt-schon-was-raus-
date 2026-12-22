@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Welt } from '../src/sim/welt.ts';
 import { W, def } from '../src/sim/daten.ts';
 import type { Typ } from '../src/sim/daten.ts';
-import { STAEMME, maxLp, stammNr, verteileStaemme } from '../src/sim/staemme.ts';
+import { STAEMME, truppeVon, maxLp, stammNr, verteileStaemme } from '../src/sim/staemme.ts';
 import { lade, speichere } from '../src/sim/spielstand.ts';
 
 const allein = (stamm: number): Welt => Welt.neu({ art: 'flusstal', saat: 4, ziel: 'endlos', voelker: [{ ki: null, stamm }] });
@@ -47,4 +47,34 @@ test('Spielstände behalten das Volk; ohne Volk zählt die Reihenfolge', () => {
   let w = lade(speichere(allein(2))); assert.equal(stammNr(w.voelker[0]!), 2);
   w = Welt.neu({ art: 'flusstal', saat: 1, voelker: [{ ki: null }, { ki: 0 }] }); for (const v of w.voelker) delete v.stamm;
   w = lade(speichere(w)); assert.deepEqual(w.voelker.map(stammNr), [0, 1]); for (let i = 0; i < 50; i++) w.schritt();
+});
+test('Eigene Truppen: nur Veteranen mit der passenden Waffe, jede mit ihrer Stärke', () => {
+  const feld = (sa: number, sb: number): { w: Welt; x: number; y: number } => {
+    const w = Welt.neu({ art: 'hochland', saat: 3, ziel: 'endlos', voelker: [{ ki: null, stamm: sa }, { ki: null, stamm: sb }] });
+    for (const u of [...w.einheiten.values()]) if (['schwert', 'bogen', 'hauptmann'].includes(u.beruf)) w.einheiten.delete(u.id);
+    for (const g of w.gebaeude.values()) g.besatzung = [];
+    for (let k = 0; k < w.n; k++) { const x = k % w.b, y = (k / w.b) | 0; if ([...Array(144).keys()].every((i) => w.drin(x + i % 12, y + ((i / 12) | 0)) && w.begehbar(w.i(x + i % 12, y + ((i / 12) | 0)))) && w.starts.every((s) => Math.hypot(s.x - x, s.y - y) > 22)) return { w, x: x + 1, y: y + 5 }; }
+    throw new Error('kein Platz');
+  };
+  let { w, x, y } = feld(0, 3);
+  assert.equal(truppeVon(w, w.neueEinheit('bogen', 0, x, y, 2)), 0); assert.equal(truppeVon(w, w.neueEinheit('bogen', 0, x, y, 1)), -1); assert.equal(truppeVon(w, w.neueEinheit('schwert', 0, x, y, 2)), -1);
+  const lauf = (sa: number, sb: number, beruf: 'schwert' | 'bogen', stufe: number, gegner: [number, number][], stufeB = 0): number[] => {
+    ({ w, x, y } = feld(sa, sb)); w.neueEinheit(beruf, 0, x, y, stufe);
+    const l = gegner.map(([dx, dy]) => { const u = w.neueEinheit('schwert', 1, x + dx, y + dy, stufeB); u.ruhe = 1e6; u.cd = 1e6; return u; }), vor = l.map((u) => u.lp);
+    for (let i = 0; i < 40; i++) w.schritt();
+    return l.map((u, i) => vor[i]! - u.lp);
+  };
+  assert.ok(lauf(1, 0, 'schwert', 2, [[2, 0]])[0]! > 0);
+  assert.equal(lauf(2, 0, 'schwert', 2, [[1, 0], [0, 1]]).filter((s) => s > 0).length, 2, 'Drescher treffen zwei');
+  assert.equal(lauf(1, 0, 'schwert', 2, [[1, 0], [0, 1]]).filter((s) => s > 0).length, 1);
+  const schild = lauf(0, 3, 'bogen', 1, [[5, 0]], 2)[0]!, ohne = lauf(0, 1, 'bogen', 1, [[5, 0]], 2)[0]!;
+  assert.ok(schild > 0 && schild < ohne * 0.9, `${schild} gegen ${ohne}`);
+});
+test('Aufstellung: Schwerter stehen vorn, Bögen hinten', () => {
+  const w = allein(0), b = w.burgVon(0)!; w.gebaeude.forEach((g) => { g.sollS = g.sollB = 0; });
+  const ids: number[] = []; for (let i = 0; i < 12; i++) ids.push(w.neueEinheit(i % 2 ? 'schwert' : 'bogen', 0, b.tx, b.ty + 3).id);
+  assert.equal(w.befehl(0, { a: 'schicke', ids, x: b.tx, y: b.ty + 13, frei: true }), '');
+  const mitte = (t: string): number => { const l = ids.map((i) => w.einheiten.get(i)!).filter((u) => u.beruf === t); return l.reduce((s, u) => s + u.ordre!.y, 0) / l.length; };
+  assert.ok(mitte('schwert') > mitte('bogen') + 1);
+  assert.equal(new Set(ids.map((i) => { const o = w.einheiten.get(i)!.ordre!; return o.x + ':' + o.y; })).size, 12);
 });

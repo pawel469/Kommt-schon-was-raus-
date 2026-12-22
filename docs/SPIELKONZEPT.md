@@ -23,6 +23,19 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Kohle und Eisenerz → Eisen → Werkzeug und Waffen, Golderz → Gold → bessere Soldaten
 - Korn und Wasser → Bier → Gunst
 
+## Eigene Truppen und Aufstellung
+
+Veteranen (2 Gold) mit der passenden Waffe sind die eigene Truppe ihres Volkes. Kein neues Gebäude, keine neue Ware.
+
+| Volk | Truppe | Waffe | Stärke |
+|---|---|---|---|
+| Rotbuchen | Waldläufer | Bogen | schießen 1,5 Felder weiter |
+| Blauwasser | Harpuniere | Schwert | treffen aus zwei Feldern Abstand |
+| Goldähren | Drescher | Schwert | treffen einen zweiten Gegner mit halber Kraft |
+| Heidekraut | Schildwachen | Schwert | ein Viertel weniger Pfeilschaden |
+
+Ab vier Soldaten stellt sich eine Gruppe am Ziel selbst auf: Schwerter vorn, Hauptmann in der Mitte, Bögen hinten.
+
 ## Feldzug „Der Urstein“
 
 Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzählt und gibt unterwegs Hinweise. Jedes Kapitel führt eine Sache ein: Dorf und Türme, Vorräte unter Zeitdruck, Straßen und Handel, Angriff übers Eis, Grenzmal. Kapitel werden der Reihe nach frei. Texte, Aufgaben und Startvorrat stehen in `src/sim/feldzug.ts`.

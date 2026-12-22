@@ -13,6 +13,7 @@ import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, stoff, uni } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, saegeblatt } from './gebaeude.ts';
+import { STAEMME, truppeVon } from '../sim/staemme.ts';
 import { BERUFSFARBE, figur, warenModell, boot, esel } from './figuren.ts';
 import * as natur from './natur.ts';
 
@@ -33,6 +34,7 @@ export class Szene {
   private canvas: HTMLCanvasElement;
   private sonne = new THREE.DirectionalLight(0xffefd6, 2.35); private himmel = new THREE.HemisphereLight(0xcfe2f5, 0x8a8068, 1.7);
   private stF = stoff('fest'); private stFig = stoff('figur'); private stB = stoff('bau'); private stN = stoff('natur');
+  private truppen: Schar[] = [];
   private figuren = new Map<Beruf, Schar>(); private waren: Schar[] = [];
   private bauten = new Map<string, Schar>(); private gerueste = new Map<string, Schar>(); private plaene = new Map<string, Schar>();
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
@@ -64,6 +66,7 @@ export class Szene {
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
 
     WAREN.forEach((n) => this.waren.push(new Schar(this.s, warenModell(n), this.stF)));
+    STAEMME.forEach((q, i) => this.truppen.push(new Schar(this.s, figur(q.truppe.beruf, i), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 })));
     for (const b of Object.keys(BERUFE) as Beruf[]) this.figuren.set(b, new Schar(this.s, figur(b), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }));
     this.fluegel = new Schar(this.s, fluegel(), this.stF); this.saege = new Schar(this.s, saegeblatt(), this.stF);
     this.steine = new Schar(this.s, natur.grenzstein(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, true, 256);
@@ -293,7 +296,7 @@ export class Szene {
   // ---------- Leute ----------
   private zeichneLeute(dt: number): void {
     const w = this.w, zeit = (w.takt + this.alpha) / 10;
-    for (const f of this.figuren.values()) f.leeren();
+    for (const f of [...this.figuren.values(), ...this.truppen]) f.leeren();
     this.esel.leeren(); this.boote.leeren();
     const ruft = new Set<number>();
     this.ringe.leeren(); this.balkenH.leeren(); this.balkenV.leeren();
@@ -332,7 +335,7 @@ export class Szene {
       if (u.traegt >= 0 && !handel) { re = li = -2.95; }
       const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = this.h(x, y);
       P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g, g, g);
-      const f = this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
+      const tr = truppeVon(w, u), f = tr >= 0 ? this.truppen[tr]! : this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
       f.daten.iGlied!.set([bein, hub, re, li], n * 4);
       C.set(w.voelker[u.v]!.farbe); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
       C.set(soldat ? HELM[u.stufe]! : BERUFSFARBE[u.beruf] ?? 0xffffff); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
@@ -358,7 +361,7 @@ export class Szene {
       }
       if (geht && soldat && this.schnee < 0.3 && Math.random() < dt * 0.7) this.teil.dazu(x, z + 0.05, y, 0, 0.15, 0, 0xcbb890, 0.14, 0.7, { wuchs: 0.25, a: 0.35 });
     }
-    for (const f of this.figuren.values()) f.fertig();
+    for (const f of [...this.figuren.values(), ...this.truppen]) f.fertig();
     this.esel.fertig();
     for (const k of ruft) if (!this.anleger.has(k)) this.anleger.set(k, 0);
     for (const [k, da] of this.anleger) {

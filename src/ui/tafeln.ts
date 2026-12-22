@@ -107,7 +107,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
 
 const ausbildung = (w: Welt, ich: number): string => {
   const v = w.voelker[ich]!;
-  return `<h3>Ausbildung</h3><div class="reiter">${['Rekrut', 'Geübt', 'Veteran'].map((t, i) => `<button data-a="ausbildung:${i}" class="${v.ausbildung === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">Geübte kosten 1 Gold, Veteranen 2. Fehlt Gold, wird einfacher ausgebildet.</p>`;
+  return `<h3>Ausbildung</h3><div class="reiter">${['Rekrut', 'Geübt', 'Veteran'].map((t, i) => `<button data-a="ausbildung:${i}" class="${v.ausbildung === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">Geübte kosten 1 Gold, Veteranen 2. Fehlt Gold, wird einfacher ausgebildet.</p><div class="zeile truppe">${bild('f:truppe' + stammNr(v))}<span><b>${stammVon(v).truppe.name}</b><small>So heißen deine Veteranen mit ${stammVon(v).truppe.beruf === 'bogen' ? 'Bogen' : 'Schwert'}. Sie ${stammVon(v).truppe.text}.</small></span></div>`;
 };
 const waffen = (w: Welt, ich: number): string => {
   const a = Math.round(w.voelker[ich]!.anteilSchwert * 100);
@@ -170,7 +170,7 @@ export function ziel(w: Welt, ich: number): string {
   for (const v of w.voelker) {
     h += `<h3><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</h3>`;
     if (v.besiegt) { h += '<p class="leise">besiegt</p>'; continue; }
-    const st = stammVon(v); h += `<p class="leise"><span class="gutt">+</span> ${st.gut} ${def(st.bau).name}.<br><span class="warn">−</span> ${st.schlecht}</p>`;
+    const st = stammVon(v); h += `<p class="leise"><span class="gutt">+</span> ${st.gut} ${def(st.bau).name}. ${st.truppe.name} ${st.truppe.text}.<br><span class="warn">−</span> ${st.schlecht}</p>`;
     for (const t of fortschritt(w, v.id)) h += teil(t);
     if (v.haelt) h += `<p class="${v.id === ich ? 'gutt' : 'warn'}">Sieg in ${uhr(HALTEN[z] - (w.takt - v.haelt))}</p>`;
     h += `<p class="leise">${land[v.id]} Felder Land, ${v.gebaut} Gebäude errichtet, ${v.gefallen} Gefallene</p>`;

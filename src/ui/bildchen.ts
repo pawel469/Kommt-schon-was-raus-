@@ -1,5 +1,6 @@
 // Kleine Bilder für die Oberfläche, aus denselben 3D-Modellen gerendert wie das Spiel
 import * as THREE from 'three';
+import { STAEMME } from '../sim/staemme.ts';
 import { BERUFE, GEB, WAREN, istSoldat } from '../sim/daten.ts';
 import type { Beruf, Typ, Ware } from '../sim/daten.ts';
 import { gebaeudeModell } from '../render/gebaeude.ts';
@@ -30,11 +31,13 @@ export function macheBilder(farbe: string): void {
   const v = new THREE.Color(farbe), w = new THREE.Color();
   for (const t of Object.keys(GEB) as Typ[]) knips('g:' + t, gebaeudeModell(t, farbe).geo, 128, 0.5, 0.84, 0.5);
   for (const n of WAREN) knips('w:' + n, warenModell(n as Ware), 64, 0.6, 0.95, 0.75);
-  for (const b of Object.keys(BERUFE) as Beruf[]) {
-    const g = figur(b), f = g.getAttribute('faerb'), co = g.getAttribute('color') as THREE.BufferAttribute;
-    w.set(istSoldat(b) ? 0xb9c2c9 : BERUFSFARBE[b] ?? 0xffffff);
+  const leute: [string, Beruf, number, string][] = (Object.keys(BERUFE) as Beruf[]).map((b) => ['f:' + b, b, -1, farbe]);
+  STAEMME.forEach((q, i) => leute.push(['f:truppe' + i, q.truppe.beruf, i, q.farbe]));
+  for (const [name, b, truppe, fa] of leute) {
+    const g = figur(b, truppe), f = g.getAttribute('faerb'), co = g.getAttribute('color') as THREE.BufferAttribute;
+    v.set(fa); w.set(istSoldat(b) ? 0xb9c2c9 : BERUFSFARBE[b] ?? 0xffffff);
     for (let i = 0; i < f.count; i++) { const q = f.getX(i) > 1.5 ? w : f.getX(i) > 0.5 ? v : null; if (q) co.setXYZ(i, co.getX(i) * q.r, co.getY(i) * q.g, co.getZ(i) * q.b); }
-    knips('f:' + b, g, 96, 0.45, 0.8, 0.3); g.dispose();
+    knips(name, g, 96, 0.45, 0.8, 0.3); g.dispose();
   }
   r.dispose(); r.forceContextLoss();
 }

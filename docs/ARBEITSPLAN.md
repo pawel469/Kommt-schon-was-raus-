@@ -8,5 +8,5 @@ Jede Schicht soll für sich Spaß machen.
 4. **Völker mit eigenen Stärken** (fertig): vier Völker mit eigenem Gebäude. Gleichgewicht messen mit `node tests/balance.ts`. Offen: eigene Truppenarten.
 5. **Handel und Straßen** (fertig): Pflasterstraßen, Marktplatz, Händler mit Esel, Überfälle. Offen: eigene Boote.
 6. **Kleiner Feldzug** (fertig): „Der Urstein“, fünf Kapitel.
-7. **Mehr Tiefe im Kampf**: eigene Truppenart je Volk, Befehle für Aufstellung.
+7. **Mehr Tiefe im Kampf** (fertig): eigene Truppe je Volk, Aufstellung von selbst.
 8. **Eigene Boote**: Fischerboote und Fähren im Sommer.

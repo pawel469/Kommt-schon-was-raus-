@@ -61,7 +61,7 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       if (!w.drin(b.x, b.y)) return 'Außerhalb der Karte';
       const l = leute(b.ids);
       const felder = spirale(w, b.x, b.y, l.length);
-      l.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
+      if (!stelleAuf(l, felder, w, b.x, b.y)) l.sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y));
       l.forEach((u, k) => {
         const f = felder[k] ?? w.i(b.x, b.y), x = f % w.b, y = (f / w.b) | 0;
         if (istSoldat(u.beruf)) {
@@ -101,6 +101,26 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
     case 'handel': { const g = eigen(b.g); return g ? setzeHandel(w, g, b.gib, b.nimm, b.behalte) : 'Nicht dein Gebäude'; }
     case 'wunder': return wirke(w, v, b.id);
   }
+}
+
+/** Ab vier Soldaten: Schwerter nach vorn, Hauptmann in die Mitte, Bögen nach hinten. Sortiert Leute und Felder passend zueinander */
+function stelleAuf(l: Einheit[], felder: number[], w: Welt, x: number, y: number): boolean {
+  if (l.length < 4 || felder.length < l.length || !l.every((u) => istSoldat(u.beruf))) return false;
+  let dx = x - l.reduce((s, u) => s + u.x, 0) / l.length, dy = y - l.reduce((s, u) => s + u.y, 0) / l.length;
+  const d = Math.hypot(dx, dy);
+  if (d < 3) return false; // nur ein Schritt zur Seite: keine neue Richtung
+  dx /= d; dy /= d;
+  const vor = (px: number, py: number): number => px * dx + py * dy, quer = (px: number, py: number): number => px * dy - py * dx;
+  const fv = (k: number): number => vor(k % w.b, (k / w.b) | 0), fq = (k: number): number => quer(k % w.b, (k / w.b) | 0);
+  const rang = (u: Einheit): number => (u.beruf === 'schwert' ? 0 : u.beruf === 'hauptmann' ? 1 : 2);
+  l.sort((p, q) => rang(p) - rang(q) || quer(p.x, p.y) - quer(q.x, q.y) || p.id - q.id);
+  felder.sort((p, q) => fv(q) - fv(p) || p - q);
+  // Innerhalb einer Gruppe geht jeder auf seine Seite, dann kreuzen sich die Wege nicht
+  for (let a = 0; a < l.length;) {
+    let e = a; while (e < l.length && rang(l[e]!) === rang(l[a]!)) e++;
+    felder.splice(a, e - a, ...felder.slice(a, e).sort((p, q) => fq(p) - fq(q) || p - q)); a = e;
+  }
+  return true;
 }
 
 /** Freie Felder rund um ein Ziel, von innen nach außen */
