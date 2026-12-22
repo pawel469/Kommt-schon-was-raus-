@@ -3,11 +3,12 @@
 import { Welt } from '../src/sim/welt.ts';
 import { W, WAREN, TYPEN, istSoldat } from '../src/sim/daten.ts';
 import type { Kartenart } from '../src/sim/karte.ts';
+import type { Ziel } from '../src/sim/ziele.ts';
 
 const [art = 'flusstal', a = '2', b = '2', saaten = '3', minuten = '60'] = process.argv.slice(2).filter((q) => !q.startsWith('--'));
 const verlauf = process.argv.includes('--verlauf');
 for (let s = 1; s <= +saaten; s++) {
-  const w = Welt.neu({ art: art as Kartenart, saat: s, voelker: [{ ki: +a }, { ki: +b }] });
+  const w = Welt.neu({ art: art as Kartenart, saat: s, voelker: [{ ki: +a }, { ki: +b }], ziel: (process.argv.find((q) => q.startsWith('--ziel='))?.slice(7) ?? 'eroberung') as Ziel });
   const t0 = performance.now();
   let ersterAngriff = 0;
   const erobert: string[] = [];
@@ -32,7 +33,7 @@ for (let s = 1; s <= +saaten; s++) {
     let sol = 0; for (const u of w.einheiten.values()) if (u.v === v.id && istSoldat(u.beruf)) sol++;
     return `V${v.id}: gebaut ${v.gebaut} Soldaten ${sol} besiegte ${v.besiegte} | ${WAREN.map((n) => (v.erzeugt[W[n]] ? `${n}:${v.erzeugt[W[n]]}` : '')).filter(Boolean).join(' ')}`;
   });
-  console.log(`${art} Saat ${s}: Sieger ${w.sieger} nach ${(w.takt / 600).toFixed(1)} min, erster Angriff ${(ersterAngriff / 600).toFixed(1)}, Eroberungen ${erobert.length} [${erobert.slice(0, 12).join(' ')}], ${(ms / w.takt).toFixed(3)} ms/Takt`);
+  console.log(`${art} Saat ${s}: Sieger ${w.sieger} ${w.voelker.some((v) => v.id !== w.sieger && !v.besiegt) && w.sieger >= 0 ? '(durch Ziel) ' : ''}nach ${(w.takt / 600).toFixed(1)} min, erster Angriff ${(ersterAngriff / 600).toFixed(1)}, Eroberungen ${erobert.length} [${erobert.slice(0, 12).join(' ')}], ${(ms / w.takt).toFixed(3)} ms/Takt`);
   zeile.forEach((z) => console.log('   ' + z));
   if (!w.sieger && verlauf) break;
 }

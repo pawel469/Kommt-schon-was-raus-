@@ -5,25 +5,27 @@ import { BERG, FLACH, GRAS } from './karte.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { erzNahe } from './wirtschaft.ts';
+import { malVon, zielVon } from './ziele.ts';
 
 interface Lage {
   anz: Record<Typ, number>; fertig: Record<Typ, number>; baustellen: number;
   waren: number[]; traegerFrei: number; traeger: number; bauleute: number;
   burg: Gebaeude | null; eigene: Gebaeude[];
   armee: Einheit[]; feinde: Einheit[]; einbrecher: Einheit[];
-  hausRest: number;
+  hausRest: number; leute: number;
 }
 
 const TAKTUNG = [70, 32, 18];
 const ERSTER_ANGRIFF = [9500, 6500, 4300];
 const MINDESTHEER = [9, 10, 10];
+const MAL_AB = [15000, 11000, 8000]; // so früh beginnt ein Gegner mit dem Grenzmal
 const MAX_BAUSTELLEN = [2, 3, 4];
 
 function lage(w: Welt, v: Volk): Lage {
   const anz = Object.fromEntries(TYPEN.map((t) => [t, 0])) as Record<Typ, number>;
   const l: Lage = {
     anz, fertig: { ...anz }, baustellen: 0, waren: w.zaehleWaren(v.id), traegerFrei: 0, traeger: 0, bauleute: 0,
-    burg: null, eigene: [], armee: [], feinde: [], einbrecher: [], hausRest: 0,
+    burg: null, eigene: [], armee: [], feinde: [], einbrecher: [], hausRest: 0, leute: 0,
   };
   for (const g of w.gebaeude.values()) {
     if (g.v !== v.id) continue;
@@ -34,6 +36,7 @@ function lage(w: Welt, v: Volk): Lage {
   }
   for (const u of w.einheiten.values()) {
     if (u.v === v.id) {
+      l.leute++;
       if (u.beruf === 'traeger') { l.traeger++; if (!u.tun) l.traegerFrei++; }
       if (u.beruf === 'bauarbeiter') l.bauleute++;
       if (istSoldat(u.beruf) && !u.innen && u.tun?.a !== 'einziehen' && !u.verteidigt) l.armee.push(u);
@@ -84,6 +87,8 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
   ausbau(5);
   will('goldmine', 1); will('goldschmelze', 1); will('eisenmine', 2); will('heiler', 1); will('baeckerei', 2);
   ausbau(6);
+  if (zielVon(w) === 'grenzmal' && w.takt > MAL_AB[ki.stufe]!) will('grenzmal', 1);
+  if (zielVon(w) === 'wohlstand' && ki.stufe > 0 && w.takt > MAL_AB[ki.stufe]! && l.hausRest === 0 && l.baustellen < 2 && l.leute < 200) liste.push(zivil > 22 ? 'hausgross' : 'hausmittel');
   if (ki.stufe > 0) {
     will('brauerei', 1); will('schrein', 1); will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
     will('fischer', 3); will('lager', 1); will('schweinehof', 2); will('metzgerei', 2);
@@ -151,7 +156,7 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
   const platz: number[] = [];
   for (let k = 0; k < w.n; k++) if (w.land[k] === v.id && w.gebAuf[k] === 0 && w.boden[k]! > FLACH) platz.push(k);
   if (platz.length === 0) return null;
-  const feind = w.starts.filter((_, i) => i !== v.id && !w.voelker[i]!.besiegt);
+  const feind = w.starts.filter((_, i) => i !== v.id && w.voelker[i] && !w.voelker[i]!.besiegt);
   let best: { x: number; y: number } | null = null, bw = -1e9;
   const proben = Math.min(platz.length, d.art === 'mine' ? 2500 : 700);
   const start = z.ganz(platz.length), schritt = Math.max(1, Math.floor(platz.length / proben));
@@ -222,7 +227,7 @@ function verwalten(w: Welt, v: Volk, l: Lage): void {
   const ki = v.ki!;
   v.reserve = Math.max(8, Math.round(l.eigene.length * 0.3));
   if (l.bauleute < 3 + ki.stufe && l.waren[W.hammer]! > 1 && l.traegerFrei > 4) w.befehl(v.id, { a: 'spezialist', beruf: 'bauarbeiter', n: 1 });
-  v.ausbildung = l.waren[W.gold]! > 6 ? 2 : 1;
+  v.ausbildung = zielVon(w) === 'wohlstand' && ki.stufe > 0 ? 0 : l.waren[W.gold]! > 6 ? 2 : 1;
   for (const g of l.eigene) {
     if (!g.fertig) continue;
     if (g.meldung.startsWith('Erschöpft') || g.meldung === 'Keine Felsen mehr') { w.befehl(v.id, { a: 'abreissen', g: g.id }); continue; }
@@ -235,7 +240,7 @@ function verwalten(w: Welt, v: Volk, l: Lage): void {
       if (g.sollS !== s || g.sollB !== b) w.befehl(v.id, { a: 'besatzung', g: g.id, s, b });
     }
   }
-  if (l.waren[W.gold]! >= 8 && !w.hauptleute.some((h) => h.v === v.id)) w.befehl(v.id, { a: 'hauptmann' });
+  if (l.waren[W.gold]! >= (zielVon(w) === 'wohlstand' && ki.stufe > 0 ? 26 : 8) && !w.hauptleute.some((h) => h.v === v.id)) w.befehl(v.id, { a: 'hauptmann' });
   if (v.gunst >= 15 && !w.winter() && ki.stufe > 0 && v.gunst > 90) w.befehl(v.id, { a: 'wunder', id: 'ernte' });
 }
 
@@ -267,9 +272,11 @@ function kriegfuehren(w: Welt, v: Volk, l: Lage): void {
     return;
   }
 
-  if (w.takt < ERSTER_ANGRIFF[ki.stufe]! || w.takt < (ki.merk.pause ?? 0)) return;
+  // Hält ein anderer schon das Ziel, wird nicht mehr lange gewartet
+  const eilig = w.voelker.some((q) => q.id !== v.id && !q.besiegt && !!q.haelt);
+  if (w.takt < ERSTER_ANGRIFF[ki.stufe]! || (!eilig && w.takt < (ki.merk.pause ?? 0))) return;
   const noetig = MINDESTHEER[ki.stufe]! + ki.welle * (ki.stufe === 0 ? 1 : 2);
-  if (eigene < Math.min(noetig, 30)) return;
+  if (eigene < (eilig ? 5 : Math.min(noetig, 30))) return;
   let ziel = waehleZiel(w, v, l);
   if (!ziel) {
     // kein Landweg: auf den Winter warten oder Frost erbitten
@@ -295,11 +302,13 @@ function waehleZiel(w: Welt, v: Volk, l: Lage): Gebaeude | null {
   mx /= l.armee.length; my /= l.armee.length;
   const u0 = l.armee[0]!;
   let best: Gebaeude | null = null, bw = 1e9;
+  const male = w.voelker.filter((q) => q.id !== v.id && !!q.haelt).map((q) => malVon(w, q.id)).filter((g) => !!g);
   for (const g of w.gebaeude.values()) {
     if (g.v === v.id || !g.fertig || !w.istWehr(g)) continue;
     if (!w.wege.verbunden(w.i(u0.x, u0.y), w.i(g.tx, g.ty))) continue;
     const verteidiger = g.besatzung.length + l.feinde.filter((f) => f.v === g.v && Math.hypot(f.x - g.tx, f.y - g.ty) < 10).length;
-    const wert = Math.hypot(g.tx - mx, g.ty - my) + verteidiger * 2.2 - (g.typ === 'burg' ? 6 : 0);
+    const wert = Math.hypot(g.tx - mx, g.ty - my) + verteidiger * 2.2 - (g.typ === 'burg' ? 6 : 0)
+      - (w.voelker[g.v]!.haelt ? 25 : 0) - (male.some((m) => m.v === g.v && Math.hypot(m.tx - g.tx, m.ty - g.ty) < 14) ? 30 : 0);
     if (wert < bw) { bw = wert; best = g; }
   }
   return best;

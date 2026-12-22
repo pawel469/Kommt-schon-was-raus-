@@ -117,3 +117,8 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media (max-width:640px),(max-height:520px){body.bautnun #leiste{display:none}body.bautnun #modus{bottom:calc(10px + env(safe-area-inset-bottom))}}
+.wahl.vier{grid-template-columns:repeat(2,1fr)}.wahl.kurz.vier{grid-template-columns:repeat(4,1fr)}
+.marke{display:grid;gap:4px}.marke em{font-style:normal}
+@media (max-width:640px){.wahl.vier:not(.kurz){grid-template-columns:1fr 1fr}}
+.fest{position:sticky;bottom:0;z-index:1;box-shadow:0 -6px 14px #182023}html,body{background:#12191c}
+@media (max-height:520px) and (min-width:641px){.offen #leiste button{width:54px}}

@@ -1,4 +1,6 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
+import { malVon, pruefeZiele, zielVon } from './ziele.ts';
+import type { Ziel } from './ziele.ts';
 import {
   FARBEN, GEB, JAHR, LP, VOLKSNAMEN, W, WINTER_AB, WZAHL, def, istSoldat,
 } from './daten.ts';
@@ -18,6 +20,7 @@ export interface Einstellung {
   saat: number;
   voelker: { ki: number | null; name?: string }[]; // ki: null = Mensch, sonst Stärke 0..2
   groesse?: number;
+  ziel?: Ziel;
 }
 
 export class Welt {
@@ -188,6 +191,10 @@ export class Welt {
     const d = def(typ);
     if (x < 1 || y < 1 || x + d.b >= this.b - 1 || y + d.t >= this.h - 1) return 'Zu nah am Kartenrand';
     const mine = d.art === 'mine';
+    if (d.art === 'mal') {
+      if (zielVon(this) !== 'grenzmal') return 'Gehört nicht zu dieser Partie';
+      if (malVon(this, v)) return 'Es kann nur ein Grenzmal geben';
+    }
     let min = 1e9, max = -1e9, berg = 0;
     for (let dy = 0; dy < d.t; dy++) for (let dx = 0; dx < d.b; dx++) {
       const k = this.i(x + dx, y + dy);
@@ -357,6 +364,8 @@ export class Welt {
       const r = def(g.typ).radius ?? 5;
       kreis(g.tx, g.ty, g.fertig && this.istWehr(g) ? r + 6 : 6, 1 << g.v);
     }
+    // Ein Grenzmal ist weithin zu sehen
+    if (zielVon(this) === 'grenzmal') for (const v of this.voelker) { const g = malVon(this, v.id); if (g?.fertig) kreis(g.tx, g.ty, 8, (1 << this.voelker.length) - 1); }
     for (const u of this.einheiten.values()) {
       if (this.voelker[u.v]!.ki || u.innen) continue;
       kreis(u.x, u.y, istSoldat(u.beruf) || u.beruf === 'geologe' || u.beruf === 'pionier' ? 9 : 5, 1 << u.v);
@@ -475,7 +484,9 @@ export class Welt {
       this.rechneGebiet();
     }
     const leben = this.voelker.filter((v) => !v.besiegt);
-    if (leben.length === 1 && this.voelker.length > 1) { this.sieger = leben[0]!.id; this.melde({ t: 'sieg', x: 0, y: 0, v: this.sieger }); }
+    if (zielVon(this) === 'endlos') { pruefeZiele(this); return; }
+    const durchZiel = pruefeZiele(this);
+    if (durchZiel >= 0 || (leben.length === 1 && this.voelker.length > 1)) { this.sieger = durchZiel >= 0 ? durchZiel : leben[0]!.id; this.melde({ t: 'sieg', x: 0, y: 0, v: this.sieger }); }
   }
 
   /** Feld liegt am Ufer: begehbar (Land) und Wasser daneben. Gibt das Wasserfeld oder -1 */

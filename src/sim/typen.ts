@@ -89,6 +89,8 @@ export interface Volk {
   besiegte: number;
   gebaut: number;
   schmiedeZaehler: number;
+  haelt?: number; // Takt, seit dem das Partieziel gehalten wird
+  marken?: string[]; // erreichte Meilensteine
 }
 
 export interface Ereignis { t: string; x: number; y: number; v: number; n?: number; x2?: number; y2?: number; text?: string }

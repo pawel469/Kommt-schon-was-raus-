@@ -17,7 +17,7 @@ export const SCHRITTE: Schritt[] = [
   { titel: 'Bergwerke', text: 'Setze eine Kohlemine auf schwarze und eine Eisenmine auf rote Schilder.', typen: [['kohlemine', 1], ['eisenmine', 1]] },
   { titel: 'Eisen schmelzen', text: 'Die Eisenschmelze macht aus Erz und Kohle Eisen.', typen: [['eisenschmelze', 1]] },
   { titel: 'Waffen und Soldaten', text: 'Waffenschmiede und Kaserne: Aus Eisen und Kohle werden Schwerter, aus Trägern Soldaten.', typen: [['waffenschmiede', 1], ['kaserne', 1]] },
-  { titel: 'Auf in den Kampf', text: 'Sammle rund zehn Soldaten und erobere einen feindlichen Turm. Im Winter kommst du übers Eis.', knopf: 'Zum Heer', aktion: 'tafel:heer', fertig: (w, v) => w.voelker[v]!.besiegte >= 5 },
+  { titel: 'Auf in den Kampf', text: 'Sammle rund zehn Soldaten und erobere einen feindlichen Turm. Im Winter kommst du übers Eis.', knopf: 'Zum Heer', aktion: 'tafel:heer', fertig: (w, v) => w.voelker.length < 2 || w.voelker[v]!.besiegte >= 5 },
 ];
 export function stand(w: Welt, v: number, s: Schritt): { fertig: boolean; imBau: boolean; naechst: Typ | null; rubrik: Rubrik | null } {
   if (s.fertig) return { fertig: s.fertig(w, v), imBau: false, naechst: null, rubrik: null };

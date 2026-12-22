@@ -3,6 +3,7 @@ import { JAHR, WINTER_AB, def, istSoldat, BERUFE } from '../sim/daten.ts';
 import type { Beruf, Rubrik, Typ } from '../sim/daten.ts';
 import type { Befehl, Einheit, Ereignis } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
+import { zielVon } from '../sim/ziele.ts';
 import { speichere } from '../sim/spielstand.ts';
 import { Szene } from '../render/szene.ts';
 import { geraeusch, klangLage, pausiereTon, stimmung } from '../audio/klang.ts';
@@ -10,10 +11,10 @@ import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
-type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'gebaeude';
+type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
 type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' };
 export interface Einst { ton: boolean; musik: boolean; guete: 'hoch' | 'mittel' | 'niedrig'; hilfe: boolean }
-const TITEL: Record<Tafel, string> = { '': '', bauen: 'Bauen', leute: 'Siedler', betriebe: 'Waren und Werkzeug', heer: 'Heer', wetter: 'Wetter', gebaeude: '' };
+const TITEL: Record<Tafel, string> = { '': '', bauen: 'Bauen', leute: 'Siedler', betriebe: 'Waren und Werkzeug', heer: 'Heer', wetter: 'Wetter', ziel: 'Ziel der Partie', gebaeude: '' };
 const $ = <E extends HTMLElement>(id: string): E => document.getElementById(id) as E;
 const KLEIN = (): boolean => innerWidth <= 640 || innerHeight <= 520;
 export const istTouch = (): boolean => matchMedia('(pointer: coarse)').matches;
@@ -41,14 +42,15 @@ export class Spiel {
 <div id="meld"></div><div id="schritt" class="kiste" hidden></div>
 <div id="karte" class="kiste"><canvas></canvas></div>
 <section id="tafel" class="kiste" hidden><header><h2 id="ttitel"></h2><button data-a="tafel:" aria-label="Schließen">×</button></header><div id="inhalt"></div></section>
-<nav id="leiste" class="kiste">${([['bauen', 'w:hammer', 'Bauen'], ['leute', 'f:traeger', 'Siedler'], ['betriebe', 'w:korn', 'Waren'], ['heer', 'f:schwert', 'Heer'], ['wetter', 'g:schrein', 'Wetter']] as const).map(([a, b, t]) => `<button data-a="tafel:${a}" id="k${a}">${bild(b)}<span>${t}</span></button>`).join('')}</nav>
+<nav id="leiste" class="kiste">${([['bauen', 'w:hammer', 'Bauen'], ['leute', 'f:traeger', 'Siedler'], ['betriebe', 'w:korn', 'Waren'], ['heer', 'f:schwert', 'Heer'], ['wetter', 'g:schrein', 'Wetter'], ['ziel', 'g:grenzmal', 'Ziel']] as const).map(([a, b, t]) => `<button data-a="tafel:${a}" id="k${a}">${bild(b)}<span>${t}</span></button>`).join('')}</nav>
 <div id="modus" class="kiste" hidden></div><div id="rahmen" hidden></div>`;
     this.eingabe(c);
     this.letzt = performance.now();
     requestAnimationFrame(this.bild);
     this.anzeige(true);
   }
-  beende(): void { this.lebt = false; this.abbruch.abort(); this.szene.weg(); $('ui').innerHTML = ''; }
+  beende(): void { this.lebt = false; this.abbruch.abort(); this.szene.weg(); $('ui').innerHTML = '';
+    const c = document.createElement('canvas'); c.id = 'bild'; $('bild').replaceWith(c); }
 
   // ---------- Takt ----------
   private bild = (jetzt: number): void => {
@@ -122,6 +124,13 @@ export class Spiel {
       case 'frost': this.melde('Das Wasser ist gefroren, das Eis trägt', 'kalt'); break;
       case 'tau': this.melde('Das Eis ist gebrochen', 'kalt'); break;
       case 'wunder': this.melde(`${w.voelker[e.v]!.name}: ${e.text}`, mein ? 'gut' : 'schlecht'); break;
+      case 'marke': if (mein) { this.melde(`Meilenstein: ${e.text}`, 'gut'); geraeusch('gewinn'); } break;
+      case 'zielda': case 'zielbald': {
+        const mal = zielVon(w) === 'grenzmal', name = w.voelker[e.v]!.name, min = e.t === 'zielbald' ? 'einer Minute' : mal ? 'fünf Minuten' : 'zwei Minuten';
+        this.melde(mein ? `${mal ? 'Dein Grenzmal steht' : 'Dein Volk lebt im Wohlstand'}. Sieg in ${min}!` : `${name}: ${mal ? 'Grenzmal steht' : 'Wohlstand erreicht'}. In ${min} ist die Partie verloren!`, mein ? 'gut' : 'schlecht', mal ? e.x : undefined, e.y);
+        geraeusch(mein ? 'gewinn' : 'alarm'); break;
+      }
+      case 'zielweg': this.melde(mein ? 'Du hältst das Ziel nicht mehr' : `${w.voelker[e.v]!.name}: Ziel wieder verloren`, mein ? 'schlecht' : 'gut'); break;
       case 'besiegt': if (!mein) this.melde(`${e.text} ist besiegt!`, 'gut'); break;
     }
   }
@@ -155,7 +164,7 @@ export class Spiel {
     this.setze('jahr', `<svg viewBox="0 0 38 38" width="38" height="38"><title>${this.jahresText()}</title><g fill="none" stroke-width="5" transform="rotate(-90 19 19)"><circle cx="19" cy="19" r="15" stroke="#7fae48" stroke-dasharray="${U * wa * 0.72} ${U}"/><circle cx="19" cy="19" r="15" stroke="#d9903a" stroke-dasharray="${U * wa * 0.28} ${U}" stroke-dashoffset="${-U * wa * 0.72}"/><circle cx="19" cy="19" r="15" stroke="#8fd0e6" stroke-dasharray="${U * (1 - wa)} ${U}" stroke-dashoffset="${-U * wa}"/></g><g transform="rotate(${Math.round(f * 360)} 19 19)"><path d="M19 1.5 L22.5 12 L19 10 L15.5 12Z" fill="#fff"/></g></svg>`);
     $('ktempo').textContent = this.tempo + '×'; $('kpause').classList.toggle('an', this.pause);
     document.body.classList.toggle('offen', !!this.tafel); document.body.classList.toggle('bautnun', !!this.modus);
-    for (const t of ['bauen', 'leute', 'betriebe', 'heer', 'wetter']) $('k' + t).classList.toggle('an', this.tafel === t);
+    for (const t of ['bauen', 'leute', 'betriebe', 'heer', 'wetter', 'ziel']) $('k' + t).classList.toggle('an', this.tafel === t);
     const ta = $('tafel');
     ta.hidden = !this.tafel || !!this.modus && KLEIN();
     if (this.tafel) {
@@ -166,6 +175,7 @@ export class Spiel {
         case 'betriebe': h = T.betriebe(w, this.ich); break;
         case 'heer': h = T.heer(w, this.ich, this.szene.auswahl, this.modus?.a === 'rahmen', this.touch); break;
         case 'wetter': h = T.wetter(w, this.ich, this.jahresText()); break;
+        case 'ziel': h = T.ziel(w, this.ich); break;
         case 'gebaeude': { const g = w.gebaeude.get(this.szene.gewaehlt); if (!g) { this.oeffne(''); return; } h = T.gebaeude(w, this.ich, g, this.szene.auswahl.size); titel = def(g.typ).name; break; }
       }
       this.setze('ttitel', titel); this.setze('inhalt', h);

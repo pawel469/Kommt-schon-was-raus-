@@ -56,7 +56,7 @@ export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
 
 export type Art =
-  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler';
+  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal';
 export type Sammelziel = 'baum' | 'pflanzen' | 'fels' | 'fisch' | 'wasser' | 'feld';
 export type Rubrik = 'holz' | 'nahrung' | 'berg' | 'metall' | 'dorf' | 'wehr';
 
@@ -194,6 +194,10 @@ export const GEB = {
   schrein: {
     name: 'Wetterschrein', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 4, stein: 6, beruf: 'priester',
     ein: { bier: 1 }, dauer: 70, text: 'Opfert Bier und sammelt Gunst für Wunder: Frost, Tauwetter, Ernte, Mut.',
+  },
+  grenzmal: {
+    name: 'Grenzmal', art: 'mal', rubrik: 'dorf', b: 4, t: 4, brett: 30, stein: 40,
+    text: 'Das große Denkmal. Steht es fünf Minuten auf deinem Land, hast du gewonnen. Alle sehen es und werden kommen.',
   },
   wachturm: {
     name: 'Wachturm', art: 'turm', rubrik: 'wehr', b: 2, t: 2, brett: 2, stein: 3, radius: 10, besatzung: 3,

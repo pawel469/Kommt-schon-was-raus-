@@ -10,6 +10,7 @@ Stand: 22.12.2026
 - Jahreszeiten, tragfähiges Eis, Tauwetter, vier Wetterwunder
 - 3D-Darstellung mit Nebel, Tragen, Bauphasen, Schnee, Klangstimmung
 - Bedienung für Maus, Tastatur und Finger, Übersichtskarte, zwölf erste Schritte
+- Vier Ziele: Eroberung, Grenzmal, Wohlstand, Endlos; Partien ohne Gegner; Übersicht, wie weit alle sind
 - Automatisches und eigenes Speichern
 
 ## Geprüft

@@ -4,6 +4,7 @@ import type { Beruf, Rubrik, Typ, Ware } from '../sim/daten.ts';
 import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
+import { HALTEN, MEILENSTEINE, ZIELE, fortschritt, malVon, zielVon } from '../sim/ziele.ts';
 import { bild } from './bildchen.ts';
 
 const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
@@ -24,7 +25,7 @@ export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): stri
   let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="bauten">`;
   for (const t of Object.keys(GEB) as Typ[]) {
     const d = def(t);
-    if (d.rubrik !== rubrik || t === 'burg') continue;
+    if (d.rubrik !== rubrik || t === 'burg' || (d.art === 'mal' && zielVon(w) !== 'grenzmal')) continue;
     h += `<button data-a="bau:${t}" class="${t === rat ? 'rat' : ''}" title="${esc(d.text)}">${bild('g:' + t)}<span>${d.name}</span><span class="preis"><b class="${s[W.brett]! < d.brett ? 'fehlt' : ''}">${bild('w:brett')}${d.brett}</b><b class="${s[W.stein]! < d.stein ? 'fehlt' : ''}">${bild('w:stein')}${d.stein}</b></span></button>`;
   }
   return h + '</div>';
@@ -73,6 +74,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number): string
     h += `<h3>Besatzung (höchstens ${d.besatzung})</h3>` + zeile(bild('f:schwert'), 'Schwertkämpfer', `<em>${s} / ${g.sollS}</em>${kn(-1, 0, 'weniger')}${kn(1, 0, 'mehr')}`) + zeile(bild('f:bogen'), 'Bogenschützen', `<em>${b} / ${g.sollB}</em>${kn(0, -1, 'weniger')}${kn(0, 1, 'mehr')}`);
     if (!g.besatzung.length && g.typ !== 'burg') h += '<p class="warn">Noch unbesetzt: Erst mit einem Soldaten bringt der Turm Land.</p>';
   }
+  if (g.typ === 'grenzmal' && w.voelker[g.v]!.haelt) h += `<p class="gutt">Sieg in ${uhr(HALTEN.grenzmal - (w.takt - w.voelker[g.v]!.haelt!))}</p><p class="leise">Halte die Türme ringsum. Geht das Land verloren, fällt auch das Grenzmal.</p>`;
   if (g.typ === 'kaserne') h += ausbildung(w, ich);
   if (g.typ === 'waffenschmiede') h += waffen(w, ich);
   if (g.typ === 'werkzeugschmiede') h += werkzeug(w, ich);
@@ -127,10 +129,31 @@ export function heer(w: Welt, ich: number, aus: Set<number>, rahmen: boolean, to
   if (touch) h += `<button data-a="rahmen" class="${rahmen ? 'an' : ''}">Mit dem Finger einrahmen</button>`;
   if (n) h += `<h3>Ausgewählt: ${n}</h3><div class="fluss">${Object.entries(sel).map(([k, m]) => (m ? `<span>${bild('f:' + k)}${m}</span>` : '')).join('')}</div><p class="leise">${touch ? 'Tippe' : 'Klicke mit rechts'} auf den Boden zum Marschieren oder auf einen feindlichen Turm zum Erobern.</p><div class="knoepfe"><button data-a="halt">Halt</button><button data-a="waehle:keine">Auswahl aufheben</button></div>`;
   if (!l.hauptmann) h += `<h3>Hauptmann</h3><p class="leise">Dein Hauptmann ist gefallen. Er stärkt alle Soldaten in seiner Nähe um ein Fünftel.</p><button data-a="hauptmann">Neuen Hauptmann rufen (4 Gold)</button>`;
-  h += waffen(w, ich) + ausbildung(w, ich) + '<h3>Völker</h3><table><tr><th>Volk</th><th>Land</th><th>Gefallene</th></tr>';
+  h += waffen(w, ich) + ausbildung(w, ich);
+  return h;
+}
+
+export const uhr = (takte: number): string => { const s = Math.max(0, Math.ceil(takte / 10)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export function ziel(w: Welt, ich: number): string {
+  const z = zielVon(w), q = ZIELE.find((k) => k.id === z)!, v0 = w.voelker[ich]!;
+  let h = `<p><b>${q.name}.</b> ${q.text}</p>`;
+  if (z === 'endlos') {
+    const da = v0.marken ?? [];
+    h += `<h3>Meilensteine: ${da.length} von ${MEILENSTEINE.length}</h3>` + MEILENSTEINE.map((m) => {
+      const ok = da.includes(m.id), ist = Math.min(m.soll, m.ist(w, ich));
+      return `<div class="marke${ok ? ' gutt' : ''}"><div class="zeile"><span>${m.name}</span><em>${ok ? 'geschafft' : `${ist} / ${m.soll}`}</em></div>${ok ? '' : `<div class="balken"><i style="width:${Math.round(ist / m.soll * 100)}%"></i></div>`}</div>`;
+    }).join('');
+  }
+  if (z === 'grenzmal' && !malVon(w, ich)) h += '<div class="knoepfe"><button class="haupt" data-a="bau:grenzmal">Grenzmal setzen</button></div>';
   const land = w.voelker.map(() => 0); for (let k = 0; k < w.n; k++) if (w.land[k]! >= 0) land[w.land[k]!]!++;
-  for (const v of w.voelker) h += `<tr><td><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</td><td>${v.besiegt ? 'besiegt' : land[v.id]}</td><td>${v.gefallen}</td></tr>`;
-  return h + '</table>';
+  for (const v of w.voelker) {
+    h += `<h3><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</h3>`;
+    if (v.besiegt) { h += '<p class="leise">besiegt</p>'; continue; }
+    for (const t of fortschritt(w, v.id)) h += `<div class="marke"><div class="zeile">${bild(t.bild)}<span>${t.name}</span><em>${Math.min(t.ist, 999)} / ${t.soll}</em></div><div class="balken"><i style="width:${Math.min(100, Math.round(t.ist / t.soll * 100))}%"></i></div></div>`;
+    if (v.haelt) h += `<p class="${v.id === ich ? 'gutt' : 'warn'}">Sieg in ${uhr(HALTEN[z] - (w.takt - v.haelt))}</p>`;
+    h += `<p class="leise">${land[v.id]} Felder Land, ${v.gebaut} Gebäude errichtet, ${v.gefallen} Gefallene</p>`;
+  }
+  return h;
 }
 
 export function wetter(w: Welt, ich: number, bisWinter: string): string {
@@ -142,7 +165,7 @@ export function wetter(w: Welt, ich: number, bisWinter: string): string {
 
 export function hilfe(touch: boolean): string {
   return `<div class="anl">
-  <p><b>Ziel.</b> Erobere alle Türme und die Stammburg deiner Gegner. Wer keine Festung mehr hat, ist besiegt.</p>
+  <p><b>Ziel.</b> Du wählst es vor der Partie: erobern, ein Grenzmal bauen, Wohlstand halten oder endlos bauen. Unter „Ziel“ siehst du, wie weit alle sind. Wer keine Festung mehr hat, ist immer besiegt.</p>
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>

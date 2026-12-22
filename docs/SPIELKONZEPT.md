@@ -30,6 +30,13 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Spielbar auf Handy und PC mit derselben Datei.
 - Einfaches Deutsch, keine Fachwörter.
 
-## Siegbedingung
+## Ziele einer Partie
 
-Wer keine Stammburg und keinen Turm mehr hat, ist besiegt.
+Wer keine Stammburg und keinen besetzten Turm mehr hat, ist immer besiegt. Bleibt nur ein Volk übrig, gewinnt es (außer im Endlosmodus). Dazu wählt der Spieler vorher ein Ziel:
+
+- **Eroberung:** alle Gegner besiegen.
+- **Grenzmal:** ein teures Denkmal (30 Bretter, 40 Steine) bauen und fünf Minuten halten. Alle sehen es, Computergegner greifen es gezielt an. Geht das Land verloren, fällt es.
+- **Wohlstand:** zwei Minuten lang 180 Siedler, 120 Nahrung und 20 Gold halten.
+- **Endlos:** kein Sieg, dafür zwölf Meilensteine.
+
+Alle Ziele außer Eroberung gehen auch ohne Gegner.

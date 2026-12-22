@@ -10,9 +10,15 @@ const FORMATE = {
   handy: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
   quer: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
 };
-const w = Welt.neu({ art: 'flusstal', saat: 21, voelker: [{ ki: 1 }, { ki: 1 }] });
+const w = Welt.neu({ art: 'flusstal', saat: 21, ziel: 'grenzmal', voelker: [{ ki: 1 }, { ki: 1 }] });
 for (let i = 0; i < 4650; i++) w.schritt();
-w.voelker[0].ki = null; w.voelker[0].gunst = 45; w.lueften();
+w.voelker[0].ki = null; w.voelker[0].gunst = 45;
+{ // Ein fertiges Grenzmal für das Bild
+  const g = w.burgVon(0); let best = 0, bd = 1e9;
+  for (let k = 0; k < w.n; k++) { const x = k % w.b, y = (k / w.b) | 0, d = Math.hypot(x - g.x, y - g.y); if (d < bd && w.land[k] === 0 && !w.bauplatz('grenzmal', 0, x, y)) { bd = d; best = k; } }
+  if (bd < 1e9) { const m = w.stelleHin('grenzmal', 0, best % w.b, (best / w.b) | 0); m.fertig = true; m.eben = 1; for (let i = 0; i < 30; i++) w.schritt(); }
+}
+ w.lueften();
 const stand = speichere(w);
 const welche = process.argv[2] ? [process.argv[2]] : Object.keys(FORMATE);
 let fehler = 0;
@@ -40,8 +46,11 @@ await Promise.all(welche.map(async (f) => {
   await p.reload(); await p.click('[data-s=weiter]'); await p.waitForFunction(() => window.spiel); await p.waitForTimeout(900);
   await bild('dorf'); await pruefe('dorf');
   await p.evaluate(() => { const s = window.spiel, g = [...s.w.gebaeude.values()].find((q) => q.v === 0 && q.typ === 'wachturm' && q.fertig); s.knopf('zeig:' + g.id); }); await bild('turm'); await pruefe('turm');
-  for (const t of ['heer', 'betriebe', 'leute', 'wetter']) { await p.evaluate((q) => { window.spiel.knopf('tafel:' + q); if (q === 'heer') window.spiel.knopf('waehle:alle'); }, t); await bild(t); await pruefe(t); }
+  for (const t of ['heer', 'betriebe', 'leute', 'wetter', 'ziel']) { await p.evaluate((q) => { window.spiel.knopf('tafel:' + q); if (q === 'heer') window.spiel.knopf('waehle:alle'); }, t); await bild(t); await pruefe(t); }
+  await p.evaluate(() => { const s = window.spiel, g = [...s.w.gebaeude.values()].find((q) => q.typ === 'grenzmal'); if (g) s.knopf('zeig:' + g.id); }); await bild('mal'); await pruefe('mal');
   await p.click('[data-a=menue]'); await bild('pause');
+  await p.click('[data-s=start]'); await p.click('[data-s="gegner:0"]'); await bild('menue2');
+  { const s = await p.evaluate(() => { const r = document.querySelector('[data-s=neu]').getBoundingClientRect(); return r.bottom <= innerHeight; }); if (!s) { fehler++; console.log(f, 'Neue Partie nicht sichtbar'); } }
   await b.close();
 }));
 console.log(fehler ? `${fehler} Auffälligkeiten` : 'Keine Fehler, keine Überlappungen');
