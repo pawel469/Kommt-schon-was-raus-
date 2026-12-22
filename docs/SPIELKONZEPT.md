@@ -49,6 +49,9 @@ Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzäh
 - **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.
 - **Marktplatz:** Ein Händler bringt mit seinem Esel eine Ladung an die nächste Meeresküste, dort tauscht er sie an einem Boot. Der Spieler wählt, was er gibt, was er holt und wie viel er mindestens behält. Tauschen bringt nie Gewinn im Kreis, Waffen sind nicht zu kaufen.
 - **Überfall:** Feindliche Soldaten in der Nähe rauben den Händler aus, die Ladung bleibt liegen. Der Händler überlebt.
+- **Preise:** Jede Reise senkt den Preis der verkauften Ware um 8 % und verteuert die gekaufte um 8 %, höchstens um 40 %. Alle 15 Sekunden erholt sich jeder Preis um 1 %. Eine Ware ist jeweils fünf Minuten lang gesucht und bringt 30 % mehr. Im Kreis tauschen bleibt immer ein Verlust.
+- **Geleitschutz:** Bis zu vier Soldaten je Marktplatz begleiten den Händler. Solange einer in der Nähe lebt, gibt es keinen Raub. Ein anderer Befehl löst sie heraus, danach rücken freie Soldaten nach.
+- **Straße zur Küste:** Ein Knopf am Marktplatz plant das Stück Handelsweg, das im eigenen Land liegt.
 
 ## Grundsätze
 

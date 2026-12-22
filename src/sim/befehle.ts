@@ -4,7 +4,7 @@ import type { Einheit } from './typen.ts';
 import type { Befehl } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { AUSGEWACHSEN } from './karte.ts';
-import { planeStrasse, setzeHandel } from './handel.ts';
+import { planeStrasse, setzeGeleit, setzeHandel } from './handel.ts';
 import { brichAb, werbeSpezialist } from './wirtschaft.ts';
 
 export function fuehreAus(w: Welt, v: number, b: Befehl): string {
@@ -65,7 +65,7 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       l.forEach((u, k) => {
         const f = felder[k] ?? w.i(b.x, b.y), x = f % w.b, y = (f / w.b) | 0;
         if (istSoldat(u.beruf)) {
-          u.tun = null; u.weg = []; u.feind = 0; u.belagert = 0; u.verteidigt = 0; u.ruhe = 0; u.ordre = { x, y, frei: b.frei };
+          delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.belagert = 0; u.verteidigt = 0; u.ruhe = 0; u.ordre = { x, y, frei: b.frei };
         } else if (u.beruf === 'geologe' || u.beruf === 'pionier') {
           brichAb(w, u);
           u.tun = { a: u.beruf === 'geologe' ? 'erkunden' : 'abstecken', ax: b.x, ay: b.y, ziel: -1, s: 0, z: 0 };
@@ -77,11 +77,11 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       const g = w.gebaeude.get(b.g);
       if (!g || g.v === v || !w.istWehr(g) || !g.fertig) return 'Nur fertige feindliche Wehrbauten können erobert werden';
       const l = leute(b.ids).filter((u) => istSoldat(u.beruf));
-      for (const u of l) { u.tun = null; u.weg = []; u.feind = 0; u.ordre = null; u.verteidigt = 0; u.ruhe = 0; u.belagert = g.id; }
+      for (const u of l) { delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.ordre = null; u.verteidigt = 0; u.ruhe = 0; u.belagert = g.id; }
       return l.length ? '' : 'Keine Soldaten ausgewählt';
     }
     case 'halt':
-      for (const u of leute(b.ids)) { if (istSoldat(u.beruf)) { u.tun = null; u.weg = []; u.ordre = null; u.feind = 0; u.belagert = 0; } else brichAb(w, u); }
+      for (const u of leute(b.ids)) { if (istSoldat(u.beruf)) { delete u.geleit; u.tun = null; u.weg = []; u.ordre = null; u.feind = 0; u.belagert = 0; } else brichAb(w, u); }
       return '';
     case 'werkzeug': volk.auftrag[b.w] = Math.max(0, Math.min(20, volk.auftrag[b.w]! + b.n)); return '';
     case 'auto': volk.auto = b.an; return '';
@@ -99,6 +99,7 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
     }
     case 'strasse': return b.von >= 0 && b.nach >= 0 && b.von < w.n && b.nach < w.n ? planeStrasse(w, v, b.von, b.nach, b.weg) : 'Außerhalb der Karte';
     case 'handel': { const g = eigen(b.g); return g ? setzeHandel(w, g, b.gib, b.nimm, b.behalte) : 'Nicht dein Gebäude'; }
+    case 'geleit': { const g = eigen(b.g); return g ? setzeGeleit(g, b.n) : 'Nicht dein Gebäude'; }
     case 'wunder': return wirke(w, v, b.id);
   }
 }

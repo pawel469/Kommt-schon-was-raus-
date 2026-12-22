@@ -1,6 +1,7 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
+import { erholeKurse } from './handel.ts';
 import { liegeplatz } from './boote.ts';
 import { malVon, pruefeZiele, zielVon } from './ziele.ts';
 import type { Ziel } from './ziele.ts';
@@ -408,6 +409,7 @@ export class Welt {
     const t = this.takt;
     this.wetter();
     this.wachstum();
+    erholeKurse(this);
     this.soldatAuf.clear();
     this.soldatenDraussen.length = 0; this.hauptleute.length = 0;
     for (const u of this.einheiten.values()) {

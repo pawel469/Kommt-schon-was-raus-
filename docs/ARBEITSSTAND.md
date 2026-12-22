@@ -13,7 +13,8 @@ Stand: 22.12.2026
 - Vier Völker mit Stärke, Schwäche, eigenem Gebäude und eigenen Dächern
 - Vier Ziele: Eroberung, Grenzmal, Wohlstand, Endlos; Partien ohne Gegner; Übersicht, wie weit alle sind
 - Pflasterstraßen, Marktplatz mit Tauschauftrag, Händler mit Esel, Handelsboot an der Küste, Überfälle; auch die Computergegner nutzen das
-- Bootshaus mit Ruderboot, auch der Computer nutzt es (144 Computerpartien: Siege 43, 43, 42 und 56 %)
+- Handel mit schwankenden Preisen, gesuchten Waren und Geleitschutz
+- Bootshaus mit Ruderboot, auch der Computer nutzt es (je 72 Computerpartien auf zwei Kartensätzen: Heidekraut 56 %, die anderen je nach Karten 36 bis 56 %)
 - Eigene Truppe je Volk und Aufstellung von selbst (108 Computerpartien: Siege 44, 43, 48 und 48 %)
 - Feldzug mit fünf Kapiteln, Auftragsanzeige, Hinweisen unterwegs und Frist im zweiten Kapitel
 - Automatisches und eigenes Speichern

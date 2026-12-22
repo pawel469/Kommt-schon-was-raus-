@@ -55,6 +55,8 @@ async function pc() {
   const markt = await p.evaluate(() => { const s = window.spiel, w = s.w, b = w.burgVon(0); let best = 0, bd = 1e9; for (let k = 0; k < w.n; k++) { const x = k % w.b, y = (k / w.b) | 0, d = Math.hypot(x - b.x, y - b.y); if (d < bd && !w.bauplatz('markt', 0, x, y)) { bd = d; best = k; } } const g = w.stelleHin('markt', 0, best % w.b, (best / w.b) | 0); g.fertig = true; g.eben = 1; s.knopf('zeig:' + g.id); return g.id; });
   await p.click('[data-a="hwahl:gib"]'); await p.click('[data-a="hware:1"]'); await p.click('[data-a="hware:11"]'); await p.click('[data-a="hbehalte:5"]');
   assert.deepEqual(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).handel, markt), { gib: 1, nimm: 11, behalte: 25 });
+  await p.click(`[data-a="geleit:${markt}:1"]`); await p.click(`[data-a="geleit:${markt}:1"]`); assert.equal(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).geleit, markt), 2);
+  { const vor = await felder(p); await p.evaluate(() => { window.spiel.w.burgVon(0).aus[2] = 60; }); await p.click(`[data-a="kueste:${markt}"]`); assert.ok(await felder(p) > vor, 'Straße zur Küste geplant'); }
   await p.click('[data-a=haus]'); assert.equal(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).handel, markt), undefined);
   // Speichern, weiterlaufen, laden
   await p.click('[data-a=menue]'); await p.click('[data-s=speichern]'); assert.equal(await p.textContent('#notiz'), 'Gespeichert.');

@@ -8,7 +8,7 @@ import { HALTEN, MEILENSTEINE, ZIELE, fortschritt, malVon, zielVon } from '../si
 import type { Teil } from '../sim/ziele.ts';
 import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { stammNr, stammVon } from '../sim/staemme.ts';
-import { tausch } from '../sim/handel.ts';
+import { GELEIT, gesucht, kaufKurs, kuestenStueck, neueFelder, strassenPreis, strassenVerlauf, tausch, verkaufsKurs } from '../sim/handel.ts';
 import { bild } from './bildchen.ts';
 
 const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
@@ -43,18 +43,27 @@ function kette(d: ReturnType<typeof def>): string {
 }
 
 export interface Marktwahl { offen: '' | 'gib' | 'nimm'; gib: number; nimm: number; behalte: number }
-function markt(w: Welt, ich: number, h: Marktwahl): string {
+const kurs = (p: number, gut: boolean): string => `<b class="${p === 100 ? '' : gut ? 'gutt' : 'warn'}">${p} %</b>`;
+function markt(w: Welt, ich: number, h: Marktwahl, g: Gebaeude): string {
   const s = w.zaehleWaren(ich), feld = (art: 'gib' | 'nimm', t: string): string => `<button data-a="hwahl:${art}" class="${h.offen === art ? 'an' : ''}">${h[art] >= 0 ? bild('w:' + WAREN[h[art]]) : ''}<span>${t}<b>${h[art] >= 0 ? WARENNAME[WAREN[h[art]]!] : 'wählen'}</b></span></button>`;
-  const t = tausch(h.gib, h.nimm);
-  let o = `<h3>Tauschauftrag</h3><div class="tausch">${feld('gib', 'Gib ab')}${feld('nimm', 'Hol dafür')}</div>`;
+  // Keine Sekunden anzeigen: Jede Änderung baut die Tafel neu auf, und ein Tippen ginge ins Leere
+  const t = tausch(h.gib, h.nimm, w, ich), ueblich = tausch(h.gib, h.nimm), q0 = gesucht(w);
+  let o = `<div class="zeile gesucht">${bild('w:' + WAREN[q0.ware])}<span><b>Gesucht: ${WARENNAME[WAREN[q0.ware]!]}</b><small>Bringt 30 % mehr, noch ${q0.rest > 600 ? `etwa ${Math.ceil(q0.rest / 600)} Minuten` : 'weniger als eine Minute'}</small></span></div><h3>Tauschauftrag</h3><div class="tausch">${feld('gib', 'Gib ab')}${feld('nimm', 'Hol dafür')}</div>`;
   if (h.offen) {
     const art = h.offen;
-    o += `<div class="netz waehl">${WAREN.map((q, i) => { const r = art === 'nimm' && h.gib >= 0 ? tausch(h.gib, i) : null; return art === 'nimm' && h.gib >= 0 && !r ? '' : `<button data-a="hware:${i}" class="${h[art] === i ? 'an' : ''}">${bild('w:' + q)}<b>${r ? `${r.gib}→${r.nimm}` : s[i]}</b>${WARENNAME[q]}</button>`; }).join('')}</div><p class="leise">${art === 'gib' ? 'Die Zahl zeigt deinen Vorrat.' : h.gib >= 0 ? 'Die Zahlen zeigen: so viele gibst du, so viele bekommst du.' : 'Die Zahl zeigt deinen Vorrat.'}</p>`;
-  } else if (t) {
-    o += `<p>Jede Reise: ${t.gib}× ${WARENNAME[WAREN[h.gib]!]} gegen ${t.nimm}× ${WARENNAME[WAREN[h.nimm]!]}</p>` + zeile(bild('w:' + WAREN[h.gib]), 'Mindestens behalten', `<em>${h.behalte}</em><button data-a="hbehalte:-5" aria-label="weniger">−</button><button data-a="hbehalte:5" aria-label="mehr">+</button>`) + '<div class="knoepfe"><button data-a="haus">Handel beenden</button></div>';
+    o += `<div class="netz waehl">${WAREN.map((q, i) => { const r = art === 'nimm' && h.gib >= 0 ? tausch(h.gib, i, w, ich) : null; return art === 'nimm' && h.gib >= 0 && !r ? '' : `<button data-a="hware:${i}" class="${h[art] === i ? 'an' : ''}">${bild('w:' + q)}<b>${r ? `${r.gib}→${r.nimm}` : s[i]}</b>${WARENNAME[q]}</button>`; }).join('')}</div><p class="leise">${art === 'gib' ? 'Die Zahl zeigt deinen Vorrat. Wer oft dasselbe verkauft, bekommt weniger dafür.' : h.gib >= 0 ? 'Die Zahlen zeigen: so viele gibst du, so viele bekommst du.' : 'Die Zahl zeigt deinen Vorrat.'}</p>`;
+  } else if (ueblich) {
+    const vk = verkaufsKurs(w, ich, h.gib), kk = kaufKurs(w, ich, h.nimm);
+    o += (t ? `<p>Jede Reise: ${t.gib}× ${WARENNAME[WAREN[h.gib]!]} gegen ${t.nimm}× ${WARENNAME[WAREN[h.nimm]!]}</p>` : '<p class="warn">Der Preis ist gerade zu schlecht. Der Händler wartet, bis er sich erholt.</p>')
+      + `<p class="leise">Preis: ${WARENNAME[WAREN[h.gib]!]} ${kurs(vk, vk > 100)}, ${WARENNAME[WAREN[h.nimm]!]} ${kurs(kk, false)}. Nach jeder Reise wird es schlechter, mit der Zeit wieder besser.</p>` + zeile(bild('w:' + WAREN[h.gib]), 'Mindestens behalten', `<em>${h.behalte}</em><button data-a="hbehalte:-5" aria-label="weniger">−</button><button data-a="hbehalte:5" aria-label="mehr">+</button>`) + zeile(bild('f:schwert'), 'Geleitschutz', `<em>${g.geleit ?? 0}</em><button data-a="geleit:${g.id}:-1" aria-label="weniger" ${g.geleit ? '' : 'disabled'}>−</button><button data-a="geleit:${g.id}:1" aria-label="mehr" ${(g.geleit ?? 0) >= GELEIT ? 'disabled' : ''}>+</button>`)
+      + '<div class="knoepfe"><button data-a="haus">Handel beenden</button></div>';
+  }
+  if (!h.offen) {
+    const ziel = kuestenStueck(w, g), l = ziel < 0 ? null : strassenVerlauf(w, ich, w.i(g.tx, g.ty), ziel, false), neu = l ? neueFelder(w, l).length : 0;
+    if (neu) o += `<div class="knoepfe"><button data-a="kueste:${g.id}">${bild('w:stein')}Straße zur Küste (${strassenPreis(neu)} Steine)</button></div>`;
   }
   const n = w.voelker[ich]!.gehandelt ?? 0;
-  return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Feindliche Soldaten rauben ihn aus.</p>`;
+  return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Ohne Geleitschutz rauben feindliche Soldaten ihn aus.</p>`;
 }
 
 export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: Marktwahl): string {
@@ -94,7 +103,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
     if (!g.besatzung.length && g.typ !== 'burg') h += '<p class="warn">Noch unbesetzt: Erst mit einem Soldaten bringt der Turm Land.</p>';
   }
   if (g.typ === 'grenzmal' && w.voelker[g.v]!.haelt) h += `<p class="gutt">Sieg in ${uhr(HALTEN.grenzmal - (w.takt - w.voelker[g.v]!.haelt!))}</p><p class="leise">Halte die Türme ringsum. Geht das Land verloren, fällt auch das Grenzmal.</p>`;
-  if (d.art === 'markt') h += markt(w, ich, wahl);
+  if (d.art === 'markt') h += markt(w, ich, wahl, g);
   if (g.typ === 'kaserne') h += ausbildung(w, ich);
   if (g.typ === 'waffenschmiede') h += waffen(w, ich);
   if (g.typ === 'werkzeugschmiede') h += werkzeug(w, ich);
@@ -191,7 +200,7 @@ export function hilfe(touch: boolean): string {
   <p><b>Feldzug.</b> Fünf Kapitel mit eigener Geschichte. Der Auftrag steht links im Bild und unter „Ziel“.</p>
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
-  <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
+  <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Gesuchte Ware bringt mehr, immer dieselbe bringt weniger. Soldaten als Geleitschutz halten Räuber fern. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>

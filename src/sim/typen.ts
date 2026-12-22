@@ -36,6 +36,7 @@ export interface Einheit {
   ordre: { x: number; y: number; frei: boolean } | null; // Marschbefehl; frei = greift unterwegs an
   verteidigt: number; // aus diesem Turm herausgetreten
   ruhe: number; // Wartezeit bis zum nächsten Versuch
+  geleit?: number; // Soldat begleitet den Händler dieses Marktplatzes
 }
 
 export interface Gebaeude {
@@ -70,6 +71,7 @@ export interface Gebaeude {
   meldung: string;
   produkt: number; // Schmieden: was gerade entsteht
   alarm: number; // Takt des letzten Angriffs
+  geleit?: number; // Marktplatz: so viele Soldaten begleiten den Händler
   steg?: number; // Bootshaus: Uferfeld, an dem das Boot liegt
   handel?: { gib: number; nimm: number; behalte: number }; // Marktplatz: Tauschauftrag
 }
@@ -98,6 +100,8 @@ export interface Volk {
   haelt?: number; // Takt, seit dem das Partieziel gehalten wird
   erobert?: number; // eingenommene Türme und Burgen
   gehandelt?: number; // abgeschlossene Handelsreisen
+  verkauft?: number[]; // je Ware: um so viel Prozent ist ihr Preis gefallen, erholt sich von selbst
+  gekauft?: number[]; // je Ware: um so viel Prozent ist sie teurer geworden
   marken?: string[]; // erreichte Meilensteine
 }
 
@@ -120,5 +124,6 @@ export type Befehl =
   | { a: 'ausbildung'; stufe: number }
   | { a: 'strasse'; von: number; nach: number; weg: boolean }
   | { a: 'handel'; g: number; gib: number; nimm: number; behalte: number }
+  | { a: 'geleit'; g: number; n: number }
   | { a: 'hauptmann' }
   | { a: 'wunder'; id: string };

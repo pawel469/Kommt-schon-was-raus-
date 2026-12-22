@@ -635,7 +635,7 @@ export function verteile(w: Welt, volk: Volk): void {
       for (const m of [W.schwert, W.bogen]) for (let k = g.ein[m]! + g.kommt[m]!; k < offen; k++) bedarf.push({ g, waren: [m], rang: vor + k });
       if (volk.ausbildung > 0) for (let k = g.ein[W.gold]! + g.kommt[W.gold]!; k < 6; k++) bedarf.push({ g, waren: [W.gold], rang: vor + k });
     } else if (d.art === 'markt') {
-      const h = g.handel, n = h && tausch(h.gib, h.nimm);
+      const h = g.handel, n = h && (tausch(h.gib, h.nimm, w, v) ?? tausch(h.gib, h.nimm));
       if (!g.arbeiter || !h || !n) continue;
       vorrat ??= w.zaehleWaren(v);
       const frei = vorrat[h.gib]! - h.behalte;

@@ -6,7 +6,7 @@ Jede Schicht soll für sich Spaß machen.
 2. **Feinschliff nach dem ersten Anspielen**: Rückmeldungen einarbeiten, Tempo und Schwierigkeit nachstellen.
 3. **Mehr Ziele** (fertig): Eroberung, Grenzmal, Wohlstand, Endlos mit Meilensteinen, Partien ohne Gegner. Offen: einzelne Aufgaben.
 4. **Völker mit eigenen Stärken** (fertig): vier Völker mit eigenem Gebäude. Gleichgewicht messen mit `node tests/balance.ts`. Offen: eigene Truppenarten.
-5. **Handel und Straßen** (fertig): Pflasterstraßen, Marktplatz, Händler mit Esel, Überfälle. Offen: eigene Boote.
+5. **Handel und Straßen** (fertig): Pflasterstraßen, Marktplatz, Händler mit Esel, Überfälle, lebende Preise, gesuchte Waren, Geleitschutz, Straße zur Küste.
 6. **Kleiner Feldzug** (fertig): „Der Urstein“, fünf Kapitel.
 7. **Mehr Tiefe im Kampf** (fertig): eigene Truppe je Volk, Aufstellung von selbst.
 8. **Eigene Boote** (fertig): Bootshaus mit Ruderboot. Fähren gibt es bewusst nicht: Der Fluss soll im Sommer eine Grenze bleiben, sonst verliert das Eis seinen Sinn.

@@ -3,6 +3,7 @@ import { BOGENWEITE, SCHADEN, SCHLAG, def } from './daten.ts';
 import { maxLp, stammVon, truppeVon } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
+import { begleite } from './handel.ts';
 import { bewege } from './wirtschaft.ts';
 
 const SICHT = 8;
@@ -64,6 +65,7 @@ export function taktSoldat(w: Welt, u: Einheit): void {
 
   if (u.belagert) { belagere(w, u); return; }
 
+  if (u.geleit && !u.ordre) begleite(w, u);
   const steht = bewege(w, u, MARSCH);
   if (u.ordre) {
     if (!steht) return;
@@ -97,7 +99,7 @@ function sucheFeind(w: Welt, u: Einheit): void {
     if (d < bd) { bd = d; best = f.id; }
   }
   u.feind = best;
-  if (best || u.belagert || u.verteidigt) return;
+  if (best || u.belagert || u.verteidigt || u.geleit) return;
   // feindliche Wehrbauten in der Nähe angreifen, wenn auf dem Marsch oder im Feindesland
   const fremd = w.land[w.i(u.x, u.y)] !== u.v;
   if (!fremd && !u.ordre) return;
@@ -208,7 +210,7 @@ export function versorgeTuerme(w: Welt, volk: Volk): void {
       const q = kommt.get(id) ?? { s: 0, b: 0 };
       if (u.beruf === 'schwert') q.s++; else q.b++;
       kommt.set(id, q);
-    } else if (!u.tun && !u.feind && !u.ordre && !u.belagert && w.land[w.i(u.x, u.y)] === v) frei.push(u);
+    } else if (!u.tun && !u.feind && !u.ordre && !u.belagert && !u.geleit && w.land[w.i(u.x, u.y)] === v) frei.push(u);
   }
   for (const g of w.gebaeude.values()) {
     if (g.v !== v || !g.fertig) continue;

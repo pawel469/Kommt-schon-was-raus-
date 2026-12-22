@@ -97,11 +97,43 @@ const WERT: Record<Ware, number> = {
 const HINLAST = 12, RUECKLAST = 8;
 const ABSCHLAG = 0.65; // der ferne Käufer will auch verdienen
 export const KAUFBAR = (m: number): boolean => m !== W.schwert && m !== W.bogen;
-/** So viel gibt es für eine Eselladung; null = eine Ladung reicht nicht */
-export function tausch(gib: number, nimm: number): { gib: number; nimm: number } | null {
+// Der Preis lebt: Jede Reise drückt den Preis der verkauften Ware und hebt den der gekauften
+const DRUCK = 8, GRENZE = 40, ERHOLUNG = 150, GESUCHT = 1.3, WECHSEL = 3000;
+const BEGEHRT: Ware[] = ['brett', 'fisch', 'korn', 'mehl', 'brot', 'fleisch', 'bier', 'stein', 'kohle', 'eisen'];
+/** Diese Ware ist gerade gesucht und bringt mehr. Folgt allein aus Karte und Zeit, für alle Völker gleich */
+export function gesucht(w: Welt): { ware: number; rest: number } {
+  const n = Math.floor(w.takt / WECHSEL);
+  // Schrittweite 3 ist teilerfremd zu 10: nie zweimal dieselbe hintereinander
+  return { ware: W[BEGEHRT[(Math.abs(w.einst.saat) + n * 3) % BEGEHRT.length]!], rest: WECHSEL - (w.takt % WECHSEL) };
+}
+/** Preis in Prozent des Üblichen */
+export const verkaufsKurs = (w: Welt, v: number, m: number): number => Math.round((100 - (w.voelker[v]!.verkauft?.[m] ?? 0)) * (gesucht(w).ware === m ? GESUCHT : 1));
+export const kaufKurs = (w: Welt, v: number, m: number): number => 100 + (w.voelker[v]!.gekauft?.[m] ?? 0);
+function bewegeKurs(w: Welt, v: number, gib: number, nimm: number): void {
+  const q = w.voelker[v]!;
+  q.verkauft ??= WAREN.map(() => 0); q.gekauft ??= WAREN.map(() => 0);
+  q.verkauft[gib] = Math.min(GRENZE, q.verkauft[gib]! + DRUCK); q.gekauft[nimm] = Math.min(GRENZE, q.gekauft[nimm]! + DRUCK);
+}
+export function erholeKurse(w: Welt): void {
+  if (w.takt % ERHOLUNG !== 0) return;
+  for (const q of w.voelker) for (const l of [q.verkauft, q.gekauft]) if (l) for (let m = 0; m < l.length; m++) if (l[m]! > 0) l[m]!--;
+}
+
+/** So viel gibt es für eine Eselladung; null = eine Ladung reicht nicht. Ohne Welt zum üblichen Preis */
+export function tausch(gib: number, nimm: number, w?: Welt, v = 0): { gib: number; nimm: number } | null {
   if (gib < 0 || nimm < 0 || gib === nimm || !KAUFBAR(nimm)) return null;
-  const a = WERT[WAREN[gib]!] * ABSCHLAG, b = WERT[WAREN[nimm]!], m = Math.min(RUECKLAST, Math.floor((HINLAST * a) / b));
+  const a = WERT[WAREN[gib]!] * ABSCHLAG * (w ? verkaufsKurs(w, v, gib) / 100 : 1), b = WERT[WAREN[nimm]!] * (w ? kaufKurs(w, v, nimm) / 100 : 1), m = Math.min(RUECKLAST, Math.floor((HINLAST * a) / b));
   return m < 1 ? null : { gib: Math.ceil((m * b) / a), nimm: m };
+}
+
+/** Das Stück des Wegs zur Küste, das durchs eigene Land führt: letztes Feld für eine Straße; -1 = nicht möglich */
+export function kuestenStueck(w: Welt, g: Gebaeude): number {
+  const ziel = anlegestelle(w, g), von = w.i(g.tx, g.ty);
+  if (ziel < 0) return -1;
+  const l = w.wege.finde(von, ziel, false);
+  let letztes = -1;
+  if (l) for (let i = l.length - 1; i >= 0 && strasseErlaubt(w, g.v, l[i]!); i--) letztes = l[i]!;
+  return letztes >= 0 && strassenVerlauf(w, g.v, von, letztes, false) ? letztes : -1;
 }
 
 /** Nächste Anlegestelle: begehbares Ufer an der Außenküste, das niemand anderem gehört */
@@ -142,6 +174,7 @@ export function taktMarkt(w: Welt, g: Gebaeude): void {
   const u = w.einheiten.get(g.arbeiter);
   if (!u) { g.arbeiter = 0; g.meldung = 'Wartet auf Arbeiter'; return; }
   g.auslastung += ((u.tun?.a === 'handeln' ? 1 : 0) - g.auslastung) * 0.002;
+  if ((w.takt + g.id) % 20 === 0) stelleGeleit(w, g);
   if (g.rast > 0) { g.rast--; return; }
   g.rast = 10;
   const h = g.handel;
@@ -150,13 +183,14 @@ export function taktMarkt(w: Welt, g: Gebaeude): void {
   if (u.innen !== g.id) return;
   if (!h) { g.meldung = 'Wähle, was getauscht werden soll'; return; }
   if (g.pause) { g.meldung = 'Pausiert'; return; }
-  const t = tausch(h.gib, h.nimm)!;
+  const t = tausch(h.gib, h.nimm, w, g.v);
+  if (!t) { g.meldung = 'Der Preis ist gerade zu schlecht'; return; }
   if (g.ein[h.gib]! < t.gib) { g.meldung = 'Wartet auf Waren'; return; }
   if (g.aus[h.nimm]! >= 16) { g.meldung = 'Lager voll'; return; }
   const ziel = anlegestelle(w, g);
   if (ziel < 0) { g.meldung = 'Kein freier Weg zur Küste'; g.rast = 60; return; }
   g.meldung = '';
-  g.ein[h.gib]! -= t.gib;
+  g.ein[h.gib]! -= t.gib; bewegeKurs(w, g.v, h.gib, h.nimm);
   u.innen = 0; u.x = u.zx = g.tx; u.y = u.zy = g.ty; u.t = 0; u.traegt = h.gib;
   u.tun = { a: 'handeln', ziel, s: 0, z: 0, gib: h.gib, n: t.gib, nimm: h.nimm, m: t.nimm };
 }
@@ -166,7 +200,7 @@ export function handle(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'han
   if (!g) { brichAb(w, u); return; }
   if (u.traegt >= 0 && (w.takt + u.id) % 4 === 0) {
     const f = w.soldatenDraussen.find((q) => q.v !== u.v && Math.hypot(q.x - u.x, q.y - u.y) < 2.3);
-    if (f) {
+    if (f && !w.soldatenDraussen.some((q) => q.geleit === g.id && q.v === u.v && Math.hypot(q.x - u.x, q.y - u.y) < 6)) {
       w.legeAb(u.x, u.y, u.traegt, t.s === 2 ? t.m : t.n);
       u.traegt = -1; t.s = 2; t.m = 0; u.weg = [];
       w.melde({ t: 'ueberfall', x: u.x, y: u.y, v: u.v, n: f.v });
@@ -188,6 +222,38 @@ export function handle(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'han
     if (t.nimm !== t.gib) { const v = w.voelker[u.v]!; v.gehandelt = (v.gehandelt ?? 0) + 1; w.melde({ t: 'handel', x: g.tx, y: g.ty, v: u.v, n: t.m, text: String(t.nimm) }); }
   }
   u.traegt = -1; u.tun = null; u.weg = []; u.innen = g.id; g.rast = 15;
+}
+
+// ---------- Geleitschutz ----------
+export const GELEIT = 4; // so viele Soldaten höchstens
+function stelleGeleit(w: Welt, g: Gebaeude): void {
+  const soll = g.handel && !g.pause ? g.geleit ?? 0 : 0, da: Einheit[] = [], frei: Einheit[] = [];
+  for (const u of w.soldatenDraussen) {
+    if (u.v !== g.v || u.beruf === 'hauptmann') continue;
+    if (u.geleit === g.id) da.push(u);
+    else if (!u.geleit && !u.tun && !u.feind && !u.ordre && !u.belagert && !u.verteidigt && w.land[w.i(u.x, u.y)] === g.v) frei.push(u);
+  }
+  while (da.length > soll) delete da.pop()!.geleit;
+  if (da.length >= soll) return;
+  const weit = (u: Einheit): number => Math.hypot(u.x - g.tx, u.y - g.ty);
+  frei.sort((a, b) => weit(a) - weit(b) || a.id - b.id);
+  for (const u of frei) {
+    if (da.length >= soll) return;
+    if (w.wege.verbunden(w.i(u.x, u.y), w.i(g.tx, g.ty))) { u.geleit = g.id; da.push(u); }
+  }
+}
+/** Bleibt beim Händler oder wartet am Marktplatz */
+export function begleite(w: Welt, u: Einheit): void {
+  const g = w.gebaeude.get(u.geleit!);
+  if (!g || g.v !== u.v) { delete u.geleit; return; }
+  const h = w.einheiten.get(g.arbeiter), wen = h && !h.innen ? h : { x: g.tx, y: g.ty };
+  if (Math.hypot(wen.x - u.x, wen.y - u.y) <= 2.5) { u.weg = []; return; }
+  if ((w.takt + u.id) % 10 === 0) w.geheZu(u, wen.x, wen.y, true);
+}
+export function setzeGeleit(g: Gebaeude, n: number): string {
+  if (def(g.typ).art !== 'markt') return 'Kein Marktplatz';
+  g.geleit = Math.max(0, Math.min(GELEIT, Math.round(n)));
+  return '';
 }
 
 export function setzeHandel(w: Welt, g: Gebaeude, gib: number, nimm: number, behalte: number): string {

@@ -9,7 +9,7 @@ import { Szene } from '../render/szene.ts';
 import { geraeusch, klangLage, pausiereTon, stimmung } from '../audio/klang.ts';
 import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
-import { neueFelder, strassenPreis, strassenVerlauf, tausch } from '../sim/handel.ts';
+import { neueFelder, strassenPreis, strassenVerlauf, kuestenStueck, tausch } from '../sim/handel.ts';
 import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
@@ -346,6 +346,8 @@ export class Spiel {
         this.setzeMarkt(); break;
       }
       case 'hbehalte': this.markt.behalte = Math.max(0, Math.min(200, this.markt.behalte + id)); this.setzeMarkt(); break;
+      case 'geleit': { const g = w.gebaeude.get(id); if (g) this.befehl({ a: 'geleit', g: id, n: (g.geleit ?? 0) + Number(t[2]) }); break; }
+      case 'kueste': { const g = w.gebaeude.get(id), k = g ? kuestenStueck(w, g) : -1; if (g && k >= 0 && this.befehl({ a: 'strasse', von: w.i(g.tx, g.ty), nach: k, weg: false }, 'setzen')) this.melde('Die Straße zur Küste ist geplant', 'gut'); break; }
       case 'haus': this.markt.gib = this.markt.nimm = -1; this.markt.offen = ''; this.setzeMarkt(); break;
       case 'abbruch': this.brichAb(); break;
       case 'pause0': this.pause = !this.pause; this.anzeige(true); break;

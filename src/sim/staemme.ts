@@ -33,7 +33,7 @@ export const STAEMME: Stamm[] = [
   {
     name: VOLKSNAMEN[3]!, farbe: FARBEN[3]!, bau: 'steinkreis',
     gut: 'Schnelle Bergleute, zähe Schwertkämpfer.', schlecht: 'Langsame Säger.',
-    tempo: { bergmann: 1.25, saeger: 0.8 }, leben: { schwert: 1.03 }, schaden: {},
+    tempo: { bergmann: 1.18, saeger: 0.8 }, leben: { schwert: 1.03 }, schaden: {},
     truppe: { name: 'Schildwachen', beruf: 'schwert', text: 'fangen ein Viertel des Pfeilschadens mit dem Schild ab' },
   },
 ];

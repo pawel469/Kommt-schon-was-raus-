@@ -94,7 +94,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 #schritt ul{list-style:none;margin:5px 0 3px;padding:0}#schritt li{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;line-height:1.55}#schritt li b{font-variant-numeric:tabular-nums}
 #meld .ruf{border-left-color:var(--gold);max-width:min(360px,calc(100vw - 130px));white-space:normal;text-align:left;line-height:1.3}
 .fenster>*{flex-shrink:0}
-.truppe .b{width:52px;height:52px}.truppe small{display:block;font-size:13px;opacity:.85;line-height:1.3}
+.gesucht{border-left:3px solid var(--gold);padding-left:9px}.truppe .b{width:52px;height:52px}.gesucht small,.truppe small{display:block;font-size:13px;opacity:.85;line-height:1.3}
 .zug{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 14px;border-color:var(--gold)}.zug .b{width:52px;height:52px;flex:none}.zug b{font-size:17px}.zug small,.kapitel small{display:block;font-size:13px;opacity:.85;line-height:1.3;font-weight:400}
 .kapitel{display:flex;flex-direction:column;gap:7px}.kapitel button{display:flex;align-items:center;gap:13px;text-align:left;padding:9px 14px}.kapitel button>b{font-size:23px;width:20px;text-align:center;flex:none}.kapitel span{flex:1;font-size:16px;font-weight:600}.kapitel em{font-style:normal;font-size:13px;color:var(--gold)}
 .wenke{display:flex;gap:14px;align-items:flex-start}.wenke .b{width:84px;height:84px;flex:none}.wenke p{font-size:16.5px;line-height:1.5;margin:0 0 10px}
@@ -136,3 +136,5 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 @media (max-height:520px) and (min-width:641px){.offen #leiste button{width:54px}}
 .voelker button{position:relative;padding-right:64px}.voelker img{position:absolute;right:8px;top:8px;width:48px;height:48px}.voelker .punkt{margin-right:6px;box-shadow:0 0 0 1px #0006}
 @media (max-width:640px){.wahl.vier.voelker:not(.kurz){grid-template-columns:1fr}}
+.waehl button.an,.waehl button.an b{color:#231a08!important}
+[data-a^="kueste:"]{display:flex;align-items:center;justify-content:center;gap:8px}

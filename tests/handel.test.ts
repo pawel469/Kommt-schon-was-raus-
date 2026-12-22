@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Welt } from '../src/sim/welt.ts';
 import { GEB, W, WZAHL, def } from '../src/sim/daten.ts';
 import type { GebDef, Typ, Ware } from '../src/sim/daten.ts';
-import { GEPLANT, GEPFLASTERT, KAUFBAR, neueFelder, strassenPreis, strassenVerlauf, tausch } from '../src/sim/handel.ts';
+import { GEPLANT, GEPFLASTERT, KAUFBAR, neueFelder, strassenPreis, strassenVerlauf, tausch, gesucht, kaufKurs, kuestenStueck, verkaufsKurs } from '../src/sim/handel.ts';
 import { lade, speichere } from '../src/sim/spielstand.ts';
 
 const neu = (gegner = false): Welt => Welt.neu({ art: 'flusstal', saat: 4, ziel: 'endlos', voelker: gegner ? [{ ki: null }, { ki: null }] : [{ ki: null }] });
@@ -71,7 +71,7 @@ test('Der Händler bringt Waren weg und andere zurück, behält aber den Rest', 
   lauf(w, 9000);
   const n = w.voelker[0]!.gehandelt ?? 0, s = w.zaehleWaren(0);
   assert.ok(n >= 2, 'Reisen: ' + n);
-  assert.equal(s[W.kohle], n * t.nimm);
+  assert.ok(s[W.kohle]! > 0 && s[W.kohle]! <= n * (t.nimm + 1), `Kohle ${s[W.kohle]} aus ${n} Reisen`);
   assert.ok(s[W.brett]! + g.ein[W.brett]! >= 30 - t.gib, 'behält: ' + s[W.brett]);
   assert.notEqual(w.befehl(0, { a: 'handel', g: g.id, gib: W.brett, nimm: W.schwert, behalte: 0 }), '');
 });
@@ -96,4 +96,35 @@ test('Straßen und Aufträge überstehen das Speichern, alte Stände laden weite
   assert.equal(speichere(z), speichere(w), 'läuft gleich weiter');
   const alt = JSON.parse(text); delete alt.strasse; for (const q of alt.einheiten ?? []) if ((q[1] ?? q).tun?.a === 'pflastern') (q[1] ?? q).tun = null;
   const y = lade(JSON.stringify(alt)); lauf(y, 50); assert.equal(y.strasse.length, y.n);
+});
+test('Preise: Verkaufen drückt, Kaufen verteuert, mit der Zeit erholt es sich', () => {
+  const w = neu(), g = baue(w, 'markt'); w.burgVon(0)!.aus[W.brett] = 90;
+  w.befehl(0, { a: 'handel', g: g.id, gib: W.brett, nimm: W.kohle, behalte: 0 });
+  for (let i = 0; i < 5000 && !(w.voelker[0]!.verkauft?.[W.brett]); i++) lauf(w, 1);
+  assert.ok(w.voelker[0]!.verkauft![W.brett]! >= 7); assert.ok(kaufKurs(w, 0, W.kohle) >= 107);
+  w.befehl(0, { a: 'handel', g: g.id, gib: -1, nimm: -1, behalte: 0 }); lauf(w, 3000);
+  assert.equal(kaufKurs(w, 0, W.kohle), 100); assert.equal(w.voelker[0]!.verkauft![W.brett], 0);
+});
+test('Gesuchte Ware wechselt und bringt mehr, im Kreis bleibt es Verlust', () => {
+  const w = neu(), a = gesucht(w); assert.equal(verkaufsKurs(w, 0, a.ware), 130);
+  for (let b = 0; b < WZAHL; b++) { const t = tausch(a.ware, b, w, 0), u = tausch(b, a.ware, w, 0); if (t && u) assert.ok((t.nimm / t.gib) * (u.nimm / u.gib) < 0.8); }
+  w.takt += a.rest; assert.notEqual(gesucht(w).ware, a.ware);
+});
+test('Geleitschutz begleitet den Händler und verhindert den Überfall', () => {
+  const w = neu(true), g = baue(w, 'markt'), burg = w.burgVon(0)!; burg.aus[W.brett] = 60;
+  w.befehl(0, { a: 'handel', g: g.id, gib: W.brett, nimm: W.kohle, behalte: 0 });
+  assert.equal(w.befehl(0, { a: 'geleit', g: g.id, n: 3 }), ''); assert.notEqual(w.befehl(1, { a: 'geleit', g: g.id, n: 1 }), '');
+  for (let i = 0; i < 3; i++) w.neueEinheit('schwert', 0, burg.tx, burg.ty + 2, 2);
+  const haendler = () => w.einheiten.get(g.arbeiter), schutz = () => [...w.einheiten.values()].filter((u) => u.geleit === g.id);
+  for (let i = 0; i < 6000 && !(haendler()?.tun?.a === 'handeln' && (haendler()!.tun as { s: number }).s === 1); i++) lauf(w, 1);
+  const h = haendler()!; assert.equal(schutz().length, 3); assert.ok(schutz().every((u) => Math.hypot(u.x - h.x, u.y - h.y) < 6), 'alle nah dabei');
+  for (let i = 0; i < 300 && (h.tun as { s: number }).s === 1; i++) lauf(w, 1); lauf(w, 40);
+  w.ereignisse.length = 0; w.neueEinheit('schwert', 1, h.x, h.y, 0); for (let i = 0; i < 30; i++) w.schritt();
+  assert.ok(!w.ereignisse.some((e) => e.t === 'ueberfall')); assert.ok(h.traegt >= 0);
+  const u = schutz()[0]!; w.befehl(0, { a: 'halt', ids: [u.id] }); assert.equal(u.geleit, undefined);
+  w.befehl(0, { a: 'abreissen', g: g.id }); lauf(w, 400); assert.equal(schutz().length, 0);
+});
+test('Straße zur Küste bleibt im eigenen Land', () => {
+  const w = neu(), g = baue(w, 'markt'), k = kuestenStueck(w, g); assert.ok(k >= 0); w.burgVon(0)!.aus[W.stein] = 60;
+  assert.equal(w.befehl(0, { a: 'strasse', von: w.i(g.tx, g.ty), nach: k, weg: false }), ''); assert.ok(w.strasse.every((s, q) => !s || w.land[q] === 0));
 });

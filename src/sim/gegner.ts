@@ -260,8 +260,10 @@ function verwalten(w: Welt, v: Volk, l: Lage): void {
     ki.merk.markt = w.takt + 900;
     let gib = -1, viel = 24;
     for (const m of [W.stamm, W.brett, W.stein, W.korn, W.fisch, W.brot, W.fleisch, W.kohle]) if (l.waren[m]! > viel) { viel = l.waren[m]!; gib = m; }
-    const nimm = ([[W.stein, 10], [W.kohle, 6], [W.eisen, 5], [W.gold, 6]] as const).find(([m, n]) => m !== gib && l.waren[m]! < n && tausch(gib, m))?.[0] ?? -1;
+    const nimm = ([[W.stein, 10], [W.kohle, 6], [W.eisen, 5], [W.gold, 6]] as const).find(([m, n]) => m !== gib && l.waren[m]! < n && tausch(gib, m, w, v.id))?.[0] ?? -1;
     w.befehl(v.id, { a: 'handel', g: markt.id, gib: nimm < 0 ? -1 : gib, nimm, behalte: 16 });
+    const schutz = ki.stufe > 0 && l.armee.length > 10 ? 2 : 0;
+    if ((markt.geleit ?? 0) !== schutz) w.befehl(v.id, { a: 'geleit', g: markt.id, n: schutz });
   }
   if (l.waren[W.gold]! >= (zielVon(w) === 'wohlstand' && ki.stufe > 0 ? 26 : 8) && !w.hauptleute.some((h) => h.v === v.id)) w.befehl(v.id, { a: 'hauptmann' });
   if (v.gunst >= 15 && !w.winter() && ki.stufe > 0 && v.gunst > 90) w.befehl(v.id, { a: 'wunder', id: 'ernte' });
