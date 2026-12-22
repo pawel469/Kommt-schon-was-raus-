@@ -129,6 +129,13 @@ export function patch(m: THREE.Material, sorte: Sorte, farbig: boolean): void {
 varying float vAuf; varying float vLaub; uniform float uSchnee;
 #ifdef S_BAU
 varying float vBau; varying vec3 vOrt; varying float vDach; varying float vZiegel;
+#ifndef SCHLICHT
+// Neigt die Normale nach einer gedachten Höhe: Ziegel wölben sich, Putz wird uneben
+vec3 beule(vec3 n, vec3 p, float h){
+  vec3 dx = dFdx(p), dy = dFdy(p), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1);
+  vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g);
+}
+#endif
 #endif
 `).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifdef S_BAU
@@ -166,6 +173,15 @@ if (vLaub > 0.5) diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.66), vec3(1.22, 1.18
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * smoothstep(0.25, 0.6, vAuf) * 0.93);
 #endif
 `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#if defined(S_BAU) && defined(FARBIG) && !defined(SCHLICHT)
+{ float nah = 1.0 - smoothstep(14.0, 38.0, vViewPosition.z); // in der Ferne flimmert es sonst
+  if (nah > 0.01) {
+    float hoehe;
+    if (vDach > -0.5) { float zx = fract(vZiegel) * 2.0 - 1.0; hoehe = 0.02 * (1.0 - zx * zx); }
+    else { vec2 wa = vec2(vOrt.x + vOrt.z, vOrt.y); hoehe = 0.022 * rr(wa * 5.0) + 0.009 * rr(wa * 13.0 + 7.0); }
+    normal = beule(normal, -vViewPosition, hoehe * nah);
+  } }
+#endif
 #if defined(S_NATUR) && defined(FARBIG)
 // ausgefranster Rand: aus der glatten Kugel wird Laub
 if (vLaub > 0.5 && dot(normal, normalize(vViewPosition)) < 0.75 * blatt) discard;
