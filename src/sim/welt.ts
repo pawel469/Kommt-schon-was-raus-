@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
+import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
 import { malVon, pruefeZiele, zielVon } from './ziele.ts';
 import type { Ziel } from './ziele.ts';
 import {
@@ -22,6 +23,7 @@ export interface Einstellung {
   voelker: { ki: number | null; name?: string; stamm?: number }[]; // ki: null = Mensch, sonst Stärke 0..2
   groesse?: number;
   ziel?: Ziel;
+  kapitel?: number; // Feldzug: Nummer in KAPITEL
 }
 
 export class Welt {
@@ -83,6 +85,7 @@ export class Welt {
     const staemme = verteileStaemme(einst.voelker.map((v) => v.stamm));
     einst.voelker.forEach((v, i) => w.gruendeVolk(i, v.ki, staemme[i]!, v.name));
     w.rechneGebiet();
+    kapitelVon(w)?.beginn?.(w);
     w.lueften();
     return w;
   }
@@ -490,8 +493,9 @@ export class Welt {
       this.rechneGebiet();
     }
     const leben = this.voelker.filter((v) => !v.besiegt);
+    const auftrag = pruefeAuftrag(this);
     if (zielVon(this) === 'endlos') { pruefeZiele(this); return; }
-    const durchZiel = pruefeZiele(this);
+    const durchZiel = auftrag >= 0 ? auftrag : pruefeZiele(this);
     if (durchZiel >= 0 || (leben.length === 1 && this.voelker.length > 1)) { this.sieger = durchZiel >= 0 ? durchZiel : leben[0]!.id; this.melde({ t: 'sieg', x: 0, y: 0, v: this.sieger }); }
   }
 

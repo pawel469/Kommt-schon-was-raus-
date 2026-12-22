@@ -5,6 +5,8 @@ import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { HALTEN, MEILENSTEINE, ZIELE, fortschritt, malVon, zielVon } from '../sim/ziele.ts';
+import type { Teil } from '../sim/ziele.ts';
+import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { stammNr, stammVon } from '../sim/staemme.ts';
 import { tausch } from '../sim/handel.ts';
 import { bild } from './bildchen.ts';
@@ -152,9 +154,10 @@ export function heer(w: Welt, ich: number, aus: Set<number>, rahmen: boolean, to
 }
 
 export const uhr = (takte: number): string => { const s = Math.max(0, Math.ceil(takte / 10)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const teil = (t: Teil): string => `<div class="marke"><div class="zeile">${bild(t.bild)}<span>${t.name}</span><em>${Math.min(t.ist, 999)} / ${t.soll}</em></div><div class="balken"><i style="width:${Math.min(100, Math.round(t.ist / t.soll * 100))}%"></i></div></div>`;
 export function ziel(w: Welt, ich: number): string {
-  const z = zielVon(w), q = ZIELE.find((k) => k.id === z)!, v0 = w.voelker[ich]!;
-  let h = `<p><b>${q.name}.</b> ${q.text}</p>`;
+  const z = zielVon(w), q = ZIELE.find((k) => k.id === z), v0 = w.voelker[ich]!, kap = kapitelVon(w);
+  let h = kap ? `<p><b>${kap.titel}.</b> ${kap.auftrag}</p>${kap.frist && w.sieger < 0 ? `<p class="warn">Noch ${uhr(kap.frist.takt - w.takt)}</p>` : ''}${aufgabenStand(w).map(teil).join('')}` : `<p><b>${q!.name}.</b> ${q!.text}</p>`;
   if (z === 'endlos') {
     const da = v0.marken ?? [];
     h += `<h3>Meilensteine: ${da.length} von ${MEILENSTEINE.length}</h3>` + MEILENSTEINE.map((m) => {
@@ -168,7 +171,7 @@ export function ziel(w: Welt, ich: number): string {
     h += `<h3><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</h3>`;
     if (v.besiegt) { h += '<p class="leise">besiegt</p>'; continue; }
     const st = stammVon(v); h += `<p class="leise"><span class="gutt">+</span> ${st.gut} ${def(st.bau).name}.<br><span class="warn">−</span> ${st.schlecht}</p>`;
-    for (const t of fortschritt(w, v.id)) h += `<div class="marke"><div class="zeile">${bild(t.bild)}<span>${t.name}</span><em>${Math.min(t.ist, 999)} / ${t.soll}</em></div><div class="balken"><i style="width:${Math.min(100, Math.round(t.ist / t.soll * 100))}%"></i></div></div>`;
+    for (const t of fortschritt(w, v.id)) h += teil(t);
     if (v.haelt) h += `<p class="${v.id === ich ? 'gutt' : 'warn'}">Sieg in ${uhr(HALTEN[z] - (w.takt - v.haelt))}</p>`;
     h += `<p class="leise">${land[v.id]} Felder Land, ${v.gebaut} Gebäude errichtet, ${v.gefallen} Gefallene</p>`;
   }
@@ -185,6 +188,7 @@ export function wetter(w: Welt, ich: number, bisWinter: string): string {
 export function hilfe(touch: boolean): string {
   return `<div class="anl">
   <p><b>Volk.</b> Jedes der vier Völker hat Stärken, eine Schwäche und ein eigenes Gebäude. Unter „Ziel“ stehen sie zum Nachlesen.</p><p><b>Ziel.</b> Du wählst es vor der Partie: erobern, ein Grenzmal bauen, Wohlstand halten oder endlos bauen. Unter „Ziel“ siehst du, wie weit alle sind. Wer keine Festung mehr hat, ist immer besiegt.</p>
+  <p><b>Feldzug.</b> Fünf Kapitel mit eigener Geschichte. Der Auftrag steht links im Bild und unter „Ziel“.</p>
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
   <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>

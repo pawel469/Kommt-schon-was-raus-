@@ -1,5 +1,6 @@
 // Einstieg: Startbild, Einstellungen, Laden, Ende
 import { def } from './sim/daten.ts';
+import { KAPITEL, kapitelEinstellung, kapitelVon } from './sim/feldzug.ts';
 import { STAEMME } from './sim/staemme.ts';
 import { KARTEN } from './sim/karte.ts';
 import type { Kartenart } from './sim/karte.ts';
@@ -41,6 +42,21 @@ function neu(): void {
   const andere = [0, 1, 2, 3].filter((s) => s !== wahl.volk).map((s) => [Math.random(), s] as const).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
   starte(Welt.neu({ art: wahl.art, saat, ziel: wahl.gegner || wahl.ziel !== 'eroberung' ? wahl.ziel : 'endlos', voelker: [{ ki: null, stamm: wahl.volk }, ...andere.slice(0, wahl.gegner).map((stamm) => ({ ki: wahl.staerke, stamm }))] }));
 }
+// ---------- Feldzug ----------
+const geschafft = (): number => Math.max(0, Math.min(KAPITEL.length, Number(lies('feldzug')) || 0));
+const ZAHL = ['Erstes', 'Zweites', 'Drittes', 'Viertes', 'Fünftes'];
+function feldzugbild(): void {
+  const da = geschafft();
+  zeige(`<div><h1>Der Urstein</h1><p class="leise" style="font-size:16px;margin-top:8px">${da >= KAPITEL.length ? 'Du hast alle fünf Kapitel geschafft.' : 'Ein kleiner Feldzug in fünf Kapiteln.'}</p></div>
+  <div class="kapitel">${KAPITEL.map((k, i) => `<button data-s="kapitel:${i}" class="${i === da ? 'haupt' : ''}" ${i > da ? 'disabled' : ''}><b>${i + 1}</b><span>${i > da ? 'Noch verschlossen' : k.titel}<small>${i > da ? 'Schaffe zuerst das Kapitel davor.' : k.auftrag}</small></span>${i < da ? '<em>geschafft</em>' : ''}</button>`).join('')}</div>
+  <button data-s="start">Zurück</button>`);
+}
+function erzaehle(nr: number): void {
+  const k = KAPITEL[nr]!;
+  zeige(`<div><p class="leise">${ZAHL[nr]} Kapitel</p><h2 style="font-size:32px">${k.titel}</h2></div>
+  <div class="wenke">${bild('f:pionier')}<div>${k.vorher.map((t) => `<p>${t}</p>`).join('')}</div></div>
+  <p><b>Dein Auftrag:</b> ${k.auftrag}</p><button class="haupt" data-s="los:${nr}">Los geht’s</button><button data-s="feldzug">Zurück</button>`);
+}
 function ladeStand(k: string): boolean {
   const t = lies(k);
   if (!t) return false;
@@ -55,6 +71,8 @@ function startbild(): void {
   if (spiel) { spiel.beende(); spiel = null; }
   zeige(`<div><h1>Grenzstein</h1><p class="leise" style="font-size:16px;margin-top:8px">Baue ein Dorf, versetze deine Grenzen, warte auf das Eis.</p></div>
   ${lies('auto') ? '<button class="haupt" data-s="weiter">Letzte Partie fortsetzen</button>' : ''}
+  <button data-s="feldzug" class="zug">${bild('g:grenzmal')}<span><b>Feldzug: Der Urstein</b><small>${geschafft() ? `${geschafft()} von ${KAPITEL.length} Kapiteln geschafft` : 'Fünf Kapitel mit Geschichte, gut für den Einstieg'}</small></span></button>
+  <h2 style="margin-top:6px">Freie Partie</h2>
   <div class="feld"><b>Karte</b><div class="wahl">${KARTEN.map((k) => `<button data-s="art:${k.id}" class="${wahl.art === k.id ? 'an' : ''}"><b>${k.name}</b><small>${k.text}</small></button>`).join('')}</div></div>
   <div class="feld"><b>Dein Volk</b><div class="wahl vier voelker">${STAEMME.map((s, i) => `<button data-s="volk:${i}" class="${wahl.volk === i ? 'an' : ''}">${bild('g:' + s.bau)}<b><span class="punkt" style="background:${s.farbe}"></span>${s.name}</b><small>${s.gut}<br>Schwäche: ${s.schlecht}<br>Eigenes Gebäude: ${def(s.bau).name}</small></button>`).join('')}</div></div>
   <div class="feld"><b>Ziel</b><div class="wahl vier">${ZIELE.map((k) => `<button data-s="ziel:${k.id}" class="${wahl.ziel === k.id ? 'an' : ''}" ${k.id === 'eroberung' && !wahl.gegner ? 'disabled' : ''}><b>${k.name}</b><small>${k.text}</small></button>`).join('')}</div></div>
@@ -68,6 +86,16 @@ function pausenbild(): void {
 }
 function ende(sieg: boolean): void {
   const w = spiel!.w, s = Math.round(w.takt / 10), z = zielVon(w), fest = w.voelker.filter((v) => !v.besiegt).length;
+  const k = kapitelVon(w), nr = w.einst.kapitel ?? 0;
+  if (k) {
+    const vorzeitig = k.frist && w.takt >= k.frist.takt;
+    if (sieg) merk('feldzug', String(Math.max(geschafft(), nr + 1)));
+    zeige(sieg ? `<div><p class="leise">${ZAHL[nr]} Kapitel geschafft</p><h1>${nr + 1 < KAPITEL.length ? 'Weiter geht’s!' : 'Ende gut!'}</h1></div><div class="wenke">${bild('f:pionier')}<div><p>${k.nachher}</p></div></div>
+      ${nr + 1 < KAPITEL.length ? `<button class="haupt" data-s="kapitel:${nr + 1}">Nächstes Kapitel</button>` : '<p>Du hast den ganzen Feldzug geschafft. In der freien Partie warten vier Völker und vier Ziele auf dich.</p><button class="haupt" data-s="start">Zum Startbild</button>'}<button data-s="zu">Weiter umschauen</button>`
+      : `<h1>Nicht geschafft</h1><p>${vorzeitig ? k.frist!.text : w.voelker[0]!.besiegt ? 'Deine letzte Festung ist gefallen.' : 'Vogt Harms Grenzmal hat gehalten.'}</p><button class="haupt" data-s="kapitel:${nr}">Noch einmal versuchen</button><button data-s="start">Zum Startbild</button>`);
+    try { localStorage.removeItem('grenzstein.auto'); } catch { /* egal */ }
+    return;
+  }
   const grund = sieg ? (fest === 1 && w.voelker.length > 1 ? 'Alle Grenzsteine tragen deine Farbe.' : z === 'grenzmal' ? 'Dein Grenzmal steht für alle Zeit.' : 'Dein Volk lebt in Wohlstand.')
     : w.voelker[0]!.besiegt ? 'Deine letzte Festung ist gefallen.' : `${esc(w.voelker[w.sieger]!.name)} waren schneller: ${z === 'grenzmal' ? 'Ihr Grenzmal hat gehalten.' : 'Ihr Volk lebt in Wohlstand.'}`;
   zeige(`<h1>${sieg ? 'Sieg!' : 'Niederlage'}</h1><p>${grund} Die Partie dauerte ${Math.floor(s / 60)} Minuten Spielzeit.</p>
@@ -84,6 +112,9 @@ decke.addEventListener('click', (e) => {
   const frisch = (): void => { const f = decke.firstElementChild!, y = f.scrollTop; (spiel ? pausenbild : startbild)(); decke.firstElementChild!.scrollTop = y; };
   switch (a) {
     case 'neu': b.textContent = 'Die Karte entsteht …'; setTimeout(neu, 30); break;
+    case 'feldzug': feldzugbild(); break;
+    case 'kapitel': if (spiel) { spiel.beende(); spiel = null; } erzaehle(Number(v)); break;
+    case 'los': b.textContent = 'Die Karte entsteht …'; setTimeout(() => starte(Welt.neu(kapitelEinstellung(Number(v)))), 30); break;
     case 'weiter': if (!ladeStand('auto')) { b.textContent = 'Dieser Spielstand lässt sich nicht mehr laden'; try { localStorage.removeItem('grenzstein.auto'); } catch { /* egal */ } } break;
     case 'zu': zu(); break;
     case 'start': if (spiel && !spiel.w.voelker[0]!.besiegt && spiel.w.sieger < 0) spiel.sichere(); startbild(); break;

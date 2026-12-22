@@ -94,6 +94,7 @@ export interface Volk {
   gebaut: number;
   schmiedeZaehler: number;
   haelt?: number; // Takt, seit dem das Partieziel gehalten wird
+  erobert?: number; // eingenommene Türme und Burgen
   gehandelt?: number; // abgeschlossene Handelsreisen
   marken?: string[]; // erreichte Meilensteine
 }

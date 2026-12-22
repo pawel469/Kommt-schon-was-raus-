@@ -176,6 +176,7 @@ function erobere(w: Welt, u: Einheit, g: Gebaeude): void {
   for (const s of w.einheiten.values()) if (s.belagert === g.id) s.belagert = 0;
   u.tun = null;
   zieheEin(w, u, g);
+  { const s = w.voelker[u.v]!; s.erobert = (s.erobert ?? 0) + 1; }
   w.melde({ t: 'erobert', x: g.tx, y: g.ty, v: u.v, n: alt, text: def(g.typ).name });
   w.rechneGebiet();
 }

@@ -10,6 +10,7 @@ import { geraeusch, klangLage, pausiereTon, stimmung } from '../audio/klang.ts';
 import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
 import { neueFelder, strassenPreis, strassenVerlauf, tausch } from '../sim/handel.ts';
+import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
 type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
@@ -133,6 +134,7 @@ export class Spiel {
         this.melde(mein ? `${mal ? 'Dein Grenzmal steht' : 'Dein Volk lebt im Wohlstand'}. Sieg in ${min}!` : `${name}: ${mal ? 'Grenzmal steht' : 'Wohlstand erreicht'}. In ${min} ist die Partie verloren!`, mein ? 'gut' : 'schlecht', mal ? e.x : undefined, e.y);
         geraeusch(mein ? 'gewinn' : 'alarm'); break;
       }
+      case 'ruf': this.melde(e.text!, 'ruf'); break;
       case 'zielweg': this.melde(mein ? 'Du hältst das Ziel nicht mehr' : `${w.voelker[e.v]!.name}: Ziel wieder verloren`, mein ? 'schlecht' : 'gut'); break;
       case 'besiegt': if (!mein) this.melde(`${e.text} ist besiegt!`, 'gut'); break;
     }
@@ -144,7 +146,7 @@ export class Spiel {
     b.onclick = () => { if (x !== undefined) this.szene.kam.springe(x, y!, Math.min(this.szene.kam.abstand, 34)); b.remove(); };
     m.prepend(b);
     while (m.children.length > (innerHeight < 520 ? 2 : 4)) m.lastElementChild!.remove();
-    setTimeout(() => b.remove(), art === 'schlecht' ? 12000 : 7000);
+    setTimeout(() => b.remove(), art === 'ruf' ? 16000 : art === 'schlecht' ? 12000 : 7000);
   }
   befehl(b: Befehl, klang = 'klick'): boolean {
     const r = this.w.befehl(this.ich, b);
@@ -213,7 +215,15 @@ export class Spiel {
     return null;
   }
   private zeigeSchritt(): void {
-    const e = $('schritt'), q = this.schritt();
+    const e = $('schritt'), q = this.schritt(), k = kapitelVon(this.w);
+    if (k) {
+      // Im Feldzug steht hier der Auftrag, dazu der nächste kleine Schritt
+      e.hidden = this.schrittWeg || this.w.sieger >= 0; if (e.hidden) return;
+      const l = aufgabenStand(this.w), rest = k.frist ? k.frist.takt - this.w.takt : 0;
+      const tipp = this.w.einst.kapitel === 0 && q?.st.naechst ? `<button class="haupt" data-a="bau:${q.st.naechst}">${def(q.st.naechst).name} setzen</button>` : '';
+      this.setze('schritt', `<h3>${k.titel}<button data-a="schrittweg" aria-label="Auftrag ausblenden">×</button></h3>${l.length ? `<ul>${l.map((t) => `<li class="${t.ist >= t.soll ? 'gutt' : ''}"><span>${t.name}</span><b>${Math.min(t.ist, t.soll)} / ${t.soll}</b></li>`).join('')}</ul>` : `<p>${k.auftrag}</p>`}${rest > 0 ? `<p class="${rest < 1800 ? 'warn' : 'leise'}">Noch ${zeitText(rest)} Zeit</p>` : ''}${tipp}`);
+      return;
+    }
     e.hidden = !q;
     if (!q) return;
     const { s, st, nr } = q;

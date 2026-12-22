@@ -23,6 +23,10 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Kohle und Eisenerz → Eisen → Werkzeug und Waffen, Golderz → Gold → bessere Soldaten
 - Korn und Wasser → Bier → Gunst
 
+## Feldzug „Der Urstein“
+
+Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzählt und gibt unterwegs Hinweise. Jedes Kapitel führt eine Sache ein: Dorf und Türme, Vorräte unter Zeitdruck, Straßen und Handel, Angriff übers Eis, Grenzmal. Kapitel werden der Reihe nach frei. Texte, Aufgaben und Startvorrat stehen in `src/sim/feldzug.ts`.
+
 ## Straßen und Handel
 
 - **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.

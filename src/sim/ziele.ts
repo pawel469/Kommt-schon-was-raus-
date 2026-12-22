@@ -3,7 +3,7 @@ import { NAHRUNG, W, def, istSoldat } from './daten.ts';
 import type { Gebaeude } from './typen.ts';
 import type { Welt } from './welt.ts';
 
-export type Ziel = 'eroberung' | 'grenzmal' | 'wohlstand' | 'endlos';
+export type Ziel = 'eroberung' | 'grenzmal' | 'wohlstand' | 'endlos' | 'auftrag'; // auftrag: Kapitel im Feldzug, siehe feldzug.ts
 export const ZIELE: { id: Ziel; name: string; text: string }[] = [
   { id: 'eroberung', name: 'Eroberung', text: 'Nimm allen Gegnern Türme und Burg ab.' },
   { id: 'grenzmal', name: 'Grenzmal', text: 'Baue das große Grenzmal und halte es fünf Minuten.' },
@@ -11,7 +11,7 @@ export const ZIELE: { id: Ziel; name: string; text: string }[] = [
   { id: 'endlos', name: 'Endlos', text: 'Baue, solange du willst. Meilensteine statt Sieg.' },
 ];
 /** So viele Takte muss ein Ziel gehalten werden */
-export const HALTEN: Record<Ziel, number> = { eroberung: 0, grenzmal: 3000, wohlstand: 1200, endlos: 0 };
+export const HALTEN: Record<Ziel, number> = { eroberung: 0, grenzmal: 3000, wohlstand: 1200, endlos: 0, auftrag: 0 };
 export const zielVon = (w: Welt): Ziel => w.einst.ziel ?? 'eroberung';
 
 export interface Teil { name: string; bild: string; ist: number; soll: number }

@@ -13,6 +13,7 @@ Stand: 22.12.2026
 - Vier Völker mit Stärke, Schwäche, eigenem Gebäude und eigenen Dächern
 - Vier Ziele: Eroberung, Grenzmal, Wohlstand, Endlos; Partien ohne Gegner; Übersicht, wie weit alle sind
 - Pflasterstraßen, Marktplatz mit Tauschauftrag, Händler mit Esel, Handelsboot an der Küste, Überfälle; auch die Computergegner nutzen das
+- Feldzug mit fünf Kapiteln, Auftragsanzeige, Hinweisen unterwegs und Frist im zweiten Kapitel
 - Automatisches und eigenes Speichern
 
 ## Geprüft
@@ -21,6 +22,7 @@ Stand: 22.12.2026
 - Echte Klicks und Fingertipps im Browser, Bilder in drei Bildschirmgrößen
 - Gleichgewicht der Völker, letzte Messung mit 108 Partien „Fordernd“ gegen „Fordernd“, Siege von je 54: Heidekraut 33, Rotbuchen 28, Goldähren 27, Blauwasser 19. Blauwasser ist in Computerhand noch etwas schwach.
 - Straßen und Markt machen Computergegner weder stärker noch schwächer: 96 Partien, 46 Siege mit und 50 ohne
+- Jedes Feldzugkapitel gewinnt der Computer an Stelle des Spielers mit mittlerer Stärke
 - Computerpartien enden meist nach 10 bis 35 Minuten; zwei gleich starke harte Gegner können sich auch über 40 Minuten festbeißen
 
 ## Offen
