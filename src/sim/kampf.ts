@@ -9,7 +9,7 @@ import { bewege } from './wirtschaft.ts';
 const SICHT = 8;
 const MARSCH = 0.21;
 // Eigene Truppen der Völker
-const WEITER = 1.5, SPEER = 2, FLEGEL = 0.5, SCHILD = 0.75;
+const WEITER = 1.5, SPEER = 2, FLEGEL = 0.72, SCHILD = 0.75;
 
 const abstand = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
