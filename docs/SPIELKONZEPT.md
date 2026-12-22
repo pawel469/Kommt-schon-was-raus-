@@ -44,6 +44,15 @@ Ab vier Soldaten stellt sich eine Gruppe am Ziel selbst auf: Schwerter vorn, Hau
 
 Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzählt und gibt unterwegs Hinweise. Jedes Kapitel führt eine Sache ein: Dorf und Türme, Vorräte unter Zeitdruck, Straßen und Handel, Angriff übers Eis, Grenzmal. Kapitel werden der Reihe nach frei. Texte, Aufgaben und Startvorrat stehen in `src/sim/feldzug.ts`.
 
+## Wohnviertel
+
+Der Spieler malt eine Fläche (`src/sim/viertel.ts`). Dort bauen die Siedler selbst Häuser, am liebsten an Straßen, aber nur, wenn Baustoff übrig ist und freie Hände fehlen. Förster und Bauern lassen die Fläche frei.
+
+- **Wohnwert** kommt aus der Umgebung: Dorflinde +1, Blumengarten +2, Dorfplatz +3 (je höchstens zweimal), Grün, Straße, Markt, Schrein und ein bewachter Turm. Schmelzen, Schmieden, Köhler, Schweine und Minen ziehen ab.
+- **Ausbau** ab Wohnwert 4 (behaglich) und 8 (stattlich). Er kostet Nahrung und Bretter, dann Nahrung, Steine und Bier, und bringt jedes Mal 30 % mehr Siedler. Betriebe werden immer zuerst beliefert.
+- **Steuern**: Stattliche Häuser zahlen alle drei Minuten ein Gold, solange der Wohnwert hält. Sonst bleibt das Haus stehen und zahlt nur nichts.
+- **Hof am Haus**: ein Streifen rechts daneben für Hühner, Beete oder Obst, liefert alle zwei Minuten eine Ware.
+
 ## Straßen und Handel
 
 - **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.

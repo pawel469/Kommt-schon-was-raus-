@@ -99,7 +99,7 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
     if (nr === 0) { will('holzfaeller', 5); will('koehlerei', 2); } will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
     will('fischer', 3); will('lager', 1); will('schweinehof', 2); will('metzgerei', 2);
     ausbau(8);
-    will('markt', 1);
+    will('markt', 1); will('garten', 2); will('dorfplatz', 1); will('linde', 2);
     will('hof', 5); will('kaserne', 2); will('muehle', 2); will('kohlemine', 4); will('eisenmine', 3); will('goldmine', 2);
     ausbau(12 + ki.stufe * 3);
   }
@@ -215,6 +215,14 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
           wert += n * 0.3 + (gueteUm(w, mx, my) - 50) * 0.25;
         }
         break;
+      }
+      case 'zier': {
+        // dorthin, wo die meisten Häuser etwas davon haben
+        const r = d.radius!; let n = 0;
+        for (const g of l.eigene) if (def(g.typ).art === 'haus' && Math.hypot(g.x - x, g.y - y) < r - 1) n++;
+        for (const g of l.eigene) if (g.typ === t && Math.hypot(g.x - x, g.y - y) < r) n--;
+        if (n < 1) continue;
+        wert += Math.min(n, 5) * 6; break;
       }
       case 'boote': wert += Math.min(60, zaehle(w, x + 1, y + 1, 11, (i) => Math.max(0, w.fisch[i]! - 1))) * 0.2; break;
       default: {

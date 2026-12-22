@@ -16,7 +16,8 @@ import { Nachbild } from './nachbild.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
-import { bauplan, fluegel, gebaeudeModell, geruest, saegeblatt } from './gebaeude.ts';
+import { laubstoff } from './stoff.ts';
+import { bauplan, fluegel, gebaeudeModell, geruest, hofModell, saegeblatt } from './gebaeude.ts';
 import { nassNeben as liegt } from '../sim/boote.ts';
 import { STAEMME, truppeVon } from '../sim/staemme.ts';
 import { BERUFSFARBE, figur, warenModell, boot, esel, kahn } from './figuren.ts';
@@ -243,6 +244,8 @@ export class Szene {
     if (!s) { s = new Schar(this.s, geo(), st, extra, true, 4); karte.set(k, s); }
     return s;
   }
+  private gruen = new Map<string, Schar>();
+  private gruenzeug(k: string, geo: THREE.BufferGeometry): void { const s = this.schar(this.gruen, k, () => geo, this.stN, { iTon: 1 }), n = s.dazu(M); s.daten.iTon![n] = 1; }
   private ware(w: number, x: number, y: number, z: number, dreh: number, g = 1): void {
     P.set(x, y, z); Q.setFromAxisAngle(OBEN, dreh); S.set(g, g, g);
     this.waren[w]!.dazu(M.compose(P, Q, S));
@@ -257,7 +260,7 @@ export class Szene {
   }
   private zeichneBauten(dt: number): void {
     const w = this.w;
-    for (const m of [this.bauten, this.gerueste, this.plaene]) for (const s of m.values()) s.leeren();
+    for (const m of [this.bauten, this.gerueste, this.plaene, this.gruen]) for (const s of m.values()) s.leeren();
     this.fluegel.leeren(); this.saege.leeren();
     for (const g of w.gebaeude.values()) {
       const d = def(g.typ);
@@ -265,7 +268,7 @@ export class Szene {
       const cx = g.x + (d.b - 1) / 2, cz = g.y + (d.t - 1) / 2, bk = d.b + 'x' + d.t;
       const y = g.eben >= 1 ? Math.max(0, g.zielhoehe) : this.h(cx, cz);
       M.makeTranslation(cx, y, cz);
-      const mod = gebaeudeModell(g.typ, w.voelker[g.v]!.farbe);
+      const rg = g.rang ?? 0, mod = gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, rg);
       if (!g.fertig) {
         const teil = g.fort / Math.max(1, (d.brett + d.stein) * BAUZEIT);
         const p = this.schar(this.plaene, bk, () => bauplan(d.b, d.t), this.stF); p.dazu(M);
@@ -276,8 +279,15 @@ export class Szene {
         this.haufen(1, g.ein[1]!, g.tx - 1, g.ty); this.haufen(2, g.ein[2]!, g.tx + 1, g.ty);
         continue;
       }
-      const s = this.schar(this.bauten, g.typ + g.v, () => mod.geo, this.stB, { iBau: 1 });
+      if (g.hof) {
+        const h = g.hof, hm = hofModell(h.art, d.t), hs = this.schar(this.bauten, 'hof' + h.art + d.t, () => hm.geo, this.stB, { iBau: 1 });
+        M.makeRotationY(-Math.PI / 2); M.setPosition(g.x + d.b, y, cz); const q = hs.dazu(M); hs.daten.iBau![q] = h.fertig ? 99 : 0.12;
+        if (hm.gruen && h.fertig) this.gruenzeug('hof' + h.art + d.t, hm.gruen);
+        M.makeTranslation(cx, y, cz);
+      }
+      const s = this.schar(this.bauten, g.typ + g.v + 'r' + rg, () => mod.geo, this.stB, { iBau: 1 });
       const n = s.dazu(M); s.daten.iBau![n] = 99;
+      if (mod.gruen) this.gruenzeug(g.typ + 'r' + rg, mod.gruen);
       if (d.art === 'lager') {
         let q = 0;
         for (let a = 0; a < WZAHL && q < 12; a++) { const m = g.aus[a]!; if (!m) continue; const px = cx - 0.9 + (q % 4) * 0.6, pz = cz - 0.55 + ((q / 4) | 0) * 0.55; for (let e = 0; e < Math.min(5, Math.ceil(m / 4)); e++) this.ware(a, px, y + 0.09 + e * 0.13, pz, 0, 0.8); q++; }
@@ -300,7 +310,7 @@ export class Szene {
       }
       if (w.takt - g.alarm < 30 && Math.random() < dt * 5) this.teil.dazu(cx, y + mod.hoehe * 0.6, cz + d.t / 2, 0, 0.5, 0.2, 0x55504c, 0.3, 1.4, { wuchs: 0.3, a: 0.5 });
     }
-    for (const m of [this.bauten, this.gerueste, this.plaene]) for (const s of m.values()) s.fertig();
+    for (const m of [this.bauten, this.gerueste, this.plaene, this.gruen]) for (const s of m.values()) s.fertig();
     this.fluegel.fertig(); this.saege.fertig();
   }
 
@@ -401,6 +411,7 @@ export class Szene {
   }
 
   // ---------- Bauvorschau ----------
+  private geistKreis: { x: number; y: number; r: number } | null = null;
   setzeGeist(typ: Typ | null, x = 0, y = 0, ok = true): void {
     if (typ !== (this.geistTyp || null)) {
       if (this.geist) { this.s.remove(this.geist); (this.geist.material as THREE.Material).dispose(); this.geist = null; }
@@ -408,10 +419,12 @@ export class Szene {
       if (typ) {
         this.geist = new THREE.Mesh(gebaeudeModell(typ, this.w.voelker[this.ich]!.farbe).geo, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.78 }));
         this.geist.renderOrder = 4; this.s.add(this.geist);
+        const gr = gebaeudeModell(typ, this.w.voelker[this.ich]!.farbe).gruen; if (gr) this.geist.add(new THREE.Mesh(gr, laubstoff()));
       } else this.punkte.leeren(), this.punkte.fertig();
     }
-    if (!typ || !this.geist) { this.feld.count = 0; return; }
+    if (!typ || !this.geist) { this.feld.count = 0; this.geistKreis = null; return; }
     const d = def(typ);
+    this.geistKreis = d.art === 'zier' ? { x: x + (d.b - 1) / 2, y: y + (d.t - 1) / 2, r: d.radius! } : null;
     let z = 0;
     for (let q = 0; q < d.t; q++) for (let p = 0; p < d.b; p++) z += this.h(x + p, y + q);
     z /= d.b * d.t;
@@ -442,7 +455,20 @@ export class Szene {
     for (const k of l) { const x = k % this.w.b, y = (k / this.w.b) | 0; M.makeTranslation(x, this.h(x, y) + 0.3, y); this.punkte.dazu(M); }
     this.punkte.fertig();
   }
+  private pinsel: { x: number; y: number; r: number } | null = null;
+  setzePinsel(x: number, y: number, r: number): void { this.pinsel = r > 0 && x >= 0 ? { x, y, r } : null; }
+  private kreis(cx: number, cy: number, r: number): void {
+    const p = this.linie.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < 97; i++) { const a = (i / 97) * 6.2832, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; p.setXYZ(i, x, this.h(x, y) + 0.18, y); }
+    p.needsUpdate = true;
+  }
   private zeichneKreis(): void {
+    const v = this.pinsel ?? this.geistKreis;
+    if (v) {
+      const k = 'p' + v.x + ':' + v.y + ':' + v.r;
+      this.linie.visible = true; if (k !== this.linieSchluessel) { this.linieSchluessel = k; this.kreis(v.x, v.y, v.r); }
+      return;
+    }
     const g = this.gewaehlt ? this.w.gebaeude.get(this.gewaehlt) : undefined;
     if (!g) { this.linie.visible = false; this.linieSchluessel = ''; return; }
     const d = def(g.typ), sammelt = d.art === 'sammeln' && g.v === this.ich;
@@ -450,11 +476,9 @@ export class Szene {
     this.linie.visible = true;
     if (k === this.linieSchluessel) return;
     this.linieSchluessel = k;
-    const p = this.linie.geometry.getAttribute('position') as THREE.BufferAttribute;
     const cx = sammelt ? g.ax : g.x + (d.b - 1) / 2, cy = sammelt ? g.ay : g.y + (d.t - 1) / 2;
-    const r = d.art === 'sammeln' || d.art === 'turm' || d.art === 'burg' || d.art === 'heiler' || d.art === 'mine' ? d.radius ?? 2 : Math.max(d.b, d.t) * 0.8;
-    for (let i = 0; i < 97; i++) { const a = (i / 97) * 6.2832, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; p.setXYZ(i, x, this.h(x, y) + 0.18, y); }
-    p.needsUpdate = true;
+    const r = d.art === 'sammeln' || d.art === 'turm' || d.art === 'burg' || d.art === 'heiler' || d.art === 'mine' || d.art === 'zier' ? d.radius ?? 2 : Math.max(d.b, d.t) * 0.8;
+    this.kreis(cx, cy, r);
   }
 
   // ---------- Bild ----------
@@ -561,7 +585,7 @@ export class Szene {
       const k = Math.round(p.z) * w.b + Math.round(p.x);
       if (mitBauten && w.gebAuf[k]) {
         const g = w.gebaeude.get(w.gebAuf[k]!)!;
-        if ((g.v === this.ich || this.sieht(g.tx, g.ty)) && p.y < g.zielhoehe + (g.fertig ? gebaeudeModell(g.typ, w.voelker[g.v]!.farbe).hoehe * 0.8 : 0.4)) return { x: Math.round(p.x), y: Math.round(p.z), g: g.id };
+        if ((g.v === this.ich || this.sieht(g.tx, g.ty)) && p.y < g.zielhoehe + (g.fertig ? gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, g.rang).hoehe * (g.hof && p.x > g.x + def(g.typ).b - 0.5 ? 0.3 : 0.8) : 0.4)) return { x: Math.round(p.x), y: Math.round(p.z), g: g.id };
       }
       if (p.y <= this.h(p.x, p.z)) return { x: p.x, y: p.z, g: 0 };
     }
@@ -589,7 +613,7 @@ export class Szene {
     }
     return l;
   }
-  hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe).hoehe; }
+  hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe, g.rang).hoehe; }
 }
 const QD = new THREE.Quaternion();
 const FR = new THREE.Frustum(), KU = new THREE.Sphere(new THREE.Vector3(), CH * 0.75 + 4);

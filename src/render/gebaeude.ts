@@ -5,8 +5,8 @@ import { FARBEN } from '../sim/daten.ts';
 import { BALKEN, BOHLE, DACH, Modell, PUTZ, STEIN, dunkler, istFein } from './bauteile.ts';
 import type * as THREE from 'three';
 
-export interface GebModell { geo: THREE.BufferGeometry; hoehe: number; rauch?: [number, number, number]; glut?: boolean; rad?: { x: number; y: number; z: number; art: 'fluegel' | 'saege' } }
-type Bau = (m: Modell, f: number, tx: number) => Omit<GebModell, 'geo' | 'hoehe'> | void;
+export interface GebModell { geo: THREE.BufferGeometry; gruen?: THREE.BufferGeometry; hoehe: number; rauch?: [number, number, number]; glut?: boolean; rad?: { x: number; y: number; z: number; art: 'fluegel' | 'saege' } }
+type Bau = (m: Modell, f: number, tx: number) => Omit<GebModell, 'geo' | 'gruen' | 'hoehe'> | void;
 
 const flagge = (m: Modell, x: number, y: number, z: number, f: number, g = 1): void => {
   m.quader(x, y, z, 0.05 * g, 0.95 * g, 0.05 * g, 0x4a3520);
@@ -38,6 +38,12 @@ const minenbau = (erzfarbe: number): Bau => (m, f, tx) => {
   wimpel(m, 0.92, 0.7, f);
 };
 
+let rang = 0; // Ausbaustufe des Hauses, das gerade entsteht
+const BLUETEN = [0xe06a5a, 0xf0e3c8, 0xe8b84a, 0xd883a8];
+const blumenkasten = (m: Modell, x: number, y: number, z: number): void => {
+  m.quader(x, y, z, 0.34, 0.07, 0.1, 0x8d6c4c);
+  for (let i = 0; i < 4; i++) m.kugel(x - 0.12 + i * 0.08, y + 0.1, z + (i % 2) * 0.03, 0.045, i % 2 ? 0x6f9448 : BLUETEN[Math.abs(Math.round(x * 7 + i)) % 4]!, { n: 1 });
+};
 const haus = (b: number, t: number, h: number, dachH: number, dachF: number, stock: number): Bau => (m, f, tx) => {
   m.sockel(0, 0, b, 0.16, t);
   m.fachwerk(0, 0.16, 0, b, h, t);
@@ -52,6 +58,28 @@ const haus = (b: number, t: number, h: number, dachH: number, dachF: number, sto
   m.fenster(b / 2 + 0.02, 0.36, 0, 1).fenster(-b / 2 - 0.02, 0.36, 0, 3);
   m.schornstein(-b * 0.28, y + dachH * 0.3, -t * 0.18, dachH * 0.75);
   m.quader(tx + 0.36, 0.42, t / 2 + 0.06, 0.16, 0.3, 0.02, f, { streu: 0 });
+  if (rang > 0) {
+    // behaglich: Blumenkästen, Vordach, Bank und Ranken an der Hausecke
+    for (let x = -b / 2 + 0.35; x < b / 2 - 0.2; x += 0.55) {
+      if (Math.abs(x - tx) > 0.4) blumenkasten(m, x, 0.27, t / 2 + 0.1);
+      if (stock > 1) blumenkasten(m, x, 0.16 + h + 0.13, t / 2 + 0.18);
+    }
+    for (const s of [-1, 1]) m.balken([tx + s * 0.3, 0, t / 2 + 0.42], [tx + s * 0.3, 0.72, t / 2 + 0.42], 0.055, BALKEN);
+    m.dach(tx, 0.72, t / 2 + 0.24, 0.72, 0.26, 0.46, dachF, { achse: 'z', giebel: BALKEN, ueber: 0.05 });
+    const bx = tx > 0 ? -b / 2 + 0.38 : b / 2 - 0.38;
+    m.quader(bx, 0.15, t / 2 + 0.24, 0.5, 0.04, 0.16, BOHLE).quader(bx - 0.18, 0, t / 2 + 0.24, 0.05, 0.15, 0.13, BALKEN).quader(bx + 0.18, 0, t / 2 + 0.24, 0.05, 0.15, 0.13, BALKEN);
+    m.aktFaerb = 3; m.krone(b / 2, 0.42, -t / 2 + 0.25, 0.26, 0x6a8b48, 1.9, 16).krone(-b / 2, 0.3, -t / 2 + 0.3, 0.2, 0x769850, 1.6, 12); m.aktFaerb = 0;
+  }
+  if (rang > 1) {
+    // stattlich: Erker mit eigenem Giebel, zweiter Kamin, vergoldete Wetterfahne
+    const ex = b * 0.24, eb = Math.min(0.72, b * 0.36), ey = y - 0.06;
+    m.fachwerk(ex, ey, t * 0.32, eb, 0.36, 0.42);
+    m.dach(ex, ey + 0.36, t * 0.32 - 0.12, eb, 0.36, 0.7, dachF, { achse: 'z', giebel: PUTZ, ueber: 0.07 });
+    m.fenster(ex, ey + 0.1, t * 0.32 + 0.23, 0, 0.2, 0.2);
+    m.schornstein(b * 0.3, y + dachH * 0.35, -t * 0.2, dachH * 0.62, 0.2);
+    m.quader(0, y + dachH * 0.95, 0, 0.035, 0.5, 0.035, 0x6b5a3a).quader(0.1, y + dachH * 0.95 + 0.34, 0, 0.3, 0.13, 0.02, 0xe8b84a, { oben: 0.5, streu: 0 }).kugel(0, y + dachH * 0.95 + 0.52, 0, 0.05, 0xf0c65a, { n: 1 });
+    for (const s of [-1, 1]) { m.zylinder(tx + s * 0.52, 0, t / 2 + 0.36, 0.1, 0.17, 0xb87a55, { r2: 0.13, n: 8 }); m.aktFaerb = 3; m.krone(tx + s * 0.52, 0.32, t / 2 + 0.36, 0.17, 0x6a8b48, 1.1, 14); m.aktFaerb = 0; }
+  }
   return { rauch: [-b * 0.28, y + dachH * 1.1, -t * 0.18] };
 };
 
@@ -275,6 +303,39 @@ const BAU: Record<Typ, Bau> = {
     m.fenster(-0.85, 0.5, 1.32).fenster(-0.85, 1.15, 1.32);
     return r;
   },
+  linde: (m) => {
+    m.zylinder(0, -0.3, 0, 0.17, 0.42, 0x7d6751, { r2: 0.11, n: 7 }).zylinder(0, 0.1, 0, 0.115, 0.8, 0x7d6751, { r2: 0.08, n: 7 });
+    m.balken([0, 0.7, 0], [0.32, 1.2, 0.1], 0.07, 0x7d6751).balken([0, 0.65, 0], [-0.32, 1.15, -0.08], 0.07, 0x7d6751);
+    m.aktFaerb = 3; m.krone(0, 1.62, 0, 0.5, 0x88a94e, 1.1, 34).krone(0.36, 1.25, 0.1, 0.34, 0x7a9c48, 0.9, 22).krone(-0.34, 1.22, -0.1, 0.35, 0x7f9f4c, 0.9, 22).krone(0, 1.2, 0.34, 0.3, 0x759748, 0.85, 18); m.aktFaerb = 0;
+    // Rundbank
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.2832; m.quader(Math.sin(a) * 0.36, 0.2, Math.cos(a) * 0.36, 0.4, 0.045, 0.15, BOHLE, { dreh: a }).quader(Math.sin(a + 0.52) * 0.39, -0.2, Math.cos(a + 0.52) * 0.39, 0.05, 0.4, 0.05, BALKEN, { dreh: a }); }
+  },
+  garten: (m, f) => {
+    // vier Beete um ein Wegkreuz, in der Mitte eine Vogeltränke, vorn und hinten ein Rosenbogen
+    m.quader(0, -0.4, 0, 1.86, 0.42, 1.86, 0xd8c08e, { streu: 0.03 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * 0.52, z = sz * 0.52;
+      m.quader(x, -0.2, z, 0.72, 0.3, 0.72, STEIN, { streu: 0.1 }).quader(x, 0, z, 0.62, 0.12, 0.62, 0x6b4d33);
+      for (let i = 0; i < 16; i++) { const px = x - 0.24 + (i % 4) * 0.16, pz = z - 0.24 + ((i / 4) | 0) * 0.16, h = 0.18 + ((i * 7) % 5) * 0.016; m.kugel(px, h - 0.03, pz, 0.085, 0x6f9448, { n: 1 }).kugel(px + 0.02, h + 0.055, pz + 0.02, 0.05, BLUETEN[(i + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0) * ((i >> 2) & 1)) % 4]!, { n: 1 }); }
+    }
+    m.zylinder(0, 0, 0, 0.1, 0.32, STEIN, { r2: 0.07, n: 8 }).zylinder(0, 0.32, 0, 0.13, 0.09, STEIN, { r2: 0.21, n: 10, deckel: 0x6fa9b8 });
+    for (const z of [-0.88, 0.88]) {
+      for (const s of [-1, 1]) m.balken([s * 0.26, -0.1, z], [s * 0.26, 0.72, z], 0.05, BALKEN);
+      m.balken([-0.26, 0.72, z], [0, 0.88, z], 0.05, BALKEN).balken([0.26, 0.72, z], [0, 0.88, z], 0.05, BALKEN);
+      m.aktFaerb = 3; m.krone(-0.26, 0.5, z, 0.14, 0x6a8b48, 1.8, 12).krone(0.26, 0.5, z, 0.14, 0x6a8b48, 1.8, 12).krone(0, 0.86, z, 0.17, 0x759748, 0.7, 14); m.aktFaerb = 0;
+      for (let i = 0; i < 7; i++) m.kugel(-0.28 + i * 0.093, 0.62 + Math.sin((i / 6) * 3.14) * 0.32, z + 0.07, 0.045, i % 2 ? 0xe0607a : 0xf2d8d0, { n: 1 });
+    }
+    wimpel(m, 0.88, 0.8, f);
+  },
+  dorfplatz: (m, f) => {
+    m.zylinder(0, -0.4, 0, 1.02, 0.45, 0xcdbd98, { n: 20, r2: 0.98, streu: 0.05 });
+    for (let r = 0; r < 3; r++) for (let i = 0, n = 10 + r * 5; i < n; i++) { const a = (i / n) * 6.2832 + r * 0.3, q = 0.58 + r * 0.155; m.quader(Math.sin(a) * q, 0, Math.cos(a) * q, 0.2, 0.075, 0.12, (i + r) % 3 ? 0xd8caa8 : 0xc0ae88, { dreh: a, streu: 0.08 }); }
+    m.zylinder(0, 0, 0, 0.44, 0.3, STEIN, { r2: 0.47, n: 12, deckel: 0x5f9fb4, streu: 0.05 });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832; m.quader(Math.sin(a) * 0.45, 0.24, Math.cos(a) * 0.45, 0.24, 0.09, 0.11, dunkler(STEIN, 1.04), { dreh: a, streu: 0.06 }); }
+    m.zylinder(0, 0.2, 0, 0.11, 0.62, STEIN, { r2: 0.08, n: 8 }).zylinder(0, 0.8, 0, 0.1, 0.09, STEIN, { r2: 0.24, n: 10, deckel: 0x7fc0d0 }).zylinder(0, 0.88, 0, 0.05, 0.22, STEIN, { r2: 0.03, n: 6 }).kugel(0, 1.13, 0, 0.075, 0xe8b84a, { n: 1 });
+    for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; m.balken([Math.sin(a) * 0.2, 0.84, Math.cos(a) * 0.2], [Math.sin(a) * 0.33, 0.3, Math.cos(a) * 0.33], 0.028, 0xb8dfe8); }
+    wimpel(m, 0.82, 0.62, f);
+  },
   brauerei: (m, f, tx) => {
     m.sockel(-0.35, -0.1, 1.95, 0.14, 1.4);
     m.fachwerk(-0.35, 0.14, -0.1, 1.9, 0.68, 1.35, 0xe3cfa0);
@@ -417,17 +478,40 @@ const DACHART: Record<string, { f: Record<number, number>; steil: number }> = {
   [FARBEN[2]!]: { f: { [DACH.ziegel]: 0xdcae58, [DACH.reet]: 0xe6c67c, [DACH.schindel]: 0xc99a5a, [DACH.moos]: 0xbfa45c, [DACH.schiefer]: 0xb98f58 }, steil: 1 },
   [FARBEN[3]!]: { f: { [DACH.ziegel]: 0x9c7599, [DACH.reet]: 0xb59aa6, [DACH.schindel]: 0x8f7a8c, [DACH.moos]: 0x8c8f86, [DACH.schiefer]: 0x7d6c86 }, steil: 1.2 },
 };
-export function gebaeudeModell(typ: Typ, farbe: string): GebModell {
-  const k = typ + farbe + istFein();
+/** Hof am Haus: ein Streifen von b Feldern Länge und einem Feld Tiefe */
+const hoefe = new Map<string, { geo: THREE.BufferGeometry; gruen?: THREE.BufferGeometry }>();
+export function hofModell(art: number, b: number): { geo: THREE.BufferGeometry; gruen?: THREE.BufferGeometry } {
+  const k = art + ':' + b + istFein(), da = hoefe.get(k); if (da) return da;
+  const m = new Modell(), B = b / 2 - 0.08;
+  m.quader(0, -0.3, 0, b - 0.1, 0.32, 0.9, art === 1 ? 0x7a593a : 0xa8925c, { streu: 0.04 });
+  m.zaun(-B, -0.43, B, -0.43).zaun(-B, -0.43, -B, 0.4).zaun(B, -0.43, B, 0.4);
+  if (art === 0) {
+    m.bohlen(-B + 0.36, 0.12, -0.08, 0.5, 0.34, 0.42).dach(-B + 0.36, 0.46, -0.08, 0.5, 0.26, 0.42, DACH.schindel, { giebel: BOHLE, ueber: 0.07 }).quader(-B + 0.36, 0.13, 0.14, 0.14, 0.17, 0.02, 0x3c2f24);
+    m.balken([-B + 0.36, 0.13, 0.16], [-B + 0.5, 0, 0.36], 0.07, BOHLE);
+    for (let i = 0; i < b * 2; i++) { const x = -B + 0.85 + ((i * 0.618) % 1) * (b - 1.1), z = -0.25 + ((i * 0.381) % 1) * 0.55, w = i * 2.1, f = i % 3 ? 0xf2e6d0 : 0xb06a3c; m.kugel(x, 0.1, z, 0.075, f, { n: 1, sy: 0.85 }).kugel(x + Math.sin(w) * 0.07, 0.18, z + Math.cos(w) * 0.07, 0.04, f, { n: 1 }).kugel(x + Math.sin(w) * 0.07, 0.225, z + Math.cos(w) * 0.07, 0.02, 0xd0453a, { n: 1 }); }
+  } else if (art === 1) {
+    for (let r = 0; r < b * 3 - 1; r++) { const x = -B + 0.22 + r * 0.33; m.quader(x, 0, 0, 0.2, 0.06, 0.72, 0x634428); for (let i = 0; i < 4; i++) { const z = -0.27 + i * 0.18; if (r % 3 === 0) m.kugel(x, 0.1, z, 0.085, 0x8fb45a, { n: 1, sy: 0.8 }); else if (r % 3 === 1) m.kugel(x, 0.09, z, 0.07, 0x5f8a44, { n: 1, sy: 1.4 }).kugel(x + 0.05, 0.09, z, 0.03, 0xe07a3c, { n: 1 }); else m.balken([x, 0, z], [x, 0.36, z], 0.02, BALKEN).kugel(x, 0.24, z, 0.075, 0x6f9448, { n: 1, sy: 1.5 }); } }
+  } else for (let i = 0; i < b; i++) {
+    const x = -b / 2 + 0.5 + i, z = i % 2 ? 0.05 : -0.08;
+    m.zylinder(x, -0.1, z, 0.06, 0.6, 0x7d6751, { r2: 0.045, n: 6 });
+    m.aktFaerb = 3; m.krone(x, 0.72, z, 0.36, 0x7a9c50, 0.85, 26); m.aktFaerb = 0;
+    for (let q = 0; q < 8; q++) { const a = q * 2.4; m.kugel(x + Math.sin(a) * 0.3, 0.6 + (q % 4) * 0.08, z + Math.cos(a) * 0.3, 0.045, 0xd9503f, { n: 1 }); }
+  }
+  const g = m.geteilt(); hoefe.set(k, g); return g;
+}
+
+export function gebaeudeModell(typ: Typ, farbe: string, stufe = 0): GebModell {
+  const k = typ + farbe + istFein() + (GEB[typ].art === 'haus' ? stufe : 0);
   let g = speicher.get(k);
   if (!g) {
     const m = new Modell(), d = def(typ);
     const tx = (d.b >> 1) - (d.b - 1) / 2;
     const art = DACHART[farbe]; if (art) { m.dachfarben = art.f; m.steil = art.steil; }
+    rang = stufe;
     const extra = BAU[typ](m, parseInt(farbe.slice(1), 16), tx) ?? {};
     let h = 0;
     for (let i = 1; i < m.pos.length; i += 3) h = Math.max(h, m.pos[i]!);
-    g = { geo: m.geometrie(), hoehe: h, ...extra };
+    g = { ...m.geteilt(), hoehe: h, ...extra };
     speicher.set(k, g);
   }
   return g;

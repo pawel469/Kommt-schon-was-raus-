@@ -47,6 +47,12 @@ async function pc() {
   const k1 = await p.evaluate(() => { const k = window.spiel.szene.kam; return [k.x, k.abstand, k.dreh]; });
   assert.ok(k1[0] > k0[0] && k1[1] > k0[1] && k1[2] !== k0[2], 'Kamera ' + k0 + ' → ' + k1);
   // Straße mit zwei Klicks, Vorschau dazwischen, Esc beendet
+  { // Wohnviertel mit gedrückter Maus malen, dann wieder wegwischen
+    await strasse(p); await p.keyboard.press('Escape'); await p.keyboard.press('v');
+    const zahl = () => p.evaluate(() => window.spiel.w.viertel.reduce((s, q) => s + (q ? 1 : 0), 0)), c = { x: 640, y: 420 };
+    const wisch = async () => { await p.mouse.move(c.x - 60, c.y); await p.mouse.down(); await p.mouse.move(c.x + 60, c.y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150); };
+    await wisch(); const n = await zahl(); assert.ok(n > 12, 'Viertel ' + n);
+    await p.click('[data-a="abbruch"]'); await p.keyboard.press('b'); await p.click('[data-a="viertel:1"]'); await wisch(); assert.ok(await zahl() < n, 'Viertel gelöscht'); await p.keyboard.press('Escape'); }
   { const z = await strasse(p); await p.keyboard.press('Escape'); await p.keyboard.press('r');
     let o = await ort(p, ...z[0]); await p.mouse.click(o.x, o.y); o = await ort(p, ...z[1]); await p.mouse.move(o.x, o.y); await p.waitForTimeout(150);
     assert.match(await p.textContent('#modus'), /Felder, .*Stein/); await p.mouse.click(o.x, o.y);

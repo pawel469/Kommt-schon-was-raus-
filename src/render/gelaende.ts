@@ -228,6 +228,11 @@ void main(){
       const q = Math.max(0, Math.min(1, (w.guete[k]! - 20) / 65)), m = 0.85;
       r += (222 - q * 190 - r) * m; g += (150 + q * 10 - g) * m; b += (70 - q * 20 - b) * m; s = 0;
     }
+    if (this.viertelSicht && w.viertel[k] === this.viertelSicht && !w.gebAuf[k]) {
+      // Karomuster, damit einzelne Felder zählbar bleiben
+      const m = (k % w.b + ((k / w.b) | 0)) & 1 ? 0.62 : 0.5;
+      r += (236 - r) * m; g += (138 - g) * m; b += (84 - b) * m; s = 0;
+    }
     aus[0] = r; aus[1] = g; aus[2] = b; aus[3] = s * 255;
   }
 
@@ -241,9 +246,10 @@ void main(){
         this.farbeVon(k, c);
         this.fd[k * 4] = c[0]!; this.fd[k * 4 + 1] = c[1]!; this.fd[k * 4 + 2] = c[2]!; this.fd[k * 4 + 3] = c[3]!;
         this.wd[k * 4 + 2] = w.feld[k] ? 255 : 0;
-        this.wd[k * 4 + 3] = this.bodenSicht || w.strasse[k] === 2 || w.boden[k]! < SAND ? 0 : w.gebAuf[k] || w.tuerAuf[k] ? 190 : Math.max(0, Math.min(255, (w.pfad[k]! - 25) * 2.6));
+        const vs = this.viertelSicht > 0 && w.viertel[k] === this.viertelSicht;
+        this.wd[k * 4 + 3] = this.bodenSicht || vs || w.strasse[k] === 2 || w.boden[k]! < SAND ? 0 : w.gebAuf[k] || w.tuerAuf[k] ? 190 : Math.max(0, Math.min(255, (w.pfad[k]! - 25) * 2.6));
         this.wd[k * 4 + 1] = w.boden[k] === BERG || w.boden[k] === GIPFEL ? 255 - Math.min(200, w.pfad[k]!) : 0;
-        this.wd[k * 4] = !this.bodenSicht && w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
+        this.wd[k * 4] = !this.bodenSicht && !vs && w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
         const ziel = this.allesSehen || e[k]! & bit ? 1 : 0;
         const s = this.sicht[k]! + (ziel - this.sicht[k]!) * zug;
         this.sicht[k] = s; this.sd[k] = s * 255;
@@ -252,7 +258,7 @@ void main(){
     this.farbe.needsUpdate = true; this.wieseT.needsUpdate = true; this.sichtT.needsUpdate = true;
   }
 
-  private uhr = 0; bodenSicht = false;
+  private uhr = 0; bodenSicht = false; viertelSicht = 0;
   ohneGras(): void { if (this.gras) { this.gruppe.remove(this.gras.netz); this.gras = null; } }
   zeichne(dt: number, eis: number, kam: { x: number; z: number; weite: number }): void {
     this.gras?.zeichne(kam.x, kam.z, kam.weite);

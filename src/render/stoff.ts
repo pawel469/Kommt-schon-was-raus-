@@ -241,6 +241,13 @@ export function stoff(sorte: Sorte): { farbe: THREE.Material; tiefe: THREE.Mater
   return { farbe, tiefe };
 }
 
+let laubS: THREE.MeshLambertMaterial | null = null;
+/** Einfaches Laub für Bauvorschau und Bildchen, ohne Wind und Jahreszeit */
+export function laubstoff(): THREE.MeshLambertMaterial {
+  if (!uni.tBlatt.value) uni.tBlatt.value = blattwerk();
+  return laubS ??= new THREE.MeshLambertMaterial({ vertexColors: true, map: uni.tBlatt.value, alphaTest: 0.45, side: THREE.DoubleSide });
+}
+
 const NULLM = new THREE.Matrix4().makeScale(0, 0, 0);
 /** Wachsende Instanzliste mit Zusatzdaten je Instanz */
 export class Schar {

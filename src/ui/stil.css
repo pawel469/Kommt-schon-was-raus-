@@ -163,3 +163,4 @@ input[type=range]{accent-color:var(--leucht)}
 .gesucht{border-left-color:var(--leucht)}
 @media (pointer:fine){.kiste{backdrop-filter:blur(7px)}}
 @media (pointer:coarse){.kiste,.fenster{background:rgba(14,20,25,.9)}}
+.wohnen{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin:4px 0}

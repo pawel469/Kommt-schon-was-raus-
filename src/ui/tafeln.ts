@@ -1,6 +1,7 @@
 // Inhalte der Tafeln als HTML-Text. Reine Anzeige: liest die Welt, ändert nichts. Knöpfe tragen data-a="was:mehr".
 import { AUSLAGER, BERUFE, GEB, LAGERPLATZ, NAHRUNG, RUBRIKEN, W, WAREN, WARENNAME, WERKZEUGE, WUNDER, def, istSoldat } from '../sim/daten.ts';
 import type { Beruf, Rubrik, Typ, Ware } from '../sim/daten.ts';
+import { HOEFE, HOFBRETT, RANGNAME, SCHWELLE, ausbauKosten, hofPlatz, wohnteile, wohnwert } from '../sim/viertel.ts';
 import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
@@ -27,7 +28,7 @@ export function kopfWaren(w: Welt, ich: number): string {
 
 export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): string {
   const s = w.zaehleWaren(ich);
-  let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="strasse"><button data-a="strasse:0">${bild('w:stein')}Straße bauen</button><button data-a="strasse:1">Straße entfernen</button></div><div class="bauten">`;
+  let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="strasse"><button data-a="strasse:0">${bild('w:stein')}Straße bauen</button><button data-a="strasse:1">Straße entfernen</button><button data-a="viertel:0">${bild('g:hausklein')}Wohnviertel malen</button><button data-a="viertel:1">Viertel löschen</button></div><div class="bauten">`;
   for (const t of Object.keys(GEB) as Typ[]) {
     const d = def(t);
     if (d.rubrik !== rubrik || t === 'burg' || (d.art === 'mal' && zielVon(w) !== 'grenzmal') || (d.nur !== undefined && d.nur !== stammNr(w.voelker[ich]!))) continue;
@@ -67,6 +68,22 @@ function markt(w: Welt, ich: number, h: Marktwahl, g: Gebaeude): string {
   return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Ohne Geleitschutz rauben feindliche Soldaten ihn aus.</p>`;
 }
 
+function wohnen(w: Welt, g: Gebaeude): string {
+  const r = g.rang ?? 0, teile = wohnteile(w, g), wert = wohnwert(w, g), ziel = SCHWELLE[Math.min(1, r)]!;
+  let h = g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '';
+  h += `<h3>${RANGNAME[r]} · Wohnwert ${wert} von ${ziel}</h3><div class="balken"><i style="width:${Math.min(100, Math.round((wert / ziel) * 100))}%;background:${wert >= ziel ? '#6f9a3c' : '#d9903a'}"></i></div>`;
+  h += teile.length ? `<div class="wohnen">${teile.map((t) => `<span class="${t.wert > 0 ? 'gutt' : 'warn'}">${t.wert > 0 ? '+' : '−'}${Math.abs(t.wert)} ${t.name}</span>`).join('')}</div>` : '';
+  const k = ausbauKosten(g);
+  if (r === 2) h += `<p class="${wert >= ziel ? 'gutt' : 'warn'}">${wert >= ziel ? 'Zahlt alle drei Minuten ein Gold Steuern.' : 'Zahlt keine Steuern, bis es hier wieder schöner ist.'}</p>`;
+  else if (k) h += `<p>Will schöner wohnen und wartet auf:</p><div class="fluss"><span>${bild('w:brot')}${Math.min(k.nahrung, NAHRUNG.reduce((s, n) => s + g.ein[W[n]]!, 0))}/${k.nahrung} Nahrung</span>${Object.entries(k.waren).map(([n, m]) => `<span>${bild('w:' + n)}${Math.min(m!, g.ein[W[n as Ware]]!)}/${m}</span>`).join('')}</div>`;
+  else if (g.rest === 0) h += `<p class="leise">Ab Wohnwert ${ziel} bauen die Leute selbst aus: ${r ? 'dann zahlen sie Steuern' : 'dann ziehen mehr Siedler ein'}. Linde, Blumengarten, Dorfplatz, Bäume, Straße, Markt und Schrein helfen. Qualm und Gestank schaden.</p>`;
+  const grund = g.hof ? '' : hofPlatz(w, g);
+  h += '<h3>Hof am Haus</h3>';
+  if (grund) return h + `<p class="leise">${grund}.</p>`;
+  h += `<div class="reiter">${HOEFE.map((o, i) => `<button data-a="hof:${g.id}:${i}" class="${g.hof?.art === i ? 'an' : ''}">${bild('w:' + o.ware)}${o.name}</button>`).join('')}</div>`;
+  return h + `<p class="leise">${g.hof ? (g.hof.fertig ? HOEFE[g.hof.art]!.text : `Wartet auf ${HOFBRETT} Bretter.`) : `Kostet ${HOFBRETT} Bretter und liefert nebenbei Fleisch, Korn oder Most.`}</p>${g.hof ? `<div class="knoepfe"><button data-a="hof:${g.id}:-1">Hof räumen</button></div>` : ''}`;
+}
+
 export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: Marktwahl): string {
   const d = def(g.typ), mein = g.v === ich;
   let h = `<div class="zeile" style="align-items:flex-start">${bild('g:' + g.typ, 'bild')}<span class="leise">${d.text}</span></div>`;
@@ -88,7 +105,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
     const q = gueteUm(w, g.ax, g.ay);
     h += `<h3>Boden: ${gueteName(q)}</h3><div class="balken"><i style="width:${q}%;background:#6f9a3c"></i></div><div class="reiter">${ANBAU.map((t, i) => `<button data-a="anbau:${g.id}:${i}" class="${(g.anbau ?? 0) === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">${['Der Bauer sät Klee, sobald ein Feld ausgelaugt ist. Klee macht es wieder fruchtbar.', 'Erst etwas mehr Korn, aber der Boden wird jedes Jahr schlechter.', 'Keine Ernte, dafür erholt sich der Boden schnell.'][g.anbau ?? 0]}</p>`;
   }
-  if (d.art === 'haus') h += g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '<p class="leise">Alle Siedler sind eingezogen. Du kannst das Haus stehen lassen oder abreißen und die Hälfte des Materials zurückbekommen.</p>';
+  if (d.art === 'haus') h += wohnen(w, g);
   if (d.beruf && d.art !== 'kaserne' && d.art !== 'markt') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
   if (d.art !== 'burg' && d.art !== 'lager') {
     const da = (l: number[], max: number): string => l.map((m, i) => (m ? `<span>${bild('w:' + WAREN[i])}${m}${max ? '/' + max : ''}</span>` : '')).join('');
@@ -207,8 +224,9 @@ export function hilfe(touch: boolean): string {
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
   <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Gesuchte Ware bringt mehr, immer dieselbe bringt weniger. Soldaten als Geleitschutz halten Räuber fern. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
   <p><b>Ackerbau.</b> Beim Setzen eines Kornhofs siehst du den Boden: grün ist fett, ocker ist karg. Korn laugt ihn aus. Klee und der Mist vom Schweinehof machen ihn wieder gut.</p>
+  <p><b>Wohnen.</b> Mit „Wohnviertel malen“ zeigst du, wo gewohnt wird. Dort bauen die Siedler selbst, sobald Bretter und Steine übrig sind und Leute fehlen. Ist die Gegend schön, bauen sie ihr Haus aus: Dann ziehen mehr Siedler ein, und stattliche Häuser zahlen Gold. Rechts neben einem Haus ist Platz für Hühner, Beete oder Obst.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>
-  <p><b>Steuerung.</b> ${touch ? 'Ein Finger schiebt die Karte, zwei Finger zoomen und drehen. Tippen wählt Gebäude und Soldaten aus. Mit ausgewählten Soldaten tippst du auf das Ziel.' : 'Karte schieben: rechte Maustaste ziehen, WASD oder Pfeiltasten. Zoomen: Mausrad. Drehen: Q und E. Linksklick wählt aus, Ziehen rahmt Soldaten ein, Rechtsklick schickt sie los. Leertaste: Pause. B: Bauen. R: Straße. Esc: abbrechen.'}</p></div>`;
+  <p><b>Steuerung.</b> ${touch ? 'Ein Finger schiebt die Karte, zwei Finger zoomen und drehen. Tippen wählt Gebäude und Soldaten aus. Mit ausgewählten Soldaten tippst du auf das Ziel.' : 'Karte schieben: rechte Maustaste ziehen, WASD oder Pfeiltasten. Zoomen: Mausrad. Drehen: Q und E. Linksklick wählt aus, Ziehen rahmt Soldaten ein, Rechtsklick schickt sie los. Leertaste: Pause. B: Bauen. R: Straße. V: Wohnviertel. Esc: abbrechen.'}</p></div>`;
 }

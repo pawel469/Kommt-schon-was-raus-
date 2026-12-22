@@ -6,6 +6,7 @@ import type { Welt } from './welt.ts';
 import { KLEE, KLEEBLUETE } from './acker.ts';
 import { AUSGEWACHSEN } from './karte.ts';
 import { planeStrasse, setzeGeleit, setzeHandel } from './handel.ts';
+import { legeHof, maleViertel } from './viertel.ts';
 import { brichAb, werbeSpezialist } from './wirtschaft.ts';
 
 export function fuehreAus(w: Welt, v: number, b: Befehl): string {
@@ -101,6 +102,8 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
     case 'strasse': return b.von >= 0 && b.nach >= 0 && b.von < w.n && b.nach < w.n ? planeStrasse(w, v, b.von, b.nach, b.weg) : 'Außerhalb der Karte';
     case 'handel': { const g = eigen(b.g); return g ? setzeHandel(w, g, b.gib, b.nimm, b.behalte) : 'Nicht dein Gebäude'; }
     case 'anbau': { const g = eigen(b.g); if (!g || def(g.typ).ziel !== 'feld') return 'Kein Kornhof'; g.anbau = Math.max(0, Math.min(2, Math.round(b.art))); return ''; }
+    case 'viertel': return w.drin(b.x, b.y) ? maleViertel(w, v, b.x, b.y, b.r, b.weg) : 'Außerhalb der Karte';
+    case 'hof': { const g = eigen(b.g); return g ? legeHof(w, g, Math.round(b.art)) : 'Nicht dein Gebäude'; }
     case 'geleit': { const g = eigen(b.g); return g ? setzeGeleit(g, b.n) : 'Nicht dein Gebäude'; }
     case 'wunder': return wirke(w, v, b.id);
   }

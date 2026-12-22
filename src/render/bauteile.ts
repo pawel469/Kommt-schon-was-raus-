@@ -372,6 +372,22 @@ export class Modell {
     }
     return this.balken([x1, 0.27, z1], [x2, 0.27, z2], 0.045, 0x8f6c46).balken([x1, 0.13, z1], [x2, 0.13, z2], 0.045, 0x8f6c46);
   }
+  /** Trennt die Blattkarten vom Rest: Sie brauchen den Werkstoff der Bäume */
+  geteilt(): { geo: THREE.BufferGeometry; gruen?: THREE.BufferGeometry } {
+    const alles = this.geometrie(), art = alles.getAttribute('art'), l: [number[], number[]] = [[], []];
+    for (let i = 0; i < art.count; i++) l[art.getX(i) === ART.karte ? 1 : 0].push(i);
+    if (!l[1].length) return { geo: alles };
+    const teil = (idx: number[]): THREE.BufferGeometry => {
+      const g = new THREE.BufferGeometry();
+      for (const [n, a] of Object.entries(alles.attributes)) {
+        const z = a.itemSize, q = a.array, d = new Float32Array(idx.length * z);
+        idx.forEach((i, k) => { for (let c = 0; c < z; c++) d[k * z + c] = q[i * z + c]!; });
+        g.setAttribute(n, new THREE.BufferAttribute(d, z));
+      }
+      return g;
+    };
+    return { geo: teil(l[0]), gruen: teil(l[1]) };
+  }
   geometrie(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));

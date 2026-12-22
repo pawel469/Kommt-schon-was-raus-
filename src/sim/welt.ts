@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
+import { raeumeHof, taktViertel } from './viertel.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
 import { erholeKurse } from './handel.ts';
 import { KLEE, bodenguete, erhole, wachseKlee } from './acker.ts';
@@ -43,6 +44,7 @@ export class Welt {
   gesteckt: Uint8Array; // von Grenzgängern abgesteckt: Volk + 1
   gebAuf: Int32Array; // Gebäude auf dem Feld
   tuerAuf: Int32Array;
+  viertel: Uint8Array; // Wohnviertel: 0 oder Volk + 1
   belegt: Uint8Array; // Arbeitsziel vergeben
   kundig: Uint8Array; // Bodenschätze bekannt, Bit je Volk
   entdeckt: Uint8Array; // Nebel gelüftet, Bit je Volk
@@ -80,7 +82,7 @@ export class Welt {
     this.feld = new Uint8Array(n); this.pfad = new Uint8Array(n); this.strasse = new Uint8Array(n);
     this.land = new Int8Array(n).fill(-1); this.gesteckt = new Uint8Array(n);
     this.gebAuf = new Int32Array(n); this.tuerAuf = new Int32Array(n);
-    this.belegt = new Uint8Array(n); this.kundig = new Uint8Array(n); this.entdeckt = new Uint8Array(n);
+    this.viertel = new Uint8Array(n); this.belegt = new Uint8Array(n); this.kundig = new Uint8Array(n); this.entdeckt = new Uint8Array(n);
     this.zufall = new Zufall(einst.saat ^ 0xabcdef);
     this.wege = new Wege(this);
   }
@@ -296,6 +298,7 @@ export class Welt {
 
   entferne(g: Gebaeude, brand: boolean): void {
     const d = def(g.typ);
+    raeumeHof(this, g);
     for (let dy = 0; dy < d.t; dy++) for (let dx = 0; dx < d.b; dx++) this.gebAuf[this.i(g.x + dx, g.y + dy)] = 0;
     this.tuerAuf[this.i(g.tx, g.ty)] = 0;
     this.gebaeude.delete(g.id);
@@ -355,6 +358,7 @@ export class Welt {
       if (neu < 0 && this.gesteckt[k]) neu = this.gesteckt[k]! - 1;
       if (neu >= 0 && this.gesteckt[k] && this.gesteckt[k] !== neu + 1) this.gesteckt[k] = 0;
       this.land[k] = neu;
+      if (this.viertel[k] && this.viertel[k] !== neu + 1) this.viertel[k] = 0;
     }
     this.landNeu++;
     for (const g of [...this.gebaeude.values()]) {
@@ -430,6 +434,7 @@ export class Welt {
       if (v.besiegt) continue;
       if ((t + v.id * 2) % 6 === 0) verteile(this, v);
       if ((t + v.id * 3) % 20 === 0) versorgeTuerme(this, v);
+      if ((t + v.id * 3) % 50 === 0) taktViertel(this, v);
       if (v.ki) taktGegner(this, v);
     }
     if (t % 20 === 0) this.lueften();

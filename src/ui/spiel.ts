@@ -9,13 +9,14 @@ import { Szene } from '../render/szene.ts';
 import { geraeusch, klangLage, pausiereTon, stimmung } from '../audio/klang.ts';
 import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
+import { RANGNAME, viertelFelder } from '../sim/viertel.ts';
 import { neueFelder, strassenPreis, strassenVerlauf, kuestenStueck, tausch } from '../sim/handel.ts';
 import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { gueteName, gueteUm } from '../sim/acker.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
 type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
-type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' } | { a: 'strasse'; weg: boolean; von: number; nach: number; fest: boolean; text: string; ok: boolean };
+type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' } | { a: 'viertel'; weg: boolean; r: number } | { a: 'strasse'; weg: boolean; von: number; nach: number; fest: boolean; text: string; ok: boolean };
 /** Bringt den Inhalt auf den neuen Stand und lässt Unverändertes stehen: So geht kein Klick verloren, während sich Zahlen ändern */
 function gleiche(ziel: Element, html: string): void {
   const neu = document.createElement('template'); neu.innerHTML = html;
@@ -149,6 +150,7 @@ export class Spiel {
       case 'schlag': case 'pfeil': { const x = Math.round(e.x2 ?? e.x), y = Math.round(e.y2 ?? e.y); if (!mein && w.land[w.i(x, y)] === this.ich) alarm(x, y); break; }
       case 'erkundet': if (mein) this.melde('Der Geologe ist hier fertig', '', e.x, e.y); break;
       case 'abgesteckt': if (mein) this.melde('Hier gibt es nichts mehr abzustecken', '', e.x, e.y); break;
+      case 'ausbau': if (mein) { this.melde(`${e.text} ist jetzt ${RANGNAME[e.n!]!.toLowerCase()}`, 'gut', e.x, e.y); geraeusch('fertig'); } break;
       case 'ueberfall': if (mein) { this.melde('Dein Händler wurde ausgeraubt!', 'schlecht', e.x, e.y); geraeusch('alarm'); } else if (e.n === this.ich) this.melde('Deine Soldaten haben einen Händler ausgeraubt', 'gut', e.x, e.y); break;
       case 'frost': this.melde('Das Wasser ist gefroren, das Eis trägt', 'kalt'); break;
       case 'tau': this.melde('Das Eis ist gebrochen', 'kalt'); break;
@@ -212,6 +214,9 @@ export class Spiel {
     }
     const hof = this.tafel === 'gebaeude' ? w.gebaeude.get(this.szene.gewaehlt) : undefined;
     this.szene.gel.bodenSicht = (this.modus?.a === 'bau' && this.modus.typ === 'hof') || (hof?.typ === 'hof' && hof.v === this.ich);
+    // Viertel zeigen, wenn es um Häuser oder Schmuck geht
+    const um = this.modus?.a === 'bau' ? def(this.modus.typ).art : this.tafel === 'gebaeude' && hof?.v === this.ich ? def(hof.typ).art : '';
+    this.szene.gel.viertelSicht = this.modus?.a === 'viertel' || um === 'haus' || um === 'zier' ? this.ich + 1 : 0;
     this.zeigeSchritt();
     this.zeigeModus();
   }
@@ -263,6 +268,7 @@ export class Spiel {
     const weg = '<button data-a="abbruch">Abbrechen</button>';
     if (m.a === 'bau') this.setze('modus', `<span class="${m.fest && m.grund ? 'warn' : ''}">${m.fest && m.grund ? m.grund : def(m.typ).name + (this.touch ? ': Platz antippen' : ': Platz anklicken')}${m.typ === 'hof' && m.fest && !m.grund ? `. Boden: ${gueteName(gueteUm(this.w, m.x + 1, m.y + 1))}` : ''}</span>${this.touch && m.fest && !m.grund ? '<button class="haupt" data-a="setzen">Bauen</button>' : ''}${weg}`);
     else if (m.a === 'strasse') this.setze('modus', `<span class="${m.ok ? '' : 'warn'}">${m.text}</span>${this.touch && m.fest && m.ok ? `<button class="haupt" data-a="setzen">${m.weg ? 'Entfernen' : 'Bauen'}</button>` : ''}${weg}`);
+    else if (m.a === 'viertel') { const n = viertelFelder(this.w, this.ich); this.setze('modus', `<span>${m.weg ? 'Über das Viertel wischen, um es zu löschen' : 'Wohnviertel malen: Maus gedrückt halten'}. ${n} Felder</span><button data-a="pinsel:-1" aria-label="Pinsel kleiner">−</button><button data-a="pinsel:1" aria-label="Pinsel größer">+</button><button class="haupt" data-a="abbruch">Fertig</button>`); }
     else if (m.a === 'ort') this.setze('modus', `<span>Neues Arbeitsgebiet zeigen</span>${weg}`);
     else if (m.a === 'sende') this.setze('modus', `<span>${m.beruf === 'geologe' ? 'Wo im Gebirge soll der Geologe suchen?' : 'Wo soll der Grenzgänger abstecken?'}</span>${weg}`);
     else this.setze('modus', `<span>Mit dem Finger um die Soldaten ziehen</span>${weg}`);
@@ -350,8 +356,25 @@ export class Spiel {
     this.zieheStrasse(px, py);
     if (!touch || alt === k) this.setzeStrasse(); else geraeusch(m.ok ? 'klick' : 'nein');
   }
+  private beginneViertel(weg: boolean): void {
+    this.modus = { a: 'viertel', weg, r: 2 };
+    this.szene.setzeGeist(null); if (this.maus.da) this.zeigePinsel(this.maus.x, this.maus.y); this.anzeige(true);
+  }
+  private zeigePinsel(px: number, py: number): { x: number; y: number } | null {
+    const m = this.modus, p = m?.a === 'viertel' ? this.szene.punkt(px, py) : null;
+    this.szene.setzePinsel(p ? Math.round(p.x) : -1, p ? Math.round(p.y) : -1, m?.a === 'viertel' ? m.r + 0.5 : 0);
+    return p;
+  }
+  /** Ein Tupfer; beim Ziehen folgt einer dem anderen */
+  private male(px: number, py: number, laut: boolean): void {
+    const m = this.modus, p = this.zeigePinsel(px, py);
+    if (m?.a !== 'viertel' || !p) return;
+    const r = this.w.befehl(this.ich, { a: 'viertel', x: Math.round(p.x), y: Math.round(p.y), r: m.r, weg: m.weg });
+    if (laut) { if (r) { this.melde(r, 'schlecht'); geraeusch('nein'); } else geraeusch('setzen'); }
+    this.zeigeModus();
+  }
   private brichAb(): void {
-    this.modus = null; this.szene.setzeGeist(null); $('rahmen').hidden = true;
+    this.modus = null; this.szene.setzePinsel(-1, -1, 0); this.szene.setzeGeist(null); $('rahmen').hidden = true;
     this.szene.setzeHinweise('holzfaeller', []); this.anzeige(true);
   }
 
@@ -364,6 +387,9 @@ export class Spiel {
       case 'bau': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneBau(t[1] as Typ); break;
       case 'setzen': if (this.modus?.a === 'strasse') this.setzeStrasse(); else this.setzeBau(false); break;
       case 'strasse': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneStrasse(id === 1); break;
+      case 'viertel': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneViertel(id === 1); break;
+      case 'pinsel': if (this.modus?.a === 'viertel') { geraeusch('klick'); this.modus.r = Math.max(1, Math.min(4, this.modus.r + id)); } break;
+      case 'hof': this.befehl({ a: 'hof', g: id, art: Number(t[2]) }, 'setzen'); break;
       case 'hwahl': geraeusch('klick'); this.markt.offen = this.markt.offen === t[1] ? '' : t[1] as 'gib' | 'nimm'; this.anzeige(true); break;
       case 'hware': {
         const m = this.markt; if (!m.offen) break;
@@ -439,6 +465,7 @@ export class Spiel {
       return;
     }
     if (m?.a === 'strasse') { this.tippeStrasse(px, py, touch); return; }
+    if (m?.a === 'viertel') { this.male(px, py, true); return; }
     if (m && m.a !== 'rahmen') {
       const p = sz.punkt(px, py);
       if (!p) return;
@@ -475,20 +502,21 @@ export class Spiel {
     ui.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !this.menueOffen) { this.halten = false; this.knopf(b.dataset.a!); b.blur(); } }, o);
     ui.addEventListener('input', (e) => { const r = e.target as HTMLInputElement; if (r.dataset.r === 'waffen') this.w.befehl(this.ich, { a: 'waffen', anteil: 1 - Number(r.value) / 100 }); }, o);
 
-    const zeiger = new Map<number, { x: number; y: number; x0: number; y0: number; t: number; art: 'schieben' | 'rahmen' | 'knopf'; b: number; weit: boolean }>();
+    const zeiger = new Map<number, { x: number; y: number; x0: number; y0: number; t: number; art: 'schieben' | 'rahmen' | 'knopf' | 'malen'; b: number; weit: boolean }>();
     let zwei: { d: number; w: number } | null = null;
     c.addEventListener('contextmenu', (e) => e.preventDefault(), o);
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId); c.focus({ preventScroll: true });
       this.touch = e.pointerType === 'touch';
+      const malt = this.modus?.a === 'viertel' && e.button === 0;
       const rahmen = this.modus?.a === 'rahmen' || (!this.touch && e.button === 0 && !this.modus);
-      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), art: rahmen ? 'rahmen' : 'schieben', b: e.button, weit: false });
+      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), art: malt ? 'malen' : rahmen ? 'rahmen' : 'schieben', b: e.button, weit: false });
       if (zeiger.size === 2) { const [a, b] = [...zeiger.values()]; zwei = { d: Math.hypot(a!.x - b!.x, a!.y - b!.y), w: Math.atan2(a!.y - b!.y, a!.x - b!.x) }; for (const q of zeiger.values()) { q.weit = true; q.art = 'schieben'; } $('rahmen').hidden = true; }
     }, o);
     c.addEventListener('pointermove', (e) => {
       this.maus = { x: e.clientX, y: e.clientY, da: e.pointerType !== 'touch' };
       const z = zeiger.get(e.pointerId);
-      if (!z) { if (this.modus?.a === 'bau') this.zieheBau(e.clientX, e.clientY); else if (this.modus?.a === 'strasse') this.zieheStrasse(e.clientX, e.clientY); return; }
+      if (!z) { if (this.modus?.a === 'bau') this.zieheBau(e.clientX, e.clientY); else if (this.modus?.a === 'strasse') this.zieheStrasse(e.clientX, e.clientY); else if (this.modus?.a === 'viertel') this.zeigePinsel(e.clientX, e.clientY); return; }
       const dx = e.clientX - z.x, dy = e.clientY - z.y;
       z.x = e.clientX; z.y = e.clientY;
       if (!z.weit && Math.hypot(z.x - z.x0, z.y - z.y0) > (this.touch ? 10 : 5)) z.weit = true;
@@ -499,7 +527,8 @@ export class Spiel {
         let dw = w - zwei.w; dw = Math.atan2(Math.sin(dw), Math.cos(dw)); kam.dreh += dw;
         zwei = { d, w };
         const p = kam.proPunkt(c.clientHeight) / 2; kam.schiebe(-dx * p, -dy * p * 1.25);
-      } else if (z.art === 'rahmen') {
+      } else if (z.art === 'malen') this.male(z.x, z.y, false);
+      else if (z.art === 'rahmen') {
         const r = $('rahmen'); r.hidden = false;
         Object.assign(r.style, { left: Math.min(z.x0, z.x) + 'px', top: Math.min(z.y0, z.y) + 'px', width: Math.abs(z.x - z.x0) + 'px', height: Math.abs(z.y - z.y0) + 'px' });
       } else { const p = kam.proPunkt(c.clientHeight); kam.schiebe(-dx * p, -dy * p * 1.25); }
@@ -529,6 +558,7 @@ export class Spiel {
       const k = e.key.toLowerCase(); this.tasten.add(k);
       if (k === ' ') { e.preventDefault(); if (!e.repeat) this.knopf('pause0'); }
       if (k === 'b') this.knopf('tafel:bauen');
+      if (k === 'v') { if (this.modus) this.brichAb(); this.knopf('viertel:0'); }
       if (k === 'r') { if (this.modus) this.brichAb(); this.knopf('strasse:0'); }
       if (k === 'escape') { if (this.modus) this.brichAb(); else { this.szene.auswahl.clear(); this.oeffne(''); } }
       if (k === '1' || k === '2' || k === '3') { this.tempo = [1, 2, 4][Number(k) - 1]!; this.anzeige(true); }

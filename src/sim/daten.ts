@@ -57,7 +57,7 @@ export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
 
 export type Art =
-  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal' | 'markt' | 'boote';
+  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal' | 'markt' | 'boote' | 'zier';
 export type Sammelziel = 'baum' | 'pflanzen' | 'fels' | 'fisch' | 'wasser' | 'feld';
 export type Rubrik = 'holz' | 'nahrung' | 'berg' | 'metall' | 'dorf' | 'wehr';
 
@@ -220,6 +220,18 @@ export const GEB = {
   steinkreis: {
     name: 'Steinkreis', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 2, stein: 12, beruf: 'priester', nur: 3,
     ein: {}, dauer: 260, text: 'Nur beim Heidekraut. Sammelt langsam Gunst, ganz ohne Bier.',
+  },
+  linde: {
+    name: 'Dorflinde', art: 'zier', rubrik: 'dorf', b: 1, t: 1, brett: 1, stein: 0, radius: 7,
+    text: 'Eine Linde mit Rundbank. Hebt den Wohnwert der Häuser ringsum um 1.',
+  },
+  garten: {
+    name: 'Blumengarten', art: 'zier', rubrik: 'dorf', b: 2, t: 2, brett: 2, stein: 0, radius: 7,
+    text: 'Beete, Kieswege und Rosenbögen. Hebt den Wohnwert der Häuser ringsum um 2.',
+  },
+  dorfplatz: {
+    name: 'Dorfplatz', art: 'zier', rubrik: 'dorf', b: 2, t: 2, brett: 1, stein: 4, radius: 7,
+    text: 'Gepflasterter Platz mit Brunnen. Hebt den Wohnwert der Häuser ringsum um 3.',
   },
   grenzmal: {
     name: 'Grenzmal', art: 'mal', rubrik: 'dorf', b: 4, t: 4, brett: 30, stein: 40,

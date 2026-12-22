@@ -3,6 +3,7 @@ import { duenge, ernte, saatgut } from './acker.ts';
 import { rudere, taktBootshaus } from './boote.ts';
 import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
+import { hausBedarf, taktHaus } from './viertel.ts';
 import {
   AUSLAGER, BERUFE, EINLAGER, LAGERPLATZ, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def,
 } from './daten.ts';
@@ -313,14 +314,14 @@ function sucheZiel(w: Welt, g: Gebaeude, d: GebDef): number {
       case 'fels': if (!w.fels[k]) continue; break;
       case 'pflanzen':
         if (kalt || w.boden[k] !== GRAS || w.baum[k] || w.fels[k] || w.feld[k] || w.gebAuf[k] || w.tuerAuf[k] || w.stapelAuf.has(k)) continue;
-        if ((x + y * 2) % 3 === 0 || nebenTuer(w, x, y) || w.pfad[k]! > 90) continue;
+        if (w.viertel[k] || (x + y * 2) % 3 === 0 || nebenTuer(w, x, y) || w.pfad[k]! > 90) continue;
         wert = w.zufall.naechste() * 12;
         break;
       case 'fisch': if (w.uferWasser(x, y, true) < 0) continue; break;
       case 'wasser': if (w.uferWasser(x, y, false) < 0) continue; break;
       case 'feld':
         if (w.feld[k] === 4) { wert -= 20; break; }
-        if (kalt || w.feld[k] || w.boden[k] !== GRAS || w.baum[k] || w.fels[k] || w.gebAuf[k] || w.tuerAuf[k] || w.stapelAuf.has(k)) continue;
+        if (kalt || w.viertel[k] || w.feld[k] || w.boden[k] !== GRAS || w.baum[k] || w.fels[k] || w.gebAuf[k] || w.tuerAuf[k] || w.stapelAuf.has(k)) continue;
         if (nebenTuer(w, x, y) || w.pfad[k]! > 140 || w.land[k] !== g.v) continue;
         wert += 6 - w.guete[k]! * 0.03;
         break;
@@ -423,8 +424,7 @@ export function taktGebaeude(w: Welt, g: Gebaeude): void {
   switch (d.art) {
     case 'burg': notvorrat(w, g); return;
     case 'haus':
-      if (g.rest > 0 && (w.takt + g.id) % 22 === 0) { w.neueEinheit('traeger', g.v, g.tx, g.ty); g.rest--; }
-      return;
+      taktHaus(w, g); return;
     case 'sammeln': {
       const u = w.einheiten.get(g.arbeiter);
       if (!u) { g.arbeiter = 0; g.meldung = 'Wartet auf Arbeiter'; g.auslastung *= 0.998; return; }
@@ -632,7 +632,10 @@ export function verteile(w: Welt, volk: Volk): void {
     if (d.beruf && !g.arbeiter) ohneArbeiter.push(g);
     if (g.pause) continue;
     const vor = g.vorrang ? -50 : 0;
-    if (d.art === 'mine') {
+    if (d.art === 'haus') {
+      // Wohnen kommt nach der Arbeit: erst Betriebe, dann der Ausbau
+      for (const b of hausBedarf(g)) for (let k = 0; k < b.n; k++) bedarf.push({ g, waren: b.waren, rang: vor + 9 + k });
+    } else if (d.art === 'mine') {
       const essen = NAHRUNG.map((n) => W[n]);
       const da = essen.reduce((s, k) => s + g.ein[k]! + g.kommt[k]!, 0);
       const wahl = [W[d.liebling!], ...essen.filter((k) => k !== W[d.liebling!])];
