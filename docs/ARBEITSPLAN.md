@@ -11,3 +11,4 @@ Jede Schicht soll für sich Spaß machen.
 7. **Mehr Tiefe im Kampf** (fertig): eigene Truppe je Volk, Aufstellung von selbst.
 8. **Eigene Boote** (fertig): Bootshaus mit Ruderboot. Fähren gibt es bewusst nicht: Der Fluss soll im Sommer eine Grenze bleiben, sonst verliert das Eis seinen Sinn.
 9. **Feinschliff**: Heidekraut gewinnt noch etwas zu oft, Spitzen in der Rechenzeit.
+10. **Neuer Grafikstil** (fertig): gemalte Landschaft mit Comic-Licht, Gras, Wolken, neue Oberfläche. Offen: Tempo auf echten Handys messen.

@@ -60,6 +60,16 @@ Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzäh
 - Spielbar auf Handy und PC mit derselben Datei.
 - Einfaches Deutsch, keine Fachwörter.
 
+## Bildsprache
+
+Gemalte Fantasylandschaft mit Comic-Licht, angelehnt an die Stimmung moderner Zelda-Spiele, aber mit ausschließlich eigenen Modellen, Farben und Zeichen.
+
+- Licht in klaren Stufen, bläuliche Schatten, helle Kanten an Laub und Figuren, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
+- Wogendes Gras rund um den Blickpunkt, Windwellen laufen über Halme, Boden und Bäume (`src/render/gras.ts`). Unter Wolken wächst sichtbar nichts, sonst verriete es unerkundetes Land.
+- Unerkundetes Land liegt unter hellen Wolken statt im Dunkeln.
+- Oberfläche: dunkles Glas, feine helle Linien, blaues Leuchten für Gewähltes, Creme für die wichtigste Taste.
+- Grafik „niedrig“ lässt Gras, Wolkenschatten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
+
 ## Völker
 
 Der Spieler wählt sein Volk, die Gegner bekommen zufällig andere. Jedes hat eigene Farben, Dächer und ein eigenes Gebäude. Die Zahlen stehen in `src/sim/staemme.ts`.

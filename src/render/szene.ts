@@ -11,7 +11,7 @@ import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { Gelaende, NEBEL } from './gelaende.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
-import { Schar, stoff, uni } from './stoff.ts';
+import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, saegeblatt } from './gebaeude.ts';
 import { nassNeben as liegt } from '../sim/boote.ts';
 import { STAEMME, truppeVon } from '../sim/staemme.ts';
@@ -25,7 +25,8 @@ const ERZFARBE = [0, 0x23211f, 0xb0532c, 0xf0c030, 0xe6e0d2];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), OBEN = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
 const zufallFeld = (k: number, s: number): number => { const t = Math.imul(k + 1, 2654435761) ^ Math.imul(s + 7, 40503); return (((t ^ (t >>> 15)) >>> 0) % 10007) / 10007; };
 
-export interface Guete { schatten: number; pixel: number }
+type Stoff = ReturnType<typeof stoff>;
+export interface Guete { schatten: number; pixel: number; gras: number } // gras: Büschel je Kante, 0 = ohne
 
 export class Szene {
   r: THREE.WebGLRenderer; s = new THREE.Scene(); kam: Kamera; gel: Gelaende; teil = new Teilchen();
@@ -33,8 +34,8 @@ export class Szene {
   auswahl = new Set<number>(); gewaehlt = 0; // Einheiten, Gebäude
   alpha = 1;
   private canvas: HTMLCanvasElement;
-  private sonne = new THREE.DirectionalLight(0xffefd6, 2.35); private himmel = new THREE.HemisphereLight(0xcfe2f5, 0x8a8068, 1.7);
-  private stF = stoff('fest'); private stFig = stoff('figur'); private stB = stoff('bau'); private stN = stoff('natur');
+  private sonne = new THREE.DirectionalLight(0xffefd6, 3); private himmel = new THREE.HemisphereLight(0xb4d2f4, 0x8f9670, 1.75);
+  private stF: Stoff; private stFig: Stoff; private stB: Stoff; private stN: Stoff;
   private truppen: Schar[] = [];
   private figuren = new Map<Beruf, Schar>(); private waren: Schar[] = [];
   private bauten = new Map<string, Schar>(); private gerueste = new Map<string, Schar>(); private plaene = new Map<string, Schar>();
@@ -55,13 +56,15 @@ export class Szene {
 
   constructor(canvas: HTMLCanvasElement, w: Welt, ich: number, guete: Guete) {
     this.canvas = canvas; this.w = w; this.ich = ich;
+    setzeSchlicht(guete.gras === 0);
+    this.stF = stoff('fest'); this.stFig = stoff('figur'); this.stB = stoff('bau'); this.stN = stoff('natur');
     this.r = new THREE.WebGLRenderer({ canvas, antialias: guete.pixel <= 1.5, powerPreference: 'high-performance' });
     this.r.setPixelRatio(guete.pixel);
     this.r.shadowMap.enabled = guete.schatten > 0; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1.12;
+    this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1.24;
     this.s.background = NEBEL;
     this.kam = new Kamera(w.b, w.h);
-    this.gel = new Gelaende(w, ich); this.s.add(this.gel.gruppe);
+    this.gel = new Gelaende(w, ich, guete.gras); this.s.add(this.gel.gruppe);
     this.sonne.castShadow = guete.schatten > 0;
     if (guete.schatten) { this.sonne.shadow.mapSize.set(guete.schatten, guete.schatten); this.sonne.shadow.bias = -0.0006; this.sonne.shadow.normalBias = 0.05; this.sonne.shadow.intensity = 0.85; }
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
@@ -111,6 +114,7 @@ export class Szene {
     const b = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.r.setSize(b, h, false); this.kam.k.aspect = b / h; this.kam.k.updateProjectionMatrix();
   }
+  grasAus(): void { this.gel.ohneGras(); }
   schattenAus(): void { this.sonne.castShadow = false; }
   weg(): void { this.r.dispose(); this.r.forceContextLoss(); }
   sieht(x: number, y: number): boolean {
@@ -461,8 +465,8 @@ export class Szene {
     L.setRGB(1, 1, 1).lerp(H1, herbst).lerp(H2, this.schnee);
     if (j < 0.12) L.lerp(H0, 1 - j / 0.12);
     uni.uLaub.value.copy(L);
-    this.sonne.color.set(0xffefd0).lerp(C.set(0xdfe9ff), this.schnee * 0.8); this.sonne.intensity = 2.35 - this.schnee * 0.55;
-    this.himmel.color.set(0xcfe2f5); this.himmel.intensity = 1.7 - this.schnee * 0.15;
+    this.sonne.color.set(0xffeec2).lerp(C.set(0xdfe9ff), this.schnee * 0.8); this.sonne.intensity = 3.1 - this.schnee * 0.9;
+    this.himmel.color.set(0xb4d2f4); this.himmel.intensity = 2.15 - this.schnee * 0.45;
 
     this.kam.zeichne(dt, (x, z) => this.gel.hoehe(x, z));
     const wt = this.kam.weite, sr = Math.min(60, wt * 0.62 + 5);
@@ -475,7 +479,13 @@ export class Szene {
       if (Math.abs(c.right - sr) > 0.5) { c.left = -sr; c.right = sr; c.top = sr; c.bottom = -sr; c.near = 5; c.far = 160; c.updateProjectionMatrix(); }
     } else { this.sonne.position.set(zx - 34, 56, zz + 24); this.sonne.target.position.set(zx, 0, zz); }
 
-    this.gel.zeichne(dt, this.eis);
+    uni.uDunst.value.set(wt * 1.12 + 4, wt * 3.2 + 30);
+    this.gel.zeichne(dt, this.eis, this.kam);
+    // Abschnitte außerhalb des Bilds nicht zeichnen; der Rand ist großzügig, damit Schatten nicht verschwinden
+    FR.setFromProjectionMatrix(M.multiplyMatrices(this.kam.k.projectionMatrix, this.kam.k.matrixWorldInverse));
+    for (let i = 0; i < this.natur.length; i++) { KU.center.set((i % this.nx + 0.5) * CH, 2, (((i / this.nx) | 0) + 0.5) * CH); this.natur[i]!.gruppe.visible = FR.intersectsSphere(KU); }
+    // Blütenstaub im Sonnenlicht
+    if (this.schnee < 0.2 && Math.random() < dt * 7) this.teil.dazu(this.kam.x + (Math.random() - 0.5) * wt, 0.6 + Math.random() * 2.5, this.kam.z + (Math.random() - 0.5) * wt * 0.8, 0.7, 0.12, 0.35, 0xfffbd8, 0.05 + wt * 0.0012, 5, { a: 0.75 });
     this.uhrN += dt;
     if (this.uhrN > 0.06) { this.uhrN = 0; this.baueNatur(this.naturZeiger); this.naturZeiger = (this.naturZeiger + 1) % this.natur.length; }
     if (this.landStand !== w.landNeu || this.uhrR > 2) { this.landStand = w.landNeu; this.uhrR = 0; this.baueGrenzen(); }
@@ -574,4 +584,5 @@ export class Szene {
   hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe).hoehe; }
 }
 const QD = new THREE.Quaternion();
+const FR = new THREE.Frustum(), KU = new THREE.Sphere(new THREE.Vector3(), CH * 0.75 + 4);
 const R = new THREE.Vector3(), L = new THREE.Color(), H0 = new THREE.Color(1.25, 1.25, 0.8), H1 = new THREE.Color(2.3, 0.9, 0.42), H2 = new THREE.Color(1.0, 0.72, 0.7), ST = new THREE.Raycaster();

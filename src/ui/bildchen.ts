@@ -4,16 +4,17 @@ import { STAEMME } from '../sim/staemme.ts';
 import { BERUFE, GEB, WAREN, istSoldat } from '../sim/daten.ts';
 import type { Beruf, Typ, Ware } from '../sim/daten.ts';
 import { gebaeudeModell } from '../render/gebaeude.ts';
+import { stoff, uni } from '../render/stoff.ts';
 import { BERUFSFARBE, figur, warenModell } from '../render/figuren.ts';
 
 const bilder = new Map<string, string>();
 export function macheBilder(farbe: string): void {
   bilder.clear();
   const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
-  r.setPixelRatio(1); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.15;
+  r.setPixelRatio(1); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.3;
   const s = new THREE.Scene(), k = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
-  const so = new THREE.DirectionalLight(0xfff0d8, 2.6); so.position.set(-3, 6, 5); s.add(so, new THREE.HemisphereLight(0xdfeaf5, 0x8a8068, 1.9));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const so = new THREE.DirectionalLight(0xffeec8, 3.1); so.position.set(-3, 6, 5); s.add(so, new THREE.HemisphereLight(0xc4dcf6, 0x9a9a78, 2.1));
+  const mat = stoff('fest').farbe, schnee = uni.uSchnee.value; uni.uSchnee.value = 0; uni.uWolken.value = 0;
   const knips = (name: string, geo: THREE.BufferGeometry, px: number, dreh: number, ab: number, hoch: number): void => {
     r.setSize(px, px, false);
     const m = new THREE.Mesh(geo, mat); m.rotation.y = dreh;
@@ -39,6 +40,7 @@ export function macheBilder(farbe: string): void {
     for (let i = 0; i < f.count; i++) { const q = f.getX(i) > 1.5 ? w : f.getX(i) > 0.5 ? v : null; if (q) co.setXYZ(i, co.getX(i) * q.r, co.getY(i) * q.g, co.getZ(i) * q.b); }
     knips(name, g, 96, 0.45, 0.8, 0.3); g.dispose();
   }
+  mat.dispose(); uni.uSchnee.value = schnee; uni.uWolken.value = 1;
   r.dispose(); r.forceContextLoss();
 }
 export const bild = (n: string, kl = ''): string => `<img class="b ${kl}" src="${bilder.get(n) ?? ''}" alt="" draggable="false">`;

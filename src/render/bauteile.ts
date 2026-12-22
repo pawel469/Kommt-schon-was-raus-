@@ -9,6 +9,7 @@ export class Modell {
   steil = 1;
   pos: number[] = []; nor: number[] = []; col: number[] = []; teil: number[] = []; faerb: number[] = [];
   aktFaerb = 0; // 1 = Volksfarbe, 2 = Berufsfarbe, 3 = Laub (Jahreszeit)
+  rund: { x: number; y: number; z: number; r: number } | null = null; // weiche Schattierung um diesen Mittelpunkt, für Laub und Köpfe
   aktTeil = 0; // für Figuren: welcher Körperteil bewegt sich
   private s = 1;
   dreh = 0; ox = 0; oy = 0; oz = 0; mass = 1; // Verschiebung für Unterbaugruppen
@@ -31,8 +32,14 @@ export class Modell {
     for (const i of reihen) {
       const q = p[i]!;
       // unten etwas dunkler: billige Umgebungsverdeckung
-      const ao = 0.8 + 0.2 * Math.min(1, Math.max(0, q[1] / 0.7));
-      this.pos.push(q[0], q[1], q[2]); this.nor.push(nx, ny, nz);
+      let ao = 0.8 + 0.2 * Math.min(1, Math.max(0, q[1] / 0.7)), ax = nx, ay = ny, az = nz;
+      const ru = this.rund;
+      if (ru) {
+        const rx = q[0] - ru.x, ry = q[1] - ru.y, rz = q[2] - ru.z, rl = Math.hypot(rx, ry, rz) || 1;
+        ax = rx / rl + nx * 0.3; ay = ry / rl + ny * 0.3; az = rz / rl + nz * 0.3; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+        ao = 0.86 + 0.2 * Math.max(-1, Math.min(1, ry / ru.r));
+      }
+      this.pos.push(q[0], q[1], q[2]); this.nor.push(ax, ay, az);
       this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); this.teil.push(this.aktTeil); this.faerb.push(this.aktFaerb);
     }
   }
@@ -70,6 +77,7 @@ export class Modell {
     return this;
   }
   zylinder(x: number, y: number, z: number, r: number, h: number, farbe: number, o: { r2?: number; n?: number; streu?: number; deckel?: number } = {}): this {
+    const alt = this.aktFaerb; if (farbe in this.dachfarben && (o.r2 ?? r) < r * 0.5) this.aktFaerb = 5; // 5 = Schindeln
     farbe = this.dachfarben[farbe] ?? farbe;
     const n = o.n ?? 8, r2 = o.r2 ?? r, st = o.streu ?? 0.05;
     for (let i = 0; i < n; i++) {
@@ -82,6 +90,7 @@ export class Modell {
         this.flaeche([p2, q2, [x, y + h, z]], o.deckel ?? farbe, st);
       }
     }
+    this.aktFaerb = alt;
     return this;
   }
   /** Satteldach, First entlang x (oder z), mit Giebelflächen */
@@ -106,7 +115,11 @@ export class Modell {
         };
         const p1 = L(a, -1), p2 = L(a, 1), p3 = L(c, 1), p4 = L(c, -1);
         p1[1] += auf + dk; p2[1] += auf + dk; p3[1] += dk; p4[1] += dk;
-        this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.09);
+        const fa = this.aktFaerb; this.aktFaerb = 5;
+        this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.03);
+        // Stufe zur nächsten Reihe schließen, sonst blitzt der Himmel durch
+        if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.05, p1[2]], k2: V3 = [p2[0], p2[1] - 0.05, p2[2]]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], farbe, 0); }
+        this.aktFaerb = fa;
         // Traufkante
         if (i === 0) {
           const u1: V3 = [p1[0], p1[1] - dk - 0.03, p1[2]], u2: V3 = [p2[0], p2[1] - dk - 0.03, p2[2]];
@@ -142,6 +155,29 @@ export class Modell {
       const p = [0, 1, 2].map((k): V3 => [x + g.getX(i + k) * r, y + g.getY(i + k) * r * sy, z + g.getZ(i + k) * r]);
       this.flaeche(p, farbe, o.streu ?? 0.08);
     }
+    return this;
+  }
+  /** Runder Rumpf- oder Gliedteil mit ovalem Querschnitt; oben = Verjüngung */
+  glied(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, oben = 1, n = 8): this {
+    const alt = this.rund, e = (i: number, o: number): V3 => { const a = ((i + 0.5) / n) * Math.PI * 2, f = o ? oben : 1; return [x + (Math.sin(a) * b * f) / 2, y + o * h, z + (Math.cos(a) * t * f) / 2]; };
+    for (let i = 0; i < n; i++) {
+      this.rund = { x, y: y + h * 0.45, z, r: Math.max(h, b) };
+      this.flaeche([e(i, 0), e(i + 1, 0), e(i + 1, 1), e(i, 1)], farbe, 0.01);
+      this.rund = null; this.flaeche([e(i, 1), e(i + 1, 1), [x, y + h * 1.04, z]], farbe, 0.01);
+    }
+    this.rund = alt;
+    return this;
+  }
+  /** Laubballen: beulige Kugel mit weicher Schattierung */
+  laub(x: number, y: number, z: number, r: number, farbe: number, sy = 1): this {
+    const g = new THREE.IcosahedronGeometry(1, 1).getAttribute('position'), alt = this.rund;
+    this.rund = { x, y: y - r * 0.15, z, r };
+    const e = (i: number): V3 => {
+      const a = g.getX(i), b = g.getY(i), c = g.getZ(i), f = r * (1 + 0.09 * Math.sin(a * 5 + b * 7 + x * 9) + 0.07 * Math.sin(c * 8 - a * 4 + z * 7));
+      return [x + a * f, y + b * f * sy, z + c * f];
+    };
+    for (let i = 0; i < g.count; i += 3) this.flaeche([e(i), e(i + 1), e(i + 2)], farbe, 0.02);
+    this.rund = alt;
     return this;
   }
   /** Bruchsteinsockel: leicht versetzte Blöcke rundum */

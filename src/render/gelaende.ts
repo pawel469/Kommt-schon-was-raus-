@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import type { Welt } from '../sim/welt.ts';
 import { BERG, FLACH, GIPFEL, GRAS, SAND, TIEF } from '../sim/karte.ts';
 import { rauschen } from '../sim/zufall.ts';
-import { uni } from './stoff.ts';
+import { Gras } from './gras.ts';
+import { RAUSCH, comic, uni } from './stoff.ts';
 
-export const NEBEL = new THREE.Color(0x1b2830);
-const RAUSCH = `
-float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float rr(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
+export const NEBEL = new THREE.Color(0x86a5b3);
+// Unerkundetes Land liegt unter hellen, langsam ziehenden Wolken
+const WOLKEN = `vec3 wolkendecke(vec2 p, float t){ vec2 q = p * 0.09 + vec2(t * 0.02, t * 0.008);
+  q += 0.5 * vec2(rr(q * 1.7 + 11.0), rr(q * 1.7 + 27.0));
+  float a = rr(q) * 0.5 + rr(q * 2.3 + 3.0) * 0.28 + rr(q * 5.1 - t * 0.02) * 0.14 + rr(q * 11.0) * 0.08;
+  return mix(vec3(0.33, 0.47, 0.55), vec3(0.62, 0.72, 0.77), smoothstep(0.3, 0.66, a)) + 0.05 * smoothstep(0.52, 0.56, a); }
 `;
 const ERZTON: [number, number, number][] = [[0, 0, 0], [52, 50, 50], [168, 92, 58], [224, 184, 58], [205, 200, 190]];
 
@@ -21,9 +23,10 @@ export class Gelaende {
   private ton: Float32Array; // ruhiges Rauschen je Feld
   private zeile = 0; private stand = 0;
   private wasser: THREE.ShaderMaterial;
+  private hochT: THREE.DataTexture; private hf: Uint16Array; private wieseT: THREE.DataTexture; private wd: Uint8Array; private gras: Gras | null = null;
   allesSehen = false;
 
-  constructor(w: Welt, ich: number) {
+  constructor(w: Welt, ich: number, gras = 0) {
     this.w = w; this.ich = ich;
     const { b, h, n } = w;
     const r = rauschen(w.einst.saat + 77);
@@ -37,6 +40,9 @@ export class Gelaende {
     this.fd = new Uint8Array(n * 4); this.hd = new Uint8Array(n); this.sd = new Uint8Array(n); this.sicht = new Float32Array(n);
     this.farbe = tex(this.fd, THREE.RGBAFormat); this.farbe.colorSpace = THREE.SRGBColorSpace;
     this.hoeheT = tex(this.hd, THREE.RedFormat); this.sichtT = tex(this.sd, THREE.RedFormat);
+    this.wd = new Uint8Array(n); this.wieseT = tex(this.wd, THREE.RedFormat);
+    this.hf = new Uint16Array(n); this.hochT = new THREE.DataTexture(this.hf as Uint16Array<ArrayBuffer>, b, h, THREE.RedFormat, THREE.HalfFloatType);
+    this.hochT.magFilter = this.hochT.minFilter = THREE.LinearFilter; this.hochT.unpackAlignment = 1;
 
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -49,28 +55,36 @@ export class Gelaende {
       else { idx[q++] = a; idx[q++] = a + b; idx[q++] = a + b + 1; idx[q++] = a; idx[q++] = a + b + 1; idx[q++] = a + 1; }
     }
     this.geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const gemein = { tFarbe: { value: this.farbe }, tHoehe: { value: this.hoeheT }, tSicht: { value: this.sichtT }, uMass: { value: new THREE.Vector2(b, h) }, uNebel: { value: NEBEL } };
+    const gemein = { tFarbe: { value: this.farbe }, tHoehe: { value: this.hoeheT }, tSicht: { value: this.sichtT }, tHoch: { value: this.hochT }, tWiese: { value: this.wieseT }, uMass: { value: new THREE.Vector2(b, h) }, uNebel: { value: NEBEL } };
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, gemein, uni);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vAuf;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vAuf = normal.y;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWelt; varying float vAuf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = vWelt = position; vAuf = normal.y;');
+      comic(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW; varying float vAuf; uniform sampler2D tFarbe, tSicht; uniform vec2 uMass; uniform vec3 uNebel; uniform float uSchnee;
-${RAUSCH}`)
+varying vec3 vW; varying float vAuf; uniform sampler2D tFarbe, tSicht, tWiese; uniform vec2 uMass; uniform float uSchnee;`)
+        .replace('void main() {', WOLKEN + 'void main() {')
         .replace('#include <color_fragment>', `
 float n1 = rr(vW.xz * 1.7), n2 = rr(vW.xz * 6.5 + 9.0), n3 = rr(vW.xz * 0.35);
 vec2 zitter = (vec2(n1, rr(vW.zx * 1.9 + 31.0)) - 0.5) * 0.9;
 vec4 bo = texture2D(tFarbe, (vW.xz + 0.5 + zitter) / uMass);
-vec3 g = bo.rgb * (0.86 + 0.2 * n2 + 0.12 * (n3 - 0.5));
-float steil = smoothstep(0.82, 0.62, vAuf + (n1 - 0.5) * 0.12);
-g = mix(g, vec3(0.25, 0.225, 0.19) * (0.75 + 0.5 * n2), steil * step(0.0, vW.y));
+// gemalter Boden: weiche Tupfer in wenigen Stufen statt feinem Korn
+float tupf = smoothstep(0.4, 0.5, n1) * 0.5 + smoothstep(0.55, 0.62, rr(vW.xz * 3.4 + 4.0)) * 0.5;
+vec3 g = bo.rgb * (0.9 + 0.12 * tupf + 0.16 * (n3 - 0.5));
+float gr0 = texture2D(tWiese, (vW.xz + 0.5) / uMass).r;
+g = mix(g, g * vec3(1.3, 1.26, 0.95), gr0 * 0.55 * windwelle(vW.xz, uZeit) * (1.0 - uSchnee));
+float steil = smoothstep(0.84, 0.7, vAuf + (n1 - 0.5) * 0.12);
+float lage = rr(vec2(vW.y * 3.2 + n1 * 0.8, (vW.x + vW.z) * 0.22));
+vec3 fels = mix(vec3(0.24, 0.215, 0.20), vec3(0.44, 0.40, 0.35), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
+g = mix(g, fels, steil * step(0.0, vW.y));
+gWolke = wolkenlicht(vW.xz, uZeit);
 float schnee = max(uSchnee * bo.a, smoothstep(6.4, 7.6, vW.y + n1 * 0.8)) * smoothstep(0.5, 0.78, vAuf + (n2 - 0.5) * 0.2);
 schnee *= smoothstep(0.0, 0.3, vW.y + (n1 - 0.5) * 0.3);
 g = mix(g, vec3(0.80, 0.86, 0.94) * (0.93 + 0.1 * n2), schnee);
 diffuseColor.rgb = g;`)
         .replace('#include <opaque_fragment>', `float si = smoothstep(0.1, 0.9, texture2D(tSicht, (vW.xz + 0.5) / uMass).r);
-outgoingLight = mix(uNebel, outgoingLight, si);
+outgoingLight = mix(wolkendecke(vW.xz, uZeit), outgoingLight, si);
 #include <opaque_fragment>`);
     };
     const boden = new THREE.Mesh(this.geo, mat);
@@ -79,30 +93,42 @@ outgoingLight = mix(uNebel, outgoingLight, si);
 
     this.wasser = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { ...gemein, uZeit: uni.uZeit, uEis: { value: 0 }, uSonne: { value: new THREE.Vector3(0.5, 0.75, 0.4).normalize() } },
+      uniforms: { ...gemein, uZeit: uni.uZeit, uWolken: uni.uWolken, uDunst: uni.uDunst, uHauch: uni.uHauch, uEis: { value: 0 }, uSonne: { value: new THREE.Vector3(0.5, 0.75, 0.4).normalize() } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-      fragmentShader: `varying vec3 vW; uniform sampler2D tHoehe, tSicht; uniform vec2 uMass; uniform vec3 uNebel, uSonne; uniform float uZeit, uEis;
-${RAUSCH}
+      fragmentShader: `varying vec3 vW; uniform sampler2D tHoehe, tSicht; uniform vec2 uMass; uniform vec3 uSonne, uHauch; uniform vec2 uDunst; uniform float uZeit, uEis;
+${RAUSCH}#include <wind>
+${WOLKEN}
 void main(){
   vec2 uv = (vW.xz + 0.5) / uMass;
   vec2 rand = step(vec2(0.0), uv) * step(uv, vec2(1.0)); float drin = rand.x * rand.y;
   float tief = mix(3.0, 3.0 - texture2D(tHoehe, uv).r * 4.0, drin);
-  float w1 = rr(vW.xz * 0.9 + uZeit * vec2(0.35, 0.22)), w2 = rr(vW.xz * 2.1 - uZeit * vec2(0.3, 0.42));
+  vec2 p = vW.xz; float t = uZeit;
+  float w1 = rr(p * 0.9 + t * vec2(0.35, 0.22)), w2 = rr(p * 2.1 - t * vec2(0.3, 0.42));
   vec3 no = normalize(vec3((w1 - 0.5) * 0.5 + (w2 - 0.5) * 0.35, 1.0, (w2 - w1) * 0.4));
   vec3 blick = normalize(cameraPosition - vW);
-  float glanz = pow(max(dot(reflect(-uSonne, no), blick), 0.0), 60.0) * 0.5;
-  vec3 c = mix(vec3(0.10, 0.36, 0.38), vec3(0.018, 0.11, 0.19), smoothstep(0.1, 1.6, tief));
-  c += (w1 * w2 - 0.25) * 0.05 + glanz;
-  float a = mix(0.42, 0.96, smoothstep(0.0, 1.0, tief));
-  float saum = smoothstep(0.2, 0.02, tief + (w2 - 0.5) * 0.16 + sin(uZeit * 0.9 + w1 * 5.0) * 0.03);
-  c = mix(c, vec3(0.8, 0.9, 0.9), saum * 0.75); a = max(a, saum * 0.7);
+  // Farbe in weichen Stufen: türkis am Ufer, tiefblau draußen
+  vec3 c = mix(vec3(0.16, 0.56, 0.52), vec3(0.045, 0.30, 0.42), smoothstep(0.15, 0.75, tief + (w1 - 0.5) * 0.2));
+  c = mix(c, vec3(0.02, 0.15, 0.29), smoothstep(0.9, 2.2, tief + (w1 - 0.5) * 0.4));
+  // helle Netzlinien auf den Wellen
+  float netz = abs(rr(p * 1.3 + vec2(t * 0.25, w1)) - rr(p * 1.3 + vec2(w2, -t * 0.2) + 9.0));
+  c += vec3(0.16, 0.24, 0.22) * smoothstep(0.05, 0.015, netz) * smoothstep(0.35, 0.7, rr(p * 0.21 + 2.0));
+  float glanz = smoothstep(0.975, 0.99, dot(reflect(-uSonne, no), blick)); c += glanz * vec3(0.6, 0.56, 0.45);
+  c = mix(c, vec3(0.36, 0.58, 0.68), 0.55 * pow(1.0 - max(blick.y, 0.0), 2.5));
+  c *= 0.35 + 0.65 * wolkenlicht(p, t);
+  float a = mix(0.5, 0.97, smoothstep(0.0, 0.9, tief));
+  // Schaum: fester Saum und eine Linie, die ans Ufer läuft
+  float kr = tief + (w2 - 0.5) * 0.14 + (w1 - 0.5) * 0.1, lauf = fract(t * 0.16);
+  float saum = smoothstep(0.1, 0.07, kr);
+  saum = max(saum, smoothstep(0.035, 0.015, abs(kr - 0.5 * (1.0 - lauf))) * smoothstep(0.0, 0.3, lauf) * smoothstep(0.42, 0.55, rr(p * 0.7 + 3.0) + 0.2));
+  c = mix(c, vec3(0.88, 0.95, 0.93), saum * 0.85); a = max(a, saum * 0.85);
   float e1 = rr(vW.xz * 1.1), e2 = rr(vW.xz * 0.5 + 7.0);
   float eis = uEis * smoothstep(1.3, 1.05, tief + (e1 - 0.5) * 0.3);
   float riss = smoothstep(0.03, 0.0, abs(rr(vW.xz * 0.8 + 3.0) - 0.5)) * 0.35 + smoothstep(0.02, 0.0, abs(rr(vW.xz * 1.9) - 0.45)) * 0.2;
   vec3 ec = mix(vec3(0.42, 0.62, 0.72), vec3(0.74, 0.84, 0.90), smoothstep(0.35, 0.7, e2)) - riss * 0.4 + rr(vW.xz * 7.0) * 0.05;
   c = mix(c, ec, eis); a = mix(a, 0.97, eis);
   float si = smoothstep(0.1, 0.9, texture2D(tSicht, uv).r) * drin;
-  c = mix(uNebel, c, si); a = mix(1.0, a, si);
+  c = mix(c, uHauch, 0.62 * smoothstep(uDunst.x, uDunst.y, 1.0 / gl_FragCoord.w));
+  c = mix(wolkendecke(p, t), c, si); a = mix(1.0, a, si);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -111,6 +137,7 @@ void main(){
     const see = new THREE.Mesh(new THREE.PlaneGeometry(b + 500, h + 500), this.wasser);
     see.rotation.x = -Math.PI / 2; see.position.set(b / 2, 0, h / 2); see.renderOrder = 1; see.frustumCulled = false;
     this.gruppe.add(see);
+    if (gras) { this.gras = new Gras(gemein, gras, 54); this.gruppe.add(this.gras.netz); }
     this.alles();
   }
 
@@ -133,9 +160,10 @@ void main(){
       const dy = z[Math.min(h - 1, y + 1) * b + x]! - z[Math.max(0, y - 1) * b + x]!;
       const l = Math.hypot(dx, 2, dy);
       na[k * 3] = -dx / l; na[k * 3 + 1] = 2 / l; na[k * 3 + 2] = -dy / l;
+      this.hf[k] = THREE.DataUtils.toHalfFloat(z[k]!);
       this.hd[k] = Math.max(0, Math.min(255, ((z[k]! + 3) / 4) * 255));
     }
-    p.needsUpdate = true; no.needsUpdate = true; this.hoeheT.needsUpdate = true;
+    p.needsUpdate = true; no.needsUpdate = true; this.hoeheT.needsUpdate = true; this.hochT.needsUpdate = true;
     this.stand = w.gelaendeNeu;
   }
 
@@ -143,9 +171,9 @@ void main(){
   farbeVon(k: number, aus: number[]): void {
     const w = this.w, bo = w.boden[k]!, t = this.ton[k]!, z = w.hoehe[k]!;
     let r: number, g: number, b: number, s = 1;
-    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 98 + q * 40; g = 126 + q * 18; b = 70 + q * 12; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
-    else if (bo === SAND) { r = 206; g = 184; b = 130; s = 0.85; }
-    else if (bo === BERG) { const q = t * 26; r = 118 + q; g = 109 + q; b = 96 + q; if (z < 1.6) { r -= 6; g += 8; b -= 14; } }
+    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 122 + q * 44; g = 164 + q * 16; b = 74 + q * 14; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
+    else if (bo === SAND) { r = 226; g = 204; b = 150; s = 0.85; }
+    else if (bo === BERG) { const q = t * 26; r = 142 + q; g = 134 + q; b = 120 + q; if (z < 1.6) { r -= 6; g += 8; b -= 14; } }
     else if (bo === GIPFEL) { r = 158; g = 156; b = 154; }
     else if (bo === FLACH) { r = 150; g = 142; b = 104; }
     else { r = 60; g = 80; b = 82; }
@@ -154,8 +182,8 @@ void main(){
     const f = w.feld[k]!, pf = w.pfad[k]!;
     if (w.strasse[k] === 2) { r = 146; g = 134; b = 114; s = 0; }
     else if (f) { r = 122; g = 88; b = 54; s = 0.9; }
-    else if (pf > 12 && bo >= SAND) { const m = Math.min(0.85, pf / 170); r += (164 - r) * m; g += (130 - g) * m; b += (86 - b) * m; s = 1 - m * 0.75; }
-    if (w.gebAuf[k] || w.tuerAuf[k]) { r += (150 - r) * 0.65; g += (122 - g) * 0.65; b += (84 - b) * 0.65; s = Math.min(s, 0.55); }
+    else if (pf > 30 && bo >= SAND) { const m = Math.min(0.8, (pf - 30) / 150); r += (196 - r) * m; g += (164 - g) * m; b += (112 - b) * m; s = 1 - m * 0.75; }
+    if (w.gebAuf[k] || w.tuerAuf[k]) { r += (186 - r) * 0.6; g += (156 - g) * 0.6; b += (108 - b) * 0.6; s = Math.min(s, 0.55); }
     aus[0] = r; aus[1] = g; aus[2] = b; aus[3] = s * 255;
   }
 
@@ -168,16 +196,19 @@ void main(){
         const k = y * b + x;
         this.farbeVon(k, c);
         this.fd[k * 4] = c[0]!; this.fd[k * 4 + 1] = c[1]!; this.fd[k * 4 + 2] = c[2]!; this.fd[k * 4 + 3] = c[3]!;
+        this.wd[k] = w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
         const ziel = this.allesSehen || e[k]! & bit ? 1 : 0;
         const s = this.sicht[k]! + (ziel - this.sicht[k]!) * zug;
         this.sicht[k] = s; this.sd[k] = s * 255;
       }
     }
-    this.farbe.needsUpdate = true; this.sichtT.needsUpdate = true;
+    this.farbe.needsUpdate = true; this.wieseT.needsUpdate = true; this.sichtT.needsUpdate = true;
   }
 
   private uhr = 0;
-  zeichne(dt: number, eis: number): void {
+  ohneGras(): void { if (this.gras) { this.gruppe.remove(this.gras.netz); this.gras = null; } }
+  zeichne(dt: number, eis: number, kam: { x: number; z: number; weite: number }): void {
+    this.gras?.zeichne(kam.x, kam.z, kam.weite);
     this.teil(Math.ceil(this.w.h / 14), 0.45);
     this.uhr += dt;
     if (this.stand !== this.w.gelaendeNeu && this.uhr > 0.25) { this.uhr = 0; this.form(); }
