@@ -119,6 +119,16 @@ export function boot(): THREE.BufferGeometry {
   return m.geometrie();
 }
 
+/** Ruderboot der Fischer */
+export function kahn(): THREE.BufferGeometry {
+  const m = new Modell(), holz = 0x8a5f38;
+  m.quader(0, -0.1, 0, 0.5, 0.26, 1.15, holz, { oben: 1.25, streu: 0.05 }).quader(0, -0.06, 0.66, 0.26, 0.3, 0.26, holz, { oben: 1.2 }).quader(0, -0.06, -0.62, 0.36, 0.28, 0.2, holz, { oben: 1.2 });
+  m.quader(0, 0.14, 0, 0.5, 0.02, 1.0, 0x5d3f24).quader(0, 0.17, -0.1, 0.54, 0.04, 0.16, 0xb08a58);
+  for (const s of [-1, 1]) m.balken([s * 0.24, 0.24, 0.05], [s * 0.72, -0.02, 0.2], 0.035, 0xb99a62).quader(s * 0.74, -0.06, 0.21, 0.16, 0.03, 0.09, 0xb99a62);
+  m.quader(0, 0.16, 0.38, 0.3, 0.07, 0.26, 0xa9b3a0, { streu: 0.1 });
+  return m.geometrie();
+}
+
 const BAUE: Record<Ware, (m: Modell) => void> = {
   stamm: (m) => m.balken([-0.36, 0.08, 0], [0.36, 0.08, 0], 0.13, 0x7d5633).quader(0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72).quader(-0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72),
   brett: (m) => m.quader(0, 0, 0, 0.62, 0.045, 0.17, 0xdcb47a).quader(0, 0.05, 0.01, 0.6, 0.045, 0.16, 0xcfa468),

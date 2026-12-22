@@ -13,8 +13,9 @@ import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, stoff, uni } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, saegeblatt } from './gebaeude.ts';
+import { nassNeben as liegt } from '../sim/boote.ts';
 import { STAEMME, truppeVon } from '../sim/staemme.ts';
-import { BERUFSFARBE, figur, warenModell, boot, esel } from './figuren.ts';
+import { BERUFSFARBE, figur, warenModell, boot, esel, kahn } from './figuren.ts';
 import * as natur from './natur.ts';
 
 const CH = 32; // Kantenlänge eines Naturabschnitts
@@ -40,7 +41,7 @@ export class Szene {
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
   private ringe: Schar; private balkenH: Schar; private balkenV: Schar; private punkte: Schar; private pfeile: Schar;
   private natur: { gruppe: THREE.Group; scharen: Schar[]; summe: number }[] = []; private nx: number;
-  private esel: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
+  private kaehne: Schar; private esel: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
   private naturGeo: { g: THREE.BufferGeometry; st: 'n' | 'f' }[];
   private lagen = new Map<number, Lage>(); private raeder = new Map<number, number>();
   private flug: { x: number; y: number; z: number; x2: number; y2: number; z2: number; t: number; d: number }[] = [];
@@ -72,7 +73,7 @@ export class Szene {
     this.steine = new Schar(this.s, natur.grenzstein(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, true, 256);
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
     this.esel = new Schar(this.s, esel(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
-    this.boote = new Schar(this.s, boot(), this.stF);
+    this.boote = new Schar(this.s, boot(), this.stF); this.kaehne = new Schar(this.s, kahn(), this.stF);
     this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock()]
       .map((g) => ({ g, st: 'n' as const }));
     for (let a = 0; a < 3; a++) this.fallen.push(new Schar(this.s, this.naturGeo[a]!.g, this.stN, { iTon: 1 }));
@@ -297,7 +298,7 @@ export class Szene {
   private zeichneLeute(dt: number): void {
     const w = this.w, zeit = (w.takt + this.alpha) / 10;
     for (const f of [...this.figuren.values(), ...this.truppen]) f.leeren();
-    this.esel.leeren(); this.boote.leeren();
+    this.esel.leeren(); this.boote.leeren(); this.kaehne.leeren();
     const ruft = new Set<number>();
     this.ringe.leeren(); this.balkenH.leeren(); this.balkenV.leeren();
     const kq = this.kam.k.quaternion;
@@ -331,9 +332,11 @@ export class Szene {
         if (u.beruf === 'bogen') { li = -1.5; re = u.cd > SCHLAG.bogen - 5 ? -0.4 : -1.5; }
         else { const q = 1 - u.cd / 11; re = q < 0.35 ? -0.6 - q * 1.2 : -1 - (q - 0.35) * 2.6; li = -0.75; }
       } else if (soldat && u.beruf !== 'bogen') { li = -0.35 + li * 0.3; re = -0.3 + re * 0.4; }
-      const handel = t?.a === 'handeln';
-      if (u.traegt >= 0 && !handel) { re = li = -2.95; }
-      const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = this.h(x, y);
+      const handel = t?.a === 'handeln', faehrt = t?.a === 'rudern' && t.s > 0 && t.s < 4;
+      if (u.traegt >= 0 && !handel && !faehrt) { re = li = -2.95; }
+      if (faehrt) { bein = -1.45; hub = 0; re = li = t.s === 2 ? -1.1 + Math.sin(zeit * 2.2) * 0.25 : -0.9 + Math.sin(zeit * 5) * 0.5; }
+      const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = faehrt ? 0.03 + Math.sin(zeit * 1.6 + u.id) * 0.025 : this.h(x, y);
+      if (faehrt) { P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(1, 1, 1); this.kaehne.dazu(M.compose(P, Q, S)); }
       P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g, g, g);
       const tr = truppeVon(w, u), f = tr >= 0 ? this.truppen[tr]! : this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
       f.daten.iGlied!.set([bein, hub, re, li], n * 4);
@@ -348,7 +351,8 @@ export class Szene {
         e.daten.iGlied!.set([geht ? sch : 0, geht ? Math.abs(Math.cos(ph * 0.8)) * 0.02 : 0, 0, 0], q * 4);
         C.set(w.voelker[u.v]!.farbe); e.daten.iVolk!.set([C.r, C.g, C.b], q * 3); e.daten.iBeruf!.set([1, 1, 1], q * 3);
         if (u.traegt >= 0) for (let i = 0; i < 3; i++) this.ware(u.traegt, ex - Math.sin(l.w) * (i - 1) * 0.17, ez + 0.7 + (i === 1 ? 0.11 : 0), ey - Math.cos(l.w) * (i - 1) * 0.17, l.w, 0.8);
-      } else if (u.traegt >= 0) this.ware(u.traegt, x, z + (0.96 + hub) * g, y, l.w, 0.92);
+      } else if (faehrt) { if (u.traegt >= 0) this.ware(u.traegt, x + Math.sin(l.w) * 0.38, z + 0.22, y + Math.cos(l.w) * 0.38, l.w, 0.9); }
+      else if (u.traegt >= 0) this.ware(u.traegt, x, z + (0.96 + hub) * g, y, l.w, 0.92);
       const aus = this.auswahl.has(u.id);
       if (aus) { P.set(x, z + 0.06, y); S.setScalar(g * 1.25); Q.identity(); this.ringe.dazu(M.compose(P, Q, S)); }
       if (soldat) {
@@ -374,7 +378,15 @@ export class Szene {
       if (!this.sieht(k % w.b, (k / w.b) | 0)) continue;
       P.set(x, 0.02 + Math.sin(zeit * 1.4 + k) * 0.03, y); Q.setFromAxisAngle(OBEN, dx ? 0.25 : 1.35); S.set(g, g, g); this.boote.dazu(M.compose(P, Q, S));
     }
-    this.boote.fertig();
+    // Kähne am Ufer, solange ihr Fischer an Land ist
+    for (const g of w.gebaeude.values()) {
+      if (g.steg === undefined || !g.fertig) continue;
+      const u = w.einheiten.get(g.arbeiter), q = liegt(w, g.steg);
+      if (q < 0 || (u?.tun?.a === 'rudern' && u.tun.s > 0 && u.tun.s < 4) || (g.v !== this.ich && !this.sieht(g.x, g.y))) continue;
+      const x = g.steg % w.b, y = (g.steg / w.b) | 0, dx = (q % w.b) - x, dy = ((q / w.b) | 0) - y;
+      P.set(x + dx * 1.0, w.eis ? 0.1 : 0.03 + Math.sin(zeit * 1.6 + g.id) * 0.025, y + dy * 1.0); Q.setFromAxisAngle(OBEN, dx ? 0.3 : 1.3); S.set(1, 1, 1); this.kaehne.dazu(M.compose(P, Q, S));
+    }
+    this.boote.fertig(); this.kaehne.fertig();
     this.ringe.fertig(); this.balkenH.fertig(); this.balkenV.fertig();
   }
 

@@ -1,6 +1,7 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
+import { liegeplatz } from './boote.ts';
 import { malVon, pruefeZiele, zielVon } from './ziele.ts';
 import type { Ziel } from './ziele.ts';
 import {
@@ -229,6 +230,7 @@ export class Welt {
     const t = this.i(x + (d.b >> 1), y + d.t);
     if (!this.begehbar(t) || this.boden[t] === FLACH) return 'Eingang versperrt';
     if (this.land[t] !== v) return 'Nicht dein Land';
+    if (d.art === 'boote' && liegeplatz(this, x + (d.b >> 1), y + d.t) < 0) return 'Zu weit vom Wasser';
     if (d.art === 'turm') {
       for (const g of this.gebaeude.values()) {
         const a = def(g.typ).art;
@@ -438,7 +440,7 @@ export class Welt {
     this.melde({ t: eis ? 'frost' : 'tau', x: 0, y: 0, v: -1 });
     if (eis) return;
     for (const u of [...this.einheiten.values()]) {
-      if (u.innen) continue;
+      if (u.innen || (u.tun?.a === 'rudern' && u.tun.s > 0 && u.tun.s < 4)) continue; // sitzt im Boot
       const nass = this.boden[this.i(u.x, u.y)] === FLACH || (u.t > 0 && this.boden[this.i(u.zx, u.zy)] === FLACH);
       if (!nass) { if (u.weg.some((k) => this.boden[k] === FLACH)) u.weg = []; continue; }
       if (u.tun) brichAb(this, u);

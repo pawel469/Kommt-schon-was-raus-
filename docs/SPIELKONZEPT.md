@@ -23,6 +23,10 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Kohle und Eisenerz → Eisen → Werkzeug und Waffen, Golderz → Gold → bessere Soldaten
 - Korn und Wasser → Bier → Gunst
 
+## Fischerboote
+
+Das Bootshaus (4 Bretter, 2 Steine, höchstens 7 Felder vom Ufer) schickt einen Fischer im Ruderboot bis zu 18 Felder weit hinaus. Er bringt bis zu vier Fische mit. Auf jedem Wasserfeld bleibt ein Fisch zurück, damit der Bestand nachwächst. Bei Eis liegt das Boot fest. Fähren gibt es nicht: Der Fluss bleibt im Sommer eine Grenze.
+
 ## Eigene Truppen und Aufstellung
 
 Veteranen (2 Gold) mit der passenden Waffe sind die eigene Truppe ihres Volkes. Kein neues Gebäude, keine neue Ware.

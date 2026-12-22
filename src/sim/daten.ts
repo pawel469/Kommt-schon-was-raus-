@@ -57,7 +57,7 @@ export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
 
 export type Art =
-  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal' | 'markt';
+  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal' | 'markt' | 'boote';
 export type Sammelziel = 'baum' | 'pflanzen' | 'fels' | 'fisch' | 'wasser' | 'feld';
 export type Rubrik = 'holz' | 'nahrung' | 'berg' | 'metall' | 'dorf' | 'wehr';
 
@@ -120,6 +120,10 @@ export const GEB = {
   fischer: {
     name: 'Fischerhütte', art: 'sammeln', rubrik: 'nahrung', b: 2, t: 2, brett: 2, stein: 1, beruf: 'fischer',
     ziel: 'fisch', aus: { fisch: 1 }, dauer: 80, radius: 9, text: 'Fängt Fisch am Ufer. Im Winter hackt er Löcher ins Eis und fängt halb so schnell.',
+  },
+  bootshaus: {
+    name: 'Bootshaus', art: 'boote', rubrik: 'nahrung', b: 3, t: 2, brett: 4, stein: 2, beruf: 'fischer', aus: { fisch: 1 }, dauer: 90,
+    text: 'Muss nah am Ufer stehen. Der Fischer rudert zu fernen Fischgründen und bringt bis zu vier Fische mit. Sobald das Wasser friert, liegt das Boot fest.',
   },
   brunnen: {
     name: 'Wasserholer', art: 'sammeln', rubrik: 'nahrung', b: 2, t: 2, brett: 2, stein: 1, beruf: 'wasserholer',

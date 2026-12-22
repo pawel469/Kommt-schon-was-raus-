@@ -9,4 +9,5 @@ Jede Schicht soll für sich Spaß machen.
 5. **Handel und Straßen** (fertig): Pflasterstraßen, Marktplatz, Händler mit Esel, Überfälle. Offen: eigene Boote.
 6. **Kleiner Feldzug** (fertig): „Der Urstein“, fünf Kapitel.
 7. **Mehr Tiefe im Kampf** (fertig): eigene Truppe je Volk, Aufstellung von selbst.
-8. **Eigene Boote**: Fischerboote und Fähren im Sommer.
+8. **Eigene Boote** (fertig): Bootshaus mit Ruderboot. Fähren gibt es bewusst nicht: Der Fluss soll im Sommer eine Grenze bleiben, sonst verliert das Eis seinen Sinn.
+9. **Feinschliff**: Heidekraut gewinnt noch etwas zu oft, Spitzen in der Rechenzeit.

@@ -82,7 +82,7 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
   will('brunnen', 1); will('hof', 1); will('saegewerk', 2);
   ausbau(3);
   will('muehle', 1); will('baeckerei', 1); will('kohlemine', 1); will('eisenmine', 1); will('hof', 2);
-  will('eisenschmelze', 1); will('waffenschmiede', 1); will('kaserne', 1); will('foerster', 3); will('fischer', 2);
+  will('eisenschmelze', 1); will('waffenschmiede', 1); will('kaserne', 1); will('foerster', 3); will('fischer', 2); will('bootshaus', 1);
   ausbau(4);
   if (nr === 0) will('koehlerei', 1);
   if (nr === 1) will('teich', 1);
@@ -215,6 +215,7 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
         }
         break;
       }
+      case 'boote': wert += Math.min(60, zaehle(w, x + 1, y + 1, 11, (i) => Math.max(0, w.fisch[i]! - 1))) * 0.2; break;
       default: {
         // Felder und Ufer frei halten
         for (const h of hofe) { const dh = Math.hypot(h.x - x, h.y - y); if (dh < 6) wert -= (6 - dh) * 2.5; }

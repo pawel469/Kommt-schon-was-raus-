@@ -1,4 +1,5 @@
 // Träger, Handwerker, Baustellen und Betriebe.
+import { rudere, taktBootshaus } from './boote.ts';
 import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
 import {
@@ -60,7 +61,12 @@ export function brichAb(w: Welt, u: Einheit): void {
     if (u.heim === t.zu) u.heim = 0;
   } else if (t.a === 'arbeit' || t.a === 'pflastern') w.belegt[t.ziel] = 0;
   else if (t.a === 'erkunden' || t.a === 'abstecken') { if (t.ziel >= 0) w.belegt[t.ziel] = 0; }
-  if (u.traegt >= 0) { w.legeAb(u.x, u.y, u.traegt, t.a === 'handeln' ? (t.s === 2 ? t.m : t.n) : 1); u.traegt = -1; }
+  else if (t.a === 'rudern') {
+    // Niemand bleibt auf dem Wasser zurück
+    if (t.s < 3) w.belegt[t.ziel] = 0;
+    if (t.s > 0 && t.s < 4) { u.x = u.zx = t.land % w.b; u.y = u.zy = (t.land / w.b) | 0; u.t = 0; }
+  }
+  if (u.traegt >= 0) { w.legeAb(u.x, u.y, u.traegt, t.a === 'handeln' ? (t.s === 2 ? t.m : t.n) : t.a === 'rudern' ? t.n : 1); u.traegt = -1; }
 }
 
 function ortVon(w: Welt, q: Quelle): { x: number; y: number } | null {
@@ -171,6 +177,7 @@ export function taktEinheit(w: Welt, u: Einheit): void {
 
     case 'pflastern': pflastere(w, u, t); return;
     case 'handeln': handle(w, u, t); return;
+    case 'rudern': rudere(w, u, t); return;
     case 'erkunden': erkunde(w, u, t); return;
     case 'abstecken': stecke(w, u, t); return;
   }
@@ -436,6 +443,7 @@ export function taktGebaeude(w: Welt, g: Gebaeude): void {
     case 'werkstatt': case 'mine': case 'schrein': werke(w, g, d); return;
     case 'kaserne': bildeAus(w, g); return;
     case 'markt': taktMarkt(w, g); return;
+    case 'boote': taktBootshaus(w, g); return;
     default: return;
   }
 }

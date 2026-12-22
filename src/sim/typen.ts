@@ -12,6 +12,7 @@ export type Tun =
   | { a: 'gehen' }
   | { a: 'pflastern'; ziel: number; s: 0 | 1; z: number }
   | { a: 'handeln'; ziel: number; s: 0 | 1 | 2; z: number; gib: number; n: number; nimm: number; m: number }
+  | { a: 'rudern'; ziel: number; land: number; s: 0 | 1 | 2 | 3 | 4; z: number; n: number } // zum Ufer, hinaus, Netz, zurück, heim
   | { a: 'erkunden'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number }
   | { a: 'abstecken'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number };
 
@@ -69,6 +70,7 @@ export interface Gebaeude {
   meldung: string;
   produkt: number; // Schmieden: was gerade entsteht
   alarm: number; // Takt des letzten Angriffs
+  steg?: number; // Bootshaus: Uferfeld, an dem das Boot liegt
   handel?: { gib: number; nimm: number; behalte: number }; // Marktplatz: Tauschauftrag
 }
 
