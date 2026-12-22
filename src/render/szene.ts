@@ -1,5 +1,6 @@
 // Zeichnet die Welt. Liest den Spielzustand, ändert ihn nie.
 import * as THREE from 'three';
+import { KLEE } from '../sim/acker.ts';
 import { bootsfeld } from '../sim/handel.ts';
 import { BERUFE, WAREN, WZAHL, def, istSoldat, JAHR, WINTER_AB, SCHLAG } from '../sim/daten.ts';
 import type { Beruf, Typ } from '../sim/daten.ts';
@@ -80,7 +81,7 @@ export class Szene {
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
     this.esel = new Schar(this.s, esel(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
     this.boote = new Schar(this.s, boot(), this.stF); this.kaehne = new Schar(this.s, kahn(), this.stF);
-    this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock()]
+    this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock(), natur.klee(false), natur.klee(true)]
       .map((g) => ({ g, st: 'n' as const }));
     for (let a = 0; a < 3; a++) this.fallen.push(new Schar(this.s, this.naturGeo[a]!.g, this.stN, { iTon: 1 }));
     const flach = (f: number, o = 0.9, tiefe = false): { farbe: THREE.Material; tiefe: THREE.Material } => ({
@@ -205,7 +206,7 @@ export class Szene {
         if (ba < 2) setz(3, jx, jy, 0.55, 0.6, z3 * 6, ton);
         else { const g = [0, 0, 0.42, 0.68, 1][ba]! * (0.9 + z2 * 0.35); setz(this.baumArt(k), jx, jy, g, g * (0.92 + z1 * 0.25), z3 * 6.28, ton); }
       } else if (w.fels[k]) { const g = 0.6 + w.fels[k]! * 0.055; setz(z1 < 0.5 ? 4 : 5, jx, jy, g, g * (0.85 + z2 * 0.5), z3 * 6.28, ton); }
-      else if (w.feld[k]) setz(5 + w.feld[k]!, x, y, 1, 1, 0, ton);
+      else if (w.feld[k]) setz((w.feld[k]! >= KLEE ? 9 : 5) + w.feld[k]!, x, y, 1, 1, 0, ton);
       else if (w.gebAuf[k] || w.pfad[k]! > 60) continue;
       else if (bo === GRAS) { if (z1 < 0.035) setz(10, jx, jy, 0.9 + z2 * 0.5, 1, z3 * 6, ton); else if (z1 > 0.975) setz(3, jx, jy, 0.7 + z2 * 0.5, 0.7 + z2 * 0.4, z3 * 6, ton); else if (z1 > 0.965) setz(4, jx, jy, 0.3, 0.3, z3 * 6, ton); }
       else if (bo === SAND && z1 < 0.09) setz(11, jx, jy, 0.8 + z2 * 0.5, 0.9, z3 * 6, ton);

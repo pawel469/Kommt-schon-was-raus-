@@ -9,6 +9,7 @@ import type { Teil } from '../sim/ziele.ts';
 import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
 import { stammNr, stammVon } from '../sim/staemme.ts';
 import { GELEIT, gesucht, kaufKurs, kuestenStueck, neueFelder, strassenPreis, strassenVerlauf, tausch, verkaufsKurs } from '../sim/handel.ts';
+import { ANBAU, gueteName, gueteUm } from '../sim/acker.ts';
 import { bild } from './bildchen.ts';
 
 const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
@@ -83,6 +84,10 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
   }
   h += kette(d);
   if (g.meldung) h += `<p class="warn">${esc(g.meldung)}${g.meldung === 'Wartet auf Arbeiter' && d.beruf ? ` – ${BERUFE[d.beruf].name}${BERUFE[d.beruf].werkzeug ? ` braucht: ${WARENNAME[BERUFE[d.beruf].werkzeug!]}` : ''}` : ''}</p>`;
+  if (d.ziel === 'feld') {
+    const q = gueteUm(w, g.ax, g.ay);
+    h += `<h3>Boden: ${gueteName(q)}</h3><div class="balken"><i style="width:${q}%;background:#6f9a3c"></i></div><div class="reiter">${ANBAU.map((t, i) => `<button data-a="anbau:${g.id}:${i}" class="${(g.anbau ?? 0) === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">${['Der Bauer sät Klee, sobald ein Feld ausgelaugt ist. Klee macht es wieder fruchtbar.', 'Erst etwas mehr Korn, aber der Boden wird jedes Jahr schlechter.', 'Keine Ernte, dafür erholt sich der Boden schnell.'][g.anbau ?? 0]}</p>`;
+  }
   if (d.art === 'haus') h += g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '<p class="leise">Alle Siedler sind eingezogen. Du kannst das Haus stehen lassen oder abreißen und die Hälfte des Materials zurückbekommen.</p>';
   if (d.beruf && d.art !== 'kaserne' && d.art !== 'markt') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
   if (d.art !== 'burg' && d.art !== 'lager') {
@@ -201,6 +206,7 @@ export function hilfe(touch: boolean): string {
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
   <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Gesuchte Ware bringt mehr, immer dieselbe bringt weniger. Soldaten als Geleitschutz halten Räuber fern. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
+  <p><b>Ackerbau.</b> Beim Setzen eines Kornhofs siehst du den Boden: grün ist fett, ocker ist karg. Korn laugt ihn aus. Klee und der Mist vom Schweinehof machen ihn wieder gut.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>

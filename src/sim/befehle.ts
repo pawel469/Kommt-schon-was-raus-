@@ -3,6 +3,7 @@ import { BERUFE, W, WUNDER, def, istSoldat } from './daten.ts';
 import type { Einheit } from './typen.ts';
 import type { Befehl } from './typen.ts';
 import type { Welt } from './welt.ts';
+import { KLEE, KLEEBLUETE } from './acker.ts';
 import { AUSGEWACHSEN } from './karte.ts';
 import { planeStrasse, setzeGeleit, setzeHandel } from './handel.ts';
 import { brichAb, werbeSpezialist } from './wirtschaft.ts';
@@ -99,6 +100,7 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
     }
     case 'strasse': return b.von >= 0 && b.nach >= 0 && b.von < w.n && b.nach < w.n ? planeStrasse(w, v, b.von, b.nach, b.weg) : 'Außerhalb der Karte';
     case 'handel': { const g = eigen(b.g); return g ? setzeHandel(w, g, b.gib, b.nimm, b.behalte) : 'Nicht dein Gebäude'; }
+    case 'anbau': { const g = eigen(b.g); if (!g || def(g.typ).ziel !== 'feld') return 'Kein Kornhof'; g.anbau = Math.max(0, Math.min(2, Math.round(b.art))); return ''; }
     case 'geleit': { const g = eigen(b.g); return g ? setzeGeleit(g, b.n) : 'Nicht dein Gebäude'; }
     case 'wunder': return wirke(w, v, b.id);
   }
@@ -144,7 +146,7 @@ function wirke(w: Welt, v: number, id: string): string {
   if (id === 'tau') { if (!w.eis) return 'Es liegt kein Eis'; w.tauBis = w.takt + 900; w.frostBis = 0; }
   if (id === 'ernte') {
     for (let k = 0; k < w.n; k++) if (w.land[k] === v) {
-      if (w.feld[k]! > 0) w.feld[k] = 4;
+      if (w.feld[k]! > 0) w.feld[k] = w.feld[k]! >= KLEE ? KLEEBLUETE : 4;
       if (w.baum[k]! > 0) w.baum[k] = AUSGEWACHSEN;
     }
     w.bewuchsNeu++;

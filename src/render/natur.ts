@@ -50,6 +50,16 @@ export function korn(stufe: number): THREE.BufferGeometry {
   }
   return m.geometrie();
 }
+/** ein Feld Klee: niedrige Polster, in Blüte mit rosa und weißen Köpfchen */
+export function klee(bluete: boolean): THREE.BufferGeometry {
+  const m = new Modell();
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) {
+    const x = -0.32 + r * 0.32 + ((q * 5 + r * 3) % 5 - 2) * 0.025, z = -0.32 + q * 0.32 + ((r * 7 + q) % 5 - 2) * 0.02, g = bluete ? 1 : 0.7;
+    m.kugel(x, 0.02, z, 0.17 * g, (r + q) % 2 ? 0x5f9a4c : 0x6faa56, { n: 1, streu: 0.1 });
+    if (bluete) m.kugel(x + 0.05, 0.2, z + 0.03, 0.055, (r * 2 + q) % 3 ? 0xd98cb0 : 0xf4ead8, { n: 1, streu: 0.05 }).kugel(x - 0.08, 0.17, z - 0.05, 0.045, 0xe3a3c0, { n: 1, streu: 0.05 });
+  }
+  return m.geometrie();
+}
 export function blume(): THREE.BufferGeometry {
   const m = new Modell();
   for (const [x, z, f] of [[0, 0, 0xf0e7d0], [0.2, 0.12, 0xe8c24c], [-0.14, 0.2, 0xd97a6a]] as const) {

@@ -131,7 +131,7 @@ export const GEB = {
   },
   hof: {
     name: 'Kornhof', art: 'sammeln', rubrik: 'nahrung', b: 3, t: 3, brett: 4, stein: 2, beruf: 'bauer',
-    ziel: 'feld', aus: { korn: 1 }, dauer: 28, radius: 6, text: 'Sät und erntet Korn. Braucht freies Grasland; im Winter ruhen die Felder.',
+    ziel: 'feld', aus: { korn: 1 }, dauer: 28, radius: 6, text: 'Sät und erntet Korn. Fetter Boden bringt mehr. Korn laugt ihn aus, Klee und Mist vom Schweinehof machen ihn wieder gut. Im Winter ruhen die Felder.',
   },
   muehle: {
     name: 'Mühle', art: 'werkstatt', rubrik: 'nahrung', b: 2, t: 2, brett: 3, stein: 2, beruf: 'mueller',
@@ -143,7 +143,7 @@ export const GEB = {
   },
   schweinehof: {
     name: 'Schweinehof', art: 'werkstatt', rubrik: 'nahrung', b: 3, t: 3, brett: 3, stein: 1, beruf: 'zuechter',
-    ein: { korn: 1, wasser: 1 }, aus: { schwein: 1 }, dauer: 110, text: 'Mästet Schweine mit Korn und Wasser.',
+    ein: { korn: 1, wasser: 1 }, aus: { schwein: 1 }, dauer: 110, text: 'Mästet Schweine mit Korn und Wasser. Ihr Mist düngt Kornfelder in der Nähe.',
   },
   metzgerei: {
     name: 'Metzgerei', art: 'werkstatt', rubrik: 'nahrung', b: 2, t: 2, brett: 3, stein: 2, beruf: 'metzger',

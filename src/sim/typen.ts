@@ -71,6 +71,7 @@ export interface Gebaeude {
   meldung: string;
   produkt: number; // Schmieden: was gerade entsteht
   alarm: number; // Takt des letzten Angriffs
+  anbau?: number; // Kornhof: 0 Fruchtwechsel, 1 nur Korn, 2 nur Klee
   geleit?: number; // Marktplatz: so viele Soldaten begleiten den Händler
   steg?: number; // Bootshaus: Uferfeld, an dem das Boot liegt
   handel?: { gib: number; nimm: number; behalte: number }; // Marktplatz: Tauschauftrag
@@ -124,6 +125,7 @@ export type Befehl =
   | { a: 'ausbildung'; stufe: number }
   | { a: 'strasse'; von: number; nach: number; weg: boolean }
   | { a: 'handel'; g: number; gib: number; nimm: number; behalte: number }
+  | { a: 'anbau'; g: number; art: number }
   | { a: 'geleit'; g: number; n: number }
   | { a: 'hauptmann' }
   | { a: 'wunder'; id: string };

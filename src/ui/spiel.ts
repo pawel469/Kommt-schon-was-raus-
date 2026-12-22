@@ -11,6 +11,7 @@ import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
 import { neueFelder, strassenPreis, strassenVerlauf, kuestenStueck, tausch } from '../sim/handel.ts';
 import { aufgabenStand, kapitelVon } from '../sim/feldzug.ts';
+import { gueteName, gueteUm } from '../sim/acker.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
 type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
@@ -207,6 +208,8 @@ export class Spiel {
       }
       this.setze('ttitel', titel); this.setze('inhalt', h);
     }
+    const hof = this.tafel === 'gebaeude' ? w.gebaeude.get(this.szene.gewaehlt) : undefined;
+    this.szene.gel.bodenSicht = (this.modus?.a === 'bau' && this.modus.typ === 'hof') || (hof?.typ === 'hof' && hof.v === this.ich);
     this.zeigeSchritt();
     this.zeigeModus();
   }
@@ -256,7 +259,7 @@ export class Spiel {
     e.hidden = !m;
     if (!m) return;
     const weg = '<button data-a="abbruch">Abbrechen</button>';
-    if (m.a === 'bau') this.setze('modus', `<span class="${m.fest && m.grund ? 'warn' : ''}">${m.fest && m.grund ? m.grund : def(m.typ).name + (this.touch ? ': Platz antippen' : ': Platz anklicken')}</span>${this.touch && m.fest && !m.grund ? '<button class="haupt" data-a="setzen">Bauen</button>' : ''}${weg}`);
+    if (m.a === 'bau') this.setze('modus', `<span class="${m.fest && m.grund ? 'warn' : ''}">${m.fest && m.grund ? m.grund : def(m.typ).name + (this.touch ? ': Platz antippen' : ': Platz anklicken')}${m.typ === 'hof' && m.fest && !m.grund ? `. Boden: ${gueteName(gueteUm(this.w, m.x + 1, m.y + 1))}` : ''}</span>${this.touch && m.fest && !m.grund ? '<button class="haupt" data-a="setzen">Bauen</button>' : ''}${weg}`);
     else if (m.a === 'strasse') this.setze('modus', `<span class="${m.ok ? '' : 'warn'}">${m.text}</span>${this.touch && m.fest && m.ok ? `<button class="haupt" data-a="setzen">${m.weg ? 'Entfernen' : 'Bauen'}</button>` : ''}${weg}`);
     else if (m.a === 'ort') this.setze('modus', `<span>Neues Arbeitsgebiet zeigen</span>${weg}`);
     else if (m.a === 'sende') this.setze('modus', `<span>${m.beruf === 'geologe' ? 'Wo im Gebirge soll der Geologe suchen?' : 'Wo soll der Grenzgänger abstecken?'}</span>${weg}`);
@@ -368,6 +371,7 @@ export class Spiel {
         this.setzeMarkt(); break;
       }
       case 'hbehalte': this.markt.behalte = Math.max(0, Math.min(200, this.markt.behalte + id)); this.setzeMarkt(); break;
+      case 'anbau': this.befehl({ a: 'anbau', g: id, art: Number(t[2]) }); break;
       case 'geleit': { const g = w.gebaeude.get(id); if (g) this.befehl({ a: 'geleit', g: id, n: (g.geleit ?? 0) + Number(t[2]) }); break; }
       case 'kueste': { const g = w.gebaeude.get(id), k = g ? kuestenStueck(w, g) : -1; if (g && k >= 0 && this.befehl({ a: 'strasse', von: w.i(g.tx, g.ty), nach: k, weg: false }, 'setzen')) this.melde('Die Straße zur Küste ist geplant', 'gut'); break; }
       case 'haus': this.markt.gib = this.markt.nimm = -1; this.markt.offen = ''; this.setzeMarkt(); break;

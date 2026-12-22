@@ -2,6 +2,7 @@
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
 import { erholeKurse } from './handel.ts';
+import { KLEE, bodenguete, erhole, wachseKlee } from './acker.ts';
 import { liegeplatz } from './boote.ts';
 import { malVon, pruefeZiele, zielVon } from './ziele.ts';
 import type { Ziel } from './ziele.ts';
@@ -33,7 +34,8 @@ export class Welt {
   b: number; h: number; n: number;
   hoehe: Float32Array; boden: Uint8Array; erz: Uint8Array; erzMenge: Uint8Array;
   baum: Uint8Array; fels: Uint8Array; fisch: Uint8Array;
-  feld: Uint8Array; // Kornfeld 0 = keins, 1..4 Wachstum (4 = reif)
+  feld: Uint8Array; // Kornfeld 0 = keins, 1..4 Korn (4 = reif), 5 Klee, 6 Klee in Blüte
+  guete: Uint8Array; // Bodengüte 0..100, siehe acker.ts
   pfad: Uint8Array; // Trampelpfade 0..255
   strasse: Uint8Array; // 0 nichts, 1 geplant, 2 gepflastert
   strassenNeu = 0; planStand = -1; plan: number[] = []; // geplante Felder, bei Bedarf neu gesammelt
@@ -74,6 +76,7 @@ export class Welt {
     const n = this.n;
     this.hoehe = k.hoehe; this.boden = k.boden; this.erz = k.erz; this.erzMenge = k.erzMenge;
     this.baum = k.baum; this.fels = k.fels; this.fisch = k.fisch; this.starts = k.starts;
+    this.guete = bodenguete(k, einst.saat);
     this.feld = new Uint8Array(n); this.pfad = new Uint8Array(n); this.strasse = new Uint8Array(n);
     this.land = new Int8Array(n).fill(-1); this.gesteckt = new Uint8Array(n);
     this.gebAuf = new Int32Array(n); this.tuerAuf = new Int32Array(n);
@@ -476,6 +479,8 @@ export class Welt {
       if (ba > 0 && ba < AUSGEWACHSEN && !kalt && z.naechste() < 0.13) { this.baum[k] = ba + 1; neu = true; }
       const fe = this.feld[k]!;
       if (fe > 0 && fe < 4 && !kalt && z.naechste() < 0.32) { this.feld[k] = fe + 1; neu = true; }
+      else if (fe >= KLEE && !kalt && z.naechste() < 0.2) { this.feld[k] = wachseKlee(this, k); neu = true; }
+      else if (fe === 0 && z.naechste() < 0.05) erhole(this, k);
       if (this.boden[k]! <= FLACH && this.fisch[k]! > 0 && this.fisch[k]! < 8 && z.naechste() < 0.05) this.fisch[k]!++;
       if (this.pfad[k]! > 0 && !this.strasse[k] && z.naechste() < 0.35) this.pfad[k]! -= Math.min(this.pfad[k]!, 3);
     }

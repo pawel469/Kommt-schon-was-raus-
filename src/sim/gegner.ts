@@ -3,6 +3,7 @@ import { TYPEN, W, def, istSoldat } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { BERG, FLACH, GRAS } from './karte.ts';
 import { tausch } from './handel.ts';
+import { gueteUm } from './acker.ts';
 import { stammNr } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
@@ -211,7 +212,7 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
         if (d.ziel === 'feld') {
           const n = zaehle(w, mx, my, 6, (i) => (w.boden[i] === GRAS && w.land[i] === v.id && !w.gebAuf[i] && !w.baum[i] && !w.fels[i] && !w.feld[i] ? 1 : 0));
           if (n < 45) continue;
-          wert += n * 0.3;
+          wert += n * 0.3 + (gueteUm(w, mx, my) - 50) * 0.25;
         }
         break;
       }

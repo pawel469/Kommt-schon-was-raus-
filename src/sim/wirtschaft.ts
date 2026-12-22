@@ -1,4 +1,5 @@
 // Träger, Handwerker, Baustellen und Betriebe.
+import { duenge, ernte, saatgut } from './acker.ts';
 import { rudere, taktBootshaus } from './boote.ts';
 import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
@@ -276,8 +277,13 @@ function arbeite(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'arbeit' }
     else if (d.ziel === 'fisch') { const q = w.uferWasser(x, y, true); if (q >= 0) { w.fisch[q]!--; u.traegt = W.fisch; } }
     else if (d.ziel === 'wasser') u.traegt = W.wasser;
     else if (d.ziel === 'feld') {
-      if (w.feld[k] === 4) { w.feld[k] = 0; u.traegt = W.korn; w.bewuchsNeu++; }
-      else if (w.feld[k] === 0 && w.baum[k] === 0 && w.gebAuf[k] === 0 && !w.tuerAuf[k]) { w.feld[k] = 1; w.bewuchsNeu++; }
+      if (w.feld[k] === 4) {
+        w.feld[k] = 0; w.bewuchsNeu++;
+        const n = ernte(w, k);
+        if (n > 0) u.traegt = W.korn;
+        if (n > 1) { g.aus[W.korn]!++; w.voelker[g.v]!.erzeugt[W.korn]!++; }
+      }
+      else if (w.feld[k] === 0 && w.baum[k] === 0 && w.gebAuf[k] === 0 && !w.tuerAuf[k]) { w.feld[k] = saatgut(w, g, k); w.bewuchsNeu++; }
     }
     t.s = 2;
     return;
@@ -316,7 +322,7 @@ function sucheZiel(w: Welt, g: Gebaeude, d: GebDef): number {
         if (w.feld[k] === 4) { wert -= 20; break; }
         if (kalt || w.feld[k] || w.boden[k] !== GRAS || w.baum[k] || w.fels[k] || w.gebAuf[k] || w.tuerAuf[k] || w.stapelAuf.has(k)) continue;
         if (nebenTuer(w, x, y) || w.pfad[k]! > 140 || w.land[k] !== g.v) continue;
-        wert += 5;
+        wert += 6 - w.guete[k]! * 0.03;
         break;
     }
     if (wert < bw) { bw = wert; best = k; }
@@ -466,6 +472,7 @@ function werke(w: Welt, g: Gebaeude, d: GebDef): void {
     if (g.produkt >= 0) { g.aus[g.produkt]!++; volk.erzeugt[g.produkt]!++; g.produkt = -1; return; }
     if (d.art === 'mine' && !foerdere(w, g, d)) return;
     for (const [n, m] of Object.entries(d.aus!)) { g.aus[W[n as Ware]]! += m!; volk.erzeugt[W[n as Ware]]! += m!; }
+    if (g.typ === 'schweinehof') duenge(w, g);
     return;
   }
   if (g.rast > 0) { g.rast--; return; }

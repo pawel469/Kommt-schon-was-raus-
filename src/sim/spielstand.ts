@@ -2,7 +2,7 @@
 import { Welt } from './welt.ts';
 import type { Karte } from './karte.ts';
 
-const FELDER = ['hoehe', 'boden', 'erz', 'erzMenge', 'baum', 'fels', 'fisch', 'feld', 'pfad', 'strasse', 'land', 'gesteckt', 'gebAuf', 'tuerAuf', 'belegt', 'kundig', 'entdeckt'] as const;
+const FELDER = ['hoehe', 'boden', 'erz', 'erzMenge', 'baum', 'fels', 'fisch', 'feld', 'guete', 'pfad', 'strasse', 'land', 'gesteckt', 'gebAuf', 'tuerAuf', 'belegt', 'kundig', 'entdeckt'] as const;
 const EINFACH = ['takt', 'naechsteId', 'eis', 'frostBis', 'tauBis', 'sieger', 'voelker', 'starts'] as const;
 export const FASSUNG = 1;
 
@@ -38,6 +38,7 @@ export function lade(text: string): Welt {
   if (karte.hoehe.length !== n || karte.boden.length !== n) throw new Error('Spielstand beschädigt');
   const w = new Welt(o.einst, karte);
   w.feld = u8('feld'); w.pfad = u8('pfad'); w.gesteckt = u8('gesteckt'); w.belegt = u8('belegt'); w.kundig = u8('kundig'); w.entdeckt = u8('entdeckt');
+  if (o.guete) w.guete = u8('guete'); // ältere Spielstände bekommen die Güte der Karte
   if (o.strasse) w.strasse = u8('strasse'); // ältere Spielstände kennen keine Straßen
   if (w.strasse.some((s) => s > 0)) w.strassenNeu = 1;
   w.land = new Int8Array(ausText(o.land)); w.gebAuf = new Int32Array(ausText(o.gebAuf)); w.tuerAuf = new Int32Array(ausText(o.tuerAuf));
