@@ -12,6 +12,7 @@ import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { Gelaende, NEBEL } from './gelaende.ts';
 import { setzeFein } from './bauteile.ts';
 import { Himmel } from './himmel.ts';
+import { Nachbild } from './nachbild.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
@@ -25,7 +26,7 @@ const CH = 32; // Kantenlänge eines Naturabschnitts
 interface Lage { px: number; py: number; x: number; y: number; w: number; geh: number; tut: number }
 const HELM = [0xb9c2c9, 0xc98f4e, 0xf0c63c];
 const ERZFARBE = [0, 0x23211f, 0xb0532c, 0xf0c030, 0xe6e0d2];
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), OBEN = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), OBEN = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), R3 = new THREE.Color();
 const zufallFeld = (k: number, s: number): number => { const t = Math.imul(k + 1, 2654435761) ^ Math.imul(s + 7, 40503); return (((t ^ (t >>> 15)) >>> 0) % 10007) / 10007; };
 
 type Stoff = ReturnType<typeof stoff>;
@@ -55,16 +56,17 @@ export class Szene {
   private linie: THREE.LineLoop; private linieSchluessel = '';
   private uhrN = 0; private naturZeiger = 0; private landStand = -1; private eis = 0; private schnee = 0; private uhrR = 0;
   private marke = { x: 0, y: 0, t: 0, f: 0xffffff }; private markeNetz: THREE.Mesh;
-  private hinweise: number[] = [];
+  private hinweise: number[] = []; private bildNr = 0; private nach: Nachbild | null = null;
 
   constructor(canvas: HTMLCanvasElement, w: Welt, ich: number, guete: Guete) {
     this.canvas = canvas; this.w = w; this.ich = ich;
     setzeSchlicht(guete.gras === 0); setzeFein(guete.gras > 0);
     this.stF = stoff('fest'); this.stFig = stoff('figur'); this.stB = stoff('bau'); this.stN = stoff('natur');
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: guete.pixel <= 1.5, powerPreference: 'high-performance' });
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: guete.gras === 0, powerPreference: 'high-performance' });
     this.r.setPixelRatio(guete.pixel);
     this.r.shadowMap.enabled = guete.schatten > 0; this.r.shadowMap.type = THREE.PCFShadowMap;
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1.24;
+    if (guete.gras) this.nach = new Nachbild(4, guete.gras > 200 ? 16 : 9);
     this.s.background = NEBEL;
     this.kam = new Kamera(w.b, w.h);
     this.gel = new Gelaende(w, ich, guete.gras); this.s.add(this.gel.gruppe);
@@ -120,7 +122,7 @@ export class Szene {
   }
   grasAus(): void { this.gel.ohneGras(); }
   schattenAus(): void { this.sonne.castShadow = false; }
-  weg(): void { this.r.dispose(); this.r.forceContextLoss(); }
+  weg(): void { this.nach?.weg(); this.r.dispose(); this.r.forceContextLoss(); }
   sieht(x: number, y: number): boolean {
     if (this.gel.allesSehen) return true;
     const k = Math.round(y) * this.w.b + Math.round(x);
@@ -204,7 +206,7 @@ export class Szene {
       }
       if (ba) {
         if (ba < 2) setz(3, jx, jy, 0.55, 0.6, z3 * 6, ton);
-        else { const g = [0, 0, 0.42, 0.68, 1][ba]! * (0.9 + z2 * 0.35); setz(this.baumArt(k), jx, jy, g, g * (0.92 + z1 * 0.25), z3 * 6.28, ton); }
+        else { const g = [0, 0, 0.5, 0.88, 1.32][ba]! * (0.85 + z2 * 0.4); setz(this.baumArt(k), jx, jy, g, g * (0.92 + z1 * 0.25), z3 * 6.28, ton); }
       } else if (w.fels[k]) { const g = 0.6 + w.fels[k]! * 0.055; setz(z1 < 0.5 ? 4 : 5, jx, jy, g, g * (0.85 + z2 * 0.5), z3 * 6.28, ton); }
       else if (w.feld[k]) setz((w.feld[k]! >= KLEE ? 9 : 5) + w.feld[k]!, x, y, 1, 1, 0, ton);
       else if (w.gebAuf[k] || w.pfad[k]! > 60) continue;
@@ -345,10 +347,10 @@ export class Szene {
       if (faehrt) { bein = -1.45; hub = 0; re = li = t.s === 2 ? -1.1 + Math.sin(zeit * 2.2) * 0.25 : -0.9 + Math.sin(zeit * 5) * 0.5; }
       const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = faehrt ? 0.03 + Math.sin(zeit * 1.6 + u.id) * 0.025 : this.h(x, y);
       if (faehrt) { P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(1, 1, 1); this.kaehne.dazu(M.compose(P, Q, S)); }
-      P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g, g, g);
+      P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g * 0.94, g * 1.1, g * 0.94);
       const tr = truppeVon(w, u), f = tr >= 0 ? this.truppen[tr]! : this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
       f.daten.iGlied!.set([bein, hub, re, li], n * 4);
-      C.set(w.voelker[u.v]!.farbe); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
+      C.set(w.voelker[u.v]!.farbe); const hell = C.r * 0.3 + C.g * 0.59 + C.b * 0.11; C.lerp(R3.setRGB(hell + 0.05, hell + 0.04, hell + 0.03), 0.3).multiplyScalar(0.8); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
       C.set(soldat ? HELM[u.stufe]! : BERUFSFARBE[u.beruf] ?? 0xffffff); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
       if (handel) {
         if (t.s < 2) ruft.add(t.ziel);
@@ -469,8 +471,8 @@ export class Szene {
     L.setRGB(1, 1, 1).lerp(H1, herbst).lerp(H2, this.schnee);
     if (j < 0.12) L.lerp(H0, 1 - j / 0.12);
     uni.uLaub.value.copy(L);
-    this.sonne.color.set(0xffe6ae).lerp(C.set(0xdfe9ff), this.schnee * 0.8); this.sonne.intensity = 3.5 - this.schnee * 0.9;
-    this.himmel.color.set(0xb4d2f4); this.himmel.intensity = 1.85 - this.schnee * 0.45;
+    this.sonne.color.set(0xffe9c4).lerp(C.set(0xe4ebff), this.schnee * 0.7); this.sonne.intensity = 3.9 - this.schnee * 1.3;
+    this.himmel.color.set(0xb4d2f4); this.himmel.intensity = 1.55 - this.schnee * 0.35;
 
     this.kam.zeichne(dt, (x, z) => this.gel.hoehe(x, z));
     const wt = this.kam.weite, sr = Math.min(60, wt * 0.6 + 12);
@@ -537,7 +539,8 @@ export class Szene {
     if (this.marke.t > 0) { this.marke.t -= dt; this.markeNetz.position.set(this.marke.x, this.h(this.marke.x, this.marke.y) + 0.12, this.marke.y); this.markeNetz.scale.setScalar(0.6 + this.marke.t * 1.6); (this.markeNetz.material as THREE.MeshBasicMaterial).color.set(this.marke.f); }
     const hp = this.canvas.clientHeight * this.r.getPixelRatio();
     this.teil.zeichne(dt, hp / (2 * Math.tan((this.kam.k.fov * Math.PI) / 360)));
-    this.r.render(this.s, this.kam.k);
+    this.r.shadowMap.autoUpdate = false; if (this.sonne.castShadow && (this.bildNr++ & 1) === 0) this.r.shadowMap.needsUpdate = true; // Schatten jedes zweite Bild
+    if (this.nach) this.nach.zeichne(this.r, this.s, this.kam.k); else this.r.render(this.s, this.kam.k);
   }
 
   // ---------- Zeigen und Greifen ----------

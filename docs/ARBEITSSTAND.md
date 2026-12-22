@@ -13,7 +13,8 @@ Stand: 22.12.2026
 - Vier Völker mit Stärke, Schwäche, eigenem Gebäude und eigenen Dächern
 - Vier Ziele: Eroberung, Grenzmal, Wohlstand, Endlos; Partien ohne Gegner; Übersicht, wie weit alle sind
 - Pflasterstraßen, Marktplatz mit Tauschauftrag, Händler mit Esel, Handelsboot an der Küste, Überfälle; auch die Computergegner nutzen das
-- Gemalter Grafikstil mit weich gerundeten Modellen, dunstigem Licht, Ziegeldächern, Putzhäusern, Bergen am Horizont, wogendem Gras und neuer Oberfläche
+- Bodengüte und Fruchtfolge: Korn zehrt den Acker aus, Klee und Mist machen ihn wieder fruchtbar; wählbar je Kornhof
+- Gemalter Grafikstil mit echten Werkstoffen, Blattwerk, Schatten in den Ecken und Kantenglättung, weich gerundeten Modellen, dunstigem Licht, Ziegeldächern, Putzhäusern, Bergen am Horizont, wogendem Gras und neuer Oberfläche
 - Handel mit schwankenden Preisen, gesuchten Waren und Geleitschutz
 - Bootshaus mit Ruderboot, auch der Computer nutzt es (je 72 Computerpartien auf zwei Kartensätzen: Heidekraut 56 %, die anderen je nach Karten 36 bis 56 %)
 - Eigene Truppe je Volk und Aufstellung von selbst (108 Computerpartien: Siege 44, 43, 48 und 48 %)
@@ -32,7 +33,7 @@ Stand: 22.12.2026
 ## Offen
 
 - Noch von keinem Menschen durchgespielt: Schwierigkeit und Tempo sind nur an Computerpartien gemessen
-- Bildrate auf echten Handys noch nicht gemessen (das Spiel stellt die Grafik bei Bedarf selbst einfacher)
+- Bildrate auf einer echten Grafikkarte noch nicht gemessen. „Hoch“ rechnet deutlich mehr als früher; bei Bedarf stellt das Spiel die Grafik selbst einfacher
 - Klang nur auf Fehlerfreiheit geprüft, nicht angehört
 
 ## Technisch gut zu wissen

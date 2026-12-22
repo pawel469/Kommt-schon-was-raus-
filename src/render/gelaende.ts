@@ -11,7 +11,7 @@ export const NEBEL = new THREE.Color(0x86a5b3);
 const WOLKEN = `vec3 wolkendecke(vec2 p, float t){ vec2 q = p * 0.09 + vec2(t * 0.02, t * 0.008);
   q += 0.5 * vec2(rr(q * 1.7 + 11.0), rr(q * 1.7 + 27.0));
   float a = rr(q) * 0.5 + rr(q * 2.3 + 3.0) * 0.28 + rr(q * 5.1 - t * 0.02) * 0.14 + rr(q * 11.0) * 0.08;
-  return mix(vec3(0.33, 0.47, 0.55), vec3(0.62, 0.72, 0.77), smoothstep(0.3, 0.66, a)) + 0.05 * smoothstep(0.52, 0.56, a); }
+  return mix(vec3(0.26, 0.36, 0.43), vec3(0.55, 0.63, 0.68), smoothstep(0.3, 0.66, a)) + 0.05 * smoothstep(0.52, 0.56, a); }
 `;
 const ERZTON: [number, number, number][] = [[0, 0, 0], [52, 50, 50], [168, 92, 58], [224, 184, 58], [205, 200, 190]];
 
@@ -40,7 +40,7 @@ export class Gelaende {
     this.fd = new Uint8Array(n * 4); this.hd = new Uint8Array(n); this.sd = new Uint8Array(n); this.sicht = new Float32Array(n);
     this.farbe = tex(this.fd, THREE.RGBAFormat); this.farbe.colorSpace = THREE.SRGBColorSpace;
     this.hoeheT = tex(this.hd, THREE.RedFormat); this.sichtT = tex(this.sd, THREE.RedFormat);
-    this.wd = new Uint8Array(n * 2); this.wieseT = tex(this.wd, THREE.RGFormat); // Wiese, Fels
+    this.wd = new Uint8Array(n * 4); this.wieseT = tex(this.wd, THREE.RGBAFormat); // Wiese, Fels, Acker, Erde
     this.hf = new Uint16Array(n); this.hochT = new THREE.DataTexture(this.hf as Uint16Array<ArrayBuffer>, b, h, THREE.RedFormat, THREE.HalfFloatType);
     this.hochT.magFilter = this.hochT.minFilter = THREE.LinearFilter; this.hochT.unpackAlignment = 1;
 
@@ -69,18 +69,41 @@ float buckel(vec2 p){ return rr(p * vec2(0.45, 0.95)) * 0.62 + rr(p * vec2(1.1, 
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * gFels);')
         .replace('void main() {', WOLKEN + 'void main() {')
         .replace('#include <color_fragment>', `
-float n1 = rr(vW.xz * 1.7), n2 = rr(vW.xz * 6.5 + 9.0), n3 = rr(vW.xz * 0.35);
+float n1 = rr(vW.xz * 1.7), n2 = rx(vW.xz * 6.5 + 9.0), n3 = rr(vW.xz * 0.35);
 vec2 zitter = (vec2(n1, rr(vW.zx * 1.9 + 31.0)) - 0.5) * 0.9;
 vec4 bo = texture2D(tFarbe, (vW.xz + 0.5 + zitter) / uMass);
-// gemalter Boden: weiche Tupfer in wenigen Stufen statt feinem Korn
-float tupf = smoothstep(0.4, 0.5, n1) * 0.5 + smoothstep(0.55, 0.62, rr(vW.xz * 3.4 + 4.0)) * 0.5;
-vec3 g = bo.rgb * (0.9 + 0.12 * tupf + 0.16 * (n3 - 0.5));
-vec2 wf = texture2D(tWiese, (vW.xz + 0.5 + zitter * 0.6) / uMass).rg; float gr0 = wf.x;
-g = mix(g, g * vec3(1.3, 1.26, 0.95), gr0 * 0.55 * windwelle(vW.xz, uZeit) * (1.0 - uSchnee));
-float steil = smoothstep(0.84, 0.7, vAuf + (n1 - 0.5) * 0.12);
-float lage = rr(vec2(vW.y * 3.2 + n1 * 0.8, (vW.x + vW.z) * 0.22));
-vec3 fels = mix(vec3(0.46, 0.40, 0.28), vec3(0.80, 0.70, 0.48), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
-g = mix(g, fels, steil * step(0.0, vW.y));
+vec4 wf = texture2D(tWiese, (vW.xz + 0.5 + zitter * 0.6) / uMass); // Gras, Fels, Acker, Erde
+float gr0 = wf.x, px = length(fwidth(vW.xz)), fein = 1.0 - smoothstep(0.03, 0.12, px);
+vec3 g = bo.rgb;
+#ifdef SCHLICHT
+g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 0.82) * (0.68 + 0.16 * n1 + 0.2 * (n3 - 0.5));
+#else
+float n4 = 0.5, n5 = 0.5; if (px < 0.12) { n4 = mix(rr(vW.xz * 17.0 + 3.0), 0.5, smoothstep(0.02, 0.05, px)); n5 = mix(rr(vW.xz * 41.0), 0.5, smoothstep(0.01, 0.025, px)); }
+float korn = mix(0.5, n4 * 0.55 + n5 * 0.45, fein);
+// Wiese: satte und trockene Stellen, Kräuter, dazwischen blanke Erde
+float trocken = smoothstep(0.42, 0.72, n3 * 0.65 + n1 * 0.35);
+vec3 wi = g * mix(vec3(0.92, 0.98, 0.9), vec3(1.1, 1.04, 0.92), trocken) * (0.88 + 0.12 * korn + 0.12 * n2);
+wi = mix(wi, vec3(0.27, 0.2, 0.12) * (0.7 + 0.6 * korn), 0.18 * smoothstep(0.7, 0.8, rr(vW.xz * 0.8 + 50.0) * 0.6 + n2 * 0.4));
+vec3 sa = g * (0.86 + 0.2 * korn + 0.1 * n2);
+g = mix(sa, wi, gr0);
+float hoch = n2 * 0.06 + n4 * 0.02 * fein;
+// Acker: Furchen mit feuchtem Grund
+float acker = smoothstep(0.35, 0.65, wf.z + (n2 - 0.5) * 0.3), furche = 0.5 + 0.5 * sin(vW.z * 25.13 + (n1 - 0.5) * 1.2);
+if (acker > 0.0) { g = mix(g, mix(vec3(0.2, 0.135, 0.075), vec3(0.38, 0.27, 0.15), furche * 0.75 + korn * 0.25), acker); hoch = mix(hoch, furche * 0.07 + n4 * 0.02, acker); }
+// Weg: festgetretene Erde mit Steinchen, Rändern und nassen Mulden
+float weg = smoothstep(0.25, 0.7, wf.w + (n2 - 0.5) * 0.35) * (1.0 - acker);
+if (weg > 0.0) { float stein = smoothstep(0.74, 0.92, n4) * fein * 0.7, mulde = smoothstep(0.62, 0.74, rr(vW.xz * 1.1 + 70.0) * 0.7 + n2 * 0.3);
+vec3 er = mix(vec3(0.36, 0.28, 0.15), vec3(0.52, 0.42, 0.24), n1 * 0.45 + korn * 0.55) * mix(1.0, 0.82, mulde);
+er = mix(er, vec3(0.5, 0.46, 0.36) * (0.7 + 0.5 * n5), stein * 0.8);
+g = mix(g, er, weg * 0.92); hoch = mix(hoch, n2 * 0.06 + n4 * 0.02 + stein * 0.02 - mulde * 0.05, weg); }
+if (fein > 0.01) { vec3 dx = dFdx(vW), dy = dFdy(vW); float hx = dFdx(hoch), hy = dFdy(hoch), de = dx.x * dy.z - dx.z * dy.x;
+  if (abs(de) > 1e-8) { gFels = -vec3((hx * dy.z - hy * dx.z) / de, 0.0, (hy * dx.x - hx * dy.x) / de) * fein * (1.0 - uSchnee * 0.7); gFels *= min(1.0, 0.45 / max(length(gFels), 1e-4)); } }
+#endif
+g = mix(g, g * vec3(1.24, 1.2, 0.95), gr0 * 0.45 * windwelle(vW.xz, uZeit) * (1.0 - uSchnee));
+float steil = smoothstep(0.84, 0.7, vAuf + (n1 - 0.5) * 0.12) * step(0.0, vW.y);
+if (steil > 0.0) { float lage = rr(vec2(vW.y * 3.2 + n1 * 0.8, (vW.x + vW.z) * 0.22));
+vec3 fels = mix(vec3(0.36, 0.31, 0.21), vec3(0.66, 0.58, 0.4), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
+g = mix(g, fels, steil); }
 // Fels: vom Wetter rund geschliffen, weiche Buckel und Rinnen, waagerechte Schichten
 #ifndef SCHLICHT
 if (wf.y > 0.02) {
@@ -88,9 +111,9 @@ if (wf.y > 0.02) {
   float b0 = buckel(pl), bx = buckel(pl + vec2(0.05, 0.0)), bz = buckel(pl + vec2(0.0, 0.05));
   gFels = vec3(b0 - bx, 0.0, b0 - bz) * 9.0 * smoothstep(0.3, 0.8, wf.y) * (1.0 - uSchnee * 0.6);
   float schicht = rr(vec2(vW.y * 5.0 + n1 * 1.2, dot(vW.xz, vec2(0.2))));
-  vec3 pf = mix(vec3(0.60, 0.53, 0.38), vec3(0.90, 0.81, 0.59), smoothstep(0.2, 0.8, b0 * 0.65 + schicht * 0.35));
-  pf *= mix(0.8, 1.0, smoothstep(0.3, 0.44, b0)) * (0.94 + 0.12 * n3);
-  pf = mix(pf, vec3(0.33, 0.46, 0.17), smoothstep(0.55, 0.7, rr(vW.xz * 0.6 + 40.0)) * smoothstep(0.86, 0.96, vAuf) * 0.6); // Moospolster in den Mulden
+  vec3 pf = mix(vec3(0.42, 0.37, 0.26), vec3(0.78, 0.7, 0.5), smoothstep(0.2, 0.8, b0 * 0.65 + schicht * 0.35));
+  pf *= mix(0.78, 1.0, smoothstep(0.28, 0.46, b0)) * (0.92 + 0.16 * korn) * (0.94 + 0.12 * n3);
+  pf = mix(pf, vec3(0.27, 0.36, 0.13), smoothstep(0.5, 0.68, rr(vW.xz * 0.6 + 40.0)) * smoothstep(0.86, 0.96, vAuf) * 0.6); // Moospolster in den Mulden
   g = mix(g, pf, smoothstep(0.3, 0.7, wf.y + (n1 - 0.5) * 0.3) * 0.9); }
 #endif
 gWolke = wolkenlicht(vW.xz, uZeit);
@@ -103,14 +126,15 @@ outgoingLight = mix(mix(wolkendecke(vW.xz, uZeit), uHauch, 0.75 * smoothstep(uDu
 #include <opaque_fragment>`);
     };
     const boden = new THREE.Mesh(this.geo, mat);
-    boden.receiveShadow = true; boden.frustumCulled = false;
+    boden.renderOrder = 2; boden.receiveShadow = true; // nach Häusern, Bäumen und Gras: Verdecktes wird gar nicht erst gerechnet
+    boden.frustumCulled = false;
     this.gruppe.add(boden);
 
     this.wasser = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { ...gemein, uZeit: uni.uZeit, uWolken: uni.uWolken, uDunst: uni.uDunst, uHauch: uni.uHauch, uEis: { value: 0 }, uSonne: { value: new THREE.Vector3(0.5, 0.75, 0.4).normalize() } },
+      uniforms: { ...gemein, uZeit: uni.uZeit, uWolken: uni.uWolken, uDunst: uni.uDunst, uHauch: uni.uHauch, uNach: uni.uNach, uEis: { value: 0 }, uSonne: { value: new THREE.Vector3(0.5, 0.75, 0.4).normalize() } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-      fragmentShader: `varying vec3 vW; uniform sampler2D tHoehe, tSicht; uniform vec2 uMass; uniform vec3 uSonne, uHauch; uniform vec2 uDunst; uniform float uZeit, uEis;
+      fragmentShader: `varying vec3 vW; uniform sampler2D tHoehe, tSicht; uniform vec2 uMass; uniform vec3 uSonne, uHauch; uniform vec2 uDunst; uniform float uZeit, uEis, uNach;
 ${RAUSCH}#include <wind>
 ${WOLKEN}
 void main(){
@@ -122,13 +146,13 @@ void main(){
   vec3 no = normalize(vec3((w1 - 0.5) * 0.5 + (w2 - 0.5) * 0.35, 1.0, (w2 - w1) * 0.4));
   vec3 blick = normalize(cameraPosition - vW);
   // Farbe in weichen Stufen: türkis am Ufer, tiefblau draußen
-  vec3 c = mix(vec3(0.22, 0.52, 0.48), vec3(0.09, 0.32, 0.38), smoothstep(0.15, 0.75, tief + (w1 - 0.5) * 0.2));
-  c = mix(c, vec3(0.05, 0.20, 0.30), smoothstep(0.9, 2.2, tief + (w1 - 0.5) * 0.4));
+  vec3 c = mix(vec3(0.24, 0.42, 0.36), vec3(0.09, 0.26, 0.28), smoothstep(0.15, 0.75, tief + (w1 - 0.5) * 0.2));
+  c = mix(c, vec3(0.045, 0.16, 0.21), smoothstep(0.9, 2.2, tief + (w1 - 0.5) * 0.4));
   // helle Netzlinien auf den Wellen
   float netz = abs(rr(p * 1.3 + vec2(t * 0.25, w1)) - rr(p * 1.3 + vec2(w2, -t * 0.2) + 9.0));
-  c += vec3(0.16, 0.24, 0.22) * smoothstep(0.05, 0.015, netz) * smoothstep(0.35, 0.7, rr(p * 0.21 + 2.0));
+  c += vec3(0.05, 0.075, 0.07) * smoothstep(0.05, 0.015, netz) * smoothstep(0.35, 0.7, rr(p * 0.21 + 2.0));
   float glanz = smoothstep(0.975, 0.99, dot(reflect(-uSonne, no), blick)); c += glanz * vec3(0.6, 0.56, 0.45);
-  c = mix(c, vec3(0.36, 0.58, 0.68), 0.55 * pow(1.0 - max(blick.y, 0.0), 2.5));
+  c = mix(c, vec3(0.33, 0.45, 0.5), 0.55 * pow(1.0 - max(blick.y, 0.0), 2.5));
   c *= 0.35 + 0.65 * wolkenlicht(p, t);
   float a = mix(0.5, 0.97, smoothstep(0.0, 0.9, tief));
   // Schaum: fester Saum und eine Linie, die ans Ufer läuft
@@ -186,11 +210,11 @@ void main(){
   farbeVon(k: number, aus: number[]): void {
     const w = this.w, bo = w.boden[k]!, t = this.ton[k]!, z = w.hoehe[k]!;
     let r: number, g: number, b: number, s = 1;
-    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 128 + q * 28; g = 166 + q * 14; b = 96 + q * 14; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
-    else if (bo === SAND) { r = 226; g = 204; b = 150; s = 0.85; }
+    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 112 + q * 18; g = 160 + q * 10; b = 62 + q * 12; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
+    else if (bo === SAND) { r = 214; g = 194; b = 146; s = 0.85; }
     else if (bo === BERG) { const q = t * 26; r = 196 + q; g = 184 + q; b = 150 + q; if (z < 1.6) { r -= 6; g += 8; b -= 14; } }
     else if (bo === GIPFEL) { r = 196; g = 194; b = 184; }
-    else if (bo === FLACH) { r = 150; g = 142; b = 104; }
+    else if (bo === FLACH) { r = 138; g = 126; b = 92; }
     else { r = 60; g = 80; b = 82; }
     const erz = w.erz[k]!;
     if (erz && bo === BERG && (w.kundig[k]! & (1 << this.ich))) { const e = ERZTON[erz]!, m = 0.3; r += (e[0] - r) * m; g += (e[1] - g) * m; b += (e[2] - b) * m; }
@@ -216,8 +240,10 @@ void main(){
         const k = y * b + x;
         this.farbeVon(k, c);
         this.fd[k * 4] = c[0]!; this.fd[k * 4 + 1] = c[1]!; this.fd[k * 4 + 2] = c[2]!; this.fd[k * 4 + 3] = c[3]!;
-        this.wd[k * 2 + 1] = w.boden[k] === BERG || w.boden[k] === GIPFEL ? 255 - Math.min(200, w.pfad[k]!) : 0;
-        this.wd[k * 2] = !this.bodenSicht && w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
+        this.wd[k * 4 + 2] = w.feld[k] ? 255 : 0;
+        this.wd[k * 4 + 3] = this.bodenSicht || w.strasse[k] === 2 || w.boden[k]! < SAND ? 0 : w.gebAuf[k] || w.tuerAuf[k] ? 190 : Math.max(0, Math.min(255, (w.pfad[k]! - 25) * 2.6));
+        this.wd[k * 4 + 1] = w.boden[k] === BERG || w.boden[k] === GIPFEL ? 255 - Math.min(200, w.pfad[k]!) : 0;
+        this.wd[k * 4] = !this.bodenSicht && w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
         const ziel = this.allesSehen || e[k]! & bit ? 1 : 0;
         const s = this.sicht[k]! + (ziel - this.sicht[k]!) * zug;
         this.sicht[k] = s; this.sd[k] = s * 255;

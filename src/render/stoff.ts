@@ -1,5 +1,6 @@
 // Ein gemeinsamer Werkstoff für alle Modelle: Vertexfarben, Schnee, Jahreszeiten, Gliedmaßen und Baufortschritt.
 import * as THREE from 'three';
+import { MUSTER, blattwerk } from './oberflaeche.ts';
 
 export const uni = {
   uSchnee: { value: 0 },
@@ -7,20 +8,24 @@ export const uni = {
   uZeit: { value: 0 },
   uDunst: { value: new THREE.Vector2(60, 200) }, // ab hier, bis hier wird die Ferne blass
   uWolken: { value: 1 }, // 0 = ohne Wolkenschatten, für die Bildchen der Oberfläche
-  uHauch: { value: new THREE.Color(0xc2d6d2) },
+  uHauch: { value: new THREE.Color(0xb2bfb8) },
+  uNach: { value: 0 }, // 1 = Tonwerte macht das Nachbild
+  tBlatt: { value: null as THREE.Texture | null },
 };
 
-// ---------- Comic-Licht ----------
-// Bausteine, die alle Werkstoffe teilen: Rauschen, Windwellen, ziehende Wolkenschatten und Licht in klaren Stufen
+// ---------- Licht ----------
+// Bausteine, die alle Werkstoffe teilen: Rauschen, Windwellen, ziehende Wolkenschatten und weiches Sonnenlicht
 export const RAUSCH = `
 float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float rr(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+float rr(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*(3.0-2.0*f);
   return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
 `;
+/** Rauschen für Feinheiten: verschwindet, bevor es feiner als ein Bildpunkt wird, sonst flimmert und pixelt es. Nur im Fragmentteil */
+export const FEIN = 'float rx(vec2 p){ return mix(rr(p), 0.5, smoothstep(0.3, 0.8, max(length(dFdx(p)), length(dFdy(p))))); }\n';
 export const WIND = `
 float windwelle(vec2 p, float t){ float a = rr(vec2(dot(p, vec2(0.87, 0.49)) * 0.22 - t * 0.55, dot(p, vec2(-0.49, 0.87)) * 0.07)); return smoothstep(0.42, 0.9, a); }
 uniform float uWolken;
-float wolkenlicht(vec2 p, float t){ vec2 q = p * 0.035 - vec2(0.028, 0.014) * t; return mix(1.0 - 0.42 * uWolken, 1.0, smoothstep(0.3, 0.52, rr(q) * 0.7 + rr(q * 2.3 + 5.0) * 0.3)); }
+float wolkenlicht(vec2 p, float t){ vec2 q = p * 0.035 - vec2(0.028, 0.014) * t; return mix(1.0 - 0.45 * uWolken, 1.0, smoothstep(0.3, 0.52, rr(q) * 0.7 + rr(q * 2.3 + 5.0) * 0.3)); }
 `;
 // Für schwache Geräte: kein Wolkenschatten, Wind als einfache Welle, keine Flecken
 const SCHLICHT = `
@@ -29,31 +34,33 @@ float windwelle(vec2 p, float t){ return 0.5 + 0.5 * sin(dot(p, vec2(0.3, 0.17))
 float wolkenlicht(vec2 p, float t){ return 1.0; }
 `;
 /** Vor dem Bau der Werkstoffe aufrufen */
-export function setzeSchlicht(an: boolean): void { Object.assign(THREE.ShaderChunk as unknown as Record<string, string>, { rauschen: RAUSCH, wind: an ? SCHLICHT : WIND }); }
+let schlicht = false;
+export function setzeSchlicht(an: boolean): void { schlicht = an; Object.assign(THREE.ShaderChunk as unknown as Record<string, string>, { rauschen: RAUSCH, wind: an ? SCHLICHT : WIND }); }
 setzeSchlicht(false);
-/** Zum Schluss über alles: blasse, luftige Farben ohne echtes Schwarz */
+/** Zum Schluss über alles, wenn kein Nachbild folgt: etwas Luft, kein echtes Schwarz */
 export const STIMMUNG = `#include <colorspace_fragment>
-{ float hell = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)); gl_FragColor.rgb = mix(vec3(hell), gl_FragColor.rgb, 0.95) * vec3(0.90, 0.89, 0.84) + vec3(0.095, 0.10, 0.075); }`;
-/** Macht aus dem Lambert-Licht ein Comic-Licht. Der Vertexteil muss vWelt liefern */
+if (uNach < 0.5) gl_FragColor.rgb = gl_FragColor.rgb * vec3(0.97, 0.96, 0.92) + vec3(0.03, 0.03, 0.02);`;
+/** Sonne, Wolkenschatten und Dunst für alle Werkstoffe. Der Vertexteil muss vWelt liefern */
 export function comic(s: { fragmentShader: string }, kante = 0): void {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
-varying vec3 vWelt; uniform float uZeit; uniform vec2 uDunst; uniform vec3 uHauch;
-float gWolke = 1.0, gSonne = 0.0;
+varying vec3 vWelt; uniform float uZeit; uniform vec2 uDunst; uniform vec3 uHauch; uniform float uNach;
+float gWolke = 1.0, gSonne = 0.0, gWickel = 0.0;
 #include <rauschen>
+${FEIN}
 #include <wind>`)
     .replace('#include <lights_lambert_pars_fragment>', STUFEN)
     .replace('#include <colorspace_fragment>', STIMMUNG)
     .replace('#include <opaque_fragment>', `
 ${kante ? `{ float rd = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
 outgoingLight += (diffuseColor.rgb * 0.7 + vec3(0.16, 0.14, 0.09)) * smoothstep(0.52, 0.74, rd) * gSonne * ${kante.toFixed(2)}; }` : ''}
-// Schatten kippen leicht ins Blaue
-outgoingLight *= mix(vec3(0.94, 0.99, 1.1), vec3(1.0), smoothstep(0.0, 0.6, gSonne));
+// Schatten bleiben warm, wie von heller Erde angestrahlt
+outgoingLight *= mix(vec3(1.02, 1.0, 0.95), vec3(1.0), smoothstep(0.0, 0.6, gSonne));
 outgoingLight = mix(outgoingLight, uHauch, 0.75 * smoothstep(uDunst.x, uDunst.y, vViewPosition.z) + 0.25 * smoothstep(120.0, 250.0, vViewPosition.z));
 #include <opaque_fragment>`);
 }
-const STUFEN = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(/float dotNL = [^;]+;/, `float roh = dot( geometryNormal, directLight.direction );
-	float dotNL = ( smoothstep( -0.04, 0.5, roh ) * 0.8 + 0.2 * saturate( roh ) ) * gWolke;
+const STUFEN = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(/float dotNL = [^;]+;/, `float roh = ( dot( geometryNormal, directLight.direction ) + gWickel ) / ( 1.0 + gWickel );
+	float dotNL = ( smoothstep( -0.05, 0.5, roh ) * 0.75 + 0.25 * saturate( roh ) ) * gWolke;
 	gSonne = dotNL * min( 1.0, directLight.color.g );`);
 export type Sorte = 'fest' | 'figur' | 'bau' | 'natur';
 
@@ -65,10 +72,17 @@ uniform float uZeit; uniform vec3 uLaub;
 attribute float teil; attribute vec4 iGlied; attribute vec3 iVolk; attribute vec3 iBeruf;
 #endif
 #ifdef S_BAU
-attribute float iBau; attribute float teil; varying float vBau; varying vec3 vOrt; varying float vDach; varying float vZiegel;
+attribute float iBau; varying float vBau;
+#endif
+#ifdef OBER
+attribute float art; varying float vArt; varying vec3 vOrt; varying vec3 vNo; varying float vHaus;
+#ifndef S_NATUR
+attribute float teil;
+#endif
+varying float vDach; varying float vZiegel;
 #endif
 #ifdef S_NATUR
-attribute float iTon;
+attribute float iTon; varying vec2 vKarte;
 #endif
 `;
 const FORM = `
@@ -87,7 +101,24 @@ const FORM = `
 }
 #endif
 #ifdef S_BAU
-vBau = position.y - iBau; vOrt = position; vDach = faerb - 5.0; vZiegel = teil;
+vBau = position.y - iBau;
+#ifdef USE_INSTANCING
+{ // kein Haus steht ganz gerade
+  float ph = dot(instanceMatrix[3].xz, vec2(1.7, 2.3)), ho = smoothstep(0.1, 2.5, position.y);
+  transformed.xz += ho * 0.05 * vec2(sin(ph + position.z * 1.1), cos(ph * 1.3 + position.x * 0.9)); transformed.y += ho * 0.035 * sin(position.x * 1.7 + ph);
+}
+#endif
+#endif
+#ifdef OBER
+vOrt = position; vNo = normal; vArt = art; vDach = faerb - 5.0; vHaus = 0.5;
+#ifdef USE_INSTANCING
+vHaus = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+#endif
+#ifndef S_NATUR
+vZiegel = teil;
+#else
+vZiegel = 0.0; vKarte = uv;
+#endif
 #endif
 #ifdef S_NATUR
 {
@@ -102,6 +133,8 @@ vBau = position.y - iBau; vOrt = position; vDach = faerb - 5.0; vZiegel = teil;
 export function patch(m: THREE.Material, sorte: Sorte, farbig: boolean): void {
   m.defines = { ...(m.defines ?? {}), ['S_' + sorte.toUpperCase()]: 1 };
   if (farbig) m.defines.FARBIG = 1;
+  if (sorte !== 'figur') m.defines.OBER = 1;
+  if (sorte === 'natur' && !uni.tBlatt.value) uni.tBlatt.value = blattwerk();
   m.customProgramCacheKey = () => sorte + farbig;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
@@ -124,76 +157,86 @@ export function patch(m: THREE.Material, sorte: Sorte, farbig: boolean): void {
   #endif
 #endif
 `);
-    if (farbig) comic(s, sorte === 'bau' || sorte === 'fest' ? 0 : 1);
+    if (farbig) comic(s, sorte === 'figur' ? 0.35 : 0);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vAuf; varying float vLaub; uniform float uSchnee;
 #ifdef S_BAU
-varying float vBau; varying vec3 vOrt; varying float vDach; varying float vZiegel;
-#ifndef SCHLICHT
+varying float vBau;
+#endif
+#ifdef S_NATUR
+varying vec2 vKarte; uniform sampler2D tBlatt;
+#endif
+#ifdef OBER
+varying float vArt; varying vec3 vOrt; varying vec3 vNo; varying float vHaus; varying float vDach; varying float vZiegel;
+#endif
+`).replace('#include <wind>', `#include <wind>
+#ifdef OBER
+#if defined(FARBIG) && !defined(SCHLICHT)
+${MUSTER}
 // Neigt die Normale nach einer gedachten Höhe: Ziegel wölben sich, Putz wird uneben
 vec3 beule(vec3 n, vec3 p, float h){
   vec3 dx = dFdx(p), dy = dFdy(p), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1);
   vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * n - g);
 }
 #endif
-#endif
-`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+#endif`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifdef S_BAU
 if (vBau > 0.0) discard;
+#endif
+#if defined(S_NATUR) && !defined(FARBIG)
+if (vArt > 9.5 && vArt < 10.5 && texture2D(tBlatt, vKarte).a < 0.45) discard;
 #endif
 `).replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef FARBIG
 gWolke = wolkenlicht(vWelt.xz, uZeit);
-#ifdef S_BAU
-if (vDach > -0.5) { // runde Ziegel in Reihen: vZiegel zählt die Spalten, vDach läuft in jeder Reihe von 0 (Traufe) bis 1
-  float zx = fract(vZiegel) * 2.0 - 1.0, zu = hh(vec2(floor(vZiegel), 3.0)), zv = hh(vec2(floor(vZiegel), 9.0));
-  vec3 ton = mix(vec3(0.72, 0.66, 0.62), vec3(1.2, 1.2, 1.18), zu) * mix(vec3(1.0), vec3(1.05, 1.35, 1.6), step(0.84, zv)) * mix(vec3(1.0), vec3(0.8, 0.88, 0.9), step(zv, 0.12));
-  float bogen = 0.3 * zx * zx + 0.03;
-  ton *= mix(0.5, 1.0, smoothstep(bogen - 0.06, bogen + 0.07, vDach)) * (1.0 - 0.2 * zx * zx) * (0.9 + 0.14 * smoothstep(1.0, 0.3, vDach));
-  diffuseColor.rgb *= ton;
-} else { // Putz und Stein: große weiche Flecken, dunklerer Fuß
-  #ifdef SCHLICHT
-  float fleck = 0.5;
-  #else
-  vec2 wa = vec2(vOrt.x + vOrt.z, vOrt.y); float fleck = smoothstep(0.35, 0.65, rr(wa * 2.2 + 3.0) * 0.7 + rr(wa * 6.0) * 0.3);
+#ifdef OBER
+#ifndef SCHLICHT
+if (vArt < 9.5 || vArt > 10.5) {
+  diffuseColor.rgb *= ober(vArt, vOrt, vNo, vZiegel, vDach) * mix(0.93, 1.07, vHaus);
+  float ow = vWelt.x + vWelt.z;
+  #ifdef S_BAU
+  // Moos und Flechten auf dem Dach, Spritzschmutz am Fuß der Wand
+  if (vDach > -0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.34, 0.14) * (0.7 + 0.6 * rr(vWelt.xz * 17.0)), 0.4 * smoothstep(0.62, 0.8, rr(vWelt.xz * 1.5 + 13.0) * 0.6 + rr(vWelt.xz * 6.0) * 0.4));
+  else if (abs(vNo.y) < 0.6) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.36, 0.2), 0.4 * smoothstep(0.42, 0.0, vOrt.y + (rr(vec2(ow * 5.0, vOrt.y * 3.0)) - 0.5) * 0.35));
   #endif
-  diffuseColor.rgb *= mix(vec3(0.88, 0.85, 0.80), vec3(1.05, 1.05, 1.04), fleck) * mix(vec3(0.80, 0.80, 0.80), vec3(1.0), smoothstep(-0.1, 0.45, vOrt.y));
+  #ifdef S_NATUR
+  if (vArt > 8.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.4, 0.14) * (0.8 + 0.4 * rr(vWelt.xz * 9.0)), 0.6 * smoothstep(0.45, 0.8, vAuf + (rr(vWelt.xz * 3.0) - 0.5) * 0.9));
+  #endif
 }
 #endif
-#ifdef S_NATUR
-#ifdef SCHLICHT
-float blatt = 0.5;
-#else
-float blatt = rr(vWelt.xz * 11.0 + vWelt.y * 8.3) * 0.6 + rr(vWelt.zx * 19.0 - vWelt.y * 15.0) * 0.4;
 #endif
-if (vLaub > 0.5) diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.66), vec3(1.22, 1.18, 1.0), smoothstep(0.3, 0.68, blatt));
+#ifdef S_NATUR
+if (vArt > 9.5 && vArt < 10.5) { // Blattkarte; in der Ferne schließt sich das Laub
+  vec4 bl = texture2D(tBlatt, vKarte);
+  float nadel = step(0.25, vKarte.x) * step(vKarte.x, 0.5);
+  float saum = mix(0.5 - 0.12 * nadel, 0.3 - 0.12 * nadel, smoothstep(14.0, 60.0, vViewPosition.z)) + step(vKarte.x, 0.25) * uSchnee * (0.12 + 0.55 * rr(vWelt.xz * 2.0 + vWelt.y * 2.5)), kante = max(fwidth(bl.a), 0.02);
+  diffuseColor.a = smoothstep(saum - kante * 0.5, saum + kante * 0.5, bl.a); // weicher Rand, die Mehrfachabtastung glättet ihn
+  if (diffuseColor.a < 0.02) discard;
+  diffuseColor.rgb *= 0.5 + 0.72 * bl.r; gWickel = 0.45;
+  diffuseColor.rgb *= mix(vec3(0.9, 0.95, 0.9), vec3(1.1, 1.04, 0.92), rr(vWelt.xz * 0.9 + vWelt.y));
+}
 #endif
 #endif
 #ifndef S_FIGUR
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * smoothstep(0.25, 0.6, vAuf) * 0.93);
 #endif
 `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-#if defined(S_BAU) && defined(FARBIG) && !defined(SCHLICHT)
-{ float nah = 1.0 - smoothstep(14.0, 38.0, vViewPosition.z); // in der Ferne flimmert es sonst
-  if (nah > 0.01) {
-    float hoehe;
-    if (vDach > -0.5) { float zx = fract(vZiegel) * 2.0 - 1.0; hoehe = 0.02 * (1.0 - zx * zx); }
-    else { vec2 wa = vec2(vOrt.x + vOrt.z, vOrt.y); hoehe = 0.022 * rr(wa * 5.0) + 0.009 * rr(wa * 13.0 + 7.0); }
-    normal = beule(normal, -vViewPosition, hoehe * nah);
-  } }
+#if defined(OBER) && defined(FARBIG) && !defined(SCHLICHT)
+#ifdef S_NATUR
+if (vArt > 9.5 && vArt < 10.5) normal = normalize(vNormal); else
 #endif
-#if defined(S_NATUR) && defined(FARBIG)
-// ausgefranster Rand: aus der glatten Kugel wird Laub
-if (vLaub > 0.5 && dot(normal, normalize(vViewPosition)) < 0.75 * blatt) discard;
+{ float nah = 1.0 - smoothstep(22.0, 60.0, vViewPosition.z); // in der Ferne flimmert es sonst
+  if (nah > 0.01 && vArt > 0.5) normal = beule(normal, -vViewPosition, gHoehe * nah * 1.3); }
 #endif
 `);
   };
 }
 
 export function stoff(sorte: Sorte): { farbe: THREE.Material; tiefe: THREE.Material } {
-  const farbe = new THREE.MeshLambertMaterial({ vertexColors: true, side: sorte === 'bau' ? THREE.DoubleSide : THREE.FrontSide });
+  const farbe = new THREE.MeshLambertMaterial({ vertexColors: true, side: sorte === 'bau' || sorte === 'natur' ? THREE.DoubleSide : THREE.FrontSide });
+  farbe.alphaToCoverage = sorte === 'natur' && !schlicht;
   patch(farbe, sorte, true);
-  const tiefe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  const tiefe = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: sorte === 'natur' ? THREE.DoubleSide : THREE.FrontSide });
   patch(tiefe, sorte, false);
   return { farbe, tiefe };
 }

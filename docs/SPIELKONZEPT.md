@@ -57,23 +57,25 @@ Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzäh
 
 - Echte Folgen, aber keine Todesspirale: Die Stammburg gibt einem ausgebluteten Volk langsam neue Siedler und etwas Baustoff.
 - Computergegner nutzen dieselben Befehle wie ein Mensch und bekommen keine geschenkten Waren.
-- Spielbar auf Handy und PC mit derselben Datei.
+- Ein Computerspiel für Maus und Tastatur. Fingerbedienung ist vorhanden, bestimmt aber nicht die Gestaltung.
 - Einfaches Deutsch, keine Fachwörter.
 
 ## Bildsprache
 
 Helle, dunstige Dorflandschaft mit gemalten Flächen und Comic-Licht, angelehnt an die Stimmung moderner Zelda-Spiele, aber mit ausschließlich eigenen Modellen, Farben und Zeichen.
 
-- Weich verlaufendes Licht, bläuliche Schatten, helle Kanten an Laub und Figuren, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
+- Weich verlaufendes Licht, warme Schatten, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
 - Wogendes Gras rund um den Blickpunkt, Windwellen laufen über Halme, Boden und Bäume (`src/render/gras.ts`). Unter Wolken wächst sichtbar nichts, sonst verriete es unerkundetes Land.
-- Farben: blasses, warmes Licht ohne echtes Schwarz (`STIMMUNG`), mintgrüne Wiesen, cremefarbener, rund geschliffener Fels.
+- Farben: luftiges, warmes Licht ohne echtes Schwarz (`src/render/nachbild.ts`), leuchtend grüne Wiesen, sandige Wege, cremefarbener, rund geschliffener Fels.
 - Formen: weich und gerundet, keine sichtbaren Vielecke. Runde Balken, gebrochene Hauskanten und fließende Schattierung kommen aus dem Baukasten (`src/render/bauteile.ts`). Maßstab ist der Computer, nicht das Handy.
-- Häuser: Putz in Creme mit wenig Holz, weite Dächer aus einzelnen runden Ziegeln in wechselnden Tönen, helle, nach oben schlanke Kamine mit eigenem Dach. Jedes Volk hat eigene Ziegelfarben.
-- Bäume mit breiter, flacher Krone auf sichtbarem Stamm.
+- Werkstoffe statt glatter Flächen: Kalkputz mit herausschauendem Bruchstein, Mauerwerk, Holzmaserung, gebrochene Tonplatten, Moos, Furchen und Trampelpfade werden im Shader gerechnet (`src/render/oberflaeche.ts`).
+- Häuser: heller Putz mit Balkenlage, Fensterläden und leicht schiefen Linien, weite Dächer aus flachen Tonplatten in wechselnden Tönen, helle, nach oben schlanke Kamine mit eigenem Dach. Jedes Volk hat eigene Ziegelfarben.
+- Bäume aus vielen Blattkarten mit breiter Krone auf sichtbarem Stamm, im Winter lichter.
+- Nichts darf pixelig wirken: weiche Blattränder, Kantenglättung im ganzen Bild, feine Muster verschwinden, bevor sie kleiner als ein Bildpunkt werden.
 - Nah am Boden schaut man bis zum Horizont mit Wolken und Bergketten (`src/render/himmel.ts`), aus der Höhe von oben auf die Karte (`src/render/kamera.ts`).
 - Unerkundetes Land liegt unter hellen Wolken statt im Dunkeln.
 - Oberfläche: dunkles Glas, feine helle Linien, blaues Leuchten für Gewähltes, Creme für die wichtigste Taste.
-- Grafik „niedrig“ lässt Gras, Wolkenschatten, Felsstruktur, gerundete Kanten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
+- Grafik „niedrig“ lässt Gras, Wolkenschatten, Felsstruktur, gerundete Kanten und Flecken weg. Läuft es zäh, sinkt zuerst die Überabtastung, dann gehen Gras und Schatten aus, zuletzt sinkt die Auflösung.
 
 ## Völker
 

@@ -60,7 +60,7 @@ export class Spiel {
     this.w = w; this.einst = einst; this.nachAussen = nachAussen;
     const alt = $('bild'), c = document.createElement('canvas'); c.id = 'bild'; c.tabIndex = 0; alt.replaceWith(c);
     const dpr = devicePixelRatio || 1, g = einst.guete;
-    this.szene = new Szene(c, w, this.ich, { schatten: g === 'niedrig' ? 0 : g === 'mittel' ? 2048 : 4096, pixel: Math.min(dpr, g === 'hoch' ? 2 : g === 'mittel' ? 1.5 : 1), gras: g === 'niedrig' ? 0 : g === 'mittel' ? 130 : 240 });
+    this.szene = new Szene(c, w, this.ich, { schatten: g === 'niedrig' ? 0 : g === 'mittel' ? 2048 : 4096, pixel: g === 'hoch' ? Math.min(2, Math.max(1.5, dpr)) : Math.min(dpr, g === 'mittel' ? 1.5 : 1), gras: g === 'niedrig' ? 0 : g === 'mittel' ? 130 : 240 });
     if (this.touch && innerWidth < 700) this.szene.kam.abstand = 40;
     $('ui').innerHTML = `
 <div id="kopf"><div id="waren" class="kiste"></div><div id="zeit" class="kiste"><span id="jahr"></span><button data-a="pause0" id="kpause" aria-label="Pause">II</button><button data-a="tempo" id="ktempo" aria-label="Tempo">1×</button><button data-a="menue" aria-label="Menü">☰</button></div></div>
@@ -96,13 +96,15 @@ export class Spiel {
     if (this.uhrKarte > 0.7) { this.uhrKarte = 0; this.maleKarte(); }
     if (this.uhrSich > 60) { this.uhrSich = 0; this.sichere(); }
     // Läuft es zäh, wird die Grafik schrittweise einfacher
-    if (roh < 0.5 && !document.hidden) { this.bildZeit += roh; this.bildN++; }
-    if (this.bildN >= 90) {
+    if (!document.hidden) { this.bildZeit += Math.min(roh, 0.5); this.bildN++; }
+    if (this.bildN >= 90 || (this.bildZeit > 4 && this.bildN >= 8)) {
       const mittel = this.bildZeit / this.bildN; this.bildN = this.bildZeit = 0;
-      if (mittel > 0.04 && this.stufe < 4) {
+      if (mittel > 0.04 && this.stufe < 5) {
         this.stufe++;
-        if (this.stufe === 1) this.szene.grasAus();
-        else if (this.stufe === 2) { this.szene.r.shadowMap.autoUpdate = false; this.szene.schattenAus(); }
+        const grob = Math.min(1, devicePixelRatio || 1);
+        if (this.stufe === 1 && this.szene.r.getPixelRatio() > grob) { this.szene.r.setPixelRatio(grob); this.szene.groesse(); } // zuerst nur die Auflösung
+        else if (this.stufe <= 2) this.szene.grasAus();
+        else if (this.stufe === 3) this.szene.schattenAus();
         else { this.szene.r.setPixelRatio(Math.max(0.7, this.szene.r.getPixelRatio() * 0.72)); this.szene.groesse(); }
       }
     }

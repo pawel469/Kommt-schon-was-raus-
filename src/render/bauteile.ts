@@ -1,5 +1,6 @@
 // Baukasten für weich gerundete Modelle aus Vertexfarben. Alles entsteht im Code, es gibt keine Bild- oder Modelldateien.
 import * as THREE from 'three';
+import { ART, SPALTEN, artVon } from './oberflaeche.ts';
 
 export type V3 = [number, number, number];
 const c0 = new THREE.Color();
@@ -10,7 +11,9 @@ export const istFein = (): boolean => fein;
 export class Modell {
   dachfarben: Record<number, number> = {}; // je Volk andere Dächer
   steil = 1;
-  pos: number[] = []; nor: number[] = []; col: number[] = []; teil: number[] = []; faerb: number[] = [];
+  pos: number[] = []; nor: number[] = []; col: number[] = []; teil: number[] = []; faerb: number[] = []; art: number[] = []; uv: number[] = [];
+  aktArt = -1; // -1 = Werkstoff aus der Farbe erraten
+  private holz: number = ART.holzY; private karte: number[] | null = null;
   aktFaerb = 0; // 1 = Volksfarbe, 2 = Berufsfarbe, 3 = Laub (Jahreszeit)
   rund: { x: number; y: number; z: number; r: number } | null = null; // weiche Schattierung um diesen Mittelpunkt, für Laub und Köpfe
   ziegel: [number, number][] | null = null; // je Ecke Spalte und Höhe in der Ziegelreihe
@@ -33,6 +36,8 @@ export class Modell {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     c0.set(farbe);
+    let art = this.aktArt >= 0 ? this.aktArt : artVon(farbe);
+    if (art === ART.holzY) { art = this.holz; if (Math.floor(art) !== ART.holzY && Math.abs(Math.sin(this.dreh)) > 0.7) art += Math.floor(art) === ART.holzX ? 1 : -1; }
     const f = this.ton ?? 1 + (this.zuf() - 0.5) * 2 * streu, dc = Math.cos(this.dreh), ds = Math.sin(this.dreh);
     const reihen = p.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
     for (const i of reihen) {
@@ -48,6 +53,7 @@ export class Modell {
         ax = rx / rl + nx * 0.06; ay = ry / rl + ny * 0.06; az = rz / rl + nz * 0.06; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
         ao = 0.86 + 0.2 * Math.max(-1, Math.min(1, ry / ru.r));
       }
+      this.art.push(art); this.uv.push(this.karte ? this.karte[i * 2]! : 0, this.karte ? this.karte[i * 2 + 1]! : 0);
       this.pos.push(q[0], q[1], q[2]); this.nor.push(ax, ay, az);
       this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); const zi = this.ziegel; this.teil.push(zi ? zi[i]![0] : this.aktTeil); this.faerb.push(zi ? 5 + zi[i]![1] : this.aktFaerb);
     }
@@ -60,6 +66,8 @@ export class Modell {
       return [x + px * c + pz * s, y + sy * h, z - px * s + pz * c];
     };
     const st = o.streu ?? 0.05, d = Math.min(b, h, t);
+    this.holz = h < 0.2 && Math.max(b, t) > h * 1.4 ? (b >= t ? ART.holzX : ART.holzZ) : ART.holzY;
+    if (d < 0.13 && Math.min(Math.max(b, t), h) < 0.2) this.holz += GANZ;
     if (fein && d > 0.045) {
       // Kanten rundum gebrochen, die Normalen laufen weich darüber: wirkt gerundet
       const r = Math.min(0.075, d * 0.32), D = (v: V3): V3 => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
@@ -91,6 +99,8 @@ export class Modell {
   /** Balken zwischen zwei Punkten */
   balken(a: V3, b: V3, d: number, farbe: number): this {
     const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = v.length();
+    this.holz = Math.abs(v.y) > Math.max(Math.abs(v.x), Math.abs(v.z)) ? ART.holzY : Math.abs(v.x) >= Math.abs(v.z) ? ART.holzX : ART.holzZ;
+    if (d < 0.19) this.holz += GANZ;
     v.normalize();
     const h = Math.abs(v.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     const u = new THREE.Vector3().crossVectors(v, h).normalize().multiplyScalar(d / 2);
@@ -119,6 +129,8 @@ export class Modell {
     return this;
   }
   zylinder(x: number, y: number, z: number, r: number, h: number, farbe: number, o: { r2?: number; n?: number; streu?: number; deckel?: number } = {}): this {
+    this.holz = ART.holzY;
+    const deckung = ART.ziegel;
     const dach = (o.r2 ?? r) < 0.001 && (farbe in this.dachfarben || Object.values(DACH).includes(farbe) || (y > 1.7 && r >= 0.6));
     farbe = this.dachfarben[farbe] ?? farbe;
     const eckig = (o.n ?? 8) <= 4, n = eckig ? 4 : !fein ? o.n ?? 8 : r > 0.4 ? 24 : r > 0.16 ? 16 : r > 0.06 ? 12 : 8;
@@ -131,10 +143,10 @@ export class Modell {
       const e = (w: number, q: number, hh: number): V3 => [x + Math.sin(w) * q, y + hh, z + Math.cos(w) * q];
       if (dach) for (let k = 0; k < reihen; k++) {
         const q = k / reihen, q2 = (k + 1) / reihen, ra = r * (1 - q) + 0.035, rb = r * (1 - q2) + 0.004, u = i * sp + k * 64, ho = h * q;
-        this.ziegel = [[u, 0], [u + sp, 0], [u + sp, 1], [u, 1]];
+        this.ziegel = [[u, 0], [u + sp, 0], [u + sp, 1], [u, 1]]; this.aktArt = deckung;
         this.flaeche([e(a, ra, ho), e(b, ra, ho), e(b, rb, h * q2), e(a, rb, h * q2)], farbe, 0.02, weich ? [nm(a), nm(b), nm(b), nm(a)] : undefined);
-        this.ziegel = null;
-        this.flaeche([e(a, ra - 0.05, ho - 0.012), e(b, ra - 0.05, ho - 0.012), e(b, ra, ho), e(a, ra, ho)], dunkler(farbe, 0.72), 0);
+        this.ziegel = null; this.aktArt = 0;
+        this.flaeche([e(a, ra - 0.05, ho - 0.012), e(b, ra - 0.05, ho - 0.012), e(b, ra, ho), e(a, ra, ho)], dunkler(farbe, 0.72), 0); this.aktArt = -1;
       } else if (r2 < 0.001) this.flaeche([e(a, r, 0), e(b, r, 0), [x, y + h, z]], farbe, st, weich ? [nm(a), nm(b), nm((a + b) / 2)] : undefined);
       else {
         this.flaeche([e(a, r, 0), e(b, r, 0), e(b, r2, h), e(a, r2, h)], farbe, st, weich ? [nm(a), nm(b), nm(b), nm(a)] : undefined);
@@ -146,6 +158,7 @@ export class Modell {
   }
   /** Satteldach, First entlang x (oder z), mit Giebelflächen */
   dach(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, o: { achse?: 'x' | 'z'; giebel?: number; ueber?: number; walm?: number } = {}): this {
+    const deckung = ART.ziegel;
     farbe = this.dachfarben[farbe] ?? farbe; h *= this.steil * 0.86;
     const alt = this.dreh, ax = this.ox, az = this.oz, ay = this.oy;
     const quer = o.achse === 'z';
@@ -168,8 +181,8 @@ export class Modell {
         p1[1] += auf + dk; p2[1] += auf + dk; p3[1] += dk; p4[1] += dk;
         const u0 = i * 64, u1 = u0 + spalten;
         this.ziegel = sz > 0 ? [[u0, 0], [u1, 0], [u1, 1], [u0, 1]] : [[u1, 0], [u0, 0], [u0, 1], [u1, 1]];
-        this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.02);
-        this.ziegel = null;
+        this.aktArt = deckung; this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.02);
+        this.ziegel = null; this.aktArt = 0;
         // Stufe zur nächsten Reihe schließen
         if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.03, p1[2]], k2: V3 = [p2[0], p2[1] - 0.03, p2[2]]; const nd: V3 = [0, T, sz * h]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], dunkler(farbe, 0.66), 0, [nd, nd, nd, nd]); }
         // Traufkante
@@ -178,6 +191,7 @@ export class Modell {
           this.flaeche(sz > 0 ? [u1, u2, p2, p1] : [u2, u1, p1, p2], dunkler(farbe, 0.6), 0.04);
         }
       }
+      this.aktArt = -1;
     };
     bahn(1); bahn(-1);
     if (w > 0) {
@@ -192,30 +206,33 @@ export class Modell {
         const xg = xx + sx * 0.004, p: V3 = [xg, 0, tt / 2], q: V3 = [xg, 0, -tt / 2], s: V3 = [xg, h, 0], pu: V3 = [xg, -0.08, tt / 2 - 0.07], qu: V3 = [xg, -0.08, -tt / 2 + 0.07];
         this.flaeche(sx > 0 ? [p, q, s] : [q, p, s], g, 0); this.flaeche(sx > 0 ? [pu, qu, q, p] : [qu, pu, p, q], g, 0);
         // Ortgang
-        this.balken([sx * B, d + 0.03, T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
-        this.balken([sx * B, d + 0.03, -T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
+        this.balken([sx * B, d + 0.03, T], [sx * B, h + 0.05, 0], 0.06, BALKEN);
+        this.balken([sx * B, d + 0.03, -T], [sx * B, h + 0.05, 0], 0.06, BALKEN);
       }
     }
-    this.balken([f1[0], h + dk + 0.02, 0], [f2[0], h + dk + 0.02, 0], 0.085, dunkler(farbe, 0.88));
+    this.aktArt = 0; this.balken([f1[0], h + dk + 0.02, 0], [f2[0], h + dk + 0.02, 0], 0.085, dunkler(farbe, 0.92)); this.aktArt = -1;
     this.dreh = alt; this.ox = ax; this.oy = ay; this.oz = az;
     return this;
   }
   kugel(x: number, y: number, z: number, r: number, farbe: number, o: { sy?: number; n?: number; streu?: number } = {}): this {
     const g = new THREE.IcosahedronGeometry(1, fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
-    const sy = o.sy ?? 1, weich = !this.rund;
-    return this.einTon(o.streu ?? 0.08, () => {
+    const sy = o.sy ?? 1, weich = !this.rund, merkArt = this.aktArt;
+    if (merkArt < 0) this.aktArt = artVon(farbe) === ART.mauer && r > 0.2 ? ART.fels : ART.glatt;
+    const fertig = this.einTon(o.streu ?? 0.08, () => {
       for (let i = 0; i < g.count; i += 3) {
         const d = [0, 1, 2].map((k): V3 => [g.getX(i + k), g.getY(i + k), g.getZ(i + k)]);
         this.flaeche(d.map((q): V3 => [x + q[0] * r, y + q[1] * r * sy, z + q[2] * r]), farbe, 0, weich ? d.map((q): V3 => [q[0], q[1] / sy, q[2]]) : undefined);
       }
     });
+    this.aktArt = merkArt; return fertig;
   }
   /** Rundlicher Stein: beulige Kugel mit weichen Übergängen */
   brocken(x: number, y: number, z: number, r: number, farbe: number, sy = 1): this {
     const g = new THREE.IcosahedronGeometry(1, fein ? 4 : 1).getAttribute('position');
     const f = (a: number, b: number, c: number): number => 1 + 0.13 * Math.sin(a * 2.7 + b * 1.9 + x * 9 + 1) + 0.09 * Math.sin(c * 3.6 - b * 2.8 + z * 7) + 0.05 * Math.sin(a * 6 + c * 5);
     const P = (a: number, b: number, c: number): V3 => { const l = Math.hypot(a, b, c), q = (r * f(a / l, b / l, c / l)) / l; return [a * q, b * q * sy, c * q]; };
-    return this.einTon(0.06, () => {
+    this.aktArt = ART.fels;
+    const fertig = this.einTon(0.06, () => {
       for (let i = 0; i < g.count; i += 3) {
         const p: V3[] = [], n: V3[] = [];
         for (let k = 0; k < 3; k++) {
@@ -229,6 +246,7 @@ export class Modell {
         this.flaeche(p, farbe, 0, n);
       }
     });
+    this.aktArt = -1; return fertig;
   }
   /** Runder Rumpf- oder Gliedteil mit ovalem Querschnitt; oben = Verjüngung */
   glied(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, oben = 1, n = 8): this {
@@ -246,6 +264,28 @@ export class Modell {
     this.rund = alt;
     return this;
   }
+  /** Karte mit einem Feld aus dem Blattwerk; p ab unten links gegen den Uhrzeigersinn, n = Normale je Ecke */
+  blatt(p: V3[], spalte: number, farbe: number, n: V3[], v0 = 1, v1 = 0): this {
+    const a = (spalte + 0.03) / SPALTEN, b = (spalte + 0.97) / SPALTEN;
+    this.karte = [a, v0, b, v0, b, v1, a, v1]; this.aktArt = ART.karte;
+    this.flaeche(p, farbe, 0, n);
+    this.karte = null; this.aktArt = -1;
+    return this;
+  }
+  /** Laubkrone: Büschel aus Blattkarten rund um einen dunklen Kern; die Normalen zeigen von der Mitte weg, so wirkt die Krone rund */
+  krone(x: number, y: number, z: number, r: number, farbe: number, sy = 1, n = 34): this {
+    if (!fein) { n = Math.round(n * 0.45); r *= 1.08; }
+    const zf = (i: number): number => { const q = Math.sin(i * 127.1 + x * 311.7 + z * 74.7) * 43758.5453; return q - Math.floor(q); };
+    for (let i = 0; i < n; i++) {
+      const h = 1 - ((i + 0.5) / n) * 1.72, w = i * 2.39996 + x * 5, q = Math.sqrt(Math.max(0, 1 - h * h)), tief = 0.6 + 0.3 * zf(i);
+      const d = new THREE.Vector3(Math.cos(w) * q, h, Math.sin(w) * q), m = new THREE.Vector3(x + d.x * r * tief, y + d.y * r * tief * sy, z + d.z * r * tief);
+      const no = new THREE.Vector3(d.x + (zf(i + 50) - 0.5) * 1.1, d.y * 0.8 + 0.35 + (zf(i + 90) - 0.5) * 0.7, d.z + (zf(i + 130) - 0.5) * 1.1).normalize();
+      const t = new THREE.Vector3(-no.z, 0.02, no.x).normalize().applyAxisAngle(no, zf(i + 170) * 6.28), b = new THREE.Vector3().crossVectors(no, t), g = r * (0.62 + 0.24 * zf(i + 210));
+      const p = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, c]): V3 => [m.x + (t.x * a + b.x * c) * g, m.y + (t.y * a + b.y * c) * g, m.z + (t.z * a + b.z * c) * g]);
+      this.blatt(p, 0, dunkler(farbe, 0.74 + 0.3 * (h * 0.5 + 0.5) + 0.14 * zf(i + 9)), p.map((e): V3 => [e[0] - x, (e[1] - y) / sy + r * 0.5, e[2] - z]));
+    }
+    return this;
+  }
   /** Laubballen: beulige Kugel mit weicher Schattierung */
   laub(x: number, y: number, z: number, r: number, farbe: number, sy = 1): this {
     const g = new THREE.IcosahedronGeometry(1, fein ? 2 : 1).getAttribute('position'), alt = this.rund;
@@ -260,7 +300,7 @@ export class Modell {
   }
   /** Bruchsteinsockel: leicht versetzte Blöcke rundum */
   sockel(x: number, z: number, b: number, h: number, t: number, farbe = STEIN): this {
-    this.quader(x, -0.7, z, b, 0.7 + h, t, farbe, { streu: 0.03 });
+    this.aktArt = ART.mauer; this.quader(x, -0.7, z, b, 0.7 + h, t, farbe, { streu: 0.03 }); this.aktArt = -1;
     const n = Math.max(2, Math.round(b / 0.4)), m = Math.max(2, Math.round(t / 0.4));
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
       if (this.zuf() < 0.4) continue;
@@ -272,20 +312,22 @@ export class Modell {
     }
     return this;
   }
-  /** Fachwerkwand: Putzkörper mit Balken */
+  /** Verputzte Wand mit Balkenlage unter dem Dach und Bruchstein an den Ecken */
   fachwerk(x: number, y: number, z: number, b: number, h: number, t: number, putz = PUTZ, holz = BALKEN): this {
     this.quader(x, y, z, b, h, t, putz, { streu: 0.02 });
-    const d = 0.07, B = b / 2, T = t / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.balken([x + sx * B, y, z + sz * T], [x + sx * B, y + h, z + sz * T], d, holz);
-    for (const sz of [-1, 1]) this.balken([x - B, y + h - d / 2, z + sz * T], [x + B, y + h - d / 2, z + sz * T], d, holz);
-    for (const sx of [-1, 1]) this.balken([x + sx * B, y + h - d / 2, z - T], [x + sx * B, y + h - d / 2, z + T], d, holz);
+    const d = 0.06, B = b / 2, T = t / 2;
+    for (const sz of [-1, 1]) this.balken([x - B - 0.05, y + h - d / 2, z + sz * T], [x + B + 0.05, y + h - d / 2, z + sz * T], d, holz);
+    // herausstehende Balkenköpfe
+    const n = Math.max(2, Math.round(b / 0.5));
+    for (let i = 0; i < n; i++) for (const sz of [-1, 1]) this.quader(x - B + ((i + 0.5) * b) / n, y + h - 0.13, z + sz * (T + 0.05), 0.06, 0.07, 0.14, holz);
+    if (y < 0.3) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) if (this.zuf() < 0.7) this.quader(x + sx * (B - 0.06), y + i * h * 0.27, z + sz * (T - 0.05), 0.17 + this.zuf() * 0.08, 0.13, 0.15, STEIN, { streu: 0.08 });
     return this;
   }
   /** Blockbohlenwand */
   bohlen(x: number, y: number, z: number, b: number, h: number, t: number, farbe = BOHLE): this {
     // unten verputzt, oben ein Streifen Bretter in der Holzfarbe
     const o = h * 0.34;
-    this.quader(x, y, z, b, h - o, t, PUTZ, { streu: 0.02 }).quader(x, y + h - o, z, b + 0.05, o, t + 0.05, farbe, { streu: 0.04 });
+    this.quader(x, y, z, b, h - o, t, PUTZ, { streu: 0.02 }).quader(x, y + h - o, z, b + 0.05, Math.max(0.21, o), t + 0.05, farbe, { streu: 0.04 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.quader(x + (sx * b) / 2, y, z + (sz * t) / 2, 0.08, h - o, 0.08, BALKEN);
     return this;
   }
@@ -299,7 +341,12 @@ export class Modell {
   fenster(x: number, y: number, z: number, seite = 0, b = 0.22, h = 0.26): this {
     const quer = seite % 2 === 1;
     this.quader(x, y - 0.03, z, quer ? 0.05 : b + 0.09, h + 0.08, quer ? b + 0.09 : 0.05, BALKEN);
-    this.quader(x + (quer ? (seite === 1 ? 0.015 : -0.015) : 0), y, z + (quer ? 0 : seite === 0 ? 0.015 : -0.015), quer ? 0.05 : b, h, quer ? b : 0.05, 0x6a5a46, { streu: 0.02 });
+    this.quader(x + (quer ? (seite === 1 ? 0.015 : -0.015) : 0), y, z + (quer ? 0 : seite === 0 ? 0.015 : -0.015), quer ? 0.05 : b, h, quer ? b : 0.05, 0x4d4a42, { streu: 0.02 });
+    // Sprossen und Fensterbank
+    const v = quer ? (seite === 1 ? 0.05 : -0.05) : seite === 0 ? 0.05 : -0.05;
+    this.quader(x + (quer ? v : 0), y, z + (quer ? 0 : v), quer ? 0.02 : 0.025, h, quer ? 0.025 : 0.02, BALKEN).quader(x + (quer ? v : 0), y + h * 0.5, z + (quer ? 0 : v), quer ? 0.02 : b, 0.025, quer ? b : 0.02, BALKEN);
+    this.quader(x + (quer ? v : 0), y - 0.05, z + (quer ? 0 : v), quer ? 0.09 : b + 0.14, 0.035, quer ? b + 0.14 : 0.09, BALKEN);
+    if (b > 0.18) for (const q of [-1, 1]) this.quader(x + (quer ? v * 0.7 : q * (b * 0.5 + 0.1)), y - 0.01, z + (quer ? q * (b * 0.5 + 0.1) : v * 0.7), quer ? 0.03 : 0.12, h + 0.02, quer ? 0.12 : 0.03, 0x8d6c4c); // Läden
     return this;
   }
   schornstein(x: number, y: number, z: number, h: number, d = 0.24): this {
@@ -332,6 +379,8 @@ export class Modell {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('teil', new THREE.Float32BufferAttribute(this.teil, 1));
     g.setAttribute('faerb', new THREE.Float32BufferAttribute(this.faerb, 1));
+    g.setAttribute('art', new THREE.Float32BufferAttribute(this.art, 1));
+    if (this.uv.some((q) => q > 0)) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     return g;
   }
 }
@@ -342,5 +391,6 @@ export function dunkler(f: number, m: number): number {
 }
 
 const ZIEGEL = 0.135; // Breite eines Dachziegels
-export const STEIN = 0xcdbf9f, PUTZ = 0xf8e0aa, BALKEN = 0x6e5136, BOHLE = 0xa57e52;
-export const DACH = { moos: 0xb67a4c, reet: 0xd2945c, ziegel: 0xca6b41, schiefer: 0xa4705c, schindel: 0xb07c54 };
+export const STEIN = 0xd9c9a2, PUTZ = 0xf5dfae, BALKEN = 0x7f6245, BOHLE = 0xa8835a;
+export const DACH = { moos: 0xb5744a, reet: 0xc98a58, ziegel: 0xc26b43, schiefer: 0xa66c55, schindel: 0xae7752 };
+const GANZ = 0.3; // Zuschlag für Balken aus einem Stück
