@@ -1,4 +1,5 @@
 // Träger, Handwerker, Baustellen und Betriebe.
+import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
 import {
   AUSLAGER, BERUFE, EINLAGER, LAGERPLATZ, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def,
@@ -57,9 +58,9 @@ export function brichAb(w: Welt, u: Einheit): void {
     if (z && z.arbeiter === u.id) z.arbeiter = 0;
     if (z && z.rekrut === u.id) z.rekrut = 0;
     if (u.heim === t.zu) u.heim = 0;
-  } else if (t.a === 'arbeit') w.belegt[t.ziel] = 0;
+  } else if (t.a === 'arbeit' || t.a === 'pflastern') w.belegt[t.ziel] = 0;
   else if (t.a === 'erkunden' || t.a === 'abstecken') { if (t.ziel >= 0) w.belegt[t.ziel] = 0; }
-  if (u.traegt >= 0) { w.legeAb(u.x, u.y, u.traegt); u.traegt = -1; }
+  if (u.traegt >= 0) { w.legeAb(u.x, u.y, u.traegt, t.a === 'handeln' ? (t.s === 2 ? t.m : t.n) : 1); u.traegt = -1; }
 }
 
 function ortVon(w: Welt, q: Quelle): { x: number; y: number } | null {
@@ -168,6 +169,8 @@ export function taktEinheit(w: Welt, u: Einheit): void {
       return;
     }
 
+    case 'pflastern': pflastere(w, u, t); return;
+    case 'handeln': handle(w, u, t); return;
     case 'erkunden': erkunde(w, u, t); return;
     case 'abstecken': stecke(w, u, t); return;
   }
@@ -432,6 +435,7 @@ export function taktGebaeude(w: Welt, g: Gebaeude): void {
     }
     case 'werkstatt': case 'mine': case 'schrein': werke(w, g, d); return;
     case 'kaserne': bildeAus(w, g); return;
+    case 'markt': taktMarkt(w, g); return;
     default: return;
   }
 }
@@ -587,6 +591,7 @@ export function verteile(w: Welt, volk: Volk): void {
   const angebot: Angebot[][] = Array.from({ length: WZAHL }, () => []);
   const bedarf: Bedarf[] = [];
   const lager: { g: Gebaeude; platz: number }[] = [];
+  let vorrat: number[] | undefined;
   const baustellen: Gebaeude[] = [], ohneArbeiter: Gebaeude[] = [];
 
   for (const g of w.gebaeude.values()) {
@@ -621,6 +626,12 @@ export function verteile(w: Welt, volk: Volk): void {
       const offen = 4;
       for (const m of [W.schwert, W.bogen]) for (let k = g.ein[m]! + g.kommt[m]!; k < offen; k++) bedarf.push({ g, waren: [m], rang: vor + k });
       if (volk.ausbildung > 0) for (let k = g.ein[W.gold]! + g.kommt[W.gold]!; k < 6; k++) bedarf.push({ g, waren: [W.gold], rang: vor + k });
+    } else if (d.art === 'markt') {
+      const h = g.handel, n = h && tausch(h.gib, h.nimm);
+      if (!g.arbeiter || !h || !n) continue;
+      vorrat ??= w.zaehleWaren(v);
+      const frei = vorrat[h.gib]! - h.behalte;
+      for (let k = g.ein[h.gib]! + g.kommt[h.gib]!, q = 0; k < n.gib * 2 && q < frei; k++, q++) bedarf.push({ g, waren: [h.gib], rang: vor + 4 + k * 0.5 });
     } else if (d.ein) {
       if (!g.arbeiter) continue;
       if (g.typ === 'werkzeugschmiede' && g.meldung === 'Kein Werkzeug gebraucht') continue;
@@ -644,7 +655,10 @@ export function verteile(w: Welt, volk: Volk): void {
   const vergib = (u: Einheit): void => { traeger.splice(traeger.indexOf(u), 1); };
 
   besetze(w, ohneArbeiter, arbeitslos, traeger, angebot, vergib);
+  // Bei genug freien Händen fängt einer sofort mit der Straße an, sonst gehen Häuser vor
+  if (bauleute.length > 2) schickePflasterer(w, v, bauleute, 1);
   schickeBauleute(w, baustellen, bauleute);
+  schickePflasterer(w, v, bauleute);
 
   bedarf.sort((a, b) => a.rang - b.rang);
   for (const b of bedarf) {

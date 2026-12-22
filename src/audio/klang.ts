@@ -74,6 +74,7 @@ export function geraeusch(art: string, g = 1): void {
     case 'nein': piep(210, 160, 0.16, 0.08, t, 'square'); break;
     case 'befehl': piep(440, 440, 0.07, 0.06, t, 'triangle'); piep(587, 587, 0.1, 0.06, t + 0.07, 'triangle'); break;
     case 'fertig': [523, 659, 784].forEach((f, i) => piep(f, f, 0.22, 0.05 * g, t + i * 0.08, 'triangle')); break;
+    case 'handel': [1760, 2217, 1976].forEach((f, i) => piep(f * p, f * p, 0.12, 0.03 * g, t + i * 0.07)); break;
     case 'gewinn': [392, 494, 587, 784].forEach((f, i) => piep(f, f, 0.4, 0.07, t + i * 0.11, 'triangle')); break;
     case 'alarm': for (const [f, d] of [[294, 0], [294, 0.24], [440, 0.44]] as const) { piep(f, f, d ? 0.45 : 0.2, 0.07, t + d, 'sawtooth'); } break;
     case 'frost': [1568, 1319, 1175, 988].forEach((f, i) => piep(f, f, 0.9, 0.035, t + i * 0.16)); break;

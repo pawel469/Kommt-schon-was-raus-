@@ -16,6 +16,11 @@ const ort = (p, x, y) => p.evaluate(([a, c]) => { const q = window.spiel.szene.b
 const zahl = (p, t) => p.evaluate((q) => [...window.spiel.w.gebaeude.values()].filter((g) => g.v === 0 && g.typ === q).length, t);
 const platz = (p, t) => p.evaluate((q) => { const s = window.spiel, w = s.w, k = s.szene.kam; let best = null, bd = 1e9; for (let i = 0; i < w.n; i++) { const x = i % w.b, y = (i / w.b) | 0; if (w.land[i] !== 0 || w.bauplatz(q, 0, x, y)) continue; const d = Math.hypot(x - k.x - 7, y - k.z - 3); if (d < bd) { bd = d; best = [x, y]; } } return best; }, t);
 
+const felder = (p) => p.evaluate(() => window.spiel.w.strasse.reduce((s, q) => s + (q ? 1 : 0), 0));
+/** Zwei Stellen im eigenen Land, zwischen denen eine Straße möglich ist; die Kamera schaut dorthin */
+const strasse = async (p) => { const z = await p.evaluate(() => { const s = window.spiel, w = s.w, b = w.burgVon(0); s.szene.kam.dreh = 0; s.oeffne(''); s.szene.kam.springe(b.tx, b.ty + 2, 34); const frei = (x, y) => { const k = w.i(x, y); return w.land[k] === 0 && w.begehbar(k) && !w.fels[k] && !w.baum[k] && !w.strasse[k] && !w.tuerAuf[k]; };
+  for (let r = 3; r < 9; r++) for (let x = b.tx - 4; x < b.tx + 1; x++) if (frei(x, b.ty + r) && frei(x + 5, b.ty + r)) return [[x, b.ty + r], [x + 5, b.ty + r]]; }); await p.waitForTimeout(500); return z; };
+
 async function pc() {
   const p = await seite({ viewport: { width: 1280, height: 720 } });
   await p.click('#schritt [data-a^=bau]'); let [x, y] = await platz(p, 'holzfaeller'); let q = await ort(p, x + 0.5, y + 0.5);
@@ -41,6 +46,16 @@ async function pc() {
   await p.mouse.move(640, 300); await p.mouse.down({ button: 'right' }); await p.mouse.move(500, 300, { steps: 3 }); await p.mouse.up({ button: 'right' }); await p.mouse.wheel(0, 400); await p.keyboard.down('q'); await p.waitForTimeout(400); await p.keyboard.up('q');
   const k1 = await p.evaluate(() => { const k = window.spiel.szene.kam; return [k.x, k.abstand, k.dreh]; });
   assert.ok(k1[0] > k0[0] && k1[1] > k0[1] && k1[2] !== k0[2], 'Kamera ' + k0 + ' → ' + k1);
+  // Straße mit zwei Klicks, Vorschau dazwischen, Esc beendet
+  { const z = await strasse(p); await p.keyboard.press('Escape'); await p.keyboard.press('r');
+    let o = await ort(p, ...z[0]); await p.mouse.click(o.x, o.y); o = await ort(p, ...z[1]); await p.mouse.move(o.x, o.y); await p.waitForTimeout(150);
+    assert.match(await p.textContent('#modus'), /Felder, .*Stein/); await p.mouse.click(o.x, o.y);
+    assert.ok(await felder(p) >= 4, 'PC: Straße geplant'); await p.keyboard.press('Escape'); assert.ok(await p.locator('#modus').isHidden()); }
+  // Marktplatz: Ware wählen, Auftrag steht
+  const markt = await p.evaluate(() => { const s = window.spiel, w = s.w, b = w.burgVon(0); let best = 0, bd = 1e9; for (let k = 0; k < w.n; k++) { const x = k % w.b, y = (k / w.b) | 0, d = Math.hypot(x - b.x, y - b.y); if (d < bd && !w.bauplatz('markt', 0, x, y)) { bd = d; best = k; } } const g = w.stelleHin('markt', 0, best % w.b, (best / w.b) | 0); g.fertig = true; g.eben = 1; s.knopf('zeig:' + g.id); return g.id; });
+  await p.click('[data-a="hwahl:gib"]'); await p.click('[data-a="hware:1"]'); await p.click('[data-a="hware:11"]'); await p.click('[data-a="hbehalte:5"]');
+  assert.deepEqual(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).handel, markt), { gib: 1, nimm: 11, behalte: 25 });
+  await p.click('[data-a=haus]'); assert.equal(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).handel, markt), undefined);
   // Speichern, weiterlaufen, laden
   await p.click('[data-a=menue]'); await p.click('[data-s=speichern]'); assert.equal(await p.textContent('#notiz'), 'Gespeichert.');
   const t0 = await p.evaluate(() => window.spiel.w.takt); await p.click('[data-s=zu]'); await p.waitForTimeout(700);
@@ -57,6 +72,9 @@ async function handy() {
   const q = await ort(p, x + 0.5, y + 0.5);
   await p.touchscreen.tap(q.x, q.y); await p.waitForTimeout(200); await p.tap('[data-a=setzen]');
   assert.equal(await zahl(p, 'holzfaeller'), 1, 'Handy: Holzfäller gesetzt');
+  { const z = await strasse(p); await p.tap('#kbauen'); await p.tap('[data-a="strasse:0"]'); await p.waitForTimeout(200);
+    let o = await ort(p, ...z[0]); await p.touchscreen.tap(o.x, o.y); await p.waitForTimeout(150); o = await ort(p, ...z[1]); await p.touchscreen.tap(o.x, o.y); await p.waitForTimeout(150);
+    assert.equal(await felder(p), 0, 'erst nach Bestätigung'); await p.tap('[data-a=setzen]'); assert.ok(await felder(p) >= 4, 'Handy: Straße geplant'); await p.tap('[data-a=abbruch]'); }
   await p.tap('#kheer'); await p.tap('[data-a="waehle:alle"]'); assert.ok(await p.evaluate(() => window.spiel.szene.auswahl.size) >= 5);
   await p.touchscreen.tap(330, 250); await p.waitForTimeout(200);
   assert.ok(await p.evaluate(() => { const s = window.spiel; return [...s.szene.auswahl].some((i) => { const u = s.w.einheiten.get(i); return u.weg.length || u.tun; }); }), 'Tippen schickt los');

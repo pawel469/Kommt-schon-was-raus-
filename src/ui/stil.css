@@ -41,9 +41,13 @@ p{margin:0}
 #tafel header h2{font-size:19px;flex:1;min-width:0}
 #tafel header button{width:36px;min-height:36px;padding:0;font-size:19px;line-height:1}
 #inhalt{overflow-y:auto;padding:11px 13px 13px;overscroll-behavior:contain;display:flex;flex-direction:column;gap:11px;touch-action:pan-y}
+#inhalt>*{flex-shrink:0}
 #inhalt h3{font-size:15.5px;color:var(--gold)}
 .reiter{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .reiter button{padding:4px;min-height:36px;font-size:13.5px}
+.strasse{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.strasse button{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;min-height:40px;padding:2px 6px}.strasse .b{width:26px;height:26px}
+.tausch{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tausch button{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 8px;text-align:left;font-size:12px}.tausch b{display:block;font-size:14px}.tausch .b{width:34px;height:34px}
+.waehl .an,.waehl .an b{color:inherit}.waehl button{padding:4px 2px;min-height:62px;font-size:11.5px;line-height:1.2}
 .bauten{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .bauten button{padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12.5px;line-height:1.15;position:relative;min-height:102px;justify-content:space-between;overflow-wrap:anywhere;hyphens:auto}
 .bauten .b{width:60px;height:60px}

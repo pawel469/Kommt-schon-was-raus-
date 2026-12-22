@@ -10,6 +10,8 @@ export type Tun =
   | { a: 'arbeit'; ziel: number; s: 0 | 1 | 2; z: number }
   | { a: 'bauen'; zu: number; s: 0 | 1; leer: number }
   | { a: 'gehen' }
+  | { a: 'pflastern'; ziel: number; s: 0 | 1; z: number }
+  | { a: 'handeln'; ziel: number; s: 0 | 1 | 2; z: number; gib: number; n: number; nimm: number; m: number }
   | { a: 'erkunden'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number }
   | { a: 'abstecken'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number };
 
@@ -67,6 +69,7 @@ export interface Gebaeude {
   meldung: string;
   produkt: number; // Schmieden: was gerade entsteht
   alarm: number; // Takt des letzten Angriffs
+  handel?: { gib: number; nimm: number; behalte: number }; // Marktplatz: Tauschauftrag
 }
 
 export interface Stapel { id: number; x: number; y: number; w: number; n: number; resv: number }
@@ -91,6 +94,7 @@ export interface Volk {
   gebaut: number;
   schmiedeZaehler: number;
   haelt?: number; // Takt, seit dem das Partieziel gehalten wird
+  gehandelt?: number; // abgeschlossene Handelsreisen
   marken?: string[]; // erreichte Meilensteine
 }
 
@@ -111,5 +115,7 @@ export type Befehl =
   | { a: 'auto'; an: boolean }
   | { a: 'waffen'; anteil: number }
   | { a: 'ausbildung'; stufe: number }
+  | { a: 'strasse'; von: number; nach: number; weg: boolean }
+  | { a: 'handel'; g: number; gib: number; nimm: number; behalte: number }
   | { a: 'hauptmann' }
   | { a: 'wunder'; id: string };

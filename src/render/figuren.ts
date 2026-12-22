@@ -8,7 +8,7 @@ const HAUT = 0xe8b48c, EISEN = 0xc2cad0, HOLZ = 0x94683c;
 export const BERUFSFARBE: Partial<Record<Beruf, number>> = {
   traeger: 0x8a6a48, bauarbeiter: 0xe8b83a, geologe: 0x9a9a9a, pionier: 0x4f8f8a, holzfaeller: 0x9c4a2c, foerster: 0x4a7a38,
   saeger: 0xc08a50, steinmetz: 0xb8b2a6, fischer: 0x5a86a0, wasserholer: 0x6aa6c8, bauer: 0xe2c25a, mueller: 0xf4eee0, baecker: 0xffffff,
-  zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea,
+  zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea, haendler: 0x3f6f8f,
 };
 
 export function figur(b: Beruf): THREE.BufferGeometry {
@@ -21,7 +21,7 @@ export function figur(b: Beruf): THREE.BufferGeometry {
   // Rumpf: Kittel in Volksfarbe
   m.aktFaerb = 1;
   m.quader(0, 0.28, 0, 0.34, 0.4, 0.23, 0xf2f2f2, { oben: 0.76, streu: 0.04 });
-  if (b === 'priester' || b === 'heiler') m.quader(0, 0.08, 0, 0.38, 0.24, 0.27, 0xf2f2f2, { oben: 0.85 });
+  if (b === 'priester' || b === 'heiler' || b === 'haendler') m.quader(0, 0.08, 0, 0.38, 0.24, 0.27, 0xf2f2f2, { oben: 0.85 });
   m.aktFaerb = 0;
   m.quader(0, 0.36, 0, 0.335, 0.05, 0.235, 0x4a3523);
   // Kopf
@@ -29,7 +29,8 @@ export function figur(b: Beruf): THREE.BufferGeometry {
   if (['holzfaeller', 'schmied', 'bergmann', 'geologe', 'fischer', 'brauer'].includes(b)) m.quader(0, 0.665, 0.085, 0.17, 0.11, 0.1, b === 'geologe' ? 0xd8d4cc : 0x6b4226, { oben: 1.2 });
   // Kopfbedeckung
   m.aktFaerb = 2;
-  if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') {
+  if (b === 'haendler') m.zylinder(0, 0.84, 0, 0.27, 0.035, 0xffffff, { n: 9 }).zylinder(0, 0.87, 0, 0.13, 0.17, 0xffffff, { r2: 0.11, n: 8 });
+  else if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') {
     m.zylinder(0, 0.84, 0, 0.25, 0.035, 0xffffff, { n: 8 }).zylinder(0, 0.87, 0, 0.14, 0.11, 0xffffff, { r2: 0.09, n: 8 });
   } else if (b === 'baecker' || b === 'mueller') m.zylinder(0, 0.86, 0, 0.12, 0.12, 0xffffff, { r2: 0.16, n: 8 });
   else if (b === 'priester') m.zylinder(0, 0.84, 0, 0.16, 0.34, 0xffffff, { r2: 0, n: 7 });
@@ -79,6 +80,33 @@ export function figur(b: Beruf): THREE.BufferGeometry {
     m.aktFaerb = 1; m.quader(0.07, 1.06, -0.17, 0.28, 0.22, 0.015, 0xffffff, { streu: 0 });
   }
   if (b === 'hauptmann') { m.aktFaerb = 1; m.quader(0, 0.14, -0.145, 0.34, 0.52, 0.035, 0xd8d8d8, { oben: 0.75 }); }
+  return m.geometrie();
+}
+
+/** Packesel, Blick nach +z; Decke in Volksfarbe */
+export function esel(): THREE.BufferGeometry {
+  const m = new Modell(), fell = 0x8c8279;
+  for (const [t, x, z] of [[1, -0.1, 0.24], [2, 0.1, 0.24], [2, -0.1, -0.26], [1, 0.1, -0.26]] as const) {
+    m.aktTeil = t; m.quader(x, 0, z, 0.085, 0.38, 0.1, 0x7a7068).quader(x, 0, z, 0.095, 0.07, 0.11, 0x3a332c);
+  }
+  m.aktTeil = 0;
+  m.quader(0, 0.34, 0, 0.32, 0.32, 0.74, fell, { oben: 0.86, streu: 0.05 });
+  m.balken([0, 0.56, 0.3], [0, 0.86, 0.52], 0.17, fell).quader(0, 0.78, 0.6, 0.17, 0.19, 0.24, fell).quader(0, 0.77, 0.74, 0.13, 0.13, 0.14, 0xd8d0c4);
+  for (const s of [-1, 1]) m.balken([s * 0.06, 0.95, 0.52], [s * 0.1, 1.2, 0.47], 0.055, 0x6f655d).quader(s * 0.09, 0.87, 0.66, 0.02, 0.04, 0.04, 0x1c1713);
+  m.balken([0, 0.62, 0.24], [0, 0.96, 0.46], 0.05, 0x4a423b).balken([0, 0.6, -0.37], [0, 0.26, -0.46], 0.04, 0x4a423b);
+  m.aktFaerb = 1; m.quader(0, 0.655, -0.04, 0.33, 0.035, 0.44, 0xffffff).quader(-0.17, 0.44, -0.04, 0.02, 0.24, 0.44, 0xe8e8e8).quader(0.17, 0.44, -0.04, 0.02, 0.24, 0.44, 0xe8e8e8);
+  m.aktFaerb = 0;
+  for (const s of [-1, 1]) m.quader(s * 0.26, 0.36, -0.04, 0.15, 0.24, 0.32, 0xa9794a, { oben: 1.12, streu: 0.08 });
+  return m.geometrie();
+}
+
+/** Handelsboot; Segel in Naturton, Wimpel golden */
+export function boot(): THREE.BufferGeometry {
+  const m = new Modell(), holz = 0x7d5633;
+  m.quader(0, -0.12, 0, 0.62, 0.34, 1.7, holz, { oben: 1.25, streu: 0.05 }).quader(0, -0.08, 0.98, 0.34, 0.42, 0.4, holz, { oben: 1.2 }).quader(0, -0.08, -0.98, 0.42, 0.42, 0.36, holz, { oben: 1.2 });
+  m.quader(0, 0.2, 0, 0.6, 0.03, 1.5, 0xa9794a).balken([0, 0.2, 0.1], [0, 2.1, 0.1], 0.07, 0x4a3520).balken([-0.75, 1.75, 0.12], [0.75, 1.75, 0.12], 0.05, 0x4a3520);
+  for (let i = 0; i < 5; i++) m.quader(-0.56 + i * 0.28, 0.72, 0.15, 0.28, 1.02, 0.03, i & 1 ? 0xc9973f : 0xf1e8d2, { streu: 0.02 });
+  m.quader(0.2, 2.0, 0.1, 0.36, 0.14, 0.02, 0xe0b84c).fass(-0.12, 0.22, -0.5, 0.7).quader(0.14, 0.22, -0.55, 0.24, 0.22, 0.24, 0x94683c);
   return m.geometrie();
 }
 

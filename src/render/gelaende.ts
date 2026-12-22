@@ -152,7 +152,8 @@ void main(){
     const erz = w.erz[k]!;
     if (erz && bo === BERG && (w.kundig[k]! & (1 << this.ich))) { const e = ERZTON[erz]!, m = 0.3; r += (e[0] - r) * m; g += (e[1] - g) * m; b += (e[2] - b) * m; }
     const f = w.feld[k]!, pf = w.pfad[k]!;
-    if (f) { r = 122; g = 88; b = 54; s = 0.9; }
+    if (w.strasse[k] === 2) { r = 146; g = 134; b = 114; s = 0; }
+    else if (f) { r = 122; g = 88; b = 54; s = 0.9; }
     else if (pf > 12 && bo >= SAND) { const m = Math.min(0.85, pf / 170); r += (164 - r) * m; g += (130 - g) * m; b += (86 - b) * m; s = 1 - m * 0.75; }
     if (w.gebAuf[k] || w.tuerAuf[k]) { r += (150 - r) * 0.65; g += (122 - g) * 0.65; b += (84 - b) * 0.65; s = Math.min(s, 0.55); }
     aus[0] = r; aus[1] = g; aus[2] = b; aus[3] = s * 255;

@@ -31,6 +31,8 @@ export class Welt {
   baum: Uint8Array; fels: Uint8Array; fisch: Uint8Array;
   feld: Uint8Array; // Kornfeld 0 = keins, 1..4 Wachstum (4 = reif)
   pfad: Uint8Array; // Trampelpfade 0..255
+  strasse: Uint8Array; // 0 nichts, 1 geplant, 2 gepflastert
+  strassenNeu = 0; planStand = -1; plan: number[] = []; // geplante Felder, bei Bedarf neu gesammelt
   land: Int8Array; // Besitzer, -1 = niemand
   gesteckt: Uint8Array; // von Grenzgängern abgesteckt: Volk + 1
   gebAuf: Int32Array; // Gebäude auf dem Feld
@@ -68,7 +70,7 @@ export class Welt {
     const n = this.n;
     this.hoehe = k.hoehe; this.boden = k.boden; this.erz = k.erz; this.erzMenge = k.erzMenge;
     this.baum = k.baum; this.fels = k.fels; this.fisch = k.fisch; this.starts = k.starts;
-    this.feld = new Uint8Array(n); this.pfad = new Uint8Array(n);
+    this.feld = new Uint8Array(n); this.pfad = new Uint8Array(n); this.strasse = new Uint8Array(n);
     this.land = new Int8Array(n).fill(-1); this.gesteckt = new Uint8Array(n);
     this.gebAuf = new Int32Array(n); this.tuerAuf = new Int32Array(n);
     this.belegt = new Uint8Array(n); this.kundig = new Uint8Array(n); this.entdeckt = new Uint8Array(n);
@@ -247,6 +249,7 @@ export class Welt {
     for (let dy = 0; dy < d.t; dy++) for (let dx = 0; dx < d.b; dx++) {
       const k = this.i(x + dx, y + dy);
       this.gebAuf[k] = g.id; this.baum[k] = 0; this.pfad[k] = 0;
+      if (this.strasse[k]) { this.strasse[k] = 0; this.strassenNeu++; }
       sum += this.hoehe[k]!;
     }
     const t = this.i(g.tx, g.ty);
@@ -467,7 +470,7 @@ export class Welt {
       const fe = this.feld[k]!;
       if (fe > 0 && fe < 4 && !kalt && z.naechste() < 0.32) { this.feld[k] = fe + 1; neu = true; }
       if (this.boden[k]! <= FLACH && this.fisch[k]! > 0 && this.fisch[k]! < 8 && z.naechste() < 0.05) this.fisch[k]!++;
-      if (this.pfad[k]! > 0 && z.naechste() < 0.35) this.pfad[k]! -= Math.min(this.pfad[k]!, 3);
+      if (this.pfad[k]! > 0 && !this.strasse[k] && z.naechste() < 0.35) this.pfad[k]! -= Math.min(this.pfad[k]!, 3);
     }
     if (neu) this.bewuchsNeu++;
   }

@@ -1,5 +1,6 @@
 // Zeichnet die Welt. Liest den Spielzustand, ändert ihn nie.
 import * as THREE from 'three';
+import { bootsfeld } from '../sim/handel.ts';
 import { BERUFE, WAREN, WZAHL, def, istSoldat, JAHR, WINTER_AB, SCHLAG } from '../sim/daten.ts';
 import type { Beruf, Typ } from '../sim/daten.ts';
 import { BERG, FLACH, GRAS, SAND } from '../sim/karte.ts';
@@ -12,7 +13,7 @@ import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, stoff, uni } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, saegeblatt } from './gebaeude.ts';
-import { BERUFSFARBE, figur, warenModell } from './figuren.ts';
+import { BERUFSFARBE, figur, warenModell, boot, esel } from './figuren.ts';
 import * as natur from './natur.ts';
 
 const CH = 32; // Kantenlänge eines Naturabschnitts
@@ -37,6 +38,7 @@ export class Szene {
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
   private ringe: Schar; private balkenH: Schar; private balkenV: Schar; private punkte: Schar; private pfeile: Schar;
   private natur: { gruppe: THREE.Group; scharen: Schar[]; summe: number }[] = []; private nx: number;
+  private esel: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
   private naturGeo: { g: THREE.BufferGeometry; st: 'n' | 'f' }[];
   private lagen = new Map<number, Lage>(); private raeder = new Map<number, number>();
   private flug: { x: number; y: number; z: number; x2: number; y2: number; z2: number; t: number; d: number }[] = [];
@@ -66,7 +68,9 @@ export class Szene {
     this.fluegel = new Schar(this.s, fluegel(), this.stF); this.saege = new Schar(this.s, saegeblatt(), this.stF);
     this.steine = new Schar(this.s, natur.grenzstein(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, true, 256);
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
-    this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf()]
+    this.esel = new Schar(this.s, esel(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
+    this.boote = new Schar(this.s, boot(), this.stF);
+    this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock()]
       .map((g) => ({ g, st: 'n' as const }));
     for (let a = 0; a < 3; a++) this.fallen.push(new Schar(this.s, this.naturGeo[a]!.g, this.stN, { iTon: 1 }));
     const flach = (f: number, o = 0.9, tiefe = false): { farbe: THREE.Material; tiefe: THREE.Material } => ({
@@ -163,7 +167,7 @@ export class Szene {
     for (let y = y0; y < Math.min(w.h, y0 + CH); y++) for (let x = x0; x < Math.min(w.b, x0 + CH); x++) {
       const k = y * w.b + x;
       const s = this.sieht(x, y) ? 1 : 0;
-      su = (Math.imul(su, 31) + w.baum[k]! * 5 + w.fels[k]! * 67 + w.feld[k]! * 911 + s * 4001 + (w.gebAuf[k] ? 17 : 0) + (w.pfad[k]! > 60 ? 29 : 0)) | 0;
+      su = (Math.imul(su, 31) + w.baum[k]! * 5 + w.fels[k]! * 67 + w.feld[k]! * 911 + s * 4001 + (w.gebAuf[k] ? 17 : 0) + (w.pfad[k]! > 60 ? 29 : 0) + w.strasse[k]! * 7919) | 0;
     }
     if (su === a.summe) return;
     a.summe = su;
@@ -179,6 +183,13 @@ export class Szene {
       if (!this.sieht(x, y)) continue;
       const z1 = zufallFeld(k, 1), z2 = zufallFeld(k, 2), z3 = zufallFeld(k, 5), jx = x + (z1 - 0.5) * 0.45, jy = y + (z2 - 0.5) * 0.45, ton = 0.82 + z3 * 0.36;
       const ba = w.baum[k]!, bo = w.boden[k]!;
+      if (w.strasse[k]) {
+        // Pflaster liegt schräg am Hang an
+        P.set(x, this.gel.hoehe(x, y), y); R.set(this.gel.hoehe(x - 0.5, y) - this.gel.hoehe(x + 0.5, y), 1, this.gel.hoehe(x, y - 0.5) - this.gel.hoehe(x, y + 0.5)).normalize();
+        Q.setFromUnitVectors(OBEN, R).multiply(QD.setFromAxisAngle(OBEN, (z3 * 4 | 0) * 1.5708)); S.set(1, 1, 1);
+        const s = sch[w.strasse[k] === 2 ? 12 : 13]!, n = s.dazu(M.compose(P, Q, S)); s.daten.iTon![n] = 0.9 + z3 * 0.2;
+        if (w.strasse[k] === 2) continue;
+      }
       if (ba) {
         if (ba < 2) setz(3, jx, jy, 0.55, 0.6, z3 * 6, ton);
         else { const g = [0, 0, 0.42, 0.68, 1][ba]! * (0.9 + z2 * 0.35); setz(this.baumArt(k), jx, jy, g, g * (0.92 + z1 * 0.25), z3 * 6.28, ton); }
@@ -283,6 +294,8 @@ export class Szene {
   private zeichneLeute(dt: number): void {
     const w = this.w, zeit = (w.takt + this.alpha) / 10;
     for (const f of this.figuren.values()) f.leeren();
+    this.esel.leeren(); this.boote.leeren();
+    const ruft = new Set<number>();
     this.ringe.leeren(); this.balkenH.leeren(); this.balkenV.leeren();
     const kq = this.kam.k.quaternion;
     for (const u of w.einheiten.values()) {
@@ -310,19 +323,29 @@ export class Szene {
         else if (u.beruf === 'foerster' || u.beruf === 'wasserholer') { re = -0.7 + Math.sin(zeit * 5) * 0.4; li = -0.7; }
         else if (u.beruf === 'bauer') { re = -0.8 + Math.sin(zeit * 6) * 0.5; li = -0.6; }
         else { re = hieb(0, 14); li = re * 0.8; }
-      } else if (!geht && (t?.a === 'bauen' && t.s === 1 && !t.leer || (t?.a === 'erkunden' || t?.a === 'abstecken') && t.s === 1)) re = hieb(u.id, 9);
+      } else if (!geht && ((t?.a === 'bauen' && !t.leer || t?.a === 'pflastern') && t.s === 1 || (t?.a === 'erkunden' || t?.a === 'abstecken') && t.s === 1)) re = hieb(u.id, 9);
       else if (!geht && soldat && (u.feind || u.belagert)) {
         if (u.beruf === 'bogen') { li = -1.5; re = u.cd > SCHLAG.bogen - 5 ? -0.4 : -1.5; }
         else { const q = 1 - u.cd / 11; re = q < 0.35 ? -0.6 - q * 1.2 : -1 - (q - 0.35) * 2.6; li = -0.75; }
       } else if (soldat && u.beruf !== 'bogen') { li = -0.35 + li * 0.3; re = -0.3 + re * 0.4; }
-      if (u.traegt >= 0) { re = li = -2.95; }
+      const handel = t?.a === 'handeln';
+      if (u.traegt >= 0 && !handel) { re = li = -2.95; }
       const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = this.h(x, y);
       P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g, g, g);
       const f = this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
       f.daten.iGlied!.set([bein, hub, re, li], n * 4);
       C.set(w.voelker[u.v]!.farbe); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
       C.set(soldat ? HELM[u.stufe]! : BERUFSFARBE[u.beruf] ?? 0xffffff); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
-      if (u.traegt >= 0) this.ware(u.traegt, x, z + (0.96 + hub) * g, y, l.w, 0.92);
+      if (handel) {
+        if (t.s < 2) ruft.add(t.ziel);
+        // Der Esel trottet hinterher, die Last liegt auf seinem Rücken
+        const ex = x - Math.sin(l.w) * 0.85, ey = y - Math.cos(l.w) * 0.85, ez = this.h(ex, ey);
+        P.set(ex, ez, ey); Q.setFromAxisAngle(OBEN, l.w); S.set(1, 1, 1);
+        const e = this.esel, q = e.dazu(M.compose(P, Q, S)), sch = Math.sin(ph * 0.8) * 0.45;
+        e.daten.iGlied!.set([geht ? sch : 0, geht ? Math.abs(Math.cos(ph * 0.8)) * 0.02 : 0, 0, 0], q * 4);
+        C.set(w.voelker[u.v]!.farbe); e.daten.iVolk!.set([C.r, C.g, C.b], q * 3); e.daten.iBeruf!.set([1, 1, 1], q * 3);
+        if (u.traegt >= 0) for (let i = 0; i < 3; i++) this.ware(u.traegt, ex - Math.sin(l.w) * (i - 1) * 0.17, ez + 0.7 + (i === 1 ? 0.11 : 0), ey - Math.cos(l.w) * (i - 1) * 0.17, l.w, 0.8);
+      } else if (u.traegt >= 0) this.ware(u.traegt, x, z + (0.96 + hub) * g, y, l.w, 0.92);
       const aus = this.auswahl.has(u.id);
       if (aus) { P.set(x, z + 0.06, y); S.setScalar(g * 1.25); Q.identity(); this.ringe.dazu(M.compose(P, Q, S)); }
       if (soldat) {
@@ -336,6 +359,19 @@ export class Szene {
       if (geht && soldat && this.schnee < 0.3 && Math.random() < dt * 0.7) this.teil.dazu(x, z + 0.05, y, 0, 0.15, 0, 0xcbb890, 0.14, 0.7, { wuchs: 0.25, a: 0.35 });
     }
     for (const f of this.figuren.values()) f.fertig();
+    this.esel.fertig();
+    for (const k of ruft) if (!this.anleger.has(k)) this.anleger.set(k, 0);
+    for (const [k, da] of this.anleger) {
+      // Das Boot segelt heran, solange ein Händler unterwegs zum Ufer ist, und danach wieder fort
+      const n = Math.max(0, Math.min(1, da + (ruft.has(k) ? dt : -dt) * 0.16)), q = bootsfeld(w, k), d = q - k;
+      if ((n <= 0 && !ruft.has(k)) || q < 0) { this.anleger.delete(k); continue; }
+      this.anleger.set(k, n);
+      const dx = Math.abs(d) === 1 ? d : 0, dy = dx ? 0 : Math.sign(d), weit = 0.9 + (1 - n) ** 2 * 9;
+      const x = (k % w.b) + dx * weit, y = ((k / w.b) | 0) + dy * weit, g = Math.min(1, n * 5);
+      if (!this.sieht(k % w.b, (k / w.b) | 0)) continue;
+      P.set(x, 0.02 + Math.sin(zeit * 1.4 + k) * 0.03, y); Q.setFromAxisAngle(OBEN, dx ? 0.25 : 1.35); S.set(g, g, g); this.boote.dazu(M.compose(P, Q, S));
+    }
+    this.boote.fertig();
     this.ringe.fertig(); this.balkenH.fertig(); this.balkenV.fertig();
   }
 
@@ -373,6 +409,12 @@ export class Szene {
       const x = (k % w.b) + (d.b - 1) / 2, y = ((k / w.b) | 0) + (d.t - 1) / 2;
       M.makeTranslation(x, this.h(x, y) + 0.3, y); this.punkte.dazu(M);
     }
+    this.punkte.fertig();
+  }
+  /** Vorschau einer Straße als Punktreihe */
+  setzeVerlauf(l: number[]): void {
+    this.punkte.leeren();
+    for (const k of l) { const x = k % this.w.b, y = (k / this.w.b) | 0; M.makeTranslation(x, this.h(x, y) + 0.3, y); this.punkte.dazu(M); }
     this.punkte.fertig();
   }
   private zeichneKreis(): void {
@@ -516,4 +558,5 @@ export class Szene {
   }
   hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe).hoehe; }
 }
+const QD = new THREE.Quaternion();
 const R = new THREE.Vector3(), L = new THREE.Color(), H0 = new THREE.Color(1.25, 1.25, 0.8), H1 = new THREE.Color(2.3, 0.9, 0.42), H2 = new THREE.Color(1.0, 0.72, 0.7), ST = new THREE.Raycaster();

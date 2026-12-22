@@ -372,6 +372,22 @@ const BAU: Record<Typ, Bau> = {
     m.zaun(-1.35, 1.25, -0.45, 1.25).zaun(0.45, 1.25, 1.35, 1.25);
     flagge(m, 1.25, 0, -0.9, f, 1.7);
   },
+  markt: (m, f) => {
+    m.quader(0, -0.6, 0, 2.7, 0.64, 2.6, 0xa79d8b, { streu: 0.07 });
+    // Zwei Stände mit gestreiften Planen
+    for (const [x, z, farbe] of [[-0.75, -0.65, f], [0.72, -0.75, 0xc9973f]] as const) {
+      for (const a of [-0.45, 0.45]) for (const b of [-0.32, 0.32]) m.quader(x + a, 0.04, z + b, 0.07, b < 0 ? 0.98 : 0.8, 0.07, BALKEN);
+      for (let i = 0; i < 6; i++) m.balken([x - 0.5 + i * 0.2, 1.03, z - 0.42], [x - 0.5 + i * 0.2, 0.8, z + 0.5], 0.2, i & 1 ? 0xf1e8d2 : farbe);
+      m.quader(x, 0.04, z + 0.18, 0.95, 0.36, 0.36, 0x8d6238);
+      for (let i = 0; i < 4; i++) m.kugel(x - 0.33 + i * 0.22, 0.46, z + 0.18, 0.09, [0xc8452f, 0xe0b84c, 0x7d9c48, 0xc98a45][i]!, { n: 0 });
+    }
+    m.fass(-1.1, 0.04, 0.35, 1).fass(-0.86, 0.04, 0.5, 0.85);
+    m.quader(1.0, 0.04, 0.3, 0.36, 0.3, 0.34, 0xa9794a).quader(0.98, 0.34, 0.3, 0.26, 0.22, 0.26, 0x94683c);
+    m.zylinder(0.55, 0.04, 0.3, 0.13, 0.22, 0xe8dcc0, { r2: 0.1, n: 7 });
+    // Futtertrog für den Esel
+    m.quader(1.05, 0.04, 0.95, 0.4, 0.2, 0.24, 0x6b4d30).quader(1.05, 0.22, 0.95, 0.32, 0.05, 0.17, 0xd9b44a);
+    flagge(m, -1.15, 0.04, 1.05, f);
+  },
   heiler: (m, f, tx) => {
     m.sockel(-0.1, -0.2, 1.4, 0.14, 1.15);
     m.fachwerk(-0.1, 0.14, -0.2, 1.35, 0.64, 1.1, 0xf1ead6, 0x6f5a42);

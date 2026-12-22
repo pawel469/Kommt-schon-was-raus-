@@ -22,7 +22,7 @@ export const NAHRUNG: Ware[] = ['fisch', 'brot', 'fleisch'];
 export type Beruf =
   | 'traeger' | 'bauarbeiter' | 'geologe' | 'pionier'
   | 'holzfaeller' | 'foerster' | 'saeger' | 'steinmetz' | 'fischer' | 'wasserholer' | 'bauer' | 'mueller'
-  | 'baecker' | 'zuechter' | 'metzger' | 'brauer' | 'bergmann' | 'schmelzer' | 'schmied' | 'priester' | 'heiler'
+  | 'baecker' | 'zuechter' | 'metzger' | 'brauer' | 'bergmann' | 'schmelzer' | 'schmied' | 'priester' | 'heiler' | 'haendler'
   | 'schwert' | 'bogen' | 'hauptmann';
 
 export interface BerufDef { name: string; werkzeug?: Ware }
@@ -48,6 +48,7 @@ export const BERUFE: Record<Beruf, BerufDef> = {
   schmied: { name: 'Schmied', werkzeug: 'hammer' },
   priester: { name: 'Priester' },
   heiler: { name: 'Heilerin' },
+  haendler: { name: 'Händler' },
   schwert: { name: 'Schwertkämpfer' },
   bogen: { name: 'Bogenschütze' },
   hauptmann: { name: 'Hauptmann' },
@@ -56,7 +57,7 @@ export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
 
 export type Art =
-  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal';
+  | 'burg' | 'turm' | 'sammeln' | 'werkstatt' | 'mine' | 'haus' | 'lager' | 'kaserne' | 'schrein' | 'heiler' | 'mal' | 'markt';
 export type Sammelziel = 'baum' | 'pflanzen' | 'fels' | 'fisch' | 'wasser' | 'feld';
 export type Rubrik = 'holz' | 'nahrung' | 'berg' | 'metall' | 'dorf' | 'wehr';
 
@@ -187,6 +188,10 @@ export const GEB = {
   hausgross: {
     name: 'Langhaus', art: 'haus', rubrik: 'dorf', b: 4, t: 3, brett: 9, stein: 7, siedler: 50,
     text: 'Bringt 50 neue Siedler hervor.',
+  },
+  markt: {
+    name: 'Marktplatz', art: 'markt', rubrik: 'dorf', b: 3, t: 3, brett: 4, stein: 3, beruf: 'haendler',
+    text: 'Ein Händler zieht mit seinem Esel zur Küste. Dort legt ein Boot an und tauscht, was du übrig hast, gegen andere Waren.',
   },
   brauerei: {
     name: 'Brauerei', art: 'werkstatt', rubrik: 'dorf', b: 3, t: 2, brett: 3, stein: 2, beruf: 'brauer',

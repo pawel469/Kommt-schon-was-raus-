@@ -9,10 +9,11 @@ import { Szene } from '../render/szene.ts';
 import { geraeusch, klangLage, pausiereTon, stimmung } from '../audio/klang.ts';
 import { bild } from './bildchen.ts';
 import * as T from './tafeln.ts';
+import { neueFelder, strassenPreis, strassenVerlauf, tausch } from '../sim/handel.ts';
 import { SCHRITTE, stand } from './einfuehrung.ts';
 
 type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
-type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' };
+type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' } | { a: 'strasse'; weg: boolean; von: number; nach: number; fest: boolean; text: string; ok: boolean };
 export interface Einst { ton: boolean; musik: boolean; guete: 'hoch' | 'mittel' | 'niedrig'; hilfe: boolean }
 const TITEL: Record<Tafel, string> = { '': '', bauen: 'Bauen', leute: 'Siedler', betriebe: 'Waren und Werkzeug', heer: 'Heer', wetter: 'Wetter', ziel: 'Ziel der Partie', gebaeude: '' };
 const $ = <E extends HTMLElement>(id: string): E => document.getElementById(id) as E;
@@ -30,6 +31,7 @@ export class Spiel {
   private bildZeit = 0; private bildN = 0; private stufe = 0;
   private einst: Einst; private nachAussen: { menue: () => void; ende: (sieg: boolean) => void };
   private abbruch = new AbortController();
+  private markt: T.Marktwahl & { g: number } = { g: 0, offen: '', gib: -1, nimm: -1, behalte: 20 };
 
   constructor(w: Welt, einst: Einst, nachAussen: { menue: () => void; ende: (sieg: boolean) => void }) {
     this.w = w; this.einst = einst; this.nachAussen = nachAussen;
@@ -98,7 +100,7 @@ export class Spiel {
 
   private hoere(e: Ereignis): void {
     if (e.t === 'frost' || e.t === 'tau' || e.t === 'wunder') { geraeusch(e.t); return; }
-    if (e.x === 0 && e.y === 0) return;
+    if (e.x === 0 && e.y === 0 || e.t === 'ueberfall') return;
     const k = this.szene.kam, d = Math.hypot(e.x - k.x, e.y - k.z);
     if (d > k.weite * 0.9 + 6 || !this.szene.sieht(e.x, e.y)) return;
     if (e.t === 'fertig') { if (e.v === this.ich) geraeusch('fertig', 0.8); return; }
@@ -121,6 +123,7 @@ export class Spiel {
       case 'schlag': case 'pfeil': { const x = Math.round(e.x2 ?? e.x), y = Math.round(e.y2 ?? e.y); if (!mein && w.land[w.i(x, y)] === this.ich) alarm(x, y); break; }
       case 'erkundet': if (mein) this.melde('Der Geologe ist hier fertig', '', e.x, e.y); break;
       case 'abgesteckt': if (mein) this.melde('Hier gibt es nichts mehr abzustecken', '', e.x, e.y); break;
+      case 'ueberfall': if (mein) { this.melde('Dein Händler wurde ausgeraubt!', 'schlecht', e.x, e.y); geraeusch('alarm'); } else if (e.n === this.ich) this.melde('Deine Soldaten haben einen Händler ausgeraubt', 'gut', e.x, e.y); break;
       case 'frost': this.melde('Das Wasser ist gefroren, das Eis trägt', 'kalt'); break;
       case 'tau': this.melde('Das Eis ist gebrochen', 'kalt'); break;
       case 'wunder': this.melde(`${w.voelker[e.v]!.name}: ${e.text}`, mein ? 'gut' : 'schlecht'); break;
@@ -176,12 +179,23 @@ export class Spiel {
         case 'heer': h = T.heer(w, this.ich, this.szene.auswahl, this.modus?.a === 'rahmen', this.touch); break;
         case 'wetter': h = T.wetter(w, this.ich, this.jahresText()); break;
         case 'ziel': h = T.ziel(w, this.ich); break;
-        case 'gebaeude': { const g = w.gebaeude.get(this.szene.gewaehlt); if (!g) { this.oeffne(''); return; } h = T.gebaeude(w, this.ich, g, this.szene.auswahl.size); titel = def(g.typ).name; break; }
+        case 'gebaeude': { const g = w.gebaeude.get(this.szene.gewaehlt); if (!g) { this.oeffne(''); return; } h = T.gebaeude(w, this.ich, g, this.szene.auswahl.size, this.marktwahl(g)); titel = def(g.typ).name; break; }
       }
       this.setze('ttitel', titel); this.setze('inhalt', h);
     }
     this.zeigeSchritt();
     this.zeigeModus();
+  }
+  /** Der Entwurf des Tauschauftrags zum gewählten Marktplatz */
+  private marktwahl(g: { id: number; handel?: { gib: number; nimm: number; behalte: number } }): T.Marktwahl {
+    if (this.markt.g !== g.id) this.markt = { g: g.id, offen: '', ...(g.handel ?? { gib: -1, nimm: -1, behalte: 20 }) };
+    return this.markt;
+  }
+  private setzeMarkt(): void {
+    const m = this.markt;
+    if (tausch(m.gib, m.nimm)) this.befehl({ a: 'handel', g: m.g, gib: m.gib, nimm: m.nimm, behalte: m.behalte });
+    else { geraeusch('klick'); this.w.befehl(this.ich, { a: 'handel', g: m.g, gib: -1, nimm: -1, behalte: 0 }); }
+    this.anzeige(true);
   }
   private jahresText(): string {
     const w = this.w, j = w.takt % JAHR;
@@ -211,6 +225,7 @@ export class Spiel {
     if (!m) return;
     const weg = '<button data-a="abbruch">Abbrechen</button>';
     if (m.a === 'bau') this.setze('modus', `<span class="${m.fest && m.grund ? 'warn' : ''}">${m.fest && m.grund ? m.grund : def(m.typ).name + (this.touch ? ': Platz antippen' : ': Platz anklicken')}</span>${this.touch && m.fest && !m.grund ? '<button class="haupt" data-a="setzen">Bauen</button>' : ''}${weg}`);
+    else if (m.a === 'strasse') this.setze('modus', `<span class="${m.ok ? '' : 'warn'}">${m.text}</span>${this.touch && m.fest && m.ok ? `<button class="haupt" data-a="setzen">${m.weg ? 'Entfernen' : 'Bauen'}</button>` : ''}${weg}`);
     else if (m.a === 'ort') this.setze('modus', `<span>Neues Arbeitsgebiet zeigen</span>${weg}`);
     else if (m.a === 'sende') this.setze('modus', `<span>${m.beruf === 'geologe' ? 'Wo im Gebirge soll der Geologe suchen?' : 'Wo soll der Grenzgänger abstecken?'}</span>${weg}`);
     else this.setze('modus', `<span>Mit dem Finger um die Soldaten ziehen</span>${weg}`);
@@ -256,6 +271,48 @@ export class Spiel {
     if (!this.befehl({ a: 'bauen', typ: m.typ, x: m.x, y: m.y }, 'setzen')) return;
     if (weiter) { m.fest = false; this.szene.setzeGeist(null); this.rechneHinweise(); } else this.brichAb();
   }
+  private beginneStrasse(weg: boolean): void {
+    this.modus = { a: 'strasse', weg, von: -1, nach: -1, fest: false, ok: true, text: weg ? 'Wo beginnt das Stück?' : 'Wo beginnt die Straße?' };
+    this.szene.setzeGeist(null); this.szene.setzeVerlauf([]); this.anzeige(true);
+  }
+  /** Feld unter dem Zeiger; auf Gebäuden zählt ihr Eingang */
+  private strassenfeld(px: number, py: number): number {
+    const p = this.szene.punkt(px, py, true), g = p?.g ? this.w.gebaeude.get(p.g) : null;
+    return !p ? -1 : g ? this.w.i(g.tx, g.ty) : this.w.i(Math.max(0, Math.min(this.w.b - 1, Math.round(p.x))), Math.max(0, Math.min(this.w.h - 1, Math.round(p.y))));
+  }
+  private zieheStrasse(px: number, py: number): void {
+    const m = this.modus;
+    if (m?.a !== 'strasse' || m.von < 0) return;
+    const k = this.strassenfeld(px, py);
+    if (k < 0 || k === m.nach) return;
+    const w = this.w, l = strassenVerlauf(w, this.ich, m.von, k, m.weg);
+    m.nach = k; m.fest = true;
+    this.szene.setzeVerlauf(l ?? [m.von]);
+    if (!l) { m.ok = false; m.text = m.weg ? 'Hier liegt keine zusammenhängende Straße' : 'Hier geht keine Straße entlang'; }
+    else if (m.weg) { m.ok = true; m.text = `${l.length} Felder`; }
+    else { const n = neueFelder(w, l).length; m.ok = n > 0; m.text = n ? `${n} Felder, ${strassenPreis(n)} Stein${strassenPreis(n) === 1 ? '' : 'e'}` : 'Hier liegt schon eine Straße'; }
+    this.zeigeModus();
+  }
+  private setzeStrasse(): void {
+    const m = this.modus;
+    if (m?.a !== 'strasse' || !m.fest) return;
+    if (!m.ok) { this.melde(m.text, 'schlecht'); geraeusch('nein'); return; }
+    if (!this.befehl({ a: 'strasse', von: m.von, nach: m.nach, weg: m.weg }, 'setzen')) return;
+    // Weiter vom Ende aus, so entsteht ein Netz ohne neue Anwahl
+    if (m.weg) this.beginneStrasse(true);
+    else { m.von = m.nach; m.nach = -1; m.fest = false; m.text = 'Weiter bis wohin?'; this.szene.setzeVerlauf([m.von]); this.zeigeModus(); }
+  }
+  private tippeStrasse(px: number, py: number, touch: boolean): void {
+    const m = this.modus, k = this.strassenfeld(px, py);
+    if (m?.a !== 'strasse' || k < 0) return;
+    if (m.von < 0) {
+      if (!strassenVerlauf(this.w, this.ich, k, k, m.weg)) { this.melde(m.weg ? 'Hier liegt keine Straße von dir' : 'Hier geht keine Straße', 'schlecht'); geraeusch('nein'); return; }
+      m.von = k; m.text = 'Und bis wohin?'; this.szene.setzeVerlauf([k]); geraeusch('klick'); this.zeigeModus(); return;
+    }
+    const alt = m.nach;
+    this.zieheStrasse(px, py);
+    if (!touch || alt === k) this.setzeStrasse(); else geraeusch(m.ok ? 'klick' : 'nein');
+  }
   private brichAb(): void {
     this.modus = null; this.szene.setzeGeist(null); $('rahmen').hidden = true;
     this.szene.setzeHinweise('holzfaeller', []); this.anzeige(true);
@@ -268,7 +325,18 @@ export class Spiel {
       case 'tafel': geraeusch('klick'); if (this.modus) this.brichAb(); this.oeffne(this.tafel === t[1] ? '' : t[1] as Tafel); break;
       case 'rubrik': geraeusch('klick'); this.rubrik = t[1] as Rubrik; this.anzeige(true); break;
       case 'bau': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneBau(t[1] as Typ); break;
-      case 'setzen': this.setzeBau(false); break;
+      case 'setzen': if (this.modus?.a === 'strasse') this.setzeStrasse(); else this.setzeBau(false); break;
+      case 'strasse': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneStrasse(id === 1); break;
+      case 'hwahl': geraeusch('klick'); this.markt.offen = this.markt.offen === t[1] ? '' : t[1] as 'gib' | 'nimm'; this.anzeige(true); break;
+      case 'hware': {
+        const m = this.markt; if (!m.offen) break;
+        m[m.offen] = id;
+        if (m.offen === 'gib' && !tausch(m.gib, m.nimm)) m.nimm = -1;
+        m.offen = m.nimm < 0 ? 'nimm' : m.gib < 0 ? 'gib' : '';
+        this.setzeMarkt(); break;
+      }
+      case 'hbehalte': this.markt.behalte = Math.max(0, Math.min(200, this.markt.behalte + id)); this.setzeMarkt(); break;
+      case 'haus': this.markt.gib = this.markt.nimm = -1; this.markt.offen = ''; this.setzeMarkt(); break;
       case 'abbruch': this.brichAb(); break;
       case 'pause0': this.pause = !this.pause; this.anzeige(true); break;
       case 'tempo': this.tempo = this.tempo >= 4 ? 1 : this.tempo * 2; this.anzeige(true); break;
@@ -330,6 +398,7 @@ export class Spiel {
       if (!touch || (alt === m.x + ':' + m.y && !m.grund)) this.setzeBau(dazu); else geraeusch(m.grund ? 'nein' : 'klick');
       return;
     }
+    if (m?.a === 'strasse') { this.tippeStrasse(px, py, touch); return; }
     if (m && m.a !== 'rahmen') {
       const p = sz.punkt(px, py);
       if (!p) return;
@@ -379,7 +448,7 @@ export class Spiel {
     c.addEventListener('pointermove', (e) => {
       this.maus = { x: e.clientX, y: e.clientY, da: e.pointerType !== 'touch' };
       const z = zeiger.get(e.pointerId);
-      if (!z) { if (this.modus?.a === 'bau') this.zieheBau(e.clientX, e.clientY); return; }
+      if (!z) { if (this.modus?.a === 'bau') this.zieheBau(e.clientX, e.clientY); else if (this.modus?.a === 'strasse') this.zieheStrasse(e.clientX, e.clientY); return; }
       const dx = e.clientX - z.x, dy = e.clientY - z.y;
       z.x = e.clientX; z.y = e.clientY;
       if (!z.weit && Math.hypot(z.x - z.x0, z.y - z.y0) > (this.touch ? 10 : 5)) z.weit = true;
@@ -420,6 +489,7 @@ export class Spiel {
       const k = e.key.toLowerCase(); this.tasten.add(k);
       if (k === ' ') { e.preventDefault(); if (!e.repeat) this.knopf('pause0'); }
       if (k === 'b') this.knopf('tafel:bauen');
+      if (k === 'r') { if (this.modus) this.brichAb(); this.knopf('strasse:0'); }
       if (k === 'escape') { if (this.modus) this.brichAb(); else { this.szene.auswahl.clear(); this.oeffne(''); } }
       if (k === '1' || k === '2' || k === '3') { this.tempo = [1, 2, 4][Number(k) - 1]!; this.anzeige(true); }
       if (k.startsWith('arrow')) e.preventDefault();

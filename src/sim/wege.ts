@@ -24,6 +24,7 @@ export class Wege {
   /** Kosten, ein Feld zu betreten */
   feldkosten(i: number): number {
     const w = this.welt;
+    if (w.strasse[i] === 2) return 0.5; // Pflaster: doppelt so schnell wie Gras
     let k = 1;
     const bo = w.boden[i];
     if (bo === FLACH) k = 1.25; else if (bo === BERG) k = 1.35; else if (bo === SAND) k = 1.1;
@@ -61,14 +62,14 @@ export class Wege {
   }
 
   /** Weg als Feldliste, nächstes Feld am Ende. null = kein Weg. neben: ein Nachbarfeld des Ziels genügt */
-  finde(von: number, nach: number, neben = false, grenze = 14000): number[] | null {
+  finde(von: number, nach: number, neben = false, grenze = 26000, eigen?: (k: number) => number): number[] | null {
     const w = this.welt, b = w.b, h = w.h;
     if (von === nach) return [];
     const zx = nach % b, zy = (nach / b) | 0;
     if (neben && Math.abs((von % b) - zx) <= 1 && Math.abs(((von / b) | 0) - zy) <= 1) return [];
     if (!neben && !w.begehbar(nach)) return null;
     if (!this.verbunden(von, nach, neben)) return null;
-    const lauf = ++this.lauf;
+    const lauf = ++this.lauf, schaetz = w.strassenNeu > 0 ? 0.6 : 0.72;
     const { kosten, her, marke, zu } = this;
     this.hn = 0;
     kosten[von] = 0; her[von] = -1; marke[von] = lauf;
@@ -93,11 +94,12 @@ export class Wege {
         if (zu[ni] === lauf || !w.begehbar(ni)) continue;
         if (d >= 4 && (!w.begehbar(y * b + nx) || !w.begehbar(ny * b + x))) continue;
         const steil = Math.abs(w.hoehe[ni]! - w.hoehe[i]!);
-        const g = kosten[i]! + (this.feldkosten(ni) + steil * 0.5) * (d >= 4 ? 1.414 : 1);
+        const g = kosten[i]! + ((eigen ? eigen(ni) : this.feldkosten(ni)) + steil * 0.5) * (d >= 4 ? 1.414 : 1);
+        if (g === Infinity) continue;
         if (marke[ni] === lauf && g >= kosten[ni]!) continue;
         marke[ni] = lauf; kosten[ni] = g; her[ni] = i;
         const ax = Math.abs(nx - zx), ay = Math.abs(ny - zy);
-        this.rein(g + (Math.max(ax, ay) + 0.414 * Math.min(ax, ay)) * 0.72, ni);
+        this.rein(g + (Math.max(ax, ay) + 0.414 * Math.min(ax, ay)) * schaetz, ni);
       }
     }
     return null;

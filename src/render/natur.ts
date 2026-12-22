@@ -78,3 +78,20 @@ export function erzschild(): THREE.BufferGeometry {
   m.kugel(0, 0.5, 0, 0.13, 0xffffff, { streu: 0.12 });
   return m.geometrie();
 }
+/** Pflaster für ein Feld: flache Steine, etwas größer als das Feld, damit auch Schrägen schließen */
+export function pflaster(): THREE.BufferGeometry {
+  const m = new Modell(), f = [0xb3aa9a, 0xa39a8b, 0xbdb4a2, 0x978f82, 0xaca08c];
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) {
+    const x = -0.45 + r * 0.3 + (q & 1 ? 0.07 : -0.07), z = -0.45 + q * 0.3 + ((r * 5 + q * 3) % 5 - 2) * 0.015;
+    if (Math.hypot(x, z) > 0.66) continue;
+    m.quader(x, -0.1, z, 0.3 + ((r + q * 3) % 3) * 0.02, 0.13 + ((r * 3 + q) % 4) * 0.008, 0.29, f[(r * 7 + q * 3) % 5]!, { oben: 0.86, streu: 0.08 });
+  }
+  return m.geometrie();
+}
+/** Abgesteckter, noch nicht gepflasterter Weg */
+export function pflock(): THREE.BufferGeometry {
+  const m = new Modell();
+  for (const s of [-1, 1]) m.quader(s * 0.36, -0.15, s * 0.1, 0.06, 0.45, 0.06, 0xa97b4a).quader(s * 0.36, 0.24, s * 0.1, 0.075, 0.07, 0.075, 0xf0e2c0);
+  m.balken([-0.36, 0.26, -0.1], [0.36, 0.26, 0.1], 0.018, 0xe8dcc0);
+  return m.geometrie();
+}

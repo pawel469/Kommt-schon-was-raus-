@@ -4,6 +4,7 @@ import type { Einheit } from './typen.ts';
 import type { Befehl } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { AUSGEWACHSEN } from './karte.ts';
+import { planeStrasse, setzeHandel } from './handel.ts';
 import { brichAb, werbeSpezialist } from './wirtschaft.ts';
 
 export function fuehreAus(w: Welt, v: number, b: Befehl): string {
@@ -96,6 +97,8 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       w.neueEinheit('hauptmann', v, burg.tx, burg.ty);
       return '';
     }
+    case 'strasse': return b.von >= 0 && b.nach >= 0 && b.von < w.n && b.nach < w.n ? planeStrasse(w, v, b.von, b.nach, b.weg) : 'Außerhalb der Karte';
+    case 'handel': { const g = eigen(b.g); return g ? setzeHandel(w, g, b.gib, b.nimm, b.behalte) : 'Nicht dein Gebäude'; }
     case 'wunder': return wirke(w, v, b.id);
   }
 }

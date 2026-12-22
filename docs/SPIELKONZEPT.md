@@ -23,6 +23,12 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Kohle und Eisenerz → Eisen → Werkzeug und Waffen, Golderz → Gold → bessere Soldaten
 - Korn und Wasser → Bier → Gunst
 
+## Straßen und Handel
+
+- **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.
+- **Marktplatz:** Ein Händler bringt mit seinem Esel eine Ladung an die nächste Meeresküste, dort tauscht er sie an einem Boot. Der Spieler wählt, was er gibt, was er holt und wie viel er mindestens behält. Tauschen bringt nie Gewinn im Kreis, Waffen sind nicht zu kaufen.
+- **Überfall:** Feindliche Soldaten in der Nähe rauben den Händler aus, die Ladung bleibt liegen. Der Händler überlebt.
+
 ## Grundsätze
 
 - Echte Folgen, aber keine Todesspirale: Die Stammburg gibt einem ausgebluteten Volk langsam neue Siedler und etwas Baustoff.
@@ -48,6 +54,6 @@ Wer keine Stammburg und keinen besetzten Turm mehr hat, ist immer besiegt. Bleib
 - **Eroberung:** alle Gegner besiegen.
 - **Grenzmal:** ein teures Denkmal (30 Bretter, 40 Steine) bauen und fünf Minuten halten. Alle sehen es, Computergegner greifen es gezielt an. Geht das Land verloren, fällt es.
 - **Wohlstand:** zwei Minuten lang 180 Siedler, 120 Nahrung und 20 Gold halten.
-- **Endlos:** kein Sieg, dafür zwölf Meilensteine.
+- **Endlos:** kein Sieg, dafür vierzehn Meilensteine.
 
 Alle Ziele außer Eroberung gehen auch ohne Gegner.

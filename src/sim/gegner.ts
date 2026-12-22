@@ -2,6 +2,7 @@
 import { TYPEN, W, def, istSoldat } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { BERG, FLACH, GRAS } from './karte.ts';
+import { tausch } from './handel.ts';
 import { stammNr } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
@@ -97,6 +98,7 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
     if (nr === 0) { will('holzfaeller', 5); will('koehlerei', 2); } will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
     will('fischer', 3); will('lager', 1); will('schweinehof', 2); will('metzgerei', 2);
     ausbau(8);
+    will('markt', 1);
     will('hof', 5); will('kaserne', 2); will('muehle', 2); will('kohlemine', 4); will('eisenmine', 3); will('goldmine', 2);
     ausbau(12 + ki.stufe * 3);
   }
@@ -243,6 +245,22 @@ function verwalten(w: Welt, v: Volk, l: Lage): void {
       const s = g.typ === 'burg' ? (reich ? 3 : 2) : nah < 30 && reich ? 2 : 1, b = g.typ === 'burg' ? 2 : nah < 30 && reich ? 1 : 0;
       if (g.sollS !== s || g.sollB !== b) w.befehl(v.id, { a: 'besatzung', g: g.id, s, b });
     }
+  }
+  // Straßen von der Burg zu wichtigen Häusern, wenn Steine übrig sind
+  if (l.burg && l.waren[W.stein]! > 40 && l.baustellen < 3 && (ki.merk.strasse ?? 0) < w.takt) {
+    ki.merk.strasse = w.takt + 500;
+    const l2 = l.eigene.filter((g) => g.fertig && g !== l.burg && Math.hypot(g.tx - l.burg!.tx, g.ty - l.burg!.ty) > 6);
+    const g = l2.length ? l2[w.zufall.ganz(l2.length)]! : null;
+    if (g) w.befehl(v.id, { a: 'strasse', von: w.i(l.burg.tx, l.burg.ty), nach: w.i(g.tx, g.ty), weg: false });
+  }
+  // Marktplatz: Überfluss gegen das, was am meisten fehlt
+  const markt = l.eigene.find((g) => g.typ === 'markt' && g.fertig);
+  if (markt && (ki.merk.markt ?? 0) < w.takt) {
+    ki.merk.markt = w.takt + 900;
+    let gib = -1, viel = 24;
+    for (const m of [W.stamm, W.brett, W.stein, W.korn, W.fisch, W.brot, W.fleisch, W.kohle]) if (l.waren[m]! > viel) { viel = l.waren[m]!; gib = m; }
+    const nimm = ([[W.stein, 10], [W.kohle, 6], [W.eisen, 5], [W.gold, 6]] as const).find(([m, n]) => m !== gib && l.waren[m]! < n && tausch(gib, m))?.[0] ?? -1;
+    w.befehl(v.id, { a: 'handel', g: markt.id, gib: nimm < 0 ? -1 : gib, nimm, behalte: 16 });
   }
   if (l.waren[W.gold]! >= (zielVon(w) === 'wohlstand' && ki.stufe > 0 ? 26 : 8) && !w.hauptleute.some((h) => h.v === v.id)) w.befehl(v.id, { a: 'hauptmann' });
   if (v.gunst >= 15 && !w.winter() && ki.stufe > 0 && v.gunst > 90) w.befehl(v.id, { a: 'wunder', id: 'ernte' });

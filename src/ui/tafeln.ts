@@ -6,6 +6,7 @@ import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { HALTEN, MEILENSTEINE, ZIELE, fortschritt, malVon, zielVon } from '../sim/ziele.ts';
 import { stammNr, stammVon } from '../sim/staemme.ts';
+import { tausch } from '../sim/handel.ts';
 import { bild } from './bildchen.ts';
 
 const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
@@ -23,7 +24,7 @@ export function kopfWaren(w: Welt, ich: number): string {
 
 export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): string {
   const s = w.zaehleWaren(ich);
-  let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="bauten">`;
+  let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="strasse"><button data-a="strasse:0">${bild('w:stein')}Straße bauen</button><button data-a="strasse:1">Straße entfernen</button></div><div class="bauten">`;
   for (const t of Object.keys(GEB) as Typ[]) {
     const d = def(t);
     if (d.rubrik !== rubrik || t === 'burg' || (d.art === 'mal' && zielVon(w) !== 'grenzmal') || (d.nur !== undefined && d.nur !== stammNr(w.voelker[ich]!))) continue;
@@ -39,7 +40,22 @@ function kette(d: ReturnType<typeof def>): string {
   return `<div class="fluss">${d.ein ? t(d.ein) + '→' : ''} ${d.aus ? t(d.aus) : ''}</div>`;
 }
 
-export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number): string {
+export interface Marktwahl { offen: '' | 'gib' | 'nimm'; gib: number; nimm: number; behalte: number }
+function markt(w: Welt, ich: number, h: Marktwahl): string {
+  const s = w.zaehleWaren(ich), feld = (art: 'gib' | 'nimm', t: string): string => `<button data-a="hwahl:${art}" class="${h.offen === art ? 'an' : ''}">${h[art] >= 0 ? bild('w:' + WAREN[h[art]]) : ''}<span>${t}<b>${h[art] >= 0 ? WARENNAME[WAREN[h[art]]!] : 'wählen'}</b></span></button>`;
+  const t = tausch(h.gib, h.nimm);
+  let o = `<h3>Tauschauftrag</h3><div class="tausch">${feld('gib', 'Gib ab')}${feld('nimm', 'Hol dafür')}</div>`;
+  if (h.offen) {
+    const art = h.offen;
+    o += `<div class="netz waehl">${WAREN.map((q, i) => { const r = art === 'nimm' && h.gib >= 0 ? tausch(h.gib, i) : null; return art === 'nimm' && h.gib >= 0 && !r ? '' : `<button data-a="hware:${i}" class="${h[art] === i ? 'an' : ''}">${bild('w:' + q)}<b>${r ? `${r.gib}→${r.nimm}` : s[i]}</b>${WARENNAME[q]}</button>`; }).join('')}</div><p class="leise">${art === 'gib' ? 'Die Zahl zeigt deinen Vorrat.' : h.gib >= 0 ? 'Die Zahlen zeigen: so viele gibst du, so viele bekommst du.' : 'Die Zahl zeigt deinen Vorrat.'}</p>`;
+  } else if (t) {
+    o += `<p>Jede Reise: ${t.gib}× ${WARENNAME[WAREN[h.gib]!]} gegen ${t.nimm}× ${WARENNAME[WAREN[h.nimm]!]}</p>` + zeile(bild('w:' + WAREN[h.gib]), 'Mindestens behalten', `<em>${h.behalte}</em><button data-a="hbehalte:-5" aria-label="weniger">−</button><button data-a="hbehalte:5" aria-label="mehr">+</button>`) + '<div class="knoepfe"><button data-a="haus">Handel beenden</button></div>';
+  }
+  const n = w.voelker[ich]!.gehandelt ?? 0;
+  return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Feindliche Soldaten rauben ihn aus.</p>`;
+}
+
+export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: Marktwahl): string {
   const d = def(g.typ), mein = g.v === ich;
   let h = `<div class="zeile" style="align-items:flex-start">${bild('g:' + g.typ, 'bild')}<span class="leise">${d.text}</span></div>`;
   if (!mein) {
@@ -57,7 +73,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number): string
   h += kette(d);
   if (g.meldung) h += `<p class="warn">${esc(g.meldung)}${g.meldung === 'Wartet auf Arbeiter' && d.beruf ? ` – ${BERUFE[d.beruf].name}${BERUFE[d.beruf].werkzeug ? ` braucht: ${WARENNAME[BERUFE[d.beruf].werkzeug!]}` : ''}` : ''}</p>`;
   if (d.art === 'haus') h += g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '<p class="leise">Alle Siedler sind eingezogen. Du kannst das Haus stehen lassen oder abreißen und die Hälfte des Materials zurückbekommen.</p>';
-  if (d.beruf && d.art !== 'kaserne') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
+  if (d.beruf && d.art !== 'kaserne' && d.art !== 'markt') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
   if (d.art !== 'burg' && d.art !== 'lager') {
     const da = (l: number[], max: number): string => l.map((m, i) => (m ? `<span>${bild('w:' + WAREN[i])}${m}${max ? '/' + max : ''}</span>` : '')).join('');
     const ei = da(g.ein, 0), au = da(g.aus, AUSLAGER);
@@ -76,6 +92,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number): string
     if (!g.besatzung.length && g.typ !== 'burg') h += '<p class="warn">Noch unbesetzt: Erst mit einem Soldaten bringt der Turm Land.</p>';
   }
   if (g.typ === 'grenzmal' && w.voelker[g.v]!.haelt) h += `<p class="gutt">Sieg in ${uhr(HALTEN.grenzmal - (w.takt - w.voelker[g.v]!.haelt!))}</p><p class="leise">Halte die Türme ringsum. Geht das Land verloren, fällt auch das Grenzmal.</p>`;
+  if (d.art === 'markt') h += markt(w, ich, wahl);
   if (g.typ === 'kaserne') h += ausbildung(w, ich);
   if (g.typ === 'waffenschmiede') h += waffen(w, ich);
   if (g.typ === 'werkzeugschmiede') h += werkzeug(w, ich);
@@ -170,8 +187,9 @@ export function hilfe(touch: boolean): string {
   <p><b>Volk.</b> Jedes der vier Völker hat Stärken, eine Schwäche und ein eigenes Gebäude. Unter „Ziel“ stehen sie zum Nachlesen.</p><p><b>Ziel.</b> Du wählst es vor der Partie: erobern, ein Grenzmal bauen, Wohlstand halten oder endlos bauen. Unter „Ziel“ siehst du, wie weit alle sind. Wer keine Festung mehr hat, ist immer besiegt.</p>
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
+  <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>
-  <p><b>Steuerung.</b> ${touch ? 'Ein Finger schiebt die Karte, zwei Finger zoomen und drehen. Tippen wählt Gebäude und Soldaten aus. Mit ausgewählten Soldaten tippst du auf das Ziel.' : 'Karte schieben: rechte Maustaste ziehen, WASD oder Pfeiltasten. Zoomen: Mausrad. Drehen: Q und E. Linksklick wählt aus, Ziehen rahmt Soldaten ein, Rechtsklick schickt sie los. Leertaste: Pause. B: Bauen. Esc: abbrechen.'}</p></div>`;
+  <p><b>Steuerung.</b> ${touch ? 'Ein Finger schiebt die Karte, zwei Finger zoomen und drehen. Tippen wählt Gebäude und Soldaten aus. Mit ausgewählten Soldaten tippst du auf das Ziel.' : 'Karte schieben: rechte Maustaste ziehen, WASD oder Pfeiltasten. Zoomen: Mausrad. Drehen: Q und E. Linksklick wählt aus, Ziehen rahmt Soldaten ein, Rechtsklick schickt sie los. Leertaste: Pause. B: Bauen. R: Straße. Esc: abbrechen.'}</p></div>`;
 }
