@@ -106,7 +106,7 @@ export class Schar {
   private extra: Record<string, number>; private eltern: THREE.Object3D; private wirft: boolean;
   daten: Record<string, Float32Array> = {};
   constructor(eltern: THREE.Object3D, geo: THREE.BufferGeometry, st: { farbe: THREE.Material; tiefe: THREE.Material }, extra: Record<string, number> = {}, wirft = true, platz = 16) {
-    this.eltern = eltern; this.geo = geo; this.st = st; this.extra = extra; this.wirft = wirft;
+    this.eltern = eltern; this.geo = geo.index ? geo.toNonIndexed() : geo; this.st = st; this.extra = extra; this.wirft = wirft;
     this.wachse(platz);
   }
   private wachse(platz: number): void {

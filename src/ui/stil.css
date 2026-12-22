@@ -61,7 +61,7 @@ p{margin:0}
 .netz div{background:var(--holz2);border-radius:6px;padding:4px 2px;text-align:center;font-size:11.5px;color:var(--leise);line-height:1.2}
 .netz b{display:block;font-size:15px;color:var(--schrift);font-variant-numeric:tabular-nums}.netz .b{width:28px;height:28px}
 .leise0{opacity:.42}
-.balken{height:9px;border-radius:5px;background:#141b1e;overflow:hidden}.balken i{display:block;height:100%;background:var(--gold)}
+.balken{height:9px;flex:none;border-radius:5px;background:#141b1e;overflow:hidden}.balken i{display:block;height:100%;background:var(--gold)}
 .fluss{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.fluss span{display:flex;align-items:center;gap:3px;font-weight:600;font-variant-numeric:tabular-nums}
 .bild{width:74px;height:74px}
 .liste{display:flex;flex-direction:column;gap:5px}
