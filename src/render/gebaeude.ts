@@ -2,7 +2,7 @@
 import { GEB, def } from '../sim/daten.ts';
 import type { Typ } from '../sim/daten.ts';
 import { FARBEN } from '../sim/daten.ts';
-import { BALKEN, BOHLE, DACH, Modell, PUTZ, STEIN, dunkler } from './bauteile.ts';
+import { BALKEN, BOHLE, DACH, Modell, PUTZ, STEIN, dunkler, istFein } from './bauteile.ts';
 import type * as THREE from 'three';
 
 export interface GebModell { geo: THREE.BufferGeometry; hoehe: number; rauch?: [number, number, number]; glut?: boolean; rad?: { x: number; y: number; z: number; art: 'fluegel' | 'saege' } }
@@ -418,7 +418,7 @@ const DACHART: Record<string, { f: Record<number, number>; steil: number }> = {
   [FARBEN[3]!]: { f: { [DACH.ziegel]: 0x9c7599, [DACH.reet]: 0xb59aa6, [DACH.schindel]: 0x8f7a8c, [DACH.moos]: 0x8c8f86, [DACH.schiefer]: 0x7d6c86 }, steil: 1.2 },
 };
 export function gebaeudeModell(typ: Typ, farbe: string): GebModell {
-  const k = typ + farbe;
+  const k = typ + farbe + istFein();
   let g = speicher.get(k);
   if (!g) {
     const m = new Modell(), d = def(typ);

@@ -53,7 +53,7 @@ outgoingLight = mix(outgoingLight, uHauch, 0.75 * smoothstep(uDunst.x, uDunst.y,
 #include <opaque_fragment>`);
 }
 const STUFEN = THREE.ShaderChunk.lights_lambert_pars_fragment.replace(/float dotNL = [^;]+;/, `float roh = dot( geometryNormal, directLight.direction );
-	float dotNL = ( smoothstep( 0.0, 0.16, roh ) * 0.76 + smoothstep( 0.42, 0.62, roh ) * 0.12 + 0.1 * saturate( roh ) ) * gWolke;
+	float dotNL = ( smoothstep( -0.04, 0.5, roh ) * 0.8 + 0.2 * saturate( roh ) ) * gWolke;
 	gSonne = dotNL * min( 1.0, directLight.color.g );`);
 export type Sorte = 'fest' | 'figur' | 'bau' | 'natur';
 

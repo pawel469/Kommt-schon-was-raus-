@@ -15,6 +15,27 @@ import { SCHRITTE, stand } from './einfuehrung.ts';
 
 type Tafel = '' | 'bauen' | 'leute' | 'betriebe' | 'heer' | 'wetter' | 'ziel' | 'gebaeude';
 type Modus = null | { a: 'bau'; typ: Typ; x: number; y: number; grund: string; fest: boolean } | { a: 'ort'; g: number } | { a: 'sende'; beruf: Beruf } | { a: 'rahmen' } | { a: 'strasse'; weg: boolean; von: number; nach: number; fest: boolean; text: string; ok: boolean };
+/** Bringt den Inhalt auf den neuen Stand und lässt Unverändertes stehen: So geht kein Klick verloren, während sich Zahlen ändern */
+function gleiche(ziel: Element, html: string): void {
+  const neu = document.createElement('template'); neu.innerHTML = html;
+  const gleichArt = (a: Node, b: Node): boolean => a.nodeName === b.nodeName && (!(a instanceof Element) || a.getAttribute('data-a') === (b as Element).getAttribute('data-a'));
+  const kinder = (a: Node, b: Node): void => {
+    const alt = [...a.childNodes], soll = [...b.childNodes];
+    soll.forEach((n, i) => {
+      const q = alt[i];
+      if (!q) a.appendChild(n);
+      else if (!gleichArt(q, n)) a.replaceChild(n, q);
+      else if (q instanceof Element) {
+        const m = n as Element;
+        for (const t of [...q.attributes]) if (!m.hasAttribute(t.name)) q.removeAttribute(t.name);
+        for (const t of [...m.attributes]) if (q.getAttribute(t.name) !== t.value) q.setAttribute(t.name, t.value);
+        kinder(q, m);
+      } else if (q.nodeValue !== n.nodeValue) q.nodeValue = n.nodeValue;
+    });
+    for (const q of alt.slice(soll.length)) a.removeChild(q);
+  };
+  kinder(ziel, neu.content);
+}
 export interface Einst { ton: boolean; musik: boolean; guete: 'hoch' | 'mittel' | 'niedrig'; hilfe: boolean }
 const TITEL: Record<Tafel, string> = { '': '', bauen: 'Bauen', leute: 'Siedler', betriebe: 'Waren und Werkzeug', heer: 'Heer', wetter: 'Wetter', ziel: 'Ziel der Partie', gebaeude: '' };
 const $ = <E extends HTMLElement>(id: string): E => document.getElementById(id) as E;
@@ -38,7 +59,7 @@ export class Spiel {
     this.w = w; this.einst = einst; this.nachAussen = nachAussen;
     const alt = $('bild'), c = document.createElement('canvas'); c.id = 'bild'; c.tabIndex = 0; alt.replaceWith(c);
     const dpr = devicePixelRatio || 1, g = einst.guete;
-    this.szene = new Szene(c, w, this.ich, { schatten: g === 'niedrig' ? 0 : g === 'mittel' ? 1024 : 2048, pixel: Math.min(dpr, g === 'hoch' ? 2 : g === 'mittel' ? 1.5 : 1), gras: g === 'niedrig' ? 0 : g === 'mittel' ? 110 : 200 });
+    this.szene = new Szene(c, w, this.ich, { schatten: g === 'niedrig' ? 0 : g === 'mittel' ? 2048 : 4096, pixel: Math.min(dpr, g === 'hoch' ? 2 : g === 'mittel' ? 1.5 : 1), gras: g === 'niedrig' ? 0 : g === 'mittel' ? 130 : 240 });
     if (this.touch && innerWidth < 700) this.szene.kam.abstand = 40;
     $('ui').innerHTML = `
 <div id="kopf"><div id="waren" class="kiste"></div><div id="zeit" class="kiste"><span id="jahr"></span><button data-a="pause0" id="kpause" aria-label="Pause">II</button><button data-a="tempo" id="ktempo" aria-label="Tempo">1×</button><button data-a="menue" aria-label="Menü">☰</button></div></div>
@@ -160,7 +181,7 @@ export class Spiel {
   private setze(id: string, h: string): void {
     if (this.html.get(id) === h) return;
     this.html.set(id, h);
-    $(id).innerHTML = h;
+    gleiche($(id), h);
   }
   private anzeige(sofort = false): void {
     if (this.halten && !sofort) return;

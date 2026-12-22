@@ -37,8 +37,8 @@ export function busch(): THREE.BufferGeometry {
 }
 export function felsen(v: number): THREE.BufferGeometry {
   const m = new Modell(), f = [0xd6cab0, 0xc6baa0][v]!;
-  m.kugel(0, 0.18, 0, 0.46, f, { sy: 0.85, streu: 0.13 }).kugel(0.3, 0.06, 0.2, 0.27, f, { streu: 0.13 });
-  if (v) m.kugel(-0.24, 0.12, 0.2, 0.25, f, { sy: 1.5, streu: 0.13 });
+  m.brocken(0, 0.16, 0, 0.46, f, 0.85).brocken(0.32, 0.05, 0.2, 0.25, f, 0.9);
+  if (v) m.brocken(-0.24, 0.12, 0.2, 0.24, f, 1.4);
   return m.geometrie();
 }
 /** ein Feld Korn; Wuchsstufe 1..4 */
@@ -68,10 +68,10 @@ export function schilf(): THREE.BufferGeometry {
 }
 export function grenzstein(): THREE.BufferGeometry {
   const m = new Modell();
-  m.quader(0, -0.25, 0, 0.26, 0.62, 0.2, 0xbdb5a6, { oben: 0.82, streu: 0.08 });
+  // behauener Stein mit gewölbtem Kopf und gemaltem Ring in Volksfarbe
+  m.glied(0, -0.25, 0, 0.27, 0.78, 0.23, 0xd8ccb0, 0.8, 14);
   m.aktFaerb = 1;
-  m.quader(0, 0.37, 0, 0.23, 0.13, 0.18, 0xffffff, { oben: 0.55, streu: 0.03 });
-  m.quader(0, 0.12, 0, 0.27, 0.1, 0.21, 0xffffff, { streu: 0 });
+  m.zylinder(0, 0.22, 0, 0.136, 0.14, 0xffffff, { r2: 0.13, streu: 0 });
   return m.geometrie();
 }
 /** Schild des Geologen: Farbe zeigt die Sorte */

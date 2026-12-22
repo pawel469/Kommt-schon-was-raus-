@@ -35,7 +35,7 @@ Veteranen (2 Gold) mit der passenden Waffe sind die eigene Truppe ihres Volkes. 
 |---|---|---|---|
 | Rotbuchen | Waldläufer | Bogen | schießen 1,5 Felder weiter |
 | Blauwasser | Harpuniere | Schwert | treffen aus zwei Feldern Abstand |
-| Goldähren | Drescher | Schwert | treffen einen zweiten Gegner mit halber Kraft |
+| Goldähren | Drescher | Schwert | treffen einen zweiten Gegner mit rund drei Vierteln der Kraft |
 | Heidekraut | Schildwachen | Schwert | ein Viertel weniger Pfeilschaden |
 
 Ab vier Soldaten stellt sich eine Gruppe am Ziel selbst auf: Schwerter vorn, Hauptmann in der Mitte, Bögen hinten.
@@ -64,15 +64,16 @@ Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzäh
 
 Helle, dunstige Dorflandschaft mit gemalten Flächen und Comic-Licht, angelehnt an die Stimmung moderner Zelda-Spiele, aber mit ausschließlich eigenen Modellen, Farben und Zeichen.
 
-- Licht in klaren Stufen, bläuliche Schatten, helle Kanten an Laub und Figuren, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
+- Weich verlaufendes Licht, bläuliche Schatten, helle Kanten an Laub und Figuren, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
 - Wogendes Gras rund um den Blickpunkt, Windwellen laufen über Halme, Boden und Bäume (`src/render/gras.ts`). Unter Wolken wächst sichtbar nichts, sonst verriete es unerkundetes Land.
-- Farben: blasses, warmes Licht ohne echtes Schwarz (`STIMMUNG`), mintgrüne Wiesen, cremefarbener Fels aus kantigen Platten.
+- Farben: blasses, warmes Licht ohne echtes Schwarz (`STIMMUNG`), mintgrüne Wiesen, cremefarbener, rund geschliffener Fels.
+- Formen: weich und gerundet, keine sichtbaren Vielecke. Runde Balken, gebrochene Hauskanten und fließende Schattierung kommen aus dem Baukasten (`src/render/bauteile.ts`). Maßstab ist der Computer, nicht das Handy.
 - Häuser: Putz in Creme mit wenig Holz, weite Dächer aus einzelnen runden Ziegeln in wechselnden Tönen, helle, nach oben schlanke Kamine mit eigenem Dach. Jedes Volk hat eigene Ziegelfarben.
 - Bäume mit breiter, flacher Krone auf sichtbarem Stamm.
 - Nah am Boden schaut man bis zum Horizont mit Wolken und Bergketten (`src/render/himmel.ts`), aus der Höhe von oben auf die Karte (`src/render/kamera.ts`).
 - Unerkundetes Land liegt unter hellen Wolken statt im Dunkeln.
 - Oberfläche: dunkles Glas, feine helle Linien, blaues Leuchten für Gewähltes, Creme für die wichtigste Taste.
-- Grafik „niedrig“ lässt Gras, Wolkenschatten, Felsplatten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
+- Grafik „niedrig“ lässt Gras, Wolkenschatten, Felsstruktur, gerundete Kanten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
 
 ## Völker
 
@@ -82,7 +83,7 @@ Der Spieler wählt sein Volk, die Gegner bekommen zufällig andere. Jedes hat ei
 |---|---|---|---|
 | Rotbuchen | schnelle Säger und Förster, treffsichere Bogenschützen | langsame Steinmetze | Köhlerei: Holz zu Kohle |
 | Blauwasser | schnelle Fischer, auch im Winter; zähe Bogenschützen; brechendes Eis verletzt Soldaten nicht | langsame Bauern | Fischteich: Korn und Wasser zu Fisch |
-| Goldähren | schnelle Bauern, Müller, Bäcker | Soldaten halten etwas weniger aus | Gutshof: 70 Siedler |
+| Goldähren | schnelle Bauern, Müller, Bäcker | langsame Holzfäller | Gutshof: 70 Siedler |
 | Heidekraut | schnelle Bergleute, zähe Schwertkämpfer | langsame Säger | Steinkreis: Gunst ohne Bier |
 
 ## Ziele einer Partie

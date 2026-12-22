@@ -26,8 +26,8 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   m.glied(0, 0.36, 0, 0.375, 0.05, 0.285, 0x5f4229);
   // Kopf
   m.rund = { x: 0, y: 0.79, z: 0, r: 0.2 }; m.kugel(0, 0.79, 0, 0.15, HAUT, { n: 1, streu: 0.02 }); m.rund = null;
-  for (const s of [-1, 1]) m.quader(s * 0.056, 0.785, 0.133, 0.026, 0.042, 0.02, 0x2b2622, { streu: 0 }).balken([s * 0.13, 0.79, 0], [s * 0.185, 0.815, -0.02], 0.04, HAUT); // Augen und Ohren
-  m.quader(0, 0.755, 0.13, 0.034, 0.04, 0.05, 0xe2a47e);
+  for (const s of [-1, 1]) m.kugel(s * 0.056, 0.8, 0.128, 0.027, 0xfaf6ee, { sy: 1.25, streu: 0 }).kugel(s * 0.054, 0.798, 0.143, 0.017, 0x33506a, { sy: 1.3, streu: 0 }).kugel(s * 0.148, 0.79, -0.005, 0.035, HAUT, { sy: 1.2, streu: 0 }).balken([s * 0.03, 0.858, 0.142], [s * 0.085, 0.846, 0.13], 0.014, 0x5a3a28); // Augen und Ohren
+  m.kugel(0, 0.765, 0.15, 0.022, 0xe2a47e, { streu: 0 });
   if (['holzfaeller', 'schmied', 'bergmann', 'geologe', 'fischer', 'brauer'].includes(b)) m.quader(0, 0.665, 0.085, 0.17, 0.11, 0.1, b === 'geologe' ? 0xd8d4cc : 0x6b4226, { oben: 1.2 });
   if (!soldat) { m.rund = { x: 0, y: 0.8, z: 0, r: 0.2 }; m.kugel(0, 0.825, -0.035, 0.15, [0x8a5a34, 0xc79a4e, 0x5a3b28, 0xb0683a][b.length % 4]!, { n: 1, streu: 0.03 }); m.rund = null; }
   // Kopfbedeckung

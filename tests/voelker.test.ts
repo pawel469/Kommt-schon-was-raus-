@@ -41,7 +41,7 @@ test('Schnelle Säger schaffen mehr als langsame', () => {
 });
 test('Lebenskraft je Volk gilt ab der Ausbildung', () => {
   const lp = (s: number): number => { const w = allein(s), b = w.burgVon(0)!, u = w.neueEinheit('schwert', 0, b.tx, b.ty); assert.equal(u.lp, maxLp(w, u)); return u.lp; };
-  assert.ok(lp(3) > lp(0) && lp(0) > lp(2));
+  assert.ok(lp(3) > lp(0) && lp(1) > lp(0)); assert.equal(lp(2), lp(0));
 });
 test('Spielstände behalten das Volk; ohne Volk zählt die Reihenfolge', () => {
   let w = lade(speichere(allein(2))); assert.equal(stammNr(w.voelker[0]!), 2);

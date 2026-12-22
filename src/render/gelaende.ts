@@ -64,6 +64,8 @@ export class Gelaende {
       comic(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vW; varying float vAuf; uniform sampler2D tFarbe, tSicht, tWiese; uniform vec2 uMass; uniform float uSchnee; vec3 gFels = vec3(0.0);`)
+        .replace('#include <wind>', `#include <wind>
+float buckel(vec2 p){ return rr(p * vec2(0.45, 0.95)) * 0.62 + rr(p * vec2(1.1, 2.1) + 9.0) * 0.28 + rr(p * vec2(2.6, 4.4) + 4.0) * 0.1; }`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * gFels);')
         .replace('void main() {', WOLKEN + 'void main() {')
         .replace('#include <color_fragment>', `
@@ -79,19 +81,15 @@ float steil = smoothstep(0.84, 0.7, vAuf + (n1 - 0.5) * 0.12);
 float lage = rr(vec2(vW.y * 3.2 + n1 * 0.8, (vW.x + vW.z) * 0.22));
 vec3 fels = mix(vec3(0.46, 0.40, 0.28), vec3(0.80, 0.70, 0.48), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
 g = mix(g, fels, steil * step(0.0, vW.y));
-// Fels: kantige Platten aus einem Zellmuster, jede mit eigener Helligkeit, dunkle Fugen, helle Oberkanten
+// Fels: vom Wetter rund geschliffen, weiche Buckel und Rinnen, waagerechte Schichten
 #ifndef SCHLICHT
 if (wf.y > 0.02) {
-  vec2 pl = vec2(dot(vW.xz, vec2(0.8, 0.6)), dot(vW.xz, vec2(-0.6, 0.8)) + vW.y * 0.9) * vec2(0.75, 1.5) + (n1 - 0.5) * 0.12;
-  vec2 ze = floor(pl), fr = fract(pl), nah = vec2(0.0); float d1 = 9.0, d2 = 9.0;
-  for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
-    vec2 o = vec2(float(xx), float(yy)), q = o + 0.15 + 0.7 * vec2(hh(ze + o), hh(ze + o + 17.0)) - fr; float di = dot(q, q);
-    if (di < d1) { d2 = d1; d1 = di; nah = ze + o; } else if (di < d2) d2 = di;
-  }
-  float fuge = sqrt(d2) - sqrt(d1), zell = hh(nah + 5.0), schicht = rr(vec2(vW.y * 4.0 + n1, dot(vW.xz, vec2(0.15))));
-  vec3 pf = mix(vec3(0.58, 0.51, 0.36), vec3(0.90, 0.80, 0.57), zell * 0.65 + schicht * 0.35);
-  pf *= mix(0.8, 1.0, smoothstep(0.0, 0.035, fuge)) * (0.93 + 0.14 * n2);
-  gFels = (vec3(hh(nah + 1.0), 0.5, hh(nah + 2.0)) - 0.5) * vec3(1.7, 0.0, 1.7) * smoothstep(0.4, 0.8, wf.y) * (1.0 - uSchnee * 0.7);
+  vec2 pl = vW.xz + vec2(vW.y * 0.35, -vW.y * 0.25);
+  float b0 = buckel(pl), bx = buckel(pl + vec2(0.05, 0.0)), bz = buckel(pl + vec2(0.0, 0.05));
+  gFels = vec3(b0 - bx, 0.0, b0 - bz) * 9.0 * smoothstep(0.3, 0.8, wf.y) * (1.0 - uSchnee * 0.6);
+  float schicht = rr(vec2(vW.y * 5.0 + n1 * 1.2, dot(vW.xz, vec2(0.2))));
+  vec3 pf = mix(vec3(0.60, 0.53, 0.38), vec3(0.90, 0.81, 0.59), smoothstep(0.2, 0.8, b0 * 0.65 + schicht * 0.35));
+  pf *= mix(0.8, 1.0, smoothstep(0.3, 0.44, b0)) * (0.94 + 0.12 * n3);
   pf = mix(pf, vec3(0.33, 0.46, 0.17), smoothstep(0.55, 0.7, rr(vW.xz * 0.6 + 40.0)) * smoothstep(0.86, 0.96, vAuf) * 0.6); // Moospolster in den Mulden
   g = mix(g, pf, smoothstep(0.3, 0.7, wf.y + (n1 - 0.5) * 0.3) * 0.9); }
 #endif

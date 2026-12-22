@@ -1,8 +1,11 @@
-// Baukasten für Low-Poly-Modelle aus Vertexfarben. Alles entsteht im Code, es gibt keine Bild- oder Modelldateien.
+// Baukasten für weich gerundete Modelle aus Vertexfarben. Alles entsteht im Code, es gibt keine Bild- oder Modelldateien.
 import * as THREE from 'three';
 
 export type V3 = [number, number, number];
 const c0 = new THREE.Color();
+let fein = true; // gerundete Kanten und mehr Teilungen; bei Grafik „niedrig“ aus, die weiche Schattierung bleibt
+export function setzeFein(an: boolean): void { fein = an; }
+export const istFein = (): boolean => fein;
 
 export class Modell {
   dachfarben: Record<number, number> = {}; // je Volk andere Dächer
@@ -12,6 +15,7 @@ export class Modell {
   rund: { x: number; y: number; z: number; r: number } | null = null; // weiche Schattierung um diesen Mittelpunkt, für Laub und Köpfe
   ziegel: [number, number][] | null = null; // je Ecke Spalte und Höhe in der Ziegelreihe
   aktTeil = 0; // für Figuren: welcher Körperteil bewegt sich
+  private ton: number | null = null; // ein Farbton für das ganze Teil, sonst sieht man die Flächen
   private s = 1;
   dreh = 0; ox = 0; oy = 0; oz = 0; mass = 1; // Verschiebung für Unterbaugruppen
   private zuf(): number { this.s = (this.s * 16807) % 2147483647; return this.s / 2147483647; }
@@ -20,22 +24,26 @@ export class Modell {
     const c = Math.cos(this.dreh), s = Math.sin(this.dreh), m = this.mass;
     return [this.ox + (p[0] * c + p[2] * s) * m, this.oy + p[1] * m, this.oz + (-p[0] * s + p[2] * c) * m];
   }
-  /** Fläche aus 3 oder 4 Punkten, gegen den Uhrzeigersinn von außen gesehen */
-  flaeche(pk: V3[], farbe: number, streu = 0.05): void {
+  private einTon(streu: number, f: () => void): this { this.ton = 1 + (this.zuf() - 0.5) * 2 * streu; f(); this.ton = null; return this; }
+  /** Fläche aus 3 oder 4 Punkten, gegen den Uhrzeigersinn von außen gesehen; nk = weiche Normalen je Ecke */
+  flaeche(pk: V3[], farbe: number, streu = 0.05, nk?: V3[]): void {
     const p = pk.map((q) => this.punkt(q));
     const [a, b, c] = p as [V3, V3, V3];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     c0.set(farbe);
-    const f = 1 + (this.zuf() - 0.5) * 2 * streu;
+    const f = this.ton ?? 1 + (this.zuf() - 0.5) * 2 * streu, dc = Math.cos(this.dreh), ds = Math.sin(this.dreh);
     const reihen = p.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
     for (const i of reihen) {
       const q = p[i]!;
       // unten etwas dunkler: billige Umgebungsverdeckung
       let ao = 0.8 + 0.2 * Math.min(1, Math.max(0, q[1] / 0.7)), ax = nx, ay = ny, az = nz;
       const ru = this.rund;
-      if (ru) {
+      if (nk) {
+        const m = nk[i]!, ml = Math.hypot(m[0], m[1], m[2]) || 1;
+        ax = (m[0] * dc + m[2] * ds) / ml; ay = m[1] / ml; az = (-m[0] * ds + m[2] * dc) / ml;
+      } else if (ru) {
         const rx = q[0] - ru.x, ry = q[1] - ru.y, rz = q[2] - ru.z, rl = Math.hypot(rx, ry, rz) || 1;
         ax = rx / rl + nx * 0.06; ay = ry / rl + ny * 0.06; az = rz / rl + nz * 0.06; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
         ao = 0.86 + 0.2 * Math.max(-1, Math.min(1, ry / ru.r));
@@ -51,7 +59,28 @@ export class Modell {
       const f = sy ? k : 1, px = (sx * b * f) / 2, pz = (sz * t * f) / 2;
       return [x + px * c + pz * s, y + sy * h, z - px * s + pz * c];
     };
-    const st = o.streu ?? 0.05;
+    const st = o.streu ?? 0.05, d = Math.min(b, h, t);
+    if (fein && d > 0.045) {
+      // Kanten rundum gebrochen, die Normalen laufen weich darüber: wirkt gerundet
+      const r = Math.min(0.075, d * 0.32), D = (v: V3): V3 => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+      const ecke = (sx: number, sz: number, ix: number, iz: number, y0: number): V3 => {
+        const f = 1 + ((k - 1) * y0) / h, q = D([sx * ((b * f) / 2 - ix * r), 0, sz * ((t * f) / 2 - iz * r)]);
+        return [x + q[0], y + y0, z + q[2]];
+      };
+      const ring: [number, number, number][] = [[-1, 1, 1], [1, 1, 1], [1, 1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1], [-1, -1, 0], [-1, 1, 0]]; // Vorzeichen x, z; 1 = liegt auf der z-Seite
+      const pu = (i: number, y0: number): V3 => { const q = ring[i % 8]!; return ecke(q[0], q[1], q[2], 1 - q[2], y0); };
+      const no = (i: number): V3 => { const q = ring[i % 8]!; return D(q[2] ? [0, 0, q[1]] : [q[0], 0, 0]); };
+      const ob = (i: number): V3 => { const q = ring[i % 8]!; return ecke(q[0], q[1], 1, 1, h); };
+      const auf: V3 = [0, 1, 0];
+      return this.einTon(st, () => {
+        for (let i = 0; i < 8; i++) {
+          const n1 = no(i), n2 = no(i + 1), a1 = pu(i, h - r), a2 = pu(i + 1, h - r);
+          this.flaeche([pu(i, 0), pu(i + 1, 0), a2, a1], farbe, 0, [n1, n2, n2, n1]);
+          if (i % 2) this.flaeche([a1, a2, ob(i)], farbe, 0, [n1, n2, auf]); else this.flaeche([a1, a2, ob(i + 1), ob(i)], farbe, 0, [n1, n2, auf, auf]);
+        }
+        this.flaeche([ob(0), ob(1), ob(3), ob(5)], farbe, 0, [auf, auf, auf, auf]);
+      });
+    }
     this.flaeche([e(-1, 0, 1), e(1, 0, 1), e(1, 1, 1), e(-1, 1, 1)], farbe, st);
     this.flaeche([e(1, 0, -1), e(-1, 0, -1), e(-1, 1, -1), e(1, 1, -1)], farbe, st);
     this.flaeche([e(1, 0, 1), e(1, 0, -1), e(1, 1, -1), e(1, 1, 1)], farbe, st);
@@ -68,6 +97,18 @@ export class Modell {
     const w = new THREE.Vector3().crossVectors(v, u).normalize().multiplyScalar(d / 2);
     const e = (t: number, su: number, sw: number): V3 => [
       a[0] + v.x * l * t + u.x * su + w.x * sw, a[1] + v.y * l * t + u.y * su + w.y * sw, a[2] + v.z * l * t + u.z * su + w.z * sw];
+    if (d < 0.19) { // rundes Holz; breite Bahnen wie Marktplanen bleiben flach
+      const n = !fein || d < 0.03 ? 4 : d > 0.1 ? 10 : 6;
+      const q = (i: number): [number, number] => { const w = (i / n) * Math.PI * 2; return [Math.cos(w) * 1.12, Math.sin(w) * 1.12]; };
+      const no = (i: number): V3 => { const [g, k] = q(i); return [u.x * g + w.x * k, u.y * g + w.y * k, u.z * g + w.z * k]; };
+      return this.einTon(0.05, () => {
+        for (let i = 0; i < n; i++) {
+          const p = q(i), o = q(i + 1), n1 = no(i), n2 = no(i + 1);
+          this.flaeche([e(0, o[0], o[1]), e(0, p[0], p[1]), e(1, p[0], p[1]), e(1, o[0], o[1])], farbe, 0, [n2, n1, n1, n2]);
+          this.flaeche([e(1, o[0], o[1]), e(1, p[0], p[1]), e(1, 0, 0)], farbe, 0); this.flaeche([e(0, p[0], p[1]), e(0, o[0], o[1]), e(0, 0, 0)], farbe, 0);
+        }
+      });
+    }
     const r: [number, number][] = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
     for (let i = 0; i < 4; i++) {
       const p = r[i]!, q = r[(i + 1) % 4]!;
@@ -80,7 +121,10 @@ export class Modell {
   zylinder(x: number, y: number, z: number, r: number, h: number, farbe: number, o: { r2?: number; n?: number; streu?: number; deckel?: number } = {}): this {
     const dach = (o.r2 ?? r) < 0.001 && (farbe in this.dachfarben || Object.values(DACH).includes(farbe) || (y > 1.7 && r >= 0.6));
     farbe = this.dachfarben[farbe] ?? farbe;
-    const n = o.n ?? 8, r2 = o.r2 ?? r, st = o.streu ?? 0.05, sp = Math.max(1, Math.round((r * 6.28) / n / ZIEGEL));
+    const eckig = (o.n ?? 8) <= 4, n = eckig ? 4 : !fein ? o.n ?? 8 : r > 0.4 ? 24 : r > 0.16 ? 16 : r > 0.06 ? 12 : 8;
+    const r2 = o.r2 ?? r, st = o.streu ?? 0.05, sp = Math.max(1, Math.round((r * 6.28) / n / ZIEGEL)), weich = !eckig && !this.rund;
+    const nm = (w: number): V3 => [Math.sin(w) * h, r - r2, Math.cos(w) * h];
+    if (!dach) this.ton = 1 + (this.zuf() - 0.5) * 2 * st;
     const reihen = dach ? Math.max(3, Math.round(Math.hypot(r, h) / 0.16)) : 1;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
@@ -88,15 +132,16 @@ export class Modell {
       if (dach) for (let k = 0; k < reihen; k++) {
         const q = k / reihen, q2 = (k + 1) / reihen, ra = r * (1 - q) + 0.035, rb = r * (1 - q2) + 0.004, u = i * sp + k * 64, ho = h * q;
         this.ziegel = [[u, 0], [u + sp, 0], [u + sp, 1], [u, 1]];
-        this.flaeche([e(a, ra, ho), e(b, ra, ho), e(b, rb, h * q2), e(a, rb, h * q2)], farbe, 0.02);
+        this.flaeche([e(a, ra, ho), e(b, ra, ho), e(b, rb, h * q2), e(a, rb, h * q2)], farbe, 0.02, weich ? [nm(a), nm(b), nm(b), nm(a)] : undefined);
         this.ziegel = null;
-        this.flaeche([e(a, ra - 0.05, ho - 0.012), e(b, ra - 0.05, ho - 0.012), e(b, ra, ho), e(a, ra, ho)], dunkler(farbe, 0.55), 0.02);
-      } else if (r2 < 0.001) this.flaeche([e(a, r, 0), e(b, r, 0), [x, y + h, z]], farbe, st);
+        this.flaeche([e(a, ra - 0.05, ho - 0.012), e(b, ra - 0.05, ho - 0.012), e(b, ra, ho), e(a, ra, ho)], dunkler(farbe, 0.72), 0);
+      } else if (r2 < 0.001) this.flaeche([e(a, r, 0), e(b, r, 0), [x, y + h, z]], farbe, st, weich ? [nm(a), nm(b), nm((a + b) / 2)] : undefined);
       else {
-        this.flaeche([e(a, r, 0), e(b, r, 0), e(b, r2, h), e(a, r2, h)], farbe, st);
+        this.flaeche([e(a, r, 0), e(b, r, 0), e(b, r2, h), e(a, r2, h)], farbe, st, weich ? [nm(a), nm(b), nm(b), nm(a)] : undefined);
         this.flaeche([e(a, r2, h), e(b, r2, h), [x, y + h, z]], o.deckel ?? farbe, st);
       }
     }
+    this.ton = null;
     return this;
   }
   /** Satteldach, First entlang x (oder z), mit Giebelflächen */
@@ -126,7 +171,7 @@ export class Modell {
         this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.02);
         this.ziegel = null;
         // Stufe zur nächsten Reihe schließen
-        if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.03, p1[2]], k2: V3 = [p2[0], p2[1] - 0.03, p2[2]]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], dunkler(farbe, 0.72), 0); }
+        if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.03, p1[2]], k2: V3 = [p2[0], p2[1] - 0.03, p2[2]]; const nd: V3 = [0, T, sz * h]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], dunkler(farbe, 0.66), 0, [nd, nd, nd, nd]); }
         // Traufkante
         if (i === 0) {
           const u1: V3 = [p1[0], p1[1] - dk - 0.03, p1[2]], u2: V3 = [p2[0], p2[1] - dk - 0.03, p2[2]];
@@ -144,8 +189,8 @@ export class Modell {
       const g = o.giebel ?? 0xd9cba8;
       for (const sx of [-1, 1]) {
         const xx = sx * (bb / 2);
-        const p: V3 = [xx, 0, tt / 2], q: V3 = [xx, 0, -tt / 2], s: V3 = [xx, h, 0];
-        this.flaeche(sx > 0 ? [p, q, s] : [q, p, s], g);
+        const xg = xx + sx * 0.004, p: V3 = [xg, 0, tt / 2], q: V3 = [xg, 0, -tt / 2], s: V3 = [xg, h, 0], pu: V3 = [xg, -0.08, tt / 2 - 0.07], qu: V3 = [xg, -0.08, -tt / 2 + 0.07];
+        this.flaeche(sx > 0 ? [p, q, s] : [q, p, s], g, 0); this.flaeche(sx > 0 ? [pu, qu, q, p] : [qu, pu, p, q], g, 0);
         // Ortgang
         this.balken([sx * B, d + 0.03, T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
         this.balken([sx * B, d + 0.03, -T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
@@ -156,34 +201,60 @@ export class Modell {
     return this;
   }
   kugel(x: number, y: number, z: number, r: number, farbe: number, o: { sy?: number; n?: number; streu?: number } = {}): this {
-    const g = new THREE.IcosahedronGeometry(1, o.n ?? 0).getAttribute('position');
-    const sy = o.sy ?? 1;
-    for (let i = 0; i < g.count; i += 3) {
-      const p = [0, 1, 2].map((k): V3 => [x + g.getX(i + k) * r, y + g.getY(i + k) * r * sy, z + g.getZ(i + k) * r]);
-      this.flaeche(p, farbe, o.streu ?? 0.08);
-    }
-    return this;
+    const g = new THREE.IcosahedronGeometry(1, fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
+    const sy = o.sy ?? 1, weich = !this.rund;
+    return this.einTon(o.streu ?? 0.08, () => {
+      for (let i = 0; i < g.count; i += 3) {
+        const d = [0, 1, 2].map((k): V3 => [g.getX(i + k), g.getY(i + k), g.getZ(i + k)]);
+        this.flaeche(d.map((q): V3 => [x + q[0] * r, y + q[1] * r * sy, z + q[2] * r]), farbe, 0, weich ? d.map((q): V3 => [q[0], q[1] / sy, q[2]]) : undefined);
+      }
+    });
+  }
+  /** Rundlicher Stein: beulige Kugel mit weichen Übergängen */
+  brocken(x: number, y: number, z: number, r: number, farbe: number, sy = 1): this {
+    const g = new THREE.IcosahedronGeometry(1, fein ? 4 : 1).getAttribute('position');
+    const f = (a: number, b: number, c: number): number => 1 + 0.13 * Math.sin(a * 2.7 + b * 1.9 + x * 9 + 1) + 0.09 * Math.sin(c * 3.6 - b * 2.8 + z * 7) + 0.05 * Math.sin(a * 6 + c * 5);
+    const P = (a: number, b: number, c: number): V3 => { const l = Math.hypot(a, b, c), q = (r * f(a / l, b / l, c / l)) / l; return [a * q, b * q * sy, c * q]; };
+    return this.einTon(0.06, () => {
+      for (let i = 0; i < g.count; i += 3) {
+        const p: V3[] = [], n: V3[] = [];
+        for (let k = 0; k < 3; k++) {
+          const a = g.getX(i + k), b = g.getY(i + k), c = g.getZ(i + k), m = P(a, b, c);
+          // Normale aus zwei kleinen Schritten entlang der Oberfläche
+          const h: V3 = Math.abs(b) > 0.9 ? [1, 0, 0] : [0, 1, 0], t: V3 = [b * h[2] - c * h[1], c * h[0] - a * h[2], a * h[1] - b * h[0]], w: V3 = [b * t[2] - c * t[1], c * t[0] - a * t[2], a * t[1] - b * t[0]];
+          const A = P(a + t[0] * 0.05, b + t[1] * 0.05, c + t[2] * 0.05), B = P(a + w[0] * 0.05, b + w[1] * 0.05, c + w[2] * 0.05);
+          const u: V3 = [A[0] - m[0], A[1] - m[1], A[2] - m[2]], v: V3 = [B[0] - m[0], B[1] - m[1], B[2] - m[2]];
+          p.push([x + m[0], y + m[1], z + m[2]]); n.push([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+        }
+        this.flaeche(p, farbe, 0, n);
+      }
+    });
   }
   /** Runder Rumpf- oder Gliedteil mit ovalem Querschnitt; oben = Verjüngung */
   glied(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, oben = 1, n = 8): this {
-    const alt = this.rund, e = (i: number, o: number): V3 => { const a = ((i + 0.5) / n) * Math.PI * 2, f = o ? oben : 1; return [x + (Math.sin(a) * b * f) / 2, y + o * h, z + (Math.cos(a) * t * f) / 2]; };
-    for (let i = 0; i < n; i++) {
-      this.rund = { x, y: y + h * 0.45, z, r: Math.max(h, b) };
-      this.flaeche([e(i, 0), e(i + 1, 0), e(i + 1, 1), e(i, 1)], farbe, 0.01);
-      this.rund = null; this.flaeche([e(i, 1), e(i + 1, 1), [x, y + h * 1.04, z]], farbe, 0.01);
-    }
+    const alt = this.rund, m = fein ? Math.max(n, 10) : n; this.rund = null;
+    // Höhe, Breite und Neigung der Normalen je Ring: oben und unten abgerundet
+    const ringe: [number, number, number][] = fein ? [[0, 0.78, -0.6], [0.14, 1, -0.05], [0.82, 1, 0.12], [1, 0.66, 1.1]] : [[0, 0.95, -0.2], [1, 0.9, 0.5]];
+    const P = (i: number, q: [number, number, number]): V3 => { const a = (i / m) * Math.PI * 2, f = (1 + (oben - 1) * q[0]) * q[1]; return [x + (Math.sin(a) * b * f) / 2, y + q[0] * h, z + (Math.cos(a) * t * f) / 2]; };
+    const N = (i: number, q: [number, number, number]): V3 => { const a = (i / m) * Math.PI * 2, u = Math.sin(a) / b, v = Math.cos(a) / t, l = Math.hypot(u, v); return [u / l, q[2], v / l]; };
+    this.einTon(0.01, () => {
+      for (let i = 0; i < m; i++) {
+        for (let k = 0; k + 1 < ringe.length; k++) { const q = ringe[k]!, w = ringe[k + 1]!; this.flaeche([P(i, q), P(i + 1, q), P(i + 1, w), P(i, w)], farbe, 0, [N(i, q), N(i + 1, q), N(i + 1, w), N(i, w)]); }
+        const w = ringe[ringe.length - 1]!; this.flaeche([P(i, w), P(i + 1, w), [x, y + h * 1.04, z]], farbe, 0, [N(i, w), N(i + 1, w), [0, 1, 0]]);
+      }
+    });
     this.rund = alt;
     return this;
   }
   /** Laubballen: beulige Kugel mit weicher Schattierung */
   laub(x: number, y: number, z: number, r: number, farbe: number, sy = 1): this {
-    const g = new THREE.IcosahedronGeometry(1, 1).getAttribute('position'), alt = this.rund;
+    const g = new THREE.IcosahedronGeometry(1, fein ? 2 : 1).getAttribute('position'), alt = this.rund;
     this.rund = { x, y: y - r * 0.15, z, r };
     const e = (i: number): V3 => {
       const a = g.getX(i), b = g.getY(i), c = g.getZ(i), f = r * (1 + 0.09 * Math.sin(a * 5 + b * 7 + x * 9) + 0.07 * Math.sin(c * 8 - a * 4 + z * 7));
       return [x + a * f, y + b * f * sy, z + c * f];
     };
-    for (let i = 0; i < g.count; i += 3) this.flaeche([e(i), e(i + 1), e(i + 2)], farbe, 0.02);
+    for (let i = 0; i < g.count; i += 3) this.flaeche([e(i), e(i + 1), e(i + 2)], farbe, 0);
     this.rund = alt;
     return this;
   }

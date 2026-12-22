@@ -9,6 +9,7 @@ import type { Welt } from '../sim/welt.ts';
 import { maxLp } from '../sim/staemme.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { Gelaende, NEBEL } from './gelaende.ts';
+import { setzeFein } from './bauteile.ts';
 import { Himmel } from './himmel.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
@@ -57,7 +58,7 @@ export class Szene {
 
   constructor(canvas: HTMLCanvasElement, w: Welt, ich: number, guete: Guete) {
     this.canvas = canvas; this.w = w; this.ich = ich;
-    setzeSchlicht(guete.gras === 0);
+    setzeSchlicht(guete.gras === 0); setzeFein(guete.gras > 0);
     this.stF = stoff('fest'); this.stFig = stoff('figur'); this.stB = stoff('bau'); this.stN = stoff('natur');
     this.r = new THREE.WebGLRenderer({ canvas, antialias: guete.pixel <= 1.5, powerPreference: 'high-performance' });
     this.r.setPixelRatio(guete.pixel);
@@ -68,7 +69,7 @@ export class Szene {
     this.gel = new Gelaende(w, ich, guete.gras); this.s.add(this.gel.gruppe);
     this.s.add(this.luft.netz);
     this.sonne.castShadow = guete.schatten > 0;
-    if (guete.schatten) { this.sonne.shadow.mapSize.set(guete.schatten, guete.schatten); this.sonne.shadow.bias = -0.0006; this.sonne.shadow.normalBias = 0.05; this.sonne.shadow.intensity = 0.85; }
+    if (guete.schatten) { this.sonne.shadow.mapSize.set(guete.schatten, guete.schatten); this.sonne.shadow.bias = -0.0006; this.sonne.shadow.normalBias = 0.05; this.sonne.shadow.intensity = 0.85; this.sonne.shadow.radius = 2.5; }
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
 
     WAREN.forEach((n) => this.waren.push(new Schar(this.s, warenModell(n), this.stF)));

@@ -15,7 +15,7 @@ export const STAEMME: Stamm[] = [
   {
     name: VOLKSNAMEN[0]!, farbe: FARBEN[0]!, bau: 'koehlerei',
     gut: 'Schnelle Säger und Förster, treffsichere Bogenschützen.', schlecht: 'Langsame Steinmetze.',
-    tempo: { saeger: 1.12, foerster: 1.2, steinmetz: 0.7 }, leben: {}, schaden: { bogen: 1.08 },
+    tempo: { saeger: 1.12, foerster: 1.2, steinmetz: 0.7 }, leben: {}, schaden: { bogen: 1.05 },
     truppe: { name: 'Waldläufer', beruf: 'bogen', text: 'schießen weiter als alle anderen' },
   },
   {
@@ -26,8 +26,8 @@ export const STAEMME: Stamm[] = [
   },
   {
     name: VOLKSNAMEN[2]!, farbe: FARBEN[2]!, bau: 'gutshof',
-    gut: 'Schnelle Bauern, Müller und Bäcker, viel Nachwuchs.', schlecht: 'Soldaten halten etwas weniger aus.',
-    tempo: { bauer: 1.3, mueller: 1.3, baecker: 1.3 }, leben: { schwert: 0.98, bogen: 0.98, hauptmann: 0.98 }, schaden: {},
+    gut: 'Schnelle Bauern, Müller und Bäcker, viel Nachwuchs.', schlecht: 'Langsame Holzfäller.',
+    tempo: { bauer: 1.3, mueller: 1.3, baecker: 1.3, holzfaeller: 0.85 }, leben: {}, schaden: {},
     truppe: { name: 'Drescher', beruf: 'schwert', text: 'treffen mit dem Flegel zwei Gegner auf einmal' },
   },
   {
