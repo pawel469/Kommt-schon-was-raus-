@@ -54,6 +54,8 @@ export const BERUFE: Record<Beruf, BerufDef> = {
   hauptmann: { name: 'Hauptmann' },
 };
 export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
+/** Hier dürfen Waren eingelagert und wieder abgeholt werden */
+export const istLager = (t: Typ): boolean => t === 'burg' || t === 'lager' || t === 'vogtei';
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
 
 export type Art =
@@ -220,6 +222,10 @@ export const GEB = {
   steinkreis: {
     name: 'Steinkreis', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 2, stein: 12, beruf: 'priester', nur: 3,
     ein: {}, dauer: 260, text: 'Nur beim Heidekraut. Sammelt langsam Gunst, ganz ohne Bier.',
+  },
+  vogtei: {
+    name: 'Vogtei', art: 'lager', rubrik: 'dorf', b: 3, t: 3, brett: 6, stein: 6, radius: 11,
+    text: 'Gründet einen eigenen Ort mit Namen, Lager und Vogt. Du wählst, wer ihn verwaltet. Muss weit weg von der Burg stehen.',
   },
   linde: {
     name: 'Dorflinde', art: 'zier', rubrik: 'dorf', b: 1, t: 1, brett: 1, stein: 0, radius: 7,

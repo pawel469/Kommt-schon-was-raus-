@@ -1,7 +1,8 @@
 // Inhalte der Tafeln als HTML-Text. Reine Anzeige: liest die Welt, ändert nichts. Knöpfe tragen data-a="was:mehr".
-import { AUSLAGER, BERUFE, GEB, LAGERPLATZ, NAHRUNG, RUBRIKEN, W, WAREN, WARENNAME, WERKZEUGE, WUNDER, def, istSoldat } from '../sim/daten.ts';
+import { AUSLAGER, BERUFE, GEB, NAHRUNG, RUBRIKEN, W, WAREN, WARENNAME, WERKZEUGE, WUNDER, def, istSoldat } from '../sim/daten.ts';
 import type { Beruf, Rubrik, Typ, Ware } from '../sim/daten.ts';
 import { HOEFE, HOFBRETT, RANGNAME, SCHWELLE, ausbauKosten, hofPlatz, wohnteile, wohnwert } from '../sim/viertel.ts';
+import { GUT, LEUTE, SCHLECHT, STADTHAEUSER, STUFEN, dorfVon, lagerPlatz } from '../sim/dorf.ts';
 import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
@@ -68,6 +69,15 @@ function markt(w: Welt, ich: number, h: Marktwahl, g: Gebaeude): string {
   return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Ohne Geleitschutz rauben feindliche Soldaten ihn aus.</p>`;
 }
 
+function ort(w: Welt, g: Gebaeude): string {
+  const d = g.dorf!, n = d.stufe + 1;
+  let h = `<h3>${d.name}</h3><p>${STUFEN[d.stufe]} mit ${d.leute} Einwohnern</p>`;
+  if (n < 3) h += `<div class="balken"><i style="width:${Math.min(100, Math.round((d.leute / LEUTE[n]!) * 100))}%"></i></div><p class="leise">Ab ${LEUTE[n]} Einwohnern${n === 2 ? ` und ${STADTHAEUSER} stattlichen Häusern (jetzt ${d.stattlich})` : ''} wird daraus ${n === 1 ? 'ein Dorf' : 'eine Stadt'}: größerer Umkreis, mehr Lager, stärkerer Vogt${n === 2 ? ' ohne Schwäche' : ''}.</p>`;
+  if (d.vogt) return h + `<h3>Vogt: ${d.vogt.name}</h3><div class="wohnen"><span class="gutt">+ ${GUT[d.vogt.gut]}</span>${d.stufe < 2 ? `<span class="warn">− ${SCHLECHT[d.vogt.schlecht]}</span>` : ''}</div><div class="knoepfe"><button data-a="vogt:${g.id}:-1">Vogt entlassen</button></div><p class="leise">Danach dauert es drei Minuten, bis sich neue Leute melden.</p>`;
+  if (!d.wahl.length) return h + '<p class="leise">Das Amt ist frei. Bald melden sich neue Leute.</p>';
+  return h + `<h3>Wer soll Vogt werden?</h3><div class="liste">${d.wahl.map((v, i) => `<button class="vogt" data-a="vogt:${g.id}:${i}"><span><b>${v.name}</b><small class="gutt">+ ${GUT[v.gut]}</small><small class="warn">− ${SCHLECHT[v.schlecht]}</small></span></button>`).join('')}</div>`;
+}
+
 function wohnen(w: Welt, g: Gebaeude): string {
   const r = g.rang ?? 0, teile = wohnteile(w, g), wert = wohnwert(w, g), ziel = SCHWELLE[Math.min(1, r)]!;
   let h = g.rest > 0 ? `<p>Noch ${g.rest} Siedler ziehen ein.</p>` : '';
@@ -105,6 +115,8 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
     const q = gueteUm(w, g.ax, g.ay);
     h += `<h3>Boden: ${gueteName(q)}</h3><div class="balken"><i style="width:${q}%;background:#6f9a3c"></i></div><div class="reiter">${ANBAU.map((t, i) => `<button data-a="anbau:${g.id}:${i}" class="${(g.anbau ?? 0) === i ? 'an' : ''}">${t}</button>`).join('')}</div><p class="leise">${['Der Bauer sät Klee, sobald ein Feld ausgelaugt ist. Klee macht es wieder fruchtbar.', 'Erst etwas mehr Korn, aber der Boden wird jedes Jahr schlechter.', 'Keine Ernte, dafür erholt sich der Boden schnell.'][g.anbau ?? 0]}</p>`;
   }
+  if (g.dorf) h += ort(w, g);
+  else if (g.bezirk) { const o = dorfVon(w, g); if (o) h += `<p class="leise">Gehört zu ${o.name}${o.vogt ? `, Vogt: ${o.vogt.name}` : ''}.</p>`; }
   if (d.art === 'haus') h += wohnen(w, g);
   if (d.beruf && d.art !== 'kaserne' && d.art !== 'markt') h += `<div><p class="leise">Auslastung ${Math.round(g.auslastung * 100)} %</p><div class="balken"><i style="width:${Math.round(g.auslastung * 100)}%"></i></div></div>`;
   if (d.art !== 'burg' && d.art !== 'lager') {
@@ -114,7 +126,7 @@ export function gebaeude(w: Welt, ich: number, g: Gebaeude, anz: number, wahl: M
     if (au) h += `<div class="fluss"><em class="leise">Fertig</em>${au}</div>`;
   } else {
     const ges = g.aus.reduce((a, q) => a + q, 0);
-    if (d.art === 'lager') h += `<p class="leise">${ges} von ${LAGERPLATZ} Plätzen belegt</p>`;
+    if (d.art === 'lager') h += `<p class="leise">${ges} von ${lagerPlatz(g)} Plätzen belegt</p>`;
     h += `<div class="netz">${WAREN.map((q, i) => (g.aus[i] ? `<div>${bild('w:' + q)}<b>${g.aus[i]}</b>${WARENNAME[q]}</div>` : '')).join('')}</div>`;
   }
   if (w.istWehr(g)) {
@@ -225,6 +237,7 @@ export function hilfe(touch: boolean): string {
   <p><b>Straßen und Handel.</b> Unter „Bauen“ legst du Straßen: Anfang zeigen, Ende zeigen. Drei Felder kosten einen Stein, Bauarbeiter pflastern sie. Auf Pflaster läuft jeder doppelt so schnell, auch der Feind. Am Marktplatz tauschst du, was du übrig hast. Gesuchte Ware bringt mehr, immer dieselbe bringt weniger. Soldaten als Geleitschutz halten Räuber fern. Ein Händler bringt es mit dem Esel zum Handelsboot an der Küste.</p>
   <p><b>Ackerbau.</b> Beim Setzen eines Kornhofs siehst du den Boden: grün ist fett, ocker ist karg. Korn laugt ihn aus. Klee und der Mist vom Schweinehof machen ihn wieder gut.</p>
   <p><b>Wohnen.</b> Mit „Wohnviertel malen“ zeigst du, wo gewohnt wird. Dort bauen die Siedler selbst, sobald Bretter und Steine übrig sind und Leute fehlen. Ist die Gegend schön, bauen sie ihr Haus aus: Dann ziehen mehr Siedler ein, und stattliche Häuser zahlen Gold. Rechts neben einem Haus ist Platz für Hühner, Beete oder Obst.</p>
+  <p><b>Dörfer.</b> Eine Vogtei weit weg von der Burg gründet einen eigenen Ort mit Lager. Du wählst einen Vogt: Jeder kann etwas besonders gut und etwas schlecht. Mit genug Einwohnern wird aus dem Weiler ein Dorf und dann eine Stadt.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>

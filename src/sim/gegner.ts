@@ -99,9 +99,10 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
     if (nr === 0) { will('holzfaeller', 5); will('koehlerei', 2); } will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
     will('fischer', 3); will('lager', 1); will('schweinehof', 2); will('metzgerei', 2);
     ausbau(8);
-    will('markt', 1); will('garten', 2); will('dorfplatz', 1); will('linde', 2);
+    will('markt', 1); will('vogtei', 1); will('garten', 2); will('dorfplatz', 1); will('linde', 2);
     will('hof', 5); will('kaserne', 2); will('muehle', 2); will('kohlemine', 4); will('eisenmine', 3); will('goldmine', 2);
     ausbau(12 + ki.stufe * 3);
+    will('vogtei', 2);
   }
   // Bausteine gehen aus
   if (l.waren[W.stein]! < 6 && a.steinmine < 1 && a.steinmetz >= 1 && zivil > 8) liste.unshift('steinmine');
@@ -215,6 +216,12 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
           wert += n * 0.3 + (gueteUm(w, mx, my) - 50) * 0.25;
         }
         break;
+      }
+      case 'lager': {
+        // Eine Vogtei lohnt sich, wo schon viel steht
+        if (t !== 'vogtei') break;
+        let n = 0; for (const g of l.eigene) if (Math.hypot(g.x - x, g.y - y) < d.radius!) n++;
+        wert += n * 2; break;
       }
       case 'zier': {
         // dorthin, wo die meisten Häuser etwas davon haben

@@ -1,6 +1,7 @@
 // Fischerboote: Vom Bootshaus zum Ufer, hinaus zu den Fischgründen und mit vollem Netz zurück.
 import { FLACH } from './karte.ts';
 import { W, def } from './daten.ts';
+import { dorfDauer } from './dorf.ts';
 import { dauerFuer } from './staemme.ts';
 import type { Einheit, Gebaeude } from './typen.ts';
 import type { Welt } from './welt.ts';
@@ -101,7 +102,7 @@ export function rudere(w: Welt, u: Einheit, t: Fahrt): void {
     u.weg = [...z.weg, start]; t.s = 1;
     return;
   }
-  if (t.s === 1) { if (gleite(w, u)) { t.s = 2; t.z = dauerFuer(w.voelker[u.v]!, 'fischer', def(g.typ).dauer!); } return; }
+  if (t.s === 1) { if (gleite(w, u)) { t.s = 2; t.z = dorfDauer(w, g, dauerFuer(w.voelker[u.v]!, 'fischer', def(g.typ).dauer!)); } return; }
   if (t.s === 2) {
     if (t.z % 25 === 0) w.melde({ t: 'arbeit', x: u.x, y: u.y, v: u.v });
     if (--t.z > 0) return;

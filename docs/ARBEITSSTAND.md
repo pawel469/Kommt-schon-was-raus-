@@ -15,6 +15,7 @@ Stand: 22.12.2026
 - Pflasterstraßen, Marktplatz mit Tauschauftrag, Händler mit Esel, Handelsboot an der Küste, Überfälle; auch die Computergegner nutzen das
 - Bodengüte und Fruchtfolge: Korn zehrt den Acker aus, Klee und Mist machen ihn wieder fruchtbar; wählbar je Kornhof
 - Wohnviertel: Fläche malen, Siedler bauen selbst; Wohnwert aus der Umgebung, drei Hausstufen, Steuern, Höfe; neue Schmuckbauten Dorflinde, Blumengarten, Dorfplatz
+- Dörfer: Vogtei gründet einen Ort mit Namen und Lager, drei Leute zur Wahl als Vogt, Weiler wächst zu Dorf und Stadt
 - Gemalter Grafikstil mit echten Werkstoffen, Blattwerk, Schatten in den Ecken und Kantenglättung, weich gerundeten Modellen, dunstigem Licht, Ziegeldächern, Putzhäusern, Bergen am Horizont, wogendem Gras und neuer Oberfläche
 - Handel mit schwankenden Preisen, gesuchten Waren und Geleitschutz
 - Bootshaus mit Ruderboot, auch der Computer nutzt es (je 72 Computerpartien auf zwei Kartensätzen: Heidekraut 56 %, die anderen je nach Karten 36 bis 56 %)

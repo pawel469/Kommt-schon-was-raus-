@@ -16,6 +16,7 @@ import { Nachbild } from './nachbild.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
+import { dorfKreis } from '../sim/dorf.ts';
 import { laubstoff } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, hofModell, saegeblatt } from './gebaeude.ts';
 import { nassNeben as liegt } from '../sim/boote.ts';
@@ -268,7 +269,7 @@ export class Szene {
       const cx = g.x + (d.b - 1) / 2, cz = g.y + (d.t - 1) / 2, bk = d.b + 'x' + d.t;
       const y = g.eben >= 1 ? Math.max(0, g.zielhoehe) : this.h(cx, cz);
       M.makeTranslation(cx, y, cz);
-      const rg = g.rang ?? 0, mod = gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, rg);
+      const rg = g.rang ?? g.dorf?.stufe ?? 0, mod = gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, rg);
       if (!g.fertig) {
         const teil = g.fort / Math.max(1, (d.brett + d.stein) * BAUZEIT);
         const p = this.schar(this.plaene, bk, () => bauplan(d.b, d.t), this.stF); p.dazu(M);
@@ -288,7 +289,10 @@ export class Szene {
       const s = this.schar(this.bauten, g.typ + g.v + 'r' + rg, () => mod.geo, this.stB, { iBau: 1 });
       const n = s.dazu(M); s.daten.iBau![n] = 99;
       if (mod.gruen) this.gruenzeug(g.typ + 'r' + rg, mod.gruen);
-      if (d.art === 'lager') {
+      if (g.typ === 'vogtei') {
+        // Kisten und Stapel vor dem Haus, links neben der Treppe
+        for (let a = 0, q = 0; a < WZAHL && q < 4; a++) if (g.aus[a]) { for (let e = 0; e < Math.min(3, Math.ceil(g.aus[a]! / 8)); e++) this.ware(a, cx - 1.2 + (q & 1) * 0.5, y + 0.09 + e * 0.13, cz + 0.72 + (q >> 1) * 0.42, 0, 0.8); q++; }
+      } else if (d.art === 'lager') {
         let q = 0;
         for (let a = 0; a < WZAHL && q < 12; a++) { const m = g.aus[a]!; if (!m) continue; const px = cx - 0.9 + (q % 4) * 0.6, pz = cz - 0.55 + ((q / 4) | 0) * 0.55; for (let e = 0; e < Math.min(5, Math.ceil(m / 4)); e++) this.ware(a, px, y + 0.09 + e * 0.13, pz, 0, 0.8); q++; }
       } else if (d.art !== 'burg' && d.art !== 'turm') {
@@ -424,7 +428,7 @@ export class Szene {
     }
     if (!typ || !this.geist) { this.feld.count = 0; this.geistKreis = null; return; }
     const d = def(typ);
-    this.geistKreis = d.art === 'zier' ? { x: x + (d.b - 1) / 2, y: y + (d.t - 1) / 2, r: d.radius! } : null;
+    this.geistKreis = d.art === 'zier' || typ === 'vogtei' ? { x: x + (d.b - 1) / 2, y: y + (d.t - 1) / 2, r: d.radius! } : null;
     let z = 0;
     for (let q = 0; q < d.t; q++) for (let p = 0; p < d.b; p++) z += this.h(x + p, y + q);
     z /= d.b * d.t;
@@ -472,13 +476,13 @@ export class Szene {
     const g = this.gewaehlt ? this.w.gebaeude.get(this.gewaehlt) : undefined;
     if (!g) { this.linie.visible = false; this.linieSchluessel = ''; return; }
     const d = def(g.typ), sammelt = d.art === 'sammeln' && g.v === this.ich;
-    const k = g.id + ':' + g.ax + ':' + g.ay;
+    const k = g.id + ':' + g.ax + ':' + g.ay + ':' + (g.dorf?.stufe ?? '');
     this.linie.visible = true;
     if (k === this.linieSchluessel) return;
     this.linieSchluessel = k;
     const cx = sammelt ? g.ax : g.x + (d.b - 1) / 2, cy = sammelt ? g.ay : g.y + (d.t - 1) / 2;
     const r = d.art === 'sammeln' || d.art === 'turm' || d.art === 'burg' || d.art === 'heiler' || d.art === 'mine' || d.art === 'zier' ? d.radius ?? 2 : Math.max(d.b, d.t) * 0.8;
-    this.kreis(cx, cy, r);
+    this.kreis(cx, cy, g.dorf ? dorfKreis(g) : r);
   }
 
   // ---------- Bild ----------
@@ -585,7 +589,7 @@ export class Szene {
       const k = Math.round(p.z) * w.b + Math.round(p.x);
       if (mitBauten && w.gebAuf[k]) {
         const g = w.gebaeude.get(w.gebAuf[k]!)!;
-        if ((g.v === this.ich || this.sieht(g.tx, g.ty)) && p.y < g.zielhoehe + (g.fertig ? gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, g.rang).hoehe * (g.hof && p.x > g.x + def(g.typ).b - 0.5 ? 0.3 : 0.8) : 0.4)) return { x: Math.round(p.x), y: Math.round(p.z), g: g.id };
+        if ((g.v === this.ich || this.sieht(g.tx, g.ty)) && p.y < g.zielhoehe + (g.fertig ? gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, g.rang ?? g.dorf?.stufe).hoehe * (g.hof && p.x > g.x + def(g.typ).b - 0.5 ? 0.3 : 0.8) : 0.4)) return { x: Math.round(p.x), y: Math.round(p.z), g: g.id };
       }
       if (p.y <= this.h(p.x, p.z)) return { x: p.x, y: p.z, g: 0 };
     }
@@ -613,7 +617,7 @@ export class Szene {
     }
     return l;
   }
-  hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe, g.rang).hoehe; }
+  hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe, g.rang ?? g.dorf?.stufe).hoehe; }
 }
 const QD = new THREE.Quaternion();
 const FR = new THREE.Frustum(), KU = new THREE.Sphere(new THREE.Vector3(), CH * 0.75 + 4);

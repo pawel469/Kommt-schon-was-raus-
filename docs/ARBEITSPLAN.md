@@ -14,5 +14,5 @@ Jede Schicht soll für sich Spaß machen.
 10. **Neuer Grafikstil** (fertig): gemalte Landschaft mit Comic-Licht, Gras, Wolken, neue Oberfläche. Offen: Tempo auf echten Grafikkarten messen.
 11. **Boden** (fertig): Bodengüte, Fruchtfolge mit Klee, Mist.
 12. **Wohnviertel** (fertig): gemalte Viertel, Siedler bauen selbst, Wohnwert, drei Hausstufen, Höfe mit Hühnern, Beeten oder Obst.
-13. **Dörfer mit Vogt**: weitere Orte mit eigenem Verwalter, der Stärken und Schwächen hat.
+13. **Dörfer mit Vogt** (fertig): weitere Orte mit eigenem Verwalter, der Stärken und Schwächen hat.
 14. **Entdecken**: Kundschafter, Funde, freundliche Dörfer, Räuber- und Wolfslager.

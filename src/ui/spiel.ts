@@ -64,7 +64,7 @@ export class Spiel {
     this.szene = new Szene(c, w, this.ich, { schatten: g === 'niedrig' ? 0 : g === 'mittel' ? 2048 : 4096, pixel: g === 'hoch' ? Math.min(2, Math.max(1.5, dpr)) : Math.min(dpr, g === 'mittel' ? 1.5 : 1), gras: g === 'niedrig' ? 0 : g === 'mittel' ? 130 : 240 });
     if (this.touch && innerWidth < 700) this.szene.kam.abstand = 40;
     $('ui').innerHTML = `
-<div id="kopf"><div id="waren" class="kiste"></div><div id="zeit" class="kiste"><span id="jahr"></span><button data-a="pause0" id="kpause" aria-label="Pause">II</button><button data-a="tempo" id="ktempo" aria-label="Tempo">1×</button><button data-a="menue" aria-label="Menü">☰</button></div></div>
+<div id="schilder"></div><div id="kopf"><div id="waren" class="kiste"></div><div id="zeit" class="kiste"><span id="jahr"></span><button data-a="pause0" id="kpause" aria-label="Pause">II</button><button data-a="tempo" id="ktempo" aria-label="Tempo">1×</button><button data-a="menue" aria-label="Menü">☰</button></div></div>
 <div id="meld"></div><div id="schritt" class="kiste" hidden></div>
 <div id="karte" class="kiste"><canvas></canvas></div>
 <section id="tafel" class="kiste" hidden><header><h2 id="ttitel"></h2><button data-a="tafel:" aria-label="Schließen">×</button></header><div id="inhalt"></div></section>
@@ -92,6 +92,7 @@ export class Spiel {
     this.tastatur(dt);
     if (this.modus?.a === 'bau') { this.uhrHinw -= dt; if (this.uhrHinw <= 0) this.rechneHinweise(); }
     this.szene.zeichne(dt, Math.min(1, this.rest));
+    this.zeigeSchilder();
     this.uhrUi += dt; this.uhrKarte += dt; this.uhrSich += dt;
     if (this.uhrUi > 0.3) { this.uhrUi = 0; this.anzeige(); stimmung(this.w.winter() ? 1 : 0, this.szene.kam.weite); }
     if (this.uhrKarte > 0.7) { this.uhrKarte = 0; this.maleKarte(); }
@@ -140,7 +141,7 @@ export class Spiel {
       this.alarmBis = w.takt + 250;
     };
     switch (e.t) {
-      case 'fertig': if (mein) this.melde(`${e.text} fertig`, 'gut', e.x, e.y); break;
+      case 'fertig': if (mein && e.text === def('vogtei').name) this.melde('Neuer Ort gegründet. Wähle einen Vogt!', 'ruf', e.x, e.y); else if (mein) this.melde(`${e.text} fertig`, 'gut', e.x, e.y); break;
       case 'besetzt': if (mein) { this.melde(`${e.text} besetzt, dein Land wächst`, 'gut', e.x, e.y); geraeusch('gewinn'); } break;
       case 'erobert':
         if (mein) { this.melde(`${e.text} erobert!`, 'gut', e.x, e.y); geraeusch('gewinn'); }
@@ -150,6 +151,8 @@ export class Spiel {
       case 'schlag': case 'pfeil': { const x = Math.round(e.x2 ?? e.x), y = Math.round(e.y2 ?? e.y); if (!mein && w.land[w.i(x, y)] === this.ich) alarm(x, y); break; }
       case 'erkundet': if (mein) this.melde('Der Geologe ist hier fertig', '', e.x, e.y); break;
       case 'abgesteckt': if (mein) this.melde('Hier gibt es nichts mehr abzustecken', '', e.x, e.y); break;
+      case 'vogt': case 'ort': if (mein) { this.melde(e.text!, 'gut', e.x, e.y); geraeusch('gewinn'); } break;
+      case 'vogtwahl': if (mein) this.melde(`${e.text}: Neue Leute wollen Vogt werden`, 'ruf', e.x, e.y); break;
       case 'ausbau': if (mein) { this.melde(`${e.text} ist jetzt ${RANGNAME[e.n!]!.toLowerCase()}`, 'gut', e.x, e.y); geraeusch('fertig'); } break;
       case 'ueberfall': if (mein) { this.melde('Dein Händler wurde ausgeraubt!', 'schlecht', e.x, e.y); geraeusch('alarm'); } else if (e.n === this.ich) this.melde('Deine Soldaten haben einen Händler ausgeraubt', 'gut', e.x, e.y); break;
       case 'frost': this.melde('Das Wasser ist gefroren, das Eis trägt', 'kalt'); break;
@@ -279,6 +282,24 @@ export class Spiel {
     this.tafel = t; this.anzeige(true);
   }
 
+  /** Ortsnamen über den Vogteien */
+  private schilder = new Map<number, HTMLElement>();
+  private zeigeSchilder(): void {
+    const w = this.w, box = $('schilder'), da = new Set<number>();
+    for (const g of w.gebaeude.values()) {
+      if (!g.dorf || (g.v !== this.ich && !this.szene.sieht(g.tx, g.ty))) continue;
+      const p = this.szene.bildpunkt(g.x + 1, g.y + 1, this.szene.hoeheVon(g) + 0.1);
+      if (!p.vorn || p.x < -90 || p.y < -30 || p.x > innerWidth + 90 || p.y > innerHeight + 30) continue;
+      da.add(g.id);
+      let e = this.schilder.get(g.id);
+      if (!e) { e = document.createElement('div'); this.schilder.set(g.id, e); box.append(e); e.style.setProperty('--f', w.voelker[g.v]!.farbe); }
+      const t = `${g.dorf.name}${g.v === this.ich && !g.dorf.vogt && g.dorf.wahl.length ? ' (Vogt wählen)' : ''}`;
+      if (e.textContent !== t) e.textContent = t;
+      e.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-100%)`;
+    }
+    for (const [id, e] of this.schilder) if (!da.has(id)) { e.remove(); this.schilder.delete(id); }
+  }
+
   // ---------- Bauen ----------
   private beginneBau(typ: Typ): void {
     this.modus = { a: 'bau', typ, x: 0, y: 0, grund: '', fest: false };
@@ -389,6 +410,7 @@ export class Spiel {
       case 'strasse': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneStrasse(id === 1); break;
       case 'viertel': geraeusch('klick'); if (KLEIN()) this.tafel = ''; this.beginneViertel(id === 1); break;
       case 'pinsel': if (this.modus?.a === 'viertel') { geraeusch('klick'); this.modus.r = Math.max(1, Math.min(4, this.modus.r + id)); } break;
+      case 'vogt': this.befehl({ a: 'vogt', g: id, i: Number(t[2]) }, 'gewinn'); break;
       case 'hof': this.befehl({ a: 'hof', g: id, art: Number(t[2]) }, 'setzen'); break;
       case 'hwahl': geraeusch('klick'); this.markt.offen = this.markt.offen === t[1] ? '' : t[1] as 'gib' | 'nimm'; this.anzeige(true); break;
       case 'hware': {

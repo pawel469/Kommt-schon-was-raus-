@@ -1,3 +1,4 @@
+import type { Dorf } from './dorf.ts';
 import type { Beruf, Typ } from './daten.ts';
 
 /** Quelle einer Ware: Gebäude (g) oder Stapel am Boden (p) */
@@ -77,6 +78,8 @@ export interface Gebaeude {
   wohn?: number; // Wohnhaus: zuletzt ermittelter Wohnwert
   steuer?: number; // Wohnhaus: Takte bis zur nächsten Goldmünze
   hof?: { art: number; fertig: boolean; z: number }; // Wohnhaus: kleiner Hof daneben, siehe viertel.ts
+  bezirk?: number; // gehört zu dieser Vogtei
+  dorf?: Dorf; // Vogtei: der Ort, siehe dorf.ts
   steg?: number; // Bootshaus: Uferfeld, an dem das Boot liegt
   handel?: { gib: number; nimm: number; behalte: number }; // Marktplatz: Tauschauftrag
 }
@@ -131,6 +134,7 @@ export type Befehl =
   | { a: 'handel'; g: number; gib: number; nimm: number; behalte: number }
   | { a: 'anbau'; g: number; art: number }
   | { a: 'viertel'; x: number; y: number; r: number; weg: boolean }
+  | { a: 'vogt'; g: number; i: number }
   | { a: 'hof'; g: number; art: number }
   | { a: 'geleit'; g: number; n: number }
   | { a: 'hauptmann' }

@@ -1,5 +1,6 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
+import { DORFABSTAND, ordneBezirke } from './dorf.ts';
 import { raeumeHof, taktViertel } from './viertel.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
 import { erholeKurse } from './handel.ts';
@@ -236,6 +237,7 @@ export class Welt {
     const t = this.i(x + (d.b >> 1), y + d.t);
     if (!this.begehbar(t) || this.boden[t] === FLACH) return 'Eingang versperrt';
     if (this.land[t] !== v) return 'Nicht dein Land';
+    if (typ === 'vogtei') for (const g of this.gebaeude.values()) if (g.v === v && (g.typ === 'burg' || g.typ === 'vogtei') && Math.hypot(g.tx - x - 1, g.ty - y - 3) < DORFABSTAND) return g.typ === 'burg' ? 'Zu nah an der Burg' : 'Zu nah an einer anderen Vogtei';
     if (d.art === 'boote' && liegeplatz(this, x + (d.b >> 1), y + d.t) < 0) return 'Zu weit vom Wasser';
     if (d.art === 'turm') {
       for (const g of this.gebaeude.values()) {
@@ -302,6 +304,7 @@ export class Welt {
     for (let dy = 0; dy < d.t; dy++) for (let dx = 0; dx < d.b; dx++) this.gebAuf[this.i(g.x + dx, g.y + dy)] = 0;
     this.tuerAuf[this.i(g.tx, g.ty)] = 0;
     this.gebaeude.delete(g.id);
+    if (g.dorf) ordneBezirke(this, g.v);
     this.wege.zonenAlt = true;
     this.bewuchsNeu++;
     for (let w = 0; w < WZAHL; w++) {

@@ -55,6 +55,7 @@ export const MEILENSTEINE: Meilenstein[] = [
   { id: 'bier', name: '60 Bier gebraut', ist: erz('bier'), soll: 60 },
   { id: 'strasse', name: '150 Felder Straße', ist: (w, v) => { let n = 0; for (let k = 0; k < w.n; k++) if (w.strasse[k] === 2 && w.land[k] === v) n++; return n; }, soll: 150 },
   { id: 'handel', name: '20 Handelsreisen', ist: (w, v) => w.voelker[v]!.gehandelt ?? 0, soll: 20 },
+  { id: 'stadt', name: 'Eine Stadt gegründet', ist: (w, v) => { let n = 0; for (const g of w.gebaeude.values()) if (g.v === v && g.dorf?.stufe === 2) n++; return n; }, soll: 1 },
   { id: 'jahre', name: 'Fünf Jahre regiert', ist: (w) => Math.floor(w.takt / 6000), soll: 5 },
   { id: 'leute3', name: '500 Siedler', ist: (w, v) => w.zaehleLeute(v).gesamt!, soll: 500 },
 ];

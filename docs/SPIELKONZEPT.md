@@ -53,6 +53,13 @@ Der Spieler malt eine Fläche (`src/sim/viertel.ts`). Dort bauen die Siedler sel
 - **Steuern**: Stattliche Häuser zahlen alle drei Minuten ein Gold, solange der Wohnwert hält. Sonst bleibt das Haus stehen und zahlt nur nichts.
 - **Hof am Haus**: ein Streifen rechts daneben für Hühner, Beete oder Obst, liefert alle zwei Minuten eine Ware.
 
+## Dörfer mit Vogt
+
+Eine Vogtei (`src/sim/dorf.ts`) steht mindestens 16 Felder von Burg und anderen Vogteien weg. Sie gründet einen Ort mit eigenem Namen und ist zugleich Lager.
+
+- **Vogt**: Drei Leute stehen zur Wahl. Jeder kann einen Bereich gut (+25 %) und einen schlecht (−15 %): Holz und Stein, Nahrung, Bergbau, Metall, Bauen, Wohnen, Steuern. Das gilt nur im Umkreis des Ortes. Entlassen geht immer, dann bleibt das Amt drei Minuten leer.
+- **Wachstum**: Ab 60 Einwohnern wird der Weiler zum Dorf, ab 150 mit zwei stattlichen Häusern zur Stadt. Umkreis, Lager und Stärke des Vogts wachsen mit, in der Stadt fällt seine Schwäche weg. Orte schrumpfen nie zurück.
+
 ## Straßen und Handel
 
 - **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.

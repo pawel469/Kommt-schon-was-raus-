@@ -303,6 +303,32 @@ const BAU: Record<Typ, Bau> = {
     m.fenster(-0.85, 0.5, 1.32).fenster(-0.85, 1.15, 1.32);
     return r;
   },
+  vogtei: (m, f, tx) => {
+    // Steinernes Erdgeschoss mit Bogentür, Fachwerk darüber, dazu ein Turm, der mit dem Ort wächst
+    m.sockel(-0.25, -0.35, 2.1, 0.62, 1.5);
+    m.fachwerk(-0.25, 0.62, -0.35, 2.22, 0.66, 1.62);
+    m.dach(-0.25, 1.28, -0.35, 2.22, 0.95, 1.62, DACH.ziegel, { giebel: PUTZ });
+    for (const x of [-1.05, -0.25, 0.35]) m.fenster(x, 0.84, 0.47);
+    m.tuer(tx, 0.42, 0.5, 0.4).fenster(-0.9, 0.2, 0.42, 0, 0.18, 0.2);
+    // Freitreppe und Laube
+    for (let i = 0; i < 3; i++) m.quader(tx, -0.1, 0.62 + i * 0.12, 0.7, 0.24 - i * 0.07, 0.14, STEIN, { streu: 0.08 });
+    m.fenster(-1.37, 0.84, -0.35, 3);
+    const h = 1.75 + rang * 0.42, x = 0.98, z = 0.12;
+    m.aktArt = 5; m.quader(x, -0.7, z, 0.82, 0.7 + h, 0.82, STEIN, { oben: 0.92, streu: 0.03 }); m.aktArt = -1;
+    m.fenster(x, 0.75, z + 0.4, 0, 0.16, 0.26);
+    if (rang) m.zylinder(x, h - 0.5, z + 0.38, 0.19, 0.02, PUTZ, { n: 14 }).fenster(x, 1.35, z + 0.4, 0, 0.16, 0.22);
+    m.quader(x, h, z, 0.9, 0.08, 0.9, 0xc4b189);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.quader(x + sx * 0.33, h + 0.08, z + sz * 0.33, 0.09, 0.44, 0.09, BALKEN);
+    m.zylinder(x, h + 0.2, z, 0.17, 0.2, 0xc99a3f, { r2: 0.09, n: 9 }).kugel(x, h + 0.2, z, 0.05, 0x6b5230, { n: 1 });
+    m.zylinder(x, h + 0.52, z, 0.66, 0.62 + rang * 0.12, DACH.ziegel, { r2: 0, n: 4 });
+    m.kugel(x, h + 1.16 + rang * 0.12, z, 0.06, 0xe8b84a, { n: 1 });
+    flagge(m, x, h + 1.12 + rang * 0.12, z, f, 0.75);
+    if (rang > 0) for (const s of [-1, 1]) { m.zylinder(tx + s * 0.5, 0, 0.72, 0.1, 0.17, 0xb87a55, { r2: 0.13, n: 8 }); m.aktFaerb = 3; m.krone(tx + s * 0.5, 0.33, 0.72, 0.17, 0x6a8b48, 1.1, 14); m.aktFaerb = 0; }
+    if (rang > 1) { m.fachwerk(-0.75, 1.24, 0.12, 0.7, 0.42, 0.5); m.dach(-0.75, 1.66, 0, 0.7, 0.42, 0.8, DACH.ziegel, { achse: 'z', giebel: PUTZ, ueber: 0.08 }); m.fenster(-0.75, 1.36, 0.38); }
+    m.quader(-0.62, 0.7, 0.5, 0.26, 0.5, 0.02, f, { streu: 0 });
+    m.schornstein(-1.0, 1.65, -0.7, 0.75);
+    return { rauch: [-1.0, 2.6, -0.7] };
+  },
   linde: (m) => {
     m.zylinder(0, -0.3, 0, 0.17, 0.42, 0x7d6751, { r2: 0.11, n: 7 }).zylinder(0, 0.1, 0, 0.115, 0.8, 0x7d6751, { r2: 0.08, n: 7 });
     m.balken([0, 0.7, 0], [0.32, 1.2, 0.1], 0.07, 0x7d6751).balken([0, 0.65, 0], [-0.32, 1.15, -0.08], 0.07, 0x7d6751);
@@ -501,7 +527,7 @@ export function hofModell(art: number, b: number): { geo: THREE.BufferGeometry; 
 }
 
 export function gebaeudeModell(typ: Typ, farbe: string, stufe = 0): GebModell {
-  const k = typ + farbe + istFein() + (GEB[typ].art === 'haus' ? stufe : 0);
+  const k = typ + farbe + istFein() + (GEB[typ].art === 'haus' || typ === 'vogtei' ? stufe : 0);
   let g = speicher.get(k);
   if (!g) {
     const m = new Modell(), d = def(typ);

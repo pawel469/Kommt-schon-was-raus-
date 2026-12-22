@@ -3,9 +3,10 @@ import { duenge, ernte, saatgut } from './acker.ts';
 import { rudere, taktBootshaus } from './boote.ts';
 import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
+import { dorfDauer, einfluss, gruendeDorf, lagerPlatz, ordneBezirke, taktDorf } from './dorf.ts';
 import { hausBedarf, taktHaus } from './viertel.ts';
 import {
-  AUSLAGER, BERUFE, EINLAGER, LAGERPLATZ, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def,
+  AUSLAGER, BERUFE, EINLAGER, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def, istLager,
 } from './daten.ts';
 import type { Beruf, GebDef, Ware } from './daten.ts';
 import { AUSGEWACHSEN, BERG, FLACH, GRAS } from './karte.ts';
@@ -120,7 +121,7 @@ export function taktEinheit(w: Welt, u: Einheit): void {
         return;
       }
       zu.kommt[t.w] = Math.max(0, zu.kommt[t.w]! - 1);
-      const lager = zu.fertig && (zu.typ === 'lager' || zu.typ === 'burg');
+      const lager = zu.fertig && (istLager(zu.typ));
       (lager ? zu.aus : zu.ein)[t.w]!++;
       u.traegt = -1; u.tun = null;
       return;
@@ -240,6 +241,9 @@ function baue(w: Welt, g: Gebaeude): boolean {
     g.vorrat = BAUZEIT;
   }
   g.vorrat--; g.fort++;
+  // Ein guter oder schlechter Vogt am Bau: hin und wieder ein Handgriff mehr oder weniger
+  const e = g.bezirk ? einfluss(w, g, 'bau') : 0;
+  if (e && w.takt % 20 < Math.abs(e) / 5 && g.vorrat > 0) { const q = e > 0 ? 1 : -1; g.fort += q; g.vorrat -= q; }
   if (g.fort >= (d.brett + d.stein) * BAUZEIT) stelleFertig(w, g);
   return true;
 }
@@ -249,6 +253,8 @@ export function stelleFertig(w: Welt, g: Gebaeude): void {
   g.fertig = true; g.eben = 1; g.fort = (d.brett + d.stein) * BAUZEIT; g.vorrat = 0;
   for (const m of [W.brett, W.stein]) if (g.ein[m]! > 0) { w.legeAb(g.tx, g.ty, m, g.ein[m]!); g.ein[m] = 0; }
   w.voelker[g.v]!.gebaut++;
+  if (g.typ === 'vogtei') gruendeDorf(w, g);
+  ordneBezirke(w, g.v);
   w.melde({ t: 'fertig', x: g.tx, y: g.ty, v: g.v, text: d.name });
 }
 
@@ -264,7 +270,7 @@ function arbeite(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'arbeit' }
     if (!nah) { if (!w.geheZu(u, zx, zy, d.ziel === 'fels' || d.ziel === 'baum')) { t.s = 2; w.belegt[t.ziel] = 0; g.rast = 60; } return; }
     t.s = 1;
     const volk = w.voelker[u.v]!;
-    t.z = dauerFuer(volk, d.beruf, d.dauer!) * (w.winter() && !stammVon(volk).eisfest && (d.ziel === 'fisch' || d.ziel === 'wasser') ? 2 : 1);
+    t.z = dorfDauer(w, g, dauerFuer(volk, d.beruf, d.dauer!)) * (w.winter() && !stammVon(volk).eisfest && (d.ziel === 'fisch' || d.ziel === 'wasser') ? 2 : 1);
     return;
   }
   if (t.s === 1) {
@@ -423,6 +429,7 @@ export function taktGebaeude(w: Welt, g: Gebaeude): void {
   const d = def(g.typ);
   switch (d.art) {
     case 'burg': notvorrat(w, g); return;
+    case 'lager': taktDorf(w, g); return;
     case 'haus':
       taktHaus(w, g); return;
     case 'sammeln': {
@@ -499,7 +506,7 @@ function werke(w: Welt, g: Gebaeude, d: GebDef): void {
     }
     for (const [n, m] of Object.entries(d.ein!)) g.ein[W[n as Ware]]! -= m!;
   }
-  g.meldung = ''; g.laeuft = true; g.z = dauerFuer(w.voelker[g.v]!, d.beruf, d.dauer!);
+  g.meldung = ''; g.laeuft = true; g.z = dorfDauer(w, g, dauerFuer(w.voelker[g.v]!, d.beruf, d.dauer!));
 }
 
 function foerdere(w: Welt, g: Gebaeude, d: GebDef): boolean {
@@ -612,7 +619,7 @@ export function verteile(w: Welt, volk: Volk): void {
   for (const g of w.gebaeude.values()) {
     if (g.v !== v) continue;
     const d = def(g.typ);
-    const istLager = g.typ === 'lager' || g.typ === 'burg';
+    const alsLager = istLager(g.typ);
     if (!g.fertig) {
       baustellen.push(g);
       for (const [m, soll] of [[W.brett, d.brett], [W.stein, d.stein]] as const) {
@@ -624,10 +631,10 @@ export function verteile(w: Welt, volk: Volk): void {
     }
     for (let k = 0; k < WZAHL; k++) {
       const frei = g.aus[k]! - g.resv[k]!;
-      if (frei > 0) angebot[k]!.push({ q: { g: g.id }, x: g.tx, y: g.ty, frei, lager: istLager });
+      if (frei > 0) angebot[k]!.push({ q: { g: g.id }, x: g.tx, y: g.ty, frei, lager: alsLager });
     }
-    if (istLager) {
-      lager.push({ g, platz: g.typ === 'burg' ? 1e6 : LAGERPLATZ - summe(g.aus) - summe(g.kommt) });
+    if (alsLager) {
+      lager.push({ g, platz: g.typ === 'burg' ? 1e6 : lagerPlatz(g) - summe(g.aus) - summe(g.kommt) });
     }
     if (d.beruf && !g.arbeiter) ohneArbeiter.push(g);
     if (g.pause) continue;

@@ -2,6 +2,7 @@
 import { NAHRUNG, W, def } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { AUSGEWACHSEN, FLACH, GIPFEL } from './karte.ts';
+import { einfluss } from './dorf.ts';
 import type { Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
 
@@ -47,6 +48,8 @@ export function wohnteile(w: Welt, g: Gebaeude): Wohnteil[] {
   if (markt) l.push({ name: 'Markt in der Nähe', wert: 2 });
   if (schrein) l.push({ name: 'Schrein in der Nähe', wert: 1 });
   if (turm) l.push({ name: 'Bewachter Turm', wert: 1 });
+  const vogt = einfluss(w, g, 'wohnen');
+  if (vogt) l.push({ name: vogt > 0 ? 'Beliebter Vogt' : 'Unbeliebter Vogt', wert: vogt > 0 ? 2 : -1 });
   if (laerm) l.push({ name: 'Qualm, Lärm und Gestank', wert: -Math.min(7, laerm) });
   return l;
 }
@@ -100,7 +103,7 @@ export function taktHaus(w: Welt, g: Gebaeude): void {
   if (g.rang !== 2) return;
   g.meldung = g.wohn < SCHWELLE[1]! ? 'Unzufrieden, zahlt keine Steuern' : '';
   if (g.wohn < SCHWELLE[1]!) return;
-  g.steuer = (g.steuer ?? 0) + 60;
+  g.steuer = (g.steuer ?? 0) + Math.round(60 * (1 + (2 * einfluss(w, g, 'steuer')) / 100));
   if (g.steuer < HOCHZEIT || g.aus[W.gold]! >= 3) return;
   g.steuer = 0; g.aus[W.gold]!++; w.voelker[g.v]!.erzeugt[W.gold]!++;
 }
