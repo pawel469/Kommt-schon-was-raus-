@@ -1,0 +1,31 @@
+# Arbeitsstand
+
+Stand: 22.12.2026
+
+## Fertig
+
+- Drei Karten (Flusstal, Seenland, Hochland), ein bis drei Gegner in drei Stärken
+- Alle Warenketten, Träger, Bauarbeiter, Geologen, Grenzgänger, Werkzeug- und Waffenschmiede
+- Türme, Eroberung, Heiler, Hauptmann, Ausbildung mit Gold
+- Jahreszeiten, tragfähiges Eis, Tauwetter, vier Wetterwunder
+- 3D-Darstellung mit Nebel, Tragen, Bauphasen, Schnee, Klangstimmung
+- Bedienung für Maus, Tastatur und Finger, Übersichtskarte, zwölf erste Schritte
+- Automatisches und eigenes Speichern
+
+## Geprüft
+
+- Regeln, Spielstand und ganze Partien durch Tests, darunter: Die ersten Schritte führen auf allen Karten in rund fünf Minuten zu neuen Soldaten
+- Echte Klicks und Fingertipps im Browser, Bilder in drei Bildschirmgrößen
+- Computerpartien enden meist nach 10 bis 35 Minuten; zwei gleich starke harte Gegner können sich auch über 40 Minuten festbeißen
+
+## Offen
+
+- Noch von keinem Menschen durchgespielt: Schwierigkeit und Tempo sind nur an Computerpartien gemessen
+- Bildrate auf echten Handys noch nicht gemessen (das Spiel stellt die Grafik bei Bedarf selbst einfacher)
+- Klang nur auf Fehlerfreiheit geprüft, nicht angehört
+
+## Technisch gut zu wissen
+
+- 10 Takte sind eine Sekunde bei einfachem Tempo. Grafik und Oberfläche ändern die Welt nur über `welt.befehl`.
+- Ändert sich der Aufbau der Welt, muss `FASSUNG` in `src/sim/spielstand.ts` hochgezählt werden.
+- `?pruefen` an der Adresse macht die laufende Partie als `window.spiel` erreichbar.

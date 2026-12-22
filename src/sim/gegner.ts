@@ -220,7 +220,7 @@ function suchePlatz(w: Welt, v: Volk, l: Lage, t: Typ): { x: number; y: number }
 
 function verwalten(w: Welt, v: Volk, l: Lage): void {
   const ki = v.ki!;
-  v.reserve = 8;
+  v.reserve = Math.max(8, Math.round(l.eigene.length * 0.3));
   if (l.bauleute < 3 + ki.stufe && l.waren[W.hammer]! > 1 && l.traegerFrei > 4) w.befehl(v.id, { a: 'spezialist', beruf: 'bauarbeiter', n: 1 });
   v.ausbildung = l.waren[W.gold]! > 6 ? 2 : 1;
   for (const g of l.eigene) {
@@ -269,7 +269,7 @@ function kriegfuehren(w: Welt, v: Volk, l: Lage): void {
 
   if (w.takt < ERSTER_ANGRIFF[ki.stufe]! || w.takt < (ki.merk.pause ?? 0)) return;
   const noetig = MINDESTHEER[ki.stufe]! + ki.welle * (ki.stufe === 0 ? 1 : 2);
-  if (eigene < Math.min(noetig, 40)) return;
+  if (eigene < Math.min(noetig, 30)) return;
   let ziel = waehleZiel(w, v, l);
   if (!ziel) {
     // kein Landweg: auf den Winter warten oder Frost erbitten

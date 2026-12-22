@@ -10,6 +10,7 @@
     "typen": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "partien": "node tests/partien.ts",
+    "klicken": "node tests/klicken.mjs",
     "bilder": "node werkzeuge/bilder.mjs"
   },
   "devDependencies": {

@@ -76,7 +76,7 @@ export class Szene {
     const q = new THREE.PlaneGeometry(1, 1);
     this.balkenH = new Schar(this.s, q, flach(0x1a1410, 0.75), {}, false); this.balkenV = new Schar(this.s, q, flach(0x7ed957, 1), {}, false);
     this.balkenH.netz.renderOrder = 8; this.balkenV.netz.renderOrder = 9;
-    const pk = new THREE.CircleGeometry(0.17, 10); pk.rotateX(-Math.PI / 2);
+    const pk = new THREE.CircleGeometry(0.21, 10); pk.rotateX(-Math.PI / 2);
     this.punkte = new Schar(this.s, pk, flach(0x9dff7a, 0.75, true), {}, false, 512);
     const pf = new THREE.BoxGeometry(0.03, 0.03, 0.5); pf.deleteAttribute('uv');
     this.pfeile = new Schar(this.s, pf, { farbe: new THREE.MeshBasicMaterial({ color: 0x4a3018 }), tiefe: this.stF.tiefe }, {}, false);
@@ -92,7 +92,8 @@ export class Szene {
     for (let i = 0; i < this.nx * Math.ceil(w.h / CH); i++) { const g = new THREE.Group(); this.s.add(g); this.natur.push({ gruppe: g, scharen: [], summe: -1 }); }
     for (let i = 0; i < this.natur.length; i++) this.baueNatur(i);
     const b = [...w.gebaeude.values()].find((g) => g.v === ich && g.typ === 'burg');
-    this.kam.springe(b ? b.tx : w.b / 2, b ? b.ty + 1 : w.h / 2);
+    const eins = b ?? [...w.gebaeude.values()].find((g) => g.v === ich);
+    this.kam.springe(eins ? eins.tx : w.b / 2, eins ? eins.ty + 1 : w.h / 2);
     this.eis = w.eis ? 1 : 0; this.schnee = w.winter() ? 1 : 0;
     this.merke(); this.merke();
     this.groesse();
@@ -370,7 +371,7 @@ export class Szene {
     this.punkte.leeren();
     for (const k of this.hinweise) {
       const x = (k % w.b) + (d.b - 1) / 2, y = ((k / w.b) | 0) + (d.t - 1) / 2;
-      M.makeTranslation(x, this.h(x, y) + 0.1, y); this.punkte.dazu(M);
+      M.makeTranslation(x, this.h(x, y) + 0.3, y); this.punkte.dazu(M);
     }
     this.punkte.fertig();
   }

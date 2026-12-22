@@ -116,3 +116,4 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
  #modus{bottom:64px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:640px),(max-height:520px){body.bautnun #leiste{display:none}body.bautnun #modus{bottom:calc(10px + env(safe-area-inset-bottom))}}

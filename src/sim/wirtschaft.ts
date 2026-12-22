@@ -386,10 +386,24 @@ function stecke(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'abstecken'
 // ---------- Gebäude ----------
 const summe = (l: number[]): number => { let s = 0; for (const n of l) s += n; return s; };
 
+/** Sicherheitsnetz gegen die Abwärtsspirale: Ein ausgeblutetes Volk bekommt langsam Zulauf und etwas Baustoff */
+function notvorrat(w: Welt, g: Gebaeude): void {
+  const v = w.voelker[g.v]!;
+  if ((w.takt + g.id) % 150 !== 0 || v.besiegt || w.burgVon(g.v) !== g) return;
+  let traeger = 0;
+  for (const u of w.einheiten.values()) if (u.v === g.v && u.beruf === 'traeger') traeger++;
+  if (traeger < 14) w.neueEinheit('traeger', g.v, g.tx, g.ty);
+  if ((w.takt + g.id) % 300 !== 0) return;
+  const l = w.zaehleWaren(g.v);
+  if (l[W.brett]! < 3) g.aus[W.brett]!++;
+  if (l[W.stein]! < 3) g.aus[W.stein]!++;
+}
+
 export function taktGebaeude(w: Welt, g: Gebaeude): void {
   if (!g.fertig) return;
   const d = def(g.typ);
   switch (d.art) {
+    case 'burg': notvorrat(w, g); return;
     case 'haus':
       if (g.rest > 0 && (w.takt + g.id) % 22 === 0) { w.neueEinheit('traeger', g.v, g.tx, g.ty); g.rest--; }
       return;
@@ -582,7 +596,7 @@ export function verteile(w: Welt, volk: Volk): void {
       for (const [m, soll] of [[W.brett, d.brett], [W.stein, d.stein]] as const) {
         const verbaut = m === W.brett ? g.verbautB : g.verbautS;
         const offen = soll - verbaut - g.ein[m]! - g.kommt[m]!;
-        for (let k = 0; k < offen; k++) bedarf.push({ g, waren: [m], rang: (g.vorrang ? -50 : 0) + k * 0.8 + (soll - offen) * 0.8 + g.id * 0.002 });
+        for (let k = 0; k < offen; k++) bedarf.push({ g, waren: [m], rang: (g.vorrang ? -50 : d.art === 'haus' ? -5 : 0) + Math.min(1.2, (k + soll - offen) * 0.4) + g.id * 0.0002 });
       }
       continue;
     }

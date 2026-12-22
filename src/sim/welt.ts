@@ -132,6 +132,8 @@ export class Welt {
     return this.gebAuf[i] === 0;
   }
   istWasser(i: number): boolean { return this.boden[i]! <= FLACH; }
+  /** Die erste Stammburg eines Volkes, falls noch eine steht */
+  burgVon(v: number): Gebaeude | undefined { for (const g of this.gebaeude.values()) if (g.v === v && g.typ === 'burg') return g; return undefined; }
   winter(): boolean { return this.takt % JAHR >= WINTER_AB; }
   melde(e: Ereignis): void { this.ereignisse.push(e); if (this.ereignisse.length > 400) this.ereignisse.splice(0, 200); }
   neueId(): number { return this.naechsteId++; }
