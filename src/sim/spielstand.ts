@@ -3,7 +3,7 @@ import { Welt } from './welt.ts';
 import type { Karte } from './karte.ts';
 
 const FELDER = ['hoehe', 'boden', 'erz', 'erzMenge', 'baum', 'fels', 'fisch', 'feld', 'guete', 'pfad', 'strasse', 'viertel', 'land', 'gesteckt', 'gebAuf', 'tuerAuf', 'belegt', 'kundig', 'entdeckt'] as const;
-const EINFACH = ['takt', 'naechsteId', 'eis', 'frostBis', 'tauBis', 'sieger', 'voelker', 'starts'] as const;
+const EINFACH = ['takt', 'naechsteId', 'eis', 'frostBis', 'tauBis', 'sieger', 'voelker', 'starts', 'orte'] as const;
 export const FASSUNG = 1;
 
 function zuText(a: ArrayBufferView): string {
@@ -43,7 +43,7 @@ export function lade(text: string): Welt {
   if (o.viertel) w.viertel = u8('viertel');
   if (w.strasse.some((s) => s > 0)) w.strassenNeu = 1;
   w.land = new Int8Array(ausText(o.land)); w.gebAuf = new Int32Array(ausText(o.gebAuf)); w.tuerAuf = new Int32Array(ausText(o.tuerAuf));
-  w.zufall.s = o.zufall; w.takt = o.takt; w.naechsteId = o.naechsteId; w.eis = o.eis; w.frostBis = o.frostBis; w.tauBis = o.tauBis; w.sieger = o.sieger; w.voelker = o.voelker;
+  w.zufall.s = o.zufall; w.takt = o.takt; w.naechsteId = o.naechsteId; w.eis = o.eis; w.frostBis = o.frostBis; w.tauBis = o.tauBis; w.sieger = o.sieger; w.voelker = o.voelker; w.orte = o.orte ?? [];
   for (const g of o.gebaeude) w.gebaeude.set(g.id, g);
   for (const u of o.einheiten) w.einheiten.set(u.id, u);
   for (const s of o.stapel) { w.stapel.set(s.id, s); w.stapelAuf.set(w.i(s.x, s.y), s.id); }

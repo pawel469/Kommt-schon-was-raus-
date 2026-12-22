@@ -64,6 +64,16 @@ async function pc() {
   await p.click(`[data-a="geleit:${markt}:1"]`); await p.click(`[data-a="geleit:${markt}:1"]`); assert.equal(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).geleit, markt), 2);
   { const vor = await felder(p); await p.evaluate(() => { window.spiel.w.burgVon(0).aus[2] = 60; }); await p.click(`[data-a="kueste:${markt}"]`); assert.ok(await felder(p) > vor, 'Straße zur Küste geplant'); }
   await p.click('[data-a=haus]'); assert.equal(await p.evaluate((g) => window.spiel.w.gebaeude.get(g).handel, markt), undefined);
+  { // Wildnis: Orte im Bild anklicken, Kundschafter, Waren und Soldaten schicken
+    const zu = (art) => p.evaluate((a) => { const s = window.spiel, o = s.w.orte.find((q) => q.art === a && !q.leer); s.brichAb?.(); s.szene.auswahl.clear(); s.w.entdeckt.fill(255); o.gesehen = 1; for (let dy = -6; dy <= 12; dy++) for (let dx = -8; dx <= 8; dx++) if (s.w.drin(o.x + dx, o.y + dy)) s.w.baum[s.w.i(o.x + dx, o.y + dy)] = 0; s.szene.kam.dreh = 0; s.szene.kam.springe(o.x, o.y, 22); return [o.x, o.y, o.id]; }, art);
+    const klick = async (art) => { const [x, y, id] = await zu(art); await p.waitForTimeout(400); const q = await ort(p, x, y); await p.mouse.click(q.x, q.y); await p.waitForTimeout(200); return id; };
+    let id = await klick('fund'); await p.click(`[data-a="hin:${id}"]`);
+    assert.ok(await p.evaluate(() => [...window.spiel.w.einheiten.values()].some((u) => u.v === 0 && u.tun?.a === 'kundschaften')), 'Kundschafter läuft');
+    id = await klick('dorf'); assert.match(await p.textContent('#tafel'), /Freundschaft 0 von 3/);
+    await p.evaluate((i) => { const w = window.spiel.w, o = w.orte.find((q) => q.id === i); w.burgVon(0).aus[o.wunsch.w] += 20; }, id); await p.waitForTimeout(600);
+    await p.click(`[data-a="schenken:${id}"]`); assert.ok(await p.evaluate(() => [...window.spiel.w.einheiten.values()].some((u) => u.tun?.a === 'schenken')), 'Träger bringen Waren');
+    id = await klick('raeuber'); await p.click(`[data-a="jagen:${id}"]`); assert.ok(await p.evaluate((i) => [...window.spiel.w.einheiten.values()].some((u) => u.jagd === i), id), 'Soldaten ziehen los');
+    await p.keyboard.press('Escape'); }
   // Speichern, weiterlaufen, laden
   await p.click('[data-a=menue]'); await p.click('[data-s=speichern]'); assert.equal(await p.textContent('#notiz'), 'Gespeichert.');
   const t0 = await p.evaluate(() => window.spiel.w.takt); await p.click('[data-s=zu]'); await p.waitForTimeout(700);

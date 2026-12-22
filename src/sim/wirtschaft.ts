@@ -4,6 +4,7 @@ import { rudere, taktBootshaus } from './boote.ts';
 import { handle, pflastere, schickePflasterer, taktMarkt, tausch } from './handel.ts';
 import { dauerFuer, stammVon } from './staemme.ts';
 import { dorfDauer, einfluss, gruendeDorf, lagerPlatz, ordneBezirke, taktDorf } from './dorf.ts';
+import { bringe, kundschafte } from './wildnis.ts';
 import { hausBedarf, taktHaus } from './viertel.ts';
 import {
   AUSLAGER, BERUFE, EINLAGER, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def, istLager,
@@ -53,6 +54,9 @@ export function brichAb(w: Welt, u: Einheit): void {
     if (t.s === 0) gibQuelleFrei(w, t.von, t.w);
     const z = w.gebaeude.get(t.zu);
     if (z) z.kommt[t.w] = Math.max(0, z.kommt[t.w]! - 1);
+  } else if (t.a === 'schenken') {
+    const g = w.gebaeude.get(t.g);
+    if (t.s === 0) { if (g) g.resv[t.w] = Math.max(0, g.resv[t.w]! - t.n); } else if (t.s === 1 && t.n > 1) w.legeAb(u.x, u.y, t.w, t.n - 1);
   } else if (t.a === 'werden') {
     if (t.von) gibQuelleFrei(w, t.von, t.w);
     const z = w.gebaeude.get(t.zu);
@@ -182,6 +186,8 @@ export function taktEinheit(w: Welt, u: Einheit): void {
     case 'handeln': handle(w, u, t); return;
     case 'rudern': rudere(w, u, t); return;
     case 'erkunden': erkunde(w, u, t); return;
+    case 'schenken': bringe(w, u, t); return;
+    case 'kundschaften': kundschafte(w, u, t); return;
     case 'abstecken': stecke(w, u, t); return;
   }
 }
@@ -771,11 +777,12 @@ function macheZu(w: Welt, u: Einheit, beruf: Beruf, von: Angebot | null, zu: num
 
 /** Spezialist ohne Gebäude (Bauarbeiter, Geologe, Grenzgänger). Gibt den Hinderungsgrund oder '' */
 export function werbeSpezialist(w: Welt, v: number, beruf: Beruf): string {
-  const wz = BERUFE[beruf].werkzeug!;
-  const m = W[wz];
   const traeger: Einheit[] = [];
   for (const u of w.einheiten.values()) if (u.v === v && u.beruf === 'traeger' && !u.tun && !u.innen) traeger.push(u);
   if (traeger.length === 0) return 'Kein freier Träger';
+  const wz = BERUFE[beruf].werkzeug;
+  if (!wz) { traeger[0]!.weg = []; traeger[0]!.beruf = beruf; return ''; }
+  const m = W[wz];
   const liste: Angebot[] = [];
   for (const g of w.gebaeude.values()) if (g.v === v && g.fertig && g.aus[m]! > g.resv[m]!) liste.push({ q: { g: g.id }, x: g.tx, y: g.ty, frei: 1, lager: true });
   for (const s of w.stapel.values()) if (s.w === m && s.n > s.resv && w.land[w.i(s.x, s.y)] === v) liste.push({ q: { p: s.id }, x: s.x, y: s.y, frei: 1, lager: false });

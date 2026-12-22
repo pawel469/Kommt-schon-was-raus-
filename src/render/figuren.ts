@@ -6,7 +6,7 @@ import { BALKEN, Modell } from './bauteile.ts';
 const HAUT = 0xd9a57e, EISEN = 0xc2cad0, HOLZ = 0x94683c;
 /** Farbe von Hut oder Schürze */
 export const BERUFSFARBE: Partial<Record<Beruf, number>> = {
-  traeger: 0x8a6a48, bauarbeiter: 0xe8b83a, geologe: 0x9a9a9a, pionier: 0x4f8f8a, holzfaeller: 0x9c4a2c, foerster: 0x4a7a38,
+  traeger: 0x8a6a48, bauarbeiter: 0xe8b83a, geologe: 0x9a9a9a, pionier: 0x4f8f8a, kundschafter: 0x4f7a3c, holzfaeller: 0x9c4a2c, foerster: 0x4a7a38,
   saeger: 0xc08a50, steinmetz: 0xb8b2a6, fischer: 0x5a86a0, wasserholer: 0x6aa6c8, bauer: 0xe2c25a, mueller: 0xf4eee0, baecker: 0xffffff,
   zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea, haendler: 0x3f6f8f,
 };
@@ -35,6 +35,7 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   // Kopfbedeckung
   m.aktFaerb = 2;
   if (b === 'haendler') m.zylinder(0, 0.84, 0, 0.27, 0.035, 0xffffff, { n: 9 }).zylinder(0, 0.87, 0, 0.13, 0.17, 0xffffff, { r2: 0.11, n: 8 });
+  else if (b === 'kundschafter') m.zylinder(0, 0.83, -0.01, 0.2, 0.16, 0xffffff, { r2: 0.1, n: 9 }).zylinder(0, 0.99, -0.03, 0.1, 0.14, 0xffffff, { r2: 0.01, n: 8 }).balken([0.12, 0.92, -0.04], [0.24, 1.14, -0.16], 0.035, 0xffffff);
   else if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') {
     m.zylinder(0, 0.84, 0, 0.25, 0.035, 0xffffff, { n: 8 }).zylinder(0, 0.87, 0, 0.14, 0.11, 0xffffff, { r2: 0.09, n: 8 });
   } else if (b === 'baecker' || b === 'mueller') m.zylinder(0, 0.86, 0, 0.12, 0.12, 0xffffff, { r2: 0.16, n: 8 });
@@ -64,6 +65,7 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   if (b === 'holzfaeller' || b === 'metzger') { stiel(0.36); m.quader(x, y - 0.14, 0.32, 0.03, 0.17, 0.1, EISEN); }
   else if (b === 'bauarbeiter' || b === 'schmied' || b === 'geologe') { stiel(0.26); m.quader(x, y - 0.08, 0.27, 0.08, 0.17, 0.08, 0x83898e); }
   else if (b === 'steinmetz' || b === 'bergmann') { stiel(0.36); m.balken([x, y - 0.2, 0.28], [x, y, 0.37], 0.045, 0x8b9298).balken([x, y, 0.37], [x, y + 0.2, 0.28], 0.045, 0x8b9298); }
+  else if (b === 'kundschafter') m.balken([x, y - 0.32, 0.02], [x, y + 0.62, 0.06], 0.035, HOLZ).kugel(x, y + 0.64, 0.06, 0.045, 0xe8b84a, { streu: 0 });
   else if (b === 'pionier') { stiel(0.42); m.quader(x, y - 0.06, 0.46, 0.14, 0.025, 0.17, 0x9aa2a8); }
   else if (b === 'bauer') { stiel(0.45); m.balken([x, y, 0.45], [x - 0.3, y - 0.05, 0.38], 0.045, EISEN); }
   else if (b === 'fischer') { stiel(0.95, 0xb99a62); m.balken([x, y, 0.95], [x, y - 0.55, 1.0], 0.01, 0xe8e8e8); }
@@ -89,6 +91,7 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
     m.aktTeil = 0; m.quader(0.05, 0.42, -0.15, 0.11, 0.32, 0.09, 0x7a5230).quader(0.05, 0.74, -0.15, 0.08, 0.06, 0.06, 0xe8e0d0);
   }
   m.aktTeil = 0; m.aktFaerb = 0;
+  if (b === 'kundschafter') { m.aktFaerb = 2; m.quader(0, 0.2, -0.145, 0.36, 0.48, 0.04, 0xe8e8e8, { oben: 0.72 }); m.aktFaerb = 0; m.quader(0, 0.4, -0.2, 0.24, 0.2, 0.1, 0x8a5f38).zylinder(0, 0.6, -0.2, 0.05, 0.05, 0xd9ccb0, { n: 8 }); }
   if (b === 'geologe') m.quader(0, 0.36, -0.17, 0.24, 0.27, 0.13, 0x7a5a3a);
   if (b === 'pionier' || b === 'hauptmann') {
     m.balken([-0.08, 0.35, -0.15], [-0.08, 1.32, -0.17], 0.03, BALKEN);

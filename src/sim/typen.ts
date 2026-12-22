@@ -14,6 +14,8 @@ export type Tun =
   | { a: 'pflastern'; ziel: number; s: 0 | 1; z: number }
   | { a: 'handeln'; ziel: number; s: 0 | 1 | 2; z: number; gib: number; n: number; nimm: number; m: number }
   | { a: 'rudern'; ziel: number; land: number; s: 0 | 1 | 2 | 3 | 4; z: number; n: number } // zum Ufer, hinaus, Netz, zurück, heim
+  | { a: 'schenken'; ort: number; w: number; n: number; g: number; s: 0 | 1 | 2 }
+  | { a: 'kundschaften'; ax: number; ay: number; s: 0 | 1; z: number }
   | { a: 'erkunden'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number }
   | { a: 'abstecken'; ax: number; ay: number; ziel: number; s: 0 | 1; z: number };
 
@@ -37,6 +39,7 @@ export interface Einheit {
   ordre: { x: number; y: number; frei: boolean } | null; // Marschbefehl; frei = greift unterwegs an
   verteidigt: number; // aus diesem Turm herausgetreten
   ruhe: number; // Wartezeit bis zum nächsten Versuch
+  jagd?: number; // Soldat greift diese Bande an, siehe wildnis.ts
   geleit?: number; // Soldat begleitet den Händler dieses Marktplatzes
 }
 
@@ -110,6 +113,7 @@ export interface Volk {
   gehandelt?: number; // abgeschlossene Handelsreisen
   verkauft?: number[]; // je Ware: um so viel Prozent ist ihr Preis gefallen, erholt sich von selbst
   gekauft?: number[]; // je Ware: um so viel Prozent ist sie teurer geworden
+  lager?: number; // besiegte Räuberlager und Wolfsbauten
   marken?: string[]; // erreichte Meilensteine
 }
 
@@ -135,6 +139,8 @@ export type Befehl =
   | { a: 'anbau'; g: number; art: number }
   | { a: 'viertel'; x: number; y: number; r: number; weg: boolean }
   | { a: 'vogt'; g: number; i: number }
+  | { a: 'jagen'; ids: number[]; o: number }
+  | { a: 'schenken'; o: number }
   | { a: 'hof'; g: number; art: number }
   | { a: 'geleit'; g: number; n: number }
   | { a: 'hauptmann' }

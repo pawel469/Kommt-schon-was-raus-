@@ -6,6 +6,7 @@ import type { Welt } from './welt.ts';
 import { KLEE, KLEEBLUETE } from './acker.ts';
 import { AUSGEWACHSEN } from './karte.ts';
 import { planeStrasse, setzeGeleit, setzeHandel } from './handel.ts';
+import { ortVonNr, schenke } from './wildnis.ts';
 import { waehleVogt } from './dorf.ts';
 import { legeHof, maleViertel } from './viertel.ts';
 import { brichAb, werbeSpezialist } from './wirtschaft.ts';
@@ -50,14 +51,14 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       return '';
     }
     case 'spezialist': {
-      if (b.beruf !== 'bauarbeiter' && b.beruf !== 'geologe' && b.beruf !== 'pionier') return 'Kein Spezialist';
+      if (b.beruf !== 'bauarbeiter' && b.beruf !== 'geologe' && b.beruf !== 'pionier' && b.beruf !== 'kundschafter') return 'Kein Spezialist';
       if (b.n > 0) return werbeSpezialist(w, v, b.beruf);
       let weg: Einheit | null = null;
       for (const u of w.einheiten.values()) if (u.v === v && u.beruf === b.beruf && (!weg || (weg.tun && !u.tun))) weg = u;
       if (!weg) return `Kein ${BERUFE[b.beruf].name} da`;
       brichAb(w, weg);
       weg.beruf = 'traeger';
-      w.legeAb(weg.x, weg.y, W[BERUFE[b.beruf].werkzeug!]);
+      const wz = BERUFE[b.beruf].werkzeug; if (wz) w.legeAb(weg.x, weg.y, W[wz]);
       return '';
     }
     case 'schicke': {
@@ -68,7 +69,9 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       l.forEach((u, k) => {
         const f = felder[k] ?? w.i(b.x, b.y), x = f % w.b, y = (f / w.b) | 0;
         if (istSoldat(u.beruf)) {
-          delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.belagert = 0; u.verteidigt = 0; u.ruhe = 0; u.ordre = { x, y, frei: b.frei };
+          delete u.jagd; delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.belagert = 0; u.verteidigt = 0; u.ruhe = 0; u.ordre = { x, y, frei: b.frei };
+        } else if (u.beruf === 'kundschafter') {
+          brichAb(w, u); u.tun = { a: 'kundschaften', ax: b.x, ay: b.y, s: 0, z: 0 };
         } else if (u.beruf === 'geologe' || u.beruf === 'pionier') {
           brichAb(w, u);
           u.tun = { a: u.beruf === 'geologe' ? 'erkunden' : 'abstecken', ax: b.x, ay: b.y, ziel: -1, s: 0, z: 0 };
@@ -80,11 +83,19 @@ export function fuehreAus(w: Welt, v: number, b: Befehl): string {
       const g = w.gebaeude.get(b.g);
       if (!g || g.v === v || !w.istWehr(g) || !g.fertig) return 'Nur fertige feindliche Wehrbauten können erobert werden';
       const l = leute(b.ids).filter((u) => istSoldat(u.beruf));
-      for (const u of l) { delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.ordre = null; u.verteidigt = 0; u.ruhe = 0; u.belagert = g.id; }
+      for (const u of l) { delete u.jagd; delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.ordre = null; u.verteidigt = 0; u.ruhe = 0; u.belagert = g.id; }
       return l.length ? '' : 'Keine Soldaten ausgewählt';
     }
+    case 'jagen': {
+      const o = ortVonNr(w, b.o);
+      if (!o?.bande || o.leer) return 'Hier gibt es nichts zu bekämpfen';
+      const l = leute(b.ids).filter((u) => istSoldat(u.beruf));
+      for (const u of l) { delete u.geleit; u.tun = null; u.weg = []; u.feind = 0; u.ordre = null; u.belagert = 0; u.verteidigt = 0; u.ruhe = 0; u.jagd = o.id; }
+      return l.length ? '' : 'Keine freien Soldaten';
+    }
+    case 'schenken': { const o = ortVonNr(w, b.o); return o ? schenke(w, v, o) : 'Kein Dorf'; }
     case 'halt':
-      for (const u of leute(b.ids)) { if (istSoldat(u.beruf)) { delete u.geleit; u.tun = null; u.weg = []; u.ordre = null; u.feind = 0; u.belagert = 0; } else brichAb(w, u); }
+      for (const u of leute(b.ids)) { if (istSoldat(u.beruf)) { delete u.jagd; delete u.geleit; u.tun = null; u.weg = []; u.ordre = null; u.feind = 0; u.belagert = 0; } else brichAb(w, u); }
       return '';
     case 'werkzeug': volk.auftrag[b.w] = Math.max(0, Math.min(20, volk.auftrag[b.w]! + b.n)); return '';
     case 'auto': volk.auto = b.an; return '';

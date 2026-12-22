@@ -17,6 +17,9 @@ import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
 import { dorfKreis } from '../sim/dorf.ts';
+import { lebende } from '../sim/wildnis.ts';
+import type { Ort } from '../sim/wildnis.ts';
+import { ortsmodell, wolf } from './wildnis.ts';
 import { laubstoff } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, hofModell, saegeblatt } from './gebaeude.ts';
 import { nassNeben as liegt } from '../sim/boote.ts';
@@ -48,7 +51,7 @@ export class Szene {
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
   private ringe: Schar; private balkenH: Schar; private balkenV: Schar; private punkte: Schar; private pfeile: Schar;
   private natur: { gruppe: THREE.Group; scharen: Schar[]; summe: number }[] = []; private nx: number;
-  private kaehne: Schar; private esel: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
+  private kaehne: Schar; private esel: Schar; private woelfe: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
   private naturGeo: { g: THREE.BufferGeometry; st: 'n' | 'f' }[];
   private lagen = new Map<number, Lage>(); private raeder = new Map<number, number>();
   private flug: { x: number; y: number; z: number; x2: number; y2: number; z2: number; t: number; d: number }[] = [];
@@ -84,6 +87,7 @@ export class Szene {
     this.steine = new Schar(this.s, natur.grenzstein(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, true, 256);
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
     this.esel = new Schar(this.s, esel(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
+    this.woelfe = new Schar(this.s, wolf(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
     this.boote = new Schar(this.s, boot(), this.stF); this.kaehne = new Schar(this.s, kahn(), this.stF);
     this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock(), natur.klee(false), natur.klee(true)]
       .map((g) => ({ g, st: 'n' as const }));
@@ -314,8 +318,69 @@ export class Szene {
       }
       if (w.takt - g.alarm < 30 && Math.random() < dt * 5) this.teil.dazu(cx, y + mod.hoehe * 0.6, cz + d.t / 2, 0, 0.5, 0.2, 0x55504c, 0.3, 1.4, { wuchs: 0.3, a: 0.5 });
     }
-    for (const m of [this.bauten, this.gerueste, this.plaene, this.gruen]) for (const s of m.values()) s.fertig();
     this.fluegel.fertig(); this.saege.fertig();
+  }
+  private bautenFertig(): void { for (const m of [this.bauten, this.gerueste, this.plaene, this.gruen]) for (const s of m.values()) s.fertig(); }
+
+  // ---------- Wildnis ----------
+  gewaehltOrt = 0;
+  private bandenLage = new Map<number, { x: number; y: number; w: number }>();
+  ortBei(px: number, py: number): Ort | null {
+    let best: Ort | null = null, bd = 1e9; const p = this.punkt(px, py);
+    for (const o of this.w.orte) {
+      if (o.leer || !this.sieht(o.x, o.y)) continue;
+      const b = o.bande, q = b && b.s ? this.bildpunkt(b.x, b.y, 0.4) : null, d = q ? Math.hypot(q.x - px, q.y - py) / 14 : 99;
+      const e = p ? Math.hypot(p.x - o.x, p.y - o.y + (o.art === 'fund' ? 0 : 0.6)) : 99, m = Math.min(d < 3 ? d : 99, e < (o.art === 'fund' ? 1.5 : 3.2) ? e : 99);
+      if (m < bd && m < 90) { bd = m; best = o; }
+    }
+    return best;
+  }
+  private zeichneWildnis(dt: number): void {
+    const w = this.w, zeit = (w.takt + this.alpha) / 10; this.woelfe.leeren();
+    for (const o of w.orte) {
+      if ((o.leer && o.art === 'fund') || !this.sieht(o.x, o.y)) continue;
+      const mod = ortsmodell(o.art, o.fund, o.freund >= 0 ? w.voelker[o.freund]!.farbe : ''), k = 'ort' + o.art + (o.art === 'fund' ? o.fund : '') + o.freund, y = this.h(o.x, o.y);
+      if (!o.leer) {
+        M.makeTranslation(o.x, y, o.y); const s = this.schar(this.bauten, k, () => mod.geo, this.stB, { iBau: 1 }), n = s.dazu(M); s.daten.iBau![n] = 99;
+        if (mod.gruen) this.gruenzeug(k, mod.gruen);
+        if (mod.feuer) {
+          const [fx, fy, fz] = mod.feuer;
+          if (Math.random() < dt * 16) this.teil.dazu(o.x + fx + (Math.random() - 0.5) * 0.16, y + fy, o.y + fz + (Math.random() - 0.5) * 0.16, 0, 0.75, 0, Math.random() < 0.5 ? 0xffb03a : 0xff7a2c, 0.13, 0.55, { a: 0.95 });
+          if (Math.random() < dt * 2.5) this.teil.dazu(o.x + fx, y + fy + 0.4, o.y + fz, 0.15, 0.6, 0.05, 0xc9c6c0, 0.2, 2.6, { wuchs: 0.28, a: 0.35 });
+        }
+      }
+      if (o.leer) continue;
+      if (o.art === 'dorf') for (let i = 0; i < 4; i++) this.wicht('bauer', o.x + [-0.9, 0.95, -1.4, 1.7][i]!, o.y + [1.3, 1.35, 0.3, 0.9][i]!, [2.4, -2.4, 0.6, -0.4][i]! + Math.sin(zeit * 0.3 + i) * 0.4, 0, zeit, i, 0xb9a36a, [0xd8b04c, 0x9c4a2c, 0x4f8f8a, 0xe6c566][i]!);
+      if (o.art === 'fund' && o.fund === 2) for (let i = 0; i < 2; i++) this.wicht('traeger', o.x + [1.0, 0.0][i]!, o.y + [0.9, 0.85][i]!, [-2.2, 1.6][i]!, 0, zeit, i, 0x9a8a72, 0x8a6a48);
+      const b = o.bande; if (!b) continue;
+      const gx = b.x + (b.zx - b.x) * b.t, gy = b.y + (b.zy - b.y) * b.t; if (b.s && !this.sieht(Math.round(gx), Math.round(gy))) continue;
+      let l = this.bandenLage.get(o.id); if (!l) { l = { x: gx, y: gy, w: 0 }; this.bandenLage.set(o.id, l); }
+      l.x += (gx - l.x) * Math.min(1, dt * 9); l.y += (gy - l.y) * Math.min(1, dt * 9);
+      const kampf = w.takt - b.alarm < 25, geht = b.s > 0 && b.t > 0 && !kampf; let ziel = geht ? Math.atan2(b.zx - b.x, b.zy - b.y) : l.w;
+      if (kampf) { let nd = 9; for (const u of w.soldatenDraussen) { const d = Math.hypot(u.x - gx, u.y - gy); if (d < nd) { nd = d; ziel = Math.atan2(u.x - gx, u.y - gy); } } }
+      l.w += Math.atan2(Math.sin(ziel - l.w), Math.cos(ziel - l.w)) * Math.min(1, dt * 7);
+      const n = lebende(o);
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4 + 0.5, r = b.s || kampf ? 0.35 + (i % 3) * 0.38 : 1.15 + (i % 2) * 0.35, x = l.x + Math.cos(a) * r, z = l.y + Math.sin(a) * r * 0.8 + (b.s || kampf ? 0 : 0.8), wi = b.s || kampf ? l.w + Math.sin(i * 9) * 0.3 : Math.atan2(l.x - x, l.y + 0.8 - z) + Math.sin(zeit * 0.4 + i) * 0.3;
+        if (o.art === 'raeuber') this.wicht('holzfaeller', x, z, wi, geht ? 1 : kampf ? 2 : 0, zeit, i, 0x5a463c, 0x3a3230);
+        else {
+          const ph = zeit * 11 + i * 1.7, sch = geht ? Math.sin(ph) * 0.7 : 0; P.set(x, this.h(x, z) + (geht ? Math.abs(Math.cos(ph)) * 0.05 : kampf ? Math.max(0, Math.sin(zeit * 9 + i * 2)) * 0.12 : 0), z); Q.setFromAxisAngle(OBEN, wi); S.set(1.05, 1.05, 1.05);
+          const q = this.woelfe.dazu(M.compose(P, Q, S)); this.woelfe.daten.iGlied!.set([sch, 0, 0, 0], q * 4); this.woelfe.daten.iVolk!.set([1, 1, 1], q * 3); this.woelfe.daten.iBeruf!.set([1, 1, 1], q * 3);
+        }
+      }
+      if (b.lp < b.max * 0.99) {
+        const kq = this.kam.k.quaternion, q = b.lp / b.max, br = 1.3, hy = this.h(l.x, l.y) + 1.55;
+        P.set(l.x, hy, l.y); S.set(br + 0.08, 0.15, 1); this.balkenH.dazu(M.compose(P, kq, S)); R.set(-(1 - q) * br * 0.5, 0, 0.01).applyQuaternion(kq); P.add(R); S.set(br * Math.max(0.02, q), 0.09, 1); this.balkenV.dazu(M.compose(P, kq, S));
+      }
+    }
+    this.woelfe.fertig();
+  }
+  /** Eine Figur, die keine Einheit ist; art 0 steht, 1 geht, 2 kämpft */
+  private wicht(b: Beruf, x: number, y: number, w: number, art: number, zeit: number, i: number, kittel: number, hut: number): void {
+    const ph = zeit * 9 + i * 1.7, f = this.figuren.get(b)!, q = ((zeit * 1.1 + i * 0.37) % 1 + 1) % 1, bein = art === 1 ? Math.sin(ph) * 0.65 : 0;
+    P.set(x, this.h(x, y), y); Q.setFromAxisAngle(OBEN, w); S.set(0.74, 0.87, 0.74); const n = f.dazu(M.compose(P, Q, S));
+    f.daten.iGlied!.set([bein, art === 1 ? Math.abs(Math.cos(ph)) * 0.035 : Math.sin(zeit * 2 + i) * 0.006, art === 2 ? (q < 0.6 ? -0.5 - (q / 0.6) * 2.2 : -2.7 + ((q - 0.6) / 0.4) * 2.2) : -bein * 0.8, art === 2 ? -0.7 : bein * 0.8], n * 4);
+    C.set(kittel); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3); C.set(hut); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
   }
 
   // ---------- Leute ----------
@@ -389,6 +454,7 @@ export class Szene {
       }
       if (geht && soldat && this.schnee < 0.3 && Math.random() < dt * 0.7) this.teil.dazu(x, z + 0.05, y, 0, 0.15, 0, 0xcbb890, 0.14, 0.7, { wuchs: 0.25, a: 0.35 });
     }
+    this.zeichneWildnis(dt); this.bautenFertig();
     for (const f of [...this.figuren.values(), ...this.truppen]) f.fertig();
     this.esel.fertig();
     for (const k of ruft) if (!this.anleger.has(k)) this.anleger.set(k, 0);
@@ -587,7 +653,7 @@ export class Szene {
       r.at(t, p);
       if (p.x < -0.5 || p.z < -0.5 || p.x > w.b - 0.5 || p.z > w.h - 0.5) { if (p.y < 0) return null; continue; }
       const k = Math.round(p.z) * w.b + Math.round(p.x);
-      if (mitBauten && w.gebAuf[k]) {
+      if (mitBauten && w.gebAuf[k]! > 0) {
         const g = w.gebaeude.get(w.gebAuf[k]!)!;
         if ((g.v === this.ich || this.sieht(g.tx, g.ty)) && p.y < g.zielhoehe + (g.fertig ? gebaeudeModell(g.typ, w.voelker[g.v]!.farbe, g.rang ?? g.dorf?.stufe).hoehe * (g.hof && p.x > g.x + def(g.typ).b - 0.5 ? 0.3 : 0.8) : 0.4)) return { x: Math.round(p.x), y: Math.round(p.z), g: g.id };
       }

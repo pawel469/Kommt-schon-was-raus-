@@ -60,6 +60,16 @@ Eine Vogtei (`src/sim/dorf.ts`) steht mindestens 16 Felder von Burg und anderen 
 - **Vogt**: Drei Leute stehen zur Wahl. Jeder kann einen Bereich gut (+25 %) und einen schlecht (−15 %): Holz und Stein, Nahrung, Bergbau, Metall, Bauen, Wohnen, Steuern. Das gilt nur im Umkreis des Ortes. Entlassen geht immer, dann bleibt das Amt drei Minuten leer.
 - **Wachstum**: Ab 60 Einwohnern wird der Weiler zum Dorf, ab 150 mit zwei stattlichen Häusern zur Stadt. Umkreis, Lager und Stärke des Vogts wachsen mit, in der Stadt fällt seine Schwäche weg. Orte schrumpfen nie zurück.
 
+## Wildnis
+
+Zwischen den Völkern liegen Orte, gerecht um die Kartenmitte gedreht (`src/sim/wildnis.ts`). Im Feldzug gibt es sie nicht.
+
+- **Kundschafter**: Jedes Volk hat anfangs einen. Er geht zum gewählten Ziel, sucht danach selbst weiter und kommt dann heim.
+- **Funde**: Karren, Truhe, verirrte Siedler, Werkzeugkiste, Runenstein, Kartenmacher. Wer zuerst da ist, bekommt den Inhalt.
+- **Freie Dörfer** wünschen sich Waren, Träger bringen sie hin. Nach drei Wünschen sind sie verbündet: acht Siedler, das Land ringsum und alle drei Minuten eine Gabe.
+- **Räuber** (ab Minute 8) und **Wölfe** (nur im Winter) holen bis zu fünf Waren aus ungeschützten Betrieben. Ein besetzter Turm im Umkreis von neun Feldern hält sie fern. Siedler verletzen sie nie.
+- **Kampf**: Eine Bande hat gemeinsame Lebenskraft. Müßige Soldaten greifen von selbst ein, acht reichen für ein Räuberlager. Der Sieger bekommt die ganze Beute, auch die geraubte.
+
 ## Straßen und Handel
 
 - **Straßen** legt der Spieler: Anfang und Ende zeigen, das Spiel sucht den Verlauf. Drei Felder kosten einen Stein, Bauarbeiter pflastern. Auf Pflaster läuft jeder doppelt so schnell wie auf Gras, auch der Feind. Trampelpfade entstehen weiter von selbst und sind etwas schneller als Gras.

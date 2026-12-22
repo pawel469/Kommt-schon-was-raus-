@@ -3,6 +3,7 @@ import { BOGENWEITE, SCHADEN, SCHLAG, def } from './daten.ts';
 import { maxLp, stammVon, truppeVon } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
+import { bandeNahe, ortVonNr, triffBande } from './wildnis.ts';
 import { begleite } from './handel.ts';
 import { bewege } from './wirtschaft.ts';
 
@@ -26,7 +27,7 @@ function hauptmannNahe(w: Welt, u: Einheit): boolean {
   return false;
 }
 
-function treffe(w: Welt, von: Einheit | null, ziel: Einheit, s: number, pfeil = false): void {
+export function treffe(w: Welt, von: Einheit | null, ziel: Einheit, s: number, pfeil = false): void {
   ziel.lp -= pfeil && truppeVon(w, ziel) === 3 ? s * SCHILD : s;
   if (von && !ziel.feind && !(ziel.ordre && !ziel.ordre.frei)) ziel.feind = von.id;
   if (ziel.lp <= 0 && w.einheiten.has(ziel.id)) {
@@ -63,6 +64,8 @@ export function taktSoldat(w: Welt, u: Einheit): void {
     if (g && g.v === u.v && g.besatzung.length < def(g.typ).besatzung!) { u.tun = { a: 'einziehen', zu: g.id }; u.weg = []; return; }
   }
 
+  if (!u.jagd && !u.belagert && !u.geleit && (!u.ordre || u.ordre.frei) && (w.takt + u.id) % 10 === 0) { const o = bandeNahe(w, u, 9); if (o) u.jagd = o.id; }
+  if (u.jagd) { jage(w, u); return; }
   if (u.belagert) { belagere(w, u); return; }
 
   if (u.geleit && !u.ordre) begleite(w, u);
@@ -143,6 +146,28 @@ function kaempfe(w: Welt, u: Einheit, f: Einheit): void {
   }
 }
 
+/** Auf Räuber oder Wölfe losgehen, wo immer sie gerade sind */
+function jage(w: Welt, u: Einheit): void {
+  const o = ortVonNr(w, u.jagd!), b = o?.bande;
+  if (!o || !b || o.leer) { delete u.jagd; u.weg = []; return; }
+  if (!bewege(w, u, MARSCH)) return;
+  const d = Math.hypot(b.x - u.x, b.y - u.y), weit = u.beruf === 'bogen' ? BOGENWEITE + (truppeVon(w, u) === 0 ? WEITER : 0) : truppeVon(w, u) === 1 ? SPEER + 0.5 : 1.9;
+  if (d <= weit) {
+    if (u.cd > 0) return;
+    u.cd = SCHLAG[u.beruf as 'schwert'];
+    const nah = u.beruf !== 'bogen' || d < 1.9;
+    w.melde(nah ? { t: 'schlag', x: (u.x + b.x) / 2, y: (u.y + b.y) / 2, v: u.v } : { t: 'pfeil', x: u.x, y: u.y, x2: b.x, y2: b.y, v: u.v });
+    if (nah || w.zufall.naechste() < 0.82) triffBande(w, u.v, o, schaden(w, u) * (nah && u.beruf === 'bogen' ? 0.6 : 1));
+    return;
+  }
+  if (u.ruhe > 0) return;
+  u.ruhe = 8;
+  // Im Kreis um die Bande verteilen
+  const a = u.id * 2.4, r = u.beruf === 'bogen' ? 4 : 1, x = b.x + Math.round(Math.cos(a) * r), y = b.y + Math.round(Math.sin(a) * r);
+  if ((w.drin(x, y) && w.begehbar(w.i(x, y)) && w.geheZu(u, x, y)) || w.geheZu(u, b.x, b.y, true)) { if (b.s && u.weg.length > 5) u.weg = u.weg.slice(-5); return; }
+  delete u.jagd;
+}
+
 function belagere(w: Welt, u: Einheit): void {
   const g = w.gebaeude.get(u.belagert);
   if (!g || g.v === u.v || !g.fertig || !w.istWehr(g)) { u.belagert = 0; return; }
@@ -210,7 +235,7 @@ export function versorgeTuerme(w: Welt, volk: Volk): void {
       const q = kommt.get(id) ?? { s: 0, b: 0 };
       if (u.beruf === 'schwert') q.s++; else q.b++;
       kommt.set(id, q);
-    } else if (!u.tun && !u.feind && !u.ordre && !u.belagert && !u.geleit && w.land[w.i(u.x, u.y)] === v) frei.push(u);
+    } else if (!u.tun && !u.feind && !u.ordre && !u.belagert && !u.geleit && !u.jagd && w.land[w.i(u.x, u.y)] === v) frei.push(u);
   }
   for (const g of w.gebaeude.values()) {
     if (g.v !== v || !g.fertig) continue;
@@ -258,6 +283,11 @@ function schiesse(w: Welt, g: Gebaeude, n: number): void {
     if (f.v === g.v) continue;
     const d = Math.hypot(f.x - g.tx, f.y - g.ty);
     if (d < BOGENWEITE + 2.5) ziele.push({ f, d });
+  }
+  if (!ziele.length) {
+    const o = w.orte.find((q) => !q.leer && q.bande && Math.hypot(q.bande.x - g.tx, q.bande.y - g.ty) < BOGENWEITE + 2.5);
+    if (o) { w.melde({ t: 'pfeil', x: g.tx, y: g.ty - 1, x2: o.bande!.x, y2: o.bande!.y, v: g.v, n: 3 }); triffBande(w, g.v, o, SCHADEN.bogen[1]! * n); }
+    return;
   }
   ziele.sort((a, b) => a.d - b.d);
   for (let k = 0; k < n && ziele.length > 0; k++) {

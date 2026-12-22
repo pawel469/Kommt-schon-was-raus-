@@ -3,6 +3,8 @@ import { AUSLAGER, BERUFE, GEB, NAHRUNG, RUBRIKEN, W, WAREN, WARENNAME, WERKZEUG
 import type { Beruf, Rubrik, Typ, Ware } from '../sim/daten.ts';
 import { HOEFE, HOFBRETT, RANGNAME, SCHWELLE, ausbauKosten, hofPlatz, wohnteile, wohnwert } from '../sim/viertel.ts';
 import { GUT, LEUTE, SCHLECHT, STADTHAEUSER, STUFEN, dorfVon, lagerPlatz } from '../sim/dorf.ts';
+import { FUNDE, TREUE, lebende, unterwegsZu } from '../sim/wildnis.ts';
+import type { Ort } from '../sim/wildnis.ts';
 import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
@@ -67,6 +69,23 @@ function markt(w: Welt, ich: number, h: Marktwahl, g: Gebaeude): string {
   }
   const n = w.voelker[ich]!.gehandelt ?? 0;
   return o + `<p class="leise">${n ? `Dein Volk hat ${n} Handelsreise${n === 1 ? '' : 'n'} hinter sich. ` : ''}Je näher an der Küste und je besser die Straße, desto schneller ist der Händler zurück. Ohne Geleitschutz rauben feindliche Soldaten ihn aus.</p>`;
+}
+
+export function wildnis(w: Welt, ich: number, o: Ort, gewaehlt: number): string {
+  if (o.art === 'fund') return `<p>${FUNDE[o.fund]!.text}</p><p>Wer hinkommt, darf es behalten. Schicke den Kundschafter oder Soldaten.</p><div class="knoepfe"><button data-a="hin:${o.id}">Kundschafter schicken</button></div>`;
+  if (o.art === 'dorf') {
+    let h = '<p>Hier leben Leute, die zu keinem Volk gehören.</p>';
+    if (o.freund === ich) return h + `<p class="gutt">Verbündet mit dir. Alle drei Minuten schickt das Dorf ${WARENNAME[WAREN[o.kann]!]}, und das Land ringsum gehört dir.</p>`;
+    if (o.freund >= 0) return h + `<p class="warn">Hält zu ${w.voelker[o.freund]!.name}.</p>`;
+    const q = o.wunsch!, da = o.da[ich]!, los = unterwegsZu(w, ich, o), name = WAREN[q.w]!, vorrat = w.zaehleWaren(ich)[q.w]!;
+    h += `<h3>Freundschaft ${o.treue[ich]} von ${TREUE}</h3><div class="balken"><i style="width:${Math.round(((o.treue[ich]! + da / q.n) / TREUE) * 100)}%"></i></div>`;
+    h += zeile(bild('w:' + name), `Wunsch: ${q.n} ${WARENNAME[name]}`, `<em>${da} da${los ? `, ${los} unterwegs` : ''}</em>`);
+    return h + `<div class="knoepfe"><button data-a="schenken:${o.id}"${vorrat ? '' : ' disabled'}>Waren schicken (du hast ${vorrat})</button></div><p class="leise">Für jeden erfüllten Wunsch gibt es Kohle und Eisen zurück. Nach drei Wünschen wird das Dorf dein Verbündeter: Acht Siedler ziehen zu dir, das Land ringsum wird deins, und du bekommst regelmäßig Waren.</p>`;
+  }
+  const b = o.bande!, n = lebende(o);
+  let h = `<p>${o.art === 'wolf' ? `Ein Rudel mit ${n} Wölfen. Im Winter kommen sie und holen Fleisch, Schweine und Fisch.` : `${n} Räuber. Sie plündern Betriebe und Lager, die kein besetzter Turm schützt.`}</p><div class="balken"><i style="width:${Math.round((b.lp / b.max) * 100)}%"></i></div>`;
+  h += `<h3>Beute im Lager</h3><div class="netz">${b.beute.filter((q) => q[1] > 0).map(([m, k]) => `<div>${bild('w:' + WAREN[m]!)}<b>${k}</b>${WARENNAME[WAREN[m]!]}</div>`).join('')}</div>`;
+  return h + `<div class="knoepfe"><button data-a="jagen:${o.id}">${gewaehlt ? `Auswahl angreifen lassen (${gewaehlt})` : 'Freie Soldaten schicken'}</button></div><p class="leise">Nimm am besten ${o.art === 'wolf' ? 'fünf' : 'acht'} oder mehr Soldaten. Wer gewinnt, bekommt die ganze Beute.</p>`;
 }
 
 function ort(w: Welt, g: Gebaeude): string {
@@ -165,9 +184,9 @@ export function leute(w: Welt, ich: number): string {
   const l = w.zaehleLeute(ich), s = w.zaehleWaren(ich);
   let h = `<p>${l.gesamt} Siedler, davon ${l.frei} freie Träger.</p>${l.frei < 2 ? '<p class="warn">Fast alle haben zu tun. Baue Häuser für mehr Siedler.</p>' : ''}<h3>Fachleute</h3>`;
   const f = (b: Beruf, knopf: string): string => zeile(bild('f:' + b), `${BERUFE[b].name} <em>${n0(l[b])}</em>`, `${knopf}<button data-a="spez:${b}:-1" aria-label="weniger">−</button><button data-a="spez:${b}:1" aria-label="mehr">+</button>`);
-  h += f('bauarbeiter', '') + f('geologe', '<button data-a="sende:geologe">Schicken</button>') + f('pionier', '<button data-a="sende:pionier">Schicken</button>');
-  h += `<p class="leise">Jeder neue Bauarbeiter und Geologe braucht einen Hammer (${s[W.hammer]}), jeder Grenzgänger eine Schaufel (${s[W.schaufel]}). Geologen suchen im Gebirge Kohle, Eisen, Gold und Granit. Grenzgänger versetzen deine Grenzsteine in freies Land.</p>`;
-  const rest = (Object.keys(BERUFE) as Beruf[]).filter((b) => !istSoldat(b) && !['traeger', 'bauarbeiter', 'geologe', 'pionier'].includes(b) && l[b]);
+  h += f('bauarbeiter', '') + f('geologe', '<button data-a="sende:geologe">Schicken</button>') + f('pionier', '<button data-a="sende:pionier">Schicken</button>') + f('kundschafter', '<button data-a="sende:kundschafter">Schicken</button>');
+  h += `<p class="leise">Jeder neue Bauarbeiter und Geologe braucht einen Hammer (${s[W.hammer]}), jeder Grenzgänger eine Schaufel (${s[W.schaufel]}). Geologen suchen im Gebirge Kohle, Eisen, Gold und Granit. Grenzgänger versetzen deine Grenzsteine in freies Land. Kundschafter brauchen kein Werkzeug und decken die Karte auf.</p>`;
+  const rest = (Object.keys(BERUFE) as Beruf[]).filter((b) => !istSoldat(b) && !['traeger', 'bauarbeiter', 'geologe', 'pionier', 'kundschafter'].includes(b) && l[b]);
   if (rest.length) h += `<h3>Handwerker</h3><div class="netz">${rest.map((b) => `<div>${bild('f:' + b)}<b>${l[b]}</b>${BERUFE[b].name}</div>`).join('')}</div>`;
   return h;
 }
@@ -238,6 +257,7 @@ export function hilfe(touch: boolean): string {
   <p><b>Ackerbau.</b> Beim Setzen eines Kornhofs siehst du den Boden: grün ist fett, ocker ist karg. Korn laugt ihn aus. Klee und der Mist vom Schweinehof machen ihn wieder gut.</p>
   <p><b>Wohnen.</b> Mit „Wohnviertel malen“ zeigst du, wo gewohnt wird. Dort bauen die Siedler selbst, sobald Bretter und Steine übrig sind und Leute fehlen. Ist die Gegend schön, bauen sie ihr Haus aus: Dann ziehen mehr Siedler ein, und stattliche Häuser zahlen Gold. Rechts neben einem Haus ist Platz für Hühner, Beete oder Obst.</p>
   <p><b>Dörfer.</b> Eine Vogtei weit weg von der Burg gründet einen eigenen Ort mit Lager. Du wählst einen Vogt: Jeder kann etwas besonders gut und etwas schlecht. Mit genug Einwohnern wird aus dem Weiler ein Dorf und dann eine Stadt.</p>
+  <p><b>Wildnis.</b> Schicke deinen Kundschafter los, er sucht nach der Ankunft selbst weiter. Draußen liegen Funde, freie Dörfer, Räuberlager und Wolfsbauten. Klicke sie an, um zu sehen, was du tun kannst. Besetzte Türme schützen deine Betriebe vor Räubern und Wölfen.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>
   <p><b>Heer.</b> Eisen und Kohle werden zu Waffen, die Kaserne macht daraus Soldaten. Mit Gold werden sie besser.</p>
   <p><b>Winter.</b> Nach gut sieben Minuten friert flaches Wasser zu: neue Wege für dich und für deine Feinde. Kornfelder ruhen so lange.</p>

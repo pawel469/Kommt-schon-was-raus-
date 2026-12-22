@@ -1,4 +1,5 @@
 // Computergegner. Er nutzt nur dieselben Befehle wie ein Mensch und bekommt keine geschenkten Waren.
+import { kiKundschaft } from './wildnis.ts';
 import { TYPEN, W, def, istSoldat } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { BERG, FLACH, GRAS } from './karte.ts';
@@ -59,7 +60,7 @@ export function taktGegner(w: Welt, v: Volk): void {
   const nr = Math.floor(w.takt / TAKTUNG[ki.stufe]!);
   wirtschaften(w, v, l);
   kriegfuehren(w, v, l);
-  if (nr % 6 === 0) verwalten(w, v, l);
+  if (nr % 6 === 0) { verwalten(w, v, l); kiKundschaft(w, v.id); }
 }
 
 // ---------- Aufbau ----------

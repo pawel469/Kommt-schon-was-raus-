@@ -20,7 +20,7 @@ export const WERKZEUGE: Ware[] = ['axt', 'saege', 'picke', 'hammer', 'sense', 'a
 export const NAHRUNG: Ware[] = ['fisch', 'brot', 'fleisch'];
 
 export type Beruf =
-  | 'traeger' | 'bauarbeiter' | 'geologe' | 'pionier'
+  | 'traeger' | 'bauarbeiter' | 'geologe' | 'pionier' | 'kundschafter'
   | 'holzfaeller' | 'foerster' | 'saeger' | 'steinmetz' | 'fischer' | 'wasserholer' | 'bauer' | 'mueller'
   | 'baecker' | 'zuechter' | 'metzger' | 'brauer' | 'bergmann' | 'schmelzer' | 'schmied' | 'priester' | 'heiler' | 'haendler'
   | 'schwert' | 'bogen' | 'hauptmann';
@@ -31,6 +31,7 @@ export const BERUFE: Record<Beruf, BerufDef> = {
   bauarbeiter: { name: 'Bauarbeiter', werkzeug: 'hammer' },
   geologe: { name: 'Geologe', werkzeug: 'hammer' },
   pionier: { name: 'Grenzgänger', werkzeug: 'schaufel' },
+  kundschafter: { name: 'Kundschafter' },
   holzfaeller: { name: 'Holzfäller', werkzeug: 'axt' },
   foerster: { name: 'Förster' },
   saeger: { name: 'Säger', werkzeug: 'saege' },
@@ -221,7 +222,7 @@ export const GEB = {
   },
   steinkreis: {
     name: 'Steinkreis', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 2, stein: 12, beruf: 'priester', nur: 3,
-    ein: {}, dauer: 260, text: 'Nur beim Heidekraut. Sammelt langsam Gunst, ganz ohne Bier.',
+    ein: {}, dauer: 340, text: 'Nur beim Heidekraut. Sammelt langsam Gunst, ganz ohne Bier.',
   },
   vogtei: {
     name: 'Vogtei', art: 'lager', rubrik: 'dorf', b: 3, t: 3, brett: 6, stein: 6, radius: 11,

@@ -1,6 +1,8 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
 import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
 import { DORFABSTAND, ordneBezirke } from './dorf.ts';
+import { legeWildnis, ortStoert, taktWildnis } from './wildnis.ts';
+import type { Ort } from './wildnis.ts';
 import { raeumeHof, taktViertel } from './viertel.ts';
 import { kapitelVon, pruefeAuftrag } from './feldzug.ts';
 import { erholeKurse } from './handel.ts';
@@ -28,6 +30,7 @@ export interface Einstellung {
   voelker: { ki: number | null; name?: string; stamm?: number }[]; // ki: null = Mensch, sonst Stärke 0..2
   groesse?: number;
   ziel?: Ziel;
+  wildnis?: boolean; // Funde, freie Dörfer und Räuber; ohne Angabe überall außer im Feldzug
   kapitel?: number; // Feldzug: Nummer in KAPITEL
 }
 
@@ -62,6 +65,7 @@ export class Welt {
   eis = false;
   frostBis = 0; tauBis = 0;
   sieger = -1;
+  orte: Ort[] = []; // Funde, freie Dörfer, Räuber und Wölfe
 
   wege: Wege;
   ereignisse: Ereignis[] = [];
@@ -93,6 +97,7 @@ export class Welt {
     const staemme = verteileStaemme(einst.voelker.map((v) => v.stamm));
     einst.voelker.forEach((v, i) => w.gruendeVolk(i, v.ki, staemme[i]!, v.name));
     w.rechneGebiet();
+    if (einst.wildnis ?? einst.kapitel === undefined) legeWildnis(w);
     kapitelVon(w)?.beginn?.(w);
     w.lueften();
     return w;
@@ -129,7 +134,7 @@ export class Welt {
         this.neueEinheit(beruf, i, p % this.b, (p / this.b) | 0);
       }
     };
-    setze('traeger', 24); setze('bauarbeiter', 3); setze('geologe', 1); setze('pionier', 1);
+    setze('traeger', 24); setze('bauarbeiter', 3); setze('geologe', 1); setze('pionier', 1); setze('kundschafter', 1);
     setze('schwert', 5); setze('bogen', 3); setze('hauptmann', 1);
     let ns = 0, nb = 0;
     for (const u of this.einheiten.values()) {
@@ -211,6 +216,7 @@ export class Welt {
       if (zielVon(this) !== 'grenzmal') return 'Gehört nicht zu dieser Partie';
       if (malVon(this, v)) return 'Es kann nur ein Grenzmal geben';
     }
+    const ort = ortStoert(this, x, y, d.b, d.t); if (ort) return ort;
     let min = 1e9, max = -1e9, berg = 0;
     for (let dy = 0; dy < d.t; dy++) for (let dx = 0; dx < d.b; dx++) {
       const k = this.i(x + dx, y + dy);
@@ -390,7 +396,7 @@ export class Welt {
     if (zielVon(this) === 'grenzmal') for (const v of this.voelker) { const g = malVon(this, v.id); if (g?.fertig) kreis(g.tx, g.ty, 8, (1 << this.voelker.length) - 1); }
     for (const u of this.einheiten.values()) {
       if (this.voelker[u.v]!.ki || u.innen) continue;
-      kreis(u.x, u.y, istSoldat(u.beruf) || u.beruf === 'geologe' || u.beruf === 'pionier' ? 9 : 5, 1 << u.v);
+      kreis(u.x, u.y, istSoldat(u.beruf) || u.beruf === 'geologe' || u.beruf === 'pionier' ? 9 : u.beruf === 'kundschafter' ? 12 : 5, 1 << u.v);
     }
   }
 
@@ -433,6 +439,7 @@ export class Welt {
       if (!this.einheiten.has(u.id)) continue;
       if (istSoldat(u.beruf)) taktSoldat(this, u); else taktEinheit(this, u);
     }
+    taktWildnis(this);
     for (const v of this.voelker) {
       if (v.besiegt) continue;
       if ((t + v.id * 2) % 6 === 0) verteile(this, v);
