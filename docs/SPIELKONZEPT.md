@@ -62,13 +62,17 @@ Fünf Kapitel, der Spieler führt die Rotbuchen, die Grenzgängerin Wenke erzäh
 
 ## Bildsprache
 
-Gemalte Fantasylandschaft mit Comic-Licht, angelehnt an die Stimmung moderner Zelda-Spiele, aber mit ausschließlich eigenen Modellen, Farben und Zeichen.
+Helle, dunstige Dorflandschaft mit gemalten Flächen und Comic-Licht, angelehnt an die Stimmung moderner Zelda-Spiele, aber mit ausschließlich eigenen Modellen, Farben und Zeichen.
 
 - Licht in klaren Stufen, bläuliche Schatten, helle Kanten an Laub und Figuren, ziehende Wolkenschatten, blasse Ferne (`src/render/stoff.ts`, `comic`).
 - Wogendes Gras rund um den Blickpunkt, Windwellen laufen über Halme, Boden und Bäume (`src/render/gras.ts`). Unter Wolken wächst sichtbar nichts, sonst verriete es unerkundetes Land.
+- Farben: blasses, warmes Licht ohne echtes Schwarz (`STIMMUNG`), mintgrüne Wiesen, cremefarbener Fels aus kantigen Platten.
+- Häuser: Putz in Creme mit wenig Holz, weite Dächer aus einzelnen runden Ziegeln in wechselnden Tönen, helle, nach oben schlanke Kamine mit eigenem Dach. Jedes Volk hat eigene Ziegelfarben.
+- Bäume mit breiter, flacher Krone auf sichtbarem Stamm.
+- Nah am Boden schaut man bis zum Horizont mit Wolken und Bergketten (`src/render/himmel.ts`), aus der Höhe von oben auf die Karte (`src/render/kamera.ts`).
 - Unerkundetes Land liegt unter hellen Wolken statt im Dunkeln.
 - Oberfläche: dunkles Glas, feine helle Linien, blaues Leuchten für Gewähltes, Creme für die wichtigste Taste.
-- Grafik „niedrig“ lässt Gras, Wolkenschatten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
+- Grafik „niedrig“ lässt Gras, Wolkenschatten, Felsplatten und Flecken weg. Läuft es zäh, schaltet das Spiel erst das Gras, dann die Schatten ab, dann sinkt die Auflösung.
 
 ## Völker
 

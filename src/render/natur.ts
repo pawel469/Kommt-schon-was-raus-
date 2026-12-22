@@ -6,35 +6,37 @@ export function tanne(): THREE.BufferGeometry {
   const m = new Modell();
   m.zylinder(0, -0.2, 0, 0.09, 0.55, 0x6a4a30, { n: 5 });
   m.aktFaerb = 4;
-  for (const [y, r, h, f] of [[0.22, 0.6, 0.72, 0x2f6b4a], [0.62, 0.49, 0.68, 0x37784f], [1.02, 0.37, 0.62, 0x428755], [1.4, 0.24, 0.6, 0x52965a]] as const) {
+  for (const [y, r, h, f] of [[0.22, 0.6, 0.72, 0x56806a], [0.62, 0.49, 0.68, 0x5e8a6c], [1.02, 0.37, 0.62, 0x6a9870], [1.4, 0.24, 0.6, 0x78a676]] as const) {
     m.rund = { x: 0, y: y - 0.1, z: 0, r: 0.8 };
     m.zylinder(0, y, 0, r, h, f, { r2: 0, n: 9, streu: 0.05 });
   }
   return m.geometrie();
 }
 export function eiche(): THREE.BufferGeometry {
+  // breite, flache Krone auf kräftigem, verzweigtem Stamm
   const m = new Modell();
-  m.zylinder(0, -0.2, 0, 0.13, 0.9, 0x7a5636, { r2: 0.08, n: 6 }).balken([0, 0.45, 0], [0.26, 0.85, 0.05], 0.07, 0x7a5636);
+  m.zylinder(0, -0.2, 0, 0.15, 0.75, 0x6f5a45, { r2: 0.085, n: 6 });
+  m.balken([0, 0.5, 0], [0.4, 1.0, 0.08], 0.075, 0x6f5a45).balken([0, 0.48, 0], [-0.38, 0.98, -0.1], 0.075, 0x6f5a45).balken([0, 0.5, 0], [0.02, 1.02, 0.3], 0.06, 0x6f5a45);
   m.aktFaerb = 3;
-  m.laub(0, 1.2, 0, 0.5, 0x7fae3e, 0.82).laub(0.36, 0.95, 0.14, 0.36, 0x6d9f38, 0.85).laub(-0.32, 0.98, -0.12, 0.37, 0x74a63a, 0.85).laub(-0.06, 0.9, 0.36, 0.29, 0x669836, 0.85);
+  m.laub(0, 1.28, -0.04, 0.52, 0x9dbd6e, 0.5).laub(0.46, 1.1, 0.1, 0.38, 0x8bab60, 0.55).laub(-0.44, 1.08, -0.1, 0.4, 0x92b366, 0.55).laub(0.02, 1.06, 0.38, 0.34, 0x84a45c, 0.55).laub(0.1, 1.08, -0.42, 0.33, 0x87a75e, 0.55);
   return m.geometrie();
 }
 export function birke(): THREE.BufferGeometry {
   const m = new Modell();
   m.zylinder(0, -0.2, 0, 0.065, 1.15, 0xf0eadc, { r2: 0.045, n: 6, streu: 0.12 });
   m.aktFaerb = 3;
-  m.laub(0, 1.32, 0, 0.36, 0xa9c24a, 1.2).laub(0.2, 0.98, 0.1, 0.26, 0x9ab743, 0.95).laub(-0.17, 1.0, -0.08, 0.25, 0xa0bc46, 0.95);
+  m.laub(0, 1.32, 0, 0.36, 0xb3cc7c, 1.2).laub(0.2, 0.98, 0.1, 0.26, 0xa3bf6e, 0.95).laub(-0.17, 1.0, -0.08, 0.25, 0xaac573, 0.95);
   return m.geometrie();
 }
 export function busch(): THREE.BufferGeometry {
   const m = new Modell();
   m.quader(0, -0.05, 0, 0.05, 0.22, 0.05, 0x6b4a2e);
   m.aktFaerb = 3;
-  m.laub(0, 0.3, 0, 0.27, 0x83ac40, 0.95).laub(0.17, 0.2, 0.09, 0.18, 0x74a03a, 0.95);
+  m.laub(0, 0.3, 0, 0.27, 0x93b364, 0.95).laub(0.17, 0.2, 0.09, 0.18, 0x85a65a, 0.95);
   return m.geometrie();
 }
 export function felsen(v: number): THREE.BufferGeometry {
-  const m = new Modell(), f = [0xa7a196, 0x9a948a][v]!;
+  const m = new Modell(), f = [0xd6cab0, 0xc6baa0][v]!;
   m.kugel(0, 0.18, 0, 0.46, f, { sy: 0.85, streu: 0.13 }).kugel(0.3, 0.06, 0.2, 0.27, f, { streu: 0.13 });
   if (v) m.kugel(-0.24, 0.12, 0.2, 0.25, f, { sy: 1.5, streu: 0.13 });
   return m.geometrie();

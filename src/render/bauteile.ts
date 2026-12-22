@@ -10,6 +10,7 @@ export class Modell {
   pos: number[] = []; nor: number[] = []; col: number[] = []; teil: number[] = []; faerb: number[] = [];
   aktFaerb = 0; // 1 = Volksfarbe, 2 = Berufsfarbe, 3 = Laub (Jahreszeit)
   rund: { x: number; y: number; z: number; r: number } | null = null; // weiche Schattierung um diesen Mittelpunkt, für Laub und Köpfe
+  ziegel: [number, number][] | null = null; // je Ecke Spalte und Höhe in der Ziegelreihe
   aktTeil = 0; // für Figuren: welcher Körperteil bewegt sich
   private s = 1;
   dreh = 0; ox = 0; oy = 0; oz = 0; mass = 1; // Verschiebung für Unterbaugruppen
@@ -36,11 +37,11 @@ export class Modell {
       const ru = this.rund;
       if (ru) {
         const rx = q[0] - ru.x, ry = q[1] - ru.y, rz = q[2] - ru.z, rl = Math.hypot(rx, ry, rz) || 1;
-        ax = rx / rl + nx * 0.3; ay = ry / rl + ny * 0.3; az = rz / rl + nz * 0.3; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+        ax = rx / rl + nx * 0.06; ay = ry / rl + ny * 0.06; az = rz / rl + nz * 0.06; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
         ao = 0.86 + 0.2 * Math.max(-1, Math.min(1, ry / ru.r));
       }
       this.pos.push(q[0], q[1], q[2]); this.nor.push(ax, ay, az);
-      this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); this.teil.push(this.aktTeil); this.faerb.push(this.aktFaerb);
+      this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); const zi = this.ziegel; this.teil.push(zi ? zi[i]![0] : this.aktTeil); this.faerb.push(zi ? 5 + zi[i]![1] : this.aktFaerb);
     }
   }
   /** Quader; x,z = Mitte, y = Unterkante */
@@ -77,49 +78,55 @@ export class Modell {
     return this;
   }
   zylinder(x: number, y: number, z: number, r: number, h: number, farbe: number, o: { r2?: number; n?: number; streu?: number; deckel?: number } = {}): this {
-    const alt = this.aktFaerb; if (farbe in this.dachfarben && (o.r2 ?? r) < r * 0.5) this.aktFaerb = 5; // 5 = Schindeln
+    const dach = (o.r2 ?? r) < 0.001 && (farbe in this.dachfarben || Object.values(DACH).includes(farbe) || (y > 1.7 && r >= 0.6));
     farbe = this.dachfarben[farbe] ?? farbe;
-    const n = o.n ?? 8, r2 = o.r2 ?? r, st = o.streu ?? 0.05;
+    const n = o.n ?? 8, r2 = o.r2 ?? r, st = o.streu ?? 0.05, sp = Math.max(1, Math.round((r * 6.28) / n / ZIEGEL));
+    const reihen = dach ? Math.max(3, Math.round(Math.hypot(r, h) / 0.16)) : 1;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
-      const p: V3 = [x + Math.sin(a) * r, y, z + Math.cos(a) * r], q: V3 = [x + Math.sin(b) * r, y, z + Math.cos(b) * r];
-      if (r2 < 0.001) this.flaeche([p, q, [x, y + h, z]], farbe, st);
+      const e = (w: number, q: number, hh: number): V3 => [x + Math.sin(w) * q, y + hh, z + Math.cos(w) * q];
+      if (dach) for (let k = 0; k < reihen; k++) {
+        const q = k / reihen, q2 = (k + 1) / reihen, ra = r * (1 - q) + 0.035, rb = r * (1 - q2) + 0.004, u = i * sp + k * 64, ho = h * q;
+        this.ziegel = [[u, 0], [u + sp, 0], [u + sp, 1], [u, 1]];
+        this.flaeche([e(a, ra, ho), e(b, ra, ho), e(b, rb, h * q2), e(a, rb, h * q2)], farbe, 0.02);
+        this.ziegel = null;
+        this.flaeche([e(a, ra - 0.05, ho - 0.012), e(b, ra - 0.05, ho - 0.012), e(b, ra, ho), e(a, ra, ho)], dunkler(farbe, 0.55), 0.02);
+      } else if (r2 < 0.001) this.flaeche([e(a, r, 0), e(b, r, 0), [x, y + h, z]], farbe, st);
       else {
-        const p2: V3 = [x + Math.sin(a) * r2, y + h, z + Math.cos(a) * r2], q2: V3 = [x + Math.sin(b) * r2, y + h, z + Math.cos(b) * r2];
-        this.flaeche([p, q, q2, p2], farbe, st);
-        this.flaeche([p2, q2, [x, y + h, z]], o.deckel ?? farbe, st);
+        this.flaeche([e(a, r, 0), e(b, r, 0), e(b, r2, h), e(a, r2, h)], farbe, st);
+        this.flaeche([e(a, r2, h), e(b, r2, h), [x, y + h, z]], o.deckel ?? farbe, st);
       }
     }
-    this.aktFaerb = alt;
     return this;
   }
   /** Satteldach, First entlang x (oder z), mit Giebelflächen */
   dach(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, o: { achse?: 'x' | 'z'; giebel?: number; ueber?: number; walm?: number } = {}): this {
-    farbe = this.dachfarben[farbe] ?? farbe; h *= this.steil;
+    farbe = this.dachfarben[farbe] ?? farbe; h *= this.steil * 0.86;
     const alt = this.dreh, ax = this.ox, az = this.oz, ay = this.oy;
     const quer = o.achse === 'z';
     const [bb, tt] = quer ? [t, b] : [b, t];
     const p0 = this.punkt([x, y, z]);
     this.ox = p0[0]; this.oy = p0[1]; this.oz = p0[2]; this.dreh = alt + (quer ? Math.PI / 2 : 0);
-    const u = o.ueber ?? 0.13, B = bb / 2 + u, T = tt / 2 + u, w = (o.walm ?? 0) * bb, d = -u * (h / (tt / 2));
+    const u = o.ueber ?? 0.2, B = bb / 2 + u, T = tt / 2 + u, w = (o.walm ?? 0) * bb, d = -u * (h / (tt / 2));
     const f1: V3 = [-B + w, h, 0], f2: V3 = [B - w, h, 0];
-    const dk = 0.07;
+    const dk = 0.06, spalten = Math.max(2, Math.round((2 * B) / ZIEGEL));
     // Dachflächen in zwei Bahnen, damit Schindelreihen erkennbar sind
     const bahn = (sz: number): void => {
-      const reihen = 3;
+      const reihen = Math.max(3, Math.round(Math.hypot(T, h) / 0.155));
       for (let i = 0; i < reihen; i++) {
-        const a = i / reihen, c = (i + 1) / reihen, auf = 0.035 * (1 - a);
+        const a = i / reihen, c = (i + 1) / reihen, auf = 0.026;
         const L = (q: number, sx: number): V3 => {
           const xx = sx * (B - w * q);
           return [xx, d + (h - d) * q, sz * T * (1 - q)];
         };
         const p1 = L(a, -1), p2 = L(a, 1), p3 = L(c, 1), p4 = L(c, -1);
         p1[1] += auf + dk; p2[1] += auf + dk; p3[1] += dk; p4[1] += dk;
-        const fa = this.aktFaerb; this.aktFaerb = 5;
-        this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.03);
-        // Stufe zur nächsten Reihe schließen, sonst blitzt der Himmel durch
-        if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.05, p1[2]], k2: V3 = [p2[0], p2[1] - 0.05, p2[2]]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], farbe, 0); }
-        this.aktFaerb = fa;
+        const u0 = i * 64, u1 = u0 + spalten;
+        this.ziegel = sz > 0 ? [[u0, 0], [u1, 0], [u1, 1], [u0, 1]] : [[u1, 0], [u0, 0], [u0, 1], [u1, 1]];
+        this.flaeche(sz > 0 ? [p1, p2, p3, p4] : [p2, p1, p4, p3], farbe, 0.02);
+        this.ziegel = null;
+        // Stufe zur nächsten Reihe schließen
+        if (i > 0) { const k1: V3 = [p1[0], p1[1] - 0.03, p1[2]], k2: V3 = [p2[0], p2[1] - 0.03, p2[2]]; this.flaeche(sz > 0 ? [k1, k2, p2, p1] : [k2, k1, p1, p2], dunkler(farbe, 0.72), 0); }
         // Traufkante
         if (i === 0) {
           const u1: V3 = [p1[0], p1[1] - dk - 0.03, p1[2]], u2: V3 = [p2[0], p2[1] - dk - 0.03, p2[2]];
@@ -140,11 +147,11 @@ export class Modell {
         const p: V3 = [xx, 0, tt / 2], q: V3 = [xx, 0, -tt / 2], s: V3 = [xx, h, 0];
         this.flaeche(sx > 0 ? [p, q, s] : [q, p, s], g);
         // Ortgang
-        this.balken([sx * B, d + 0.03, T], [sx * B, h + 0.05, 0], 0.075, dunkler(farbe, 0.55));
-        this.balken([sx * B, d + 0.03, -T], [sx * B, h + 0.05, 0], 0.075, dunkler(farbe, 0.55));
+        this.balken([sx * B, d + 0.03, T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
+        this.balken([sx * B, d + 0.03, -T], [sx * B, h + 0.05, 0], 0.06, dunkler(farbe, 0.78));
       }
     }
-    this.balken([f1[0], h + dk + 0.02, 0], [f2[0], h + dk + 0.02, 0], 0.09, dunkler(farbe, 0.7));
+    this.balken([f1[0], h + dk + 0.02, 0], [f2[0], h + dk + 0.02, 0], 0.085, dunkler(farbe, 0.88));
     this.dreh = alt; this.ox = ax; this.oy = ay; this.oz = az;
     return this;
   }
@@ -196,30 +203,19 @@ export class Modell {
   }
   /** Fachwerkwand: Putzkörper mit Balken */
   fachwerk(x: number, y: number, z: number, b: number, h: number, t: number, putz = PUTZ, holz = BALKEN): this {
-    this.quader(x, y, z, b, h, t, putz, { streu: 0.03 });
-    const d = 0.075, B = b / 2, T = t / 2;
-    for (const sz of [-1, 1]) {
-      const zz = z + sz * T;
-      this.balken([x - B, y + d / 2, zz], [x + B, y + d / 2, zz], d, holz).balken([x - B, y + h - d / 2, zz], [x + B, y + h - d / 2, zz], d, holz);
-      const n = Math.max(2, Math.round(b / 0.55));
-      for (let i = 0; i <= n; i++) this.balken([x - B + (b * i) / n, y, zz], [x - B + (b * i) / n, y + h, zz], d, holz);
-      this.balken([x - B, y, zz], [x - B + b / n, y + h, zz], d * 0.8, holz).balken([x + B, y, zz], [x + B - b / n, y + h, zz], d * 0.8, holz);
-    }
-    for (const sx of [-1, 1]) {
-      const xx = x + sx * B;
-      this.balken([xx, y + d / 2, z - T], [xx, y + d / 2, z + T], d, holz).balken([xx, y + h - d / 2, z - T], [xx, y + h - d / 2, z + T], d, holz);
-      const n = Math.max(2, Math.round(t / 0.6));
-      for (let i = 1; i < n; i++) this.balken([xx, y, z - T + (t * i) / n], [xx, y + h, z - T + (t * i) / n], d, holz);
-    }
+    this.quader(x, y, z, b, h, t, putz, { streu: 0.02 });
+    const d = 0.07, B = b / 2, T = t / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.balken([x + sx * B, y, z + sz * T], [x + sx * B, y + h, z + sz * T], d, holz);
+    for (const sz of [-1, 1]) this.balken([x - B, y + h - d / 2, z + sz * T], [x + B, y + h - d / 2, z + sz * T], d, holz);
+    for (const sx of [-1, 1]) this.balken([x + sx * B, y + h - d / 2, z - T], [x + sx * B, y + h - d / 2, z + T], d, holz);
     return this;
   }
   /** Blockbohlenwand */
   bohlen(x: number, y: number, z: number, b: number, h: number, t: number, farbe = BOHLE): this {
-    const n = Math.max(3, Math.round(h / 0.17)), hh = h / n;
-    for (let i = 0; i < n; i++) {
-      const v = i % 2 ? 0.07 : 0;
-      this.quader(x, y + i * hh, z, b + v, hh * 0.94, t + 0.07 - v, farbe, { streu: 0.12 });
-    }
+    // unten verputzt, oben ein Streifen Bretter in der Holzfarbe
+    const o = h * 0.34;
+    this.quader(x, y, z, b, h - o, t, PUTZ, { streu: 0.02 }).quader(x, y + h - o, z, b + 0.05, o, t + 0.05, farbe, { streu: 0.04 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.quader(x + (sx * b) / 2, y, z + (sz * t) / 2, 0.08, h - o, 0.08, BALKEN);
     return this;
   }
   tuer(x: number, z: number, h = 0.62, b = 0.36, farbe = 0x5a3a22): this {
@@ -232,11 +228,16 @@ export class Modell {
   fenster(x: number, y: number, z: number, seite = 0, b = 0.22, h = 0.26): this {
     const quer = seite % 2 === 1;
     this.quader(x, y - 0.03, z, quer ? 0.05 : b + 0.09, h + 0.08, quer ? b + 0.09 : 0.05, BALKEN);
-    this.quader(x + (quer ? (seite === 1 ? 0.015 : -0.015) : 0), y, z + (quer ? 0 : seite === 0 ? 0.015 : -0.015), quer ? 0.05 : b, h, quer ? b : 0.05, 0xf2cf74, { streu: 0.02 });
+    this.quader(x + (quer ? (seite === 1 ? 0.015 : -0.015) : 0), y, z + (quer ? 0 : seite === 0 ? 0.015 : -0.015), quer ? 0.05 : b, h, quer ? b : 0.05, 0x6a5a46, { streu: 0.02 });
     return this;
   }
   schornstein(x: number, y: number, z: number, h: number, d = 0.24): this {
-    return this.quader(x, y, z, d, h, d, 0x8a7f74, { streu: 0.1 }).quader(x, y + h, z, d + 0.08, 0.07, d + 0.08, 0x6e655c);
+    // heller, nach oben schlanker Kamin mit Luftschlitzen und eigenem Ziegeldach
+    const u = d * 1.75, o = d * 1.05, k = h * 1.12;
+    this.quader(x, y, z, u, k, u, PUTZ, { oben: o / u, streu: 0.02 }).quader(x, y + k, z, o + 0.07, 0.05, o + 0.07, 0xd9c49a);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.quader(x + sx * o * 0.38, y + k + 0.05, z + sz * o * 0.38, 0.06, 0.12, 0.06, PUTZ);
+    this.quader(x, y + k + 0.05, z, o * 0.6, 0.12, o * 0.6, 0x4a3c30);
+    return this.zylinder(x, y + k + 0.17, z, o * 0.95, 0.17, DACH.ziegel, { r2: 0, n: 4 });
   }
   fass(x: number, y: number, z: number, m = 1): this {
     return this.zylinder(x, y, z, 0.12 * m, 0.14 * m, 0x9a6a3a, { r2: 0.145 * m, n: 7 }).zylinder(x, y + 0.14 * m, z, 0.145 * m, 0.14 * m, 0x9a6a3a, { r2: 0.12 * m, n: 7, deckel: 0xb98a52 });
@@ -269,5 +270,6 @@ export function dunkler(f: number, m: number): number {
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
 }
 
-export const STEIN = 0x9b9284, PUTZ = 0xe6d7b2, BALKEN = 0x54381f, BOHLE = 0x93673d;
-export const DACH = { moos: 0x74804f, reet: 0xc4a768, ziegel: 0xad5b42, schiefer: 0x626b78, schindel: 0x8a6a4a };
+const ZIEGEL = 0.135; // Breite eines Dachziegels
+export const STEIN = 0xcdbf9f, PUTZ = 0xf8e0aa, BALKEN = 0x6e5136, BOHLE = 0xa57e52;
+export const DACH = { moos: 0xb67a4c, reet: 0xd2945c, ziegel: 0xca6b41, schiefer: 0xa4705c, schindel: 0xb07c54 };

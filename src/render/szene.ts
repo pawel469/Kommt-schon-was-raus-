@@ -9,6 +9,7 @@ import type { Welt } from '../sim/welt.ts';
 import { maxLp } from '../sim/staemme.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { Gelaende, NEBEL } from './gelaende.ts';
+import { Himmel } from './himmel.ts';
 import { Kamera } from './kamera.ts';
 import { Teilchen } from './teilchen.ts';
 import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
@@ -36,7 +37,7 @@ export class Szene {
   private canvas: HTMLCanvasElement;
   private sonne = new THREE.DirectionalLight(0xffefd6, 3); private himmel = new THREE.HemisphereLight(0xb4d2f4, 0x8f9670, 1.75);
   private stF: Stoff; private stFig: Stoff; private stB: Stoff; private stN: Stoff;
-  private truppen: Schar[] = [];
+  private luft = new Himmel(); private truppen: Schar[] = [];
   private figuren = new Map<Beruf, Schar>(); private waren: Schar[] = [];
   private bauten = new Map<string, Schar>(); private gerueste = new Map<string, Schar>(); private plaene = new Map<string, Schar>();
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
@@ -65,6 +66,7 @@ export class Szene {
     this.s.background = NEBEL;
     this.kam = new Kamera(w.b, w.h);
     this.gel = new Gelaende(w, ich, guete.gras); this.s.add(this.gel.gruppe);
+    this.s.add(this.luft.netz);
     this.sonne.castShadow = guete.schatten > 0;
     if (guete.schatten) { this.sonne.shadow.mapSize.set(guete.schatten, guete.schatten); this.sonne.shadow.bias = -0.0006; this.sonne.shadow.normalBias = 0.05; this.sonne.shadow.intensity = 0.85; }
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
@@ -465,11 +467,11 @@ export class Szene {
     L.setRGB(1, 1, 1).lerp(H1, herbst).lerp(H2, this.schnee);
     if (j < 0.12) L.lerp(H0, 1 - j / 0.12);
     uni.uLaub.value.copy(L);
-    this.sonne.color.set(0xffeec2).lerp(C.set(0xdfe9ff), this.schnee * 0.8); this.sonne.intensity = 3.1 - this.schnee * 0.9;
-    this.himmel.color.set(0xb4d2f4); this.himmel.intensity = 2.15 - this.schnee * 0.45;
+    this.sonne.color.set(0xffe6ae).lerp(C.set(0xdfe9ff), this.schnee * 0.8); this.sonne.intensity = 3.5 - this.schnee * 0.9;
+    this.himmel.color.set(0xb4d2f4); this.himmel.intensity = 1.85 - this.schnee * 0.45;
 
     this.kam.zeichne(dt, (x, z) => this.gel.hoehe(x, z));
-    const wt = this.kam.weite, sr = Math.min(60, wt * 0.62 + 5);
+    const wt = this.kam.weite, sr = Math.min(60, wt * 0.6 + 12);
     const kx = this.kam.k.position.x, kz = this.kam.k.position.z;
     const zx = this.kam.x * 0.85 + kx * 0.15, zz = this.kam.z * 0.85 + kz * 0.15;
     if (this.sonne.castShadow) {
@@ -479,7 +481,8 @@ export class Szene {
       if (Math.abs(c.right - sr) > 0.5) { c.left = -sr; c.right = sr; c.top = sr; c.bottom = -sr; c.near = 5; c.far = 160; c.updateProjectionMatrix(); }
     } else { this.sonne.position.set(zx - 34, 56, zz + 24); this.sonne.target.position.set(zx, 0, zz); }
 
-    uni.uDunst.value.set(wt * 1.12 + 4, wt * 3.2 + 30);
+    this.luft.zeichne(this.kam.k);
+    uni.uDunst.value.set(wt * 0.95 + 4, wt * 2.4 + 42);
     this.gel.zeichne(dt, this.eis, this.kam);
     // Abschnitte außerhalb des Bilds nicht zeichnen; der Rand ist großzügig, damit Schatten nicht verschwinden
     FR.setFromProjectionMatrix(M.multiplyMatrices(this.kam.k.projectionMatrix, this.kam.k.matrixWorldInverse));

@@ -38,7 +38,7 @@ vec3 transformed = vec3(position.x * step(0.001, gross), position.y * gross, pos
 transformed.xz += vec2(0.8, 0.45) * position.y * gross * (boe * 1.1 - 0.15 + 0.18 * sin(uZeit * 3.0 + platz.z * 6.3 + ort.x));
 transformed += vec3(ort.x, texture2D(tHoch, uv0).r - 0.02, ort.y);
 vec3 grund = texture2D(tFarbe, uv0).rgb;
-vec3 spitze = mix(grund * vec3(1.25, 1.22, 0.9), vec3(0.62, 0.68, 0.2), 0.28 + 0.4 * boe) * mix(vec3(1.0), uLaub, 0.35);
+vec3 spitze = mix(grund * vec3(1.25, 1.22, 0.9), vec3(0.62, 0.74, 0.40), 0.28 + 0.4 * boe) * mix(vec3(1.0), uLaub, 0.35);
 vHalm = mix(mix(grund * 0.86, spitze, position.y), vec3(0.8, 0.86, 0.93), uSchnee * (0.45 + 0.4 * position.y));
 vSpitze = position.y; vWelt = transformed;`);
       comic(s);

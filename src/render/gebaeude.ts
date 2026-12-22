@@ -26,8 +26,8 @@ const wimpel = (m: Modell, x: number, z: number, f: number, y = 0): void => {
 };
 
 const minenbau = (erzfarbe: number): Bau => (m, f, tx) => {
-  m.quader(0, -0.7, -0.35, 1.7, 1.55, 1.1, 0x7d7a75, { oben: 0.72, streu: 0.12 });
-  m.kugel(-0.55, 0.45, -0.2, 0.55, 0x86827b).kugel(0.62, 0.35, -0.45, 0.5, 0x77736d).kugel(0.05, 0.9, -0.55, 0.45, 0x8d8982);
+  m.quader(0, -0.7, -0.35, 1.7, 1.55, 1.1, 0xc2b594, { oben: 0.72, streu: 0.12 });
+  m.kugel(-0.55, 0.45, -0.2, 0.55, 0xcbbf9e).kugel(0.62, 0.35, -0.45, 0.5, 0xbcae8d).kugel(0.05, 0.9, -0.55, 0.45, 0xd2c6a6);
   m.quader(tx - 0.1, 0, 0.18, 0.7, 0.72, 0.3, 0x1c1713, { streu: 0 });
   m.quader(tx - 0.48, 0, 0.36, 0.12, 0.78, 0.12, BALKEN).quader(tx + 0.28, 0, 0.36, 0.12, 0.78, 0.12, BALKEN).quader(tx - 0.1, 0.76, 0.36, 1, 0.13, 0.16, BALKEN);
   m.dach(tx - 0.1, 0.88, 0.3, 1, 0.3, 0.55, DACH.schiefer, { giebel: BALKEN, ueber: 0.05 });
@@ -57,12 +57,12 @@ const haus = (b: number, t: number, h: number, dachH: number, dachF: number, sto
 
 const BAU: Record<Typ, Bau> = {
   burg: (m, f) => {
-    m.quader(0, -0.9, 0, 4.7, 1.15, 3.7, 0x8f8778, { oben: 0.95, streu: 0.05 });
+    m.quader(0, -0.9, 0, 4.7, 1.15, 3.7, 0xbfb090, { oben: 0.95, streu: 0.05 });
     m.quader(0, 0.2, 0.1, 4.1, 1.1, 3.1, STEIN, { streu: 0.05 });
     zinnen(m, 0, 1.3, 0.1, 4.1, 3.1);
     for (const [x, z] of [[-2, -1.4], [2, -1.4], [-2, 1.5], [2, 1.5]] as const) {
       m.zylinder(x, -0.8, z, 0.58, 2.75, dunkler(STEIN, 0.96), { r2: 0.5, n: 9, streu: 0.09 });
-      m.zylinder(x, 1.95, z, 0.62, 0.22, 0x857c6e, { n: 9 });
+      m.zylinder(x, 1.95, z, 0.62, 0.22, 0xb5a688, { n: 9 });
       m.zylinder(x, 2.17, z, 0.7, 0.95, f, { r2: 0, n: 9, streu: 0.07 });
     }
     // Palas mit Fachwerkaufsatz
@@ -93,7 +93,7 @@ const BAU: Record<Typ, Bau> = {
   foerster: (m, f, tx) => {
     m.sockel(0, -0.25, 1.35, 0.1, 1.05);
     m.bohlen(0, 0.1, -0.25, 1.3, 0.62, 1.0, 0x7c5c36);
-    m.dach(0, 0.72, -0.25, 1.3, 0.85, 1.0, 0x4f6b34, { achse: 'z', giebel: 0x7c5c36 });
+    m.dach(0, 0.72, -0.25, 1.3, 0.85, 1.0, DACH.moos, { achse: 'z', giebel: 0x7c5c36 });
     m.tuer(tx - 0.5, 0.27);
     for (const [x, z, h] of [[-0.75, 0.7, 0.35], [-0.45, 0.82, 0.28], [0.8, 0.45, 0.42]] as const) {
       m.quader(x, -0.1, z, 0.05, 0.22, 0.05, 0x6b4a2b).zylinder(x, 0.08, z, 0.16, h, 0x4d8038, { r2: 0, n: 6, streu: 0.12 });
@@ -116,8 +116,8 @@ const BAU: Record<Typ, Bau> = {
     return { rad: { x: 0.9, y: 0.45, z: -0.2, art: 'saege' } };
   },
   steinmetz: (m, f, tx) => {
-    m.sockel(-0.15, -0.25, 1.3, 0.7, 1.05, 0xa59c8d);
-    m.dach(-0.15, 0.7, -0.25, 1.3, 0.62, 1.05, DACH.schindel, { giebel: 0xa59c8d });
+    m.sockel(-0.15, -0.25, 1.3, 0.7, 1.05, 0xd8c9a6);
+    m.dach(-0.15, 0.7, -0.25, 1.3, 0.62, 1.05, DACH.schindel, { giebel: 0xd8c9a6 });
     m.tuer(tx - 0.45, 0.3).fenster(-0.55, 0.32, 0.29);
     for (const [x, y, z, d] of [[0.72, 0, 0.3, 0.1], [0.82, 0, -0.1, 0.4], [0.75, 0.24, 0.15, 0.8], [-0.7, 0, 0.72, 0.3]] as const) m.quader(x, y, z, 0.34, 0.24, 0.26, 0xb9b2a4, { dreh: d, streu: 0.08 });
     wimpel(m, 0.95, 0.8, f);
@@ -175,7 +175,7 @@ const BAU: Record<Typ, Bau> = {
   },
   muehle: (m, f, tx) => {
     m.zylinder(0, -0.7, -0.1, 0.82, 1.15, STEIN, { r2: 0.74, n: 8, streu: 0.1 });
-    m.zylinder(0, 0.45, -0.1, 0.72, 1.35, 0xdccba4, { r2: 0.5, n: 8, streu: 0.04 });
+    m.zylinder(0, 0.45, -0.1, 0.72, 1.35, PUTZ, { r2: 0.5, n: 8, streu: 0.04 });
     m.zylinder(0, 0.42, -0.1, 0.78, 0.08, BALKEN, { n: 8 });
     m.zylinder(0, 1.8, -0.1, 0.62, 0.62, DACH.reet, { r2: 0, n: 8, streu: 0.1 });
     m.tuer(tx - 0.5, 0.68, 0.55).fenster(0, 1.05, 0.55);
@@ -225,26 +225,26 @@ const BAU: Record<Typ, Bau> = {
   goldmine: minenbau(0xe0b32e),
   steinmine: minenbau(0xc2bbac),
   eisenschmelze: (m, f, tx) => {
-    m.sockel(-0.55, -0.05, 1.6, 0.85, 1.35, 0x8d8478);
-    m.dach(-0.55, 0.85, -0.05, 1.6, 0.6, 1.35, DACH.schiefer, { giebel: 0x8d8478 });
+    m.sockel(-0.55, -0.05, 1.6, 0.85, 1.35, 0xc4b494);
+    m.dach(-0.55, 0.85, -0.05, 1.6, 0.6, 1.35, DACH.schiefer, { giebel: 0xc4b494 });
     m.tuer(-0.3, 0.65).fenster(-0.95, 0.36, 0.65);
-    m.zylinder(0.85, -0.6, -0.1, 0.62, 1.5, 0x7a6e63, { r2: 0.42, n: 9, streu: 0.12 }).zylinder(0.85, 0.9, -0.1, 0.36, 0.95, 0x6b6058, { r2: 0.27, n: 9, streu: 0.12 });
+    m.zylinder(0.85, -0.6, -0.1, 0.62, 1.5, 0xb9a684, { r2: 0.42, n: 9, streu: 0.12 }).zylinder(0.85, 0.9, -0.1, 0.36, 0.95, 0x9c8a70, { r2: 0.27, n: 9, streu: 0.12 });
     m.quader(0.85, 0.06, 0.45, 0.34, 0.32, 0.12, 0xff8a2b, { streu: 0 });
     for (let i = 0; i < 4; i++) m.kugel(0.3 + (i % 2) * 0.16, 0.08, 0.65 + (i >> 1) * 0.14, 0.13, 0x2a2725);
     wimpel(m, tx + 1.2, 0.85, f);
     return { rauch: [0.85, 1.95, -0.1], glut: true };
   },
   goldschmelze: (m, f, tx) => {
-    m.sockel(0.4, -0.05, 1.7, 0.85, 1.35, 0xa39783);
+    m.sockel(0.4, -0.05, 1.7, 0.85, 1.35, 0xd6c6a2);
     m.dach(0.4, 0.85, -0.05, 1.7, 0.65, 1.35, DACH.schiefer, { giebel: 0xe2c46a });
     m.tuer(0.15, 0.65).fenster(0.85, 0.36, 0.65);
-    m.zylinder(-0.95, -0.6, -0.1, 0.52, 1.35, 0x8a7a62, { r2: 0.4, n: 8, streu: 0.12 }).zylinder(-0.95, 0.75, -0.1, 0.42, 0.45, 0xc89b32, { r2: 0.18, n: 8 }).zylinder(-0.95, 1.2, -0.1, 0.16, 0.6, 0x6b6058, { n: 7 });
+    m.zylinder(-0.95, -0.6, -0.1, 0.52, 1.35, 0x8a7a62, { r2: 0.4, n: 8, streu: 0.12 }).zylinder(-0.95, 0.75, -0.1, 0.42, 0.45, 0xc89b32, { r2: 0.18, n: 8 }).zylinder(-0.95, 1.2, -0.1, 0.16, 0.6, 0x9c8a70, { n: 7 });
     m.quader(-0.95, 0.06, 0.36, 0.3, 0.28, 0.12, 0xffb93b, { streu: 0 });
     wimpel(m, tx - 1.3, 0.85, f);
     return { rauch: [-0.95, 1.9, -0.1], glut: true };
   },
   werkzeugschmiede: (m, f, tx) => {
-    m.sockel(-0.2, -0.3, 1.25, 0.75, 1.05, 0x8d8478);
+    m.sockel(-0.2, -0.3, 1.25, 0.75, 1.05, 0xc4b494);
     m.dach(-0.2, 0.75, -0.3, 1.25, 0.65, 1.05, DACH.schiefer, { achse: 'z', giebel: BOHLE });
     m.tuer(-0.35, 0.25);
     m.quader(0.72, -0.4, -0.6, 0.1, 1.15, 0.1, BALKEN).quader(0.88, -0.4, 0.45, 0.1, 1.05, 0.1, BALKEN).quader(0.1, -0.4, 0.55, 0.1, 1.05, 0.1, BALKEN);
@@ -255,8 +255,8 @@ const BAU: Record<Typ, Bau> = {
     return { rauch: [-0.6, 1.85, -0.55], glut: true };
   },
   waffenschmiede: (m, f, tx) => {
-    m.sockel(0, -0.2, 1.5, 0.8, 1.15, 0x7f786f);
-    m.dach(0, 0.8, -0.2, 1.5, 0.7, 1.15, DACH.schiefer, { giebel: 0x7f786f });
+    m.sockel(0, -0.2, 1.5, 0.8, 1.15, 0xb5a68a);
+    m.dach(0, 0.8, -0.2, 1.5, 0.7, 1.15, DACH.schiefer, { giebel: 0xb5a68a });
     m.tuer(tx - 0.2, 0.4).fenster(-0.45, 0.34, 0.4);
     m.schornstein(0.48, 1.05, -0.45, 0.9, 0.3);
     // Waffenständer
@@ -330,7 +330,7 @@ const BAU: Record<Typ, Bau> = {
     return r;
   },
   steinkreis: (m, f) => {
-    m.zylinder(0, -0.7, -0.1, 1.42, 0.8, 0x7c8a58, { r2: 1.36, n: 14, streu: 0.08 });
+    m.zylinder(0, -0.7, -0.1, 1.42, 0.8, 0x9fb071, { r2: 1.36, n: 14, streu: 0.08 });
     for (let i = 0; i < 6; i++) {
       const w = (i / 6) * Math.PI * 2 + 0.52, p = (d: number): [number, number] => [Math.sin(w + d) * 1.08, Math.cos(w + d) * 1.08 - 0.1];
       for (const d of [-0.2, 0.2]) { const [x, z] = p(d); m.quader(x, 0.05, z, 0.24, 1.35, 0.24, 0x8f8b86, { dreh: w + d, oben: 0.85, streu: 0.12 }); }
@@ -341,7 +341,7 @@ const BAU: Record<Typ, Bau> = {
     m.balken([0.95, -0.2, 1.2], [0.95, 1.1, 1.2], 0.06, BALKEN).quader(1.1, 0.6, 1.2, 0.26, 0.42, 0.02, f, { streu: 0 });
   },
   grenzmal: (m, f) => {
-    m.quader(0, -0.8, -0.1, 3.7, 1.0, 3.5, 0x8f8778, { streu: 0.05 }).quader(0, 0.2, -0.1, 3.0, 0.25, 2.8, 0xa49c8c, { streu: 0.05 }).quader(0, 0.45, -0.1, 2.2, 0.25, 2.1, 0xb4ab9a, { streu: 0.05 });
+    m.quader(0, -0.8, -0.1, 3.7, 1.0, 3.5, 0xbfb090, { streu: 0.05 }).quader(0, 0.2, -0.1, 3.0, 0.25, 2.8, 0xa49c8c, { streu: 0.05 }).quader(0, 0.45, -0.1, 2.2, 0.25, 2.1, 0xb4ab9a, { streu: 0.05 });
     m.quader(0, 0.7, -0.1, 1.15, 3.9, 1.05, STEIN, { oben: 0.66, streu: 0.07 });
     for (const y of [1.3, 2.4, 3.5]) m.quader(0, y, -0.1, 1.22 - y * 0.1, 0.2, 1.12 - y * 0.1, f, { streu: 0.03 });
     m.zylinder(0, 4.6, -0.1, 0.62, 0.75, 0xe0b23c, { r2: 0, n: 4, streu: 0.06 });
@@ -351,7 +351,7 @@ const BAU: Record<Typ, Bau> = {
     }
   },
   wachturm: (m, f, tx) => {
-    m.quader(0, -0.8, -0.05, 1.3, 1.0, 1.3, 0x8f8778, { oben: 0.92, streu: 0.06 });
+    m.quader(0, -0.8, -0.05, 1.3, 1.0, 1.3, 0xbfb090, { oben: 0.92, streu: 0.06 });
     m.quader(0, 0.2, -0.05, 1.14, 1.35, 1.14, STEIN, { oben: 0.93, streu: 0.06 });
     m.fachwerk(0, 1.55, -0.05, 1.35, 0.6, 1.35, 0xcdb98e);
     m.zylinder(0, 2.15, -0.05, 1.08, 0.9, DACH.schindel, { r2: 0, n: 4, streu: 0.08 });
@@ -360,11 +360,11 @@ const BAU: Record<Typ, Bau> = {
     flagge(m, 0, 2.95, -0.05, f, 0.95);
   },
   wehrturm: (m, f) => {
-    m.quader(0, -0.8, 0, 2.6, 1.05, 2.5, 0x8f8778, { oben: 0.95, streu: 0.05 });
+    m.quader(0, -0.8, 0, 2.6, 1.05, 2.5, 0xbfb090, { oben: 0.95, streu: 0.05 });
     m.quader(0, 0.25, 0.05, 2.3, 0.85, 2.2, dunkler(STEIN, 0.95), { streu: 0.05 });
     zinnen(m, 0, 1.1, 0.05, 2.3, 2.2);
     m.zylinder(0, 0.9, -0.25, 0.82, 1.95, STEIN, { r2: 0.74, n: 10, streu: 0.09 });
-    m.zylinder(0, 2.85, -0.25, 0.95, 0.4, 0x8a8172, { n: 10, streu: 0.08 });
+    m.zylinder(0, 2.85, -0.25, 0.95, 0.4, 0xb8a98a, { n: 10, streu: 0.08 });
     m.zylinder(0, 3.25, -0.25, 1.0, 1.05, f, { r2: 0, n: 10, streu: 0.07 });
     m.quader(0, 0, 1.18, 0.62, 0.8, 0.08, BALKEN).quader(0, 0, 1.2, 0.48, 0.7, 0.08, 0x3b2716).quader(0, -0.7, 1.36, 0.7, 0.73, 0.3, STEIN);
     m.quader(-0.7, 0.3, 1.18, 0.24, 0.65, 0.03, f, { streu: 0 }).quader(0.7, 0.3, 1.18, 0.24, 0.65, 0.03, f, { streu: 0 });
@@ -372,7 +372,7 @@ const BAU: Record<Typ, Bau> = {
     flagge(m, 0, 4.2, -0.25, f, 1.05);
   },
   kaserne: (m, f, tx) => {
-    m.sockel(-0.25, -0.6, 2.2, 0.75, 1.25, 0x958c7e);
+    m.sockel(-0.25, -0.6, 2.2, 0.75, 1.25, 0xc4b494);
     m.fachwerk(-0.25, 0.75, -0.6, 2.3, 0.6, 1.35);
     m.dach(-0.25, 1.35, -0.6, 2.3, 0.8, 1.35, DACH.schiefer);
     m.tuer(tx - 0.25, 0.05).fenster(-0.95, 0.95, 0.09).fenster(0.4, 0.95, 0.09).fenster(-0.25, 0.95, 0.09);
@@ -402,7 +402,7 @@ const BAU: Record<Typ, Bau> = {
   heiler: (m, f, tx) => {
     m.sockel(-0.1, -0.2, 1.4, 0.14, 1.15);
     m.fachwerk(-0.1, 0.14, -0.2, 1.35, 0.64, 1.1, 0xf1ead6, 0x6f5a42);
-    m.dach(-0.1, 0.78, -0.2, 1.35, 0.78, 1.1, 0x5f8f86, { giebel: 0xf1ead6 });
+    m.dach(-0.1, 0.78, -0.2, 1.35, 0.78, 1.1, 0x86ada2, { giebel: 0xf1ead6 });
     m.tuer(tx - 0.35, 0.37, 0.6, 0.34, 0x4c7a70).fenster(-0.5, 0.36, 0.37);
     for (let i = 0; i < 5; i++) m.quader(-0.85 + i * 0.16, -0.05, 0.75, 0.1, 0.16 + (i % 2) * 0.08, 0.1, [0x5f8a3f, 0x9a6fb0, 0x6f9a4a, 0xd8c04a, 0x5f8a3f][i]!, { streu: 0.1 });
     m.quader(-0.55, -0.4, 0.75, 0.85, 0.42, 0.28, 0x6b4d30);
@@ -413,9 +413,9 @@ const BAU: Record<Typ, Bau> = {
 const speicher = new Map<string, GebModell>();
 /** Dachfarben und Dachneigung je Volk, nach Volksfarbe */
 const DACHART: Record<string, { f: Record<number, number>; steil: number }> = {
-  [FARBEN[1]!]: { f: { [DACH.ziegel]: 0x4c7796, [DACH.reet]: 0xa8b2a4, [DACH.schindel]: 0x5f7f8c }, steil: 0.84 },
-  [FARBEN[2]!]: { f: { [DACH.ziegel]: 0xd6a445, [DACH.reet]: 0xe0bd62, [DACH.schindel]: 0xb58443 }, steil: 1 },
-  [FARBEN[3]!]: { f: { [DACH.ziegel]: 0x7d5a86, [DACH.reet]: 0x978a70, [DACH.schindel]: 0x655a6c }, steil: 1.2 },
+  [FARBEN[1]!]: { f: { [DACH.ziegel]: 0x6d97ad, [DACH.reet]: 0x93b0b2, [DACH.schindel]: 0x7f9ba3, [DACH.moos]: 0x7ba09c, [DACH.schiefer]: 0x66859a }, steil: 0.9 },
+  [FARBEN[2]!]: { f: { [DACH.ziegel]: 0xdcae58, [DACH.reet]: 0xe6c67c, [DACH.schindel]: 0xc99a5a, [DACH.moos]: 0xbfa45c, [DACH.schiefer]: 0xb98f58 }, steil: 1 },
+  [FARBEN[3]!]: { f: { [DACH.ziegel]: 0x9c7599, [DACH.reet]: 0xb59aa6, [DACH.schindel]: 0x8f7a8c, [DACH.moos]: 0x8c8f86, [DACH.schiefer]: 0x7d6c86 }, steil: 1.2 },
 };
 export function gebaeudeModell(typ: Typ, farbe: string): GebModell {
   const k = typ + farbe;

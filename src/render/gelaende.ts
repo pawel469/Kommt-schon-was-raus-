@@ -4,7 +4,7 @@ import type { Welt } from '../sim/welt.ts';
 import { BERG, FLACH, GIPFEL, GRAS, SAND, TIEF } from '../sim/karte.ts';
 import { rauschen } from '../sim/zufall.ts';
 import { Gras } from './gras.ts';
-import { RAUSCH, comic, uni } from './stoff.ts';
+import { RAUSCH, STIMMUNG, comic, uni } from './stoff.ts';
 
 export const NEBEL = new THREE.Color(0x86a5b3);
 // Unerkundetes Land liegt unter hellen, langsam ziehenden Wolken
@@ -40,7 +40,7 @@ export class Gelaende {
     this.fd = new Uint8Array(n * 4); this.hd = new Uint8Array(n); this.sd = new Uint8Array(n); this.sicht = new Float32Array(n);
     this.farbe = tex(this.fd, THREE.RGBAFormat); this.farbe.colorSpace = THREE.SRGBColorSpace;
     this.hoeheT = tex(this.hd, THREE.RedFormat); this.sichtT = tex(this.sd, THREE.RedFormat);
-    this.wd = new Uint8Array(n); this.wieseT = tex(this.wd, THREE.RedFormat);
+    this.wd = new Uint8Array(n * 2); this.wieseT = tex(this.wd, THREE.RGFormat); // Wiese, Fels
     this.hf = new Uint16Array(n); this.hochT = new THREE.DataTexture(this.hf as Uint16Array<ArrayBuffer>, b, h, THREE.RedFormat, THREE.HalfFloatType);
     this.hochT.magFilter = this.hochT.minFilter = THREE.LinearFilter; this.hochT.unpackAlignment = 1;
 
@@ -63,7 +63,8 @@ export class Gelaende {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = vWelt = position; vAuf = normal.y;');
       comic(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW; varying float vAuf; uniform sampler2D tFarbe, tSicht, tWiese; uniform vec2 uMass; uniform float uSchnee;`)
+varying vec3 vW; varying float vAuf; uniform sampler2D tFarbe, tSicht, tWiese; uniform vec2 uMass; uniform float uSchnee; vec3 gFels = vec3(0.0);`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * gFels);')
         .replace('void main() {', WOLKEN + 'void main() {')
         .replace('#include <color_fragment>', `
 float n1 = rr(vW.xz * 1.7), n2 = rr(vW.xz * 6.5 + 9.0), n3 = rr(vW.xz * 0.35);
@@ -72,19 +73,35 @@ vec4 bo = texture2D(tFarbe, (vW.xz + 0.5 + zitter) / uMass);
 // gemalter Boden: weiche Tupfer in wenigen Stufen statt feinem Korn
 float tupf = smoothstep(0.4, 0.5, n1) * 0.5 + smoothstep(0.55, 0.62, rr(vW.xz * 3.4 + 4.0)) * 0.5;
 vec3 g = bo.rgb * (0.9 + 0.12 * tupf + 0.16 * (n3 - 0.5));
-float gr0 = texture2D(tWiese, (vW.xz + 0.5) / uMass).r;
+vec2 wf = texture2D(tWiese, (vW.xz + 0.5 + zitter * 0.6) / uMass).rg; float gr0 = wf.x;
 g = mix(g, g * vec3(1.3, 1.26, 0.95), gr0 * 0.55 * windwelle(vW.xz, uZeit) * (1.0 - uSchnee));
 float steil = smoothstep(0.84, 0.7, vAuf + (n1 - 0.5) * 0.12);
 float lage = rr(vec2(vW.y * 3.2 + n1 * 0.8, (vW.x + vW.z) * 0.22));
-vec3 fels = mix(vec3(0.24, 0.215, 0.20), vec3(0.44, 0.40, 0.35), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
+vec3 fels = mix(vec3(0.46, 0.40, 0.28), vec3(0.80, 0.70, 0.48), smoothstep(0.38, 0.6, lage)) * (0.9 + 0.2 * n2);
 g = mix(g, fels, steil * step(0.0, vW.y));
+// Fels: kantige Platten aus einem Zellmuster, jede mit eigener Helligkeit, dunkle Fugen, helle Oberkanten
+#ifndef SCHLICHT
+if (wf.y > 0.02) {
+  vec2 pl = vec2(dot(vW.xz, vec2(0.8, 0.6)), dot(vW.xz, vec2(-0.6, 0.8)) + vW.y * 0.9) * vec2(0.75, 1.5) + (n1 - 0.5) * 0.12;
+  vec2 ze = floor(pl), fr = fract(pl), nah = vec2(0.0); float d1 = 9.0, d2 = 9.0;
+  for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
+    vec2 o = vec2(float(xx), float(yy)), q = o + 0.15 + 0.7 * vec2(hh(ze + o), hh(ze + o + 17.0)) - fr; float di = dot(q, q);
+    if (di < d1) { d2 = d1; d1 = di; nah = ze + o; } else if (di < d2) d2 = di;
+  }
+  float fuge = sqrt(d2) - sqrt(d1), zell = hh(nah + 5.0), schicht = rr(vec2(vW.y * 4.0 + n1, dot(vW.xz, vec2(0.15))));
+  vec3 pf = mix(vec3(0.58, 0.51, 0.36), vec3(0.90, 0.80, 0.57), zell * 0.65 + schicht * 0.35);
+  pf *= mix(0.8, 1.0, smoothstep(0.0, 0.035, fuge)) * (0.93 + 0.14 * n2);
+  gFels = (vec3(hh(nah + 1.0), 0.5, hh(nah + 2.0)) - 0.5) * vec3(1.7, 0.0, 1.7) * smoothstep(0.4, 0.8, wf.y) * (1.0 - uSchnee * 0.7);
+  pf = mix(pf, vec3(0.33, 0.46, 0.17), smoothstep(0.55, 0.7, rr(vW.xz * 0.6 + 40.0)) * smoothstep(0.86, 0.96, vAuf) * 0.6); // Moospolster in den Mulden
+  g = mix(g, pf, smoothstep(0.3, 0.7, wf.y + (n1 - 0.5) * 0.3) * 0.9); }
+#endif
 gWolke = wolkenlicht(vW.xz, uZeit);
 float schnee = max(uSchnee * bo.a, smoothstep(6.4, 7.6, vW.y + n1 * 0.8)) * smoothstep(0.5, 0.78, vAuf + (n2 - 0.5) * 0.2);
 schnee *= smoothstep(0.0, 0.3, vW.y + (n1 - 0.5) * 0.3);
 g = mix(g, vec3(0.80, 0.86, 0.94) * (0.93 + 0.1 * n2), schnee);
 diffuseColor.rgb = g;`)
         .replace('#include <opaque_fragment>', `float si = smoothstep(0.1, 0.9, texture2D(tSicht, (vW.xz + 0.5) / uMass).r);
-outgoingLight = mix(wolkendecke(vW.xz, uZeit), outgoingLight, si);
+outgoingLight = mix(mix(wolkendecke(vW.xz, uZeit), uHauch, 0.75 * smoothstep(uDunst.x, uDunst.y, vViewPosition.z) + 0.25 * smoothstep(120.0, 250.0, vViewPosition.z)), outgoingLight, si);
 #include <opaque_fragment>`);
     };
     const boden = new THREE.Mesh(this.geo, mat);
@@ -107,8 +124,8 @@ void main(){
   vec3 no = normalize(vec3((w1 - 0.5) * 0.5 + (w2 - 0.5) * 0.35, 1.0, (w2 - w1) * 0.4));
   vec3 blick = normalize(cameraPosition - vW);
   // Farbe in weichen Stufen: türkis am Ufer, tiefblau draußen
-  vec3 c = mix(vec3(0.16, 0.56, 0.52), vec3(0.045, 0.30, 0.42), smoothstep(0.15, 0.75, tief + (w1 - 0.5) * 0.2));
-  c = mix(c, vec3(0.02, 0.15, 0.29), smoothstep(0.9, 2.2, tief + (w1 - 0.5) * 0.4));
+  vec3 c = mix(vec3(0.22, 0.52, 0.48), vec3(0.09, 0.32, 0.38), smoothstep(0.15, 0.75, tief + (w1 - 0.5) * 0.2));
+  c = mix(c, vec3(0.05, 0.20, 0.30), smoothstep(0.9, 2.2, tief + (w1 - 0.5) * 0.4));
   // helle Netzlinien auf den Wellen
   float netz = abs(rr(p * 1.3 + vec2(t * 0.25, w1)) - rr(p * 1.3 + vec2(w2, -t * 0.2) + 9.0));
   c += vec3(0.16, 0.24, 0.22) * smoothstep(0.05, 0.015, netz) * smoothstep(0.35, 0.7, rr(p * 0.21 + 2.0));
@@ -127,11 +144,11 @@ void main(){
   vec3 ec = mix(vec3(0.42, 0.62, 0.72), vec3(0.74, 0.84, 0.90), smoothstep(0.35, 0.7, e2)) - riss * 0.4 + rr(vW.xz * 7.0) * 0.05;
   c = mix(c, ec, eis); a = mix(a, 0.97, eis);
   float si = smoothstep(0.1, 0.9, texture2D(tSicht, uv).r) * drin;
-  c = mix(c, uHauch, 0.62 * smoothstep(uDunst.x, uDunst.y, 1.0 / gl_FragCoord.w));
-  c = mix(wolkendecke(p, t), c, si); a = mix(1.0, a, si);
+  c = mix(wolkendecke(p, t), c, si);
+  c = mix(c, uHauch, 0.75 * smoothstep(uDunst.x, uDunst.y, 1.0 / gl_FragCoord.w) + 0.25 * smoothstep(120.0, 250.0, 1.0 / gl_FragCoord.w)); a = mix(1.0, a, si);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+  ${STIMMUNG}
 }`,
     });
     const see = new THREE.Mesh(new THREE.PlaneGeometry(b + 500, h + 500), this.wasser);
@@ -171,10 +188,10 @@ void main(){
   farbeVon(k: number, aus: number[]): void {
     const w = this.w, bo = w.boden[k]!, t = this.ton[k]!, z = w.hoehe[k]!;
     let r: number, g: number, b: number, s = 1;
-    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 122 + q * 44; g = 164 + q * 16; b = 74 + q * 14; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
+    if (bo === GRAS) { const q = Math.min(1, Math.max(0, (t - 0.3) * 2.4)); r = 128 + q * 28; g = 166 + q * 14; b = 96 + q * 14; const u = Math.min(1, z / 5); r += u * 14; g += u * 5; b += u * 10; }
     else if (bo === SAND) { r = 226; g = 204; b = 150; s = 0.85; }
-    else if (bo === BERG) { const q = t * 26; r = 142 + q; g = 134 + q; b = 120 + q; if (z < 1.6) { r -= 6; g += 8; b -= 14; } }
-    else if (bo === GIPFEL) { r = 158; g = 156; b = 154; }
+    else if (bo === BERG) { const q = t * 26; r = 196 + q; g = 184 + q; b = 150 + q; if (z < 1.6) { r -= 6; g += 8; b -= 14; } }
+    else if (bo === GIPFEL) { r = 196; g = 194; b = 184; }
     else if (bo === FLACH) { r = 150; g = 142; b = 104; }
     else { r = 60; g = 80; b = 82; }
     const erz = w.erz[k]!;
@@ -196,7 +213,8 @@ void main(){
         const k = y * b + x;
         this.farbeVon(k, c);
         this.fd[k * 4] = c[0]!; this.fd[k * 4 + 1] = c[1]!; this.fd[k * 4 + 2] = c[2]!; this.fd[k * 4 + 3] = c[3]!;
-        this.wd[k] = w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
+        this.wd[k * 2 + 1] = w.boden[k] === BERG || w.boden[k] === GIPFEL ? 255 - Math.min(200, w.pfad[k]!) : 0;
+        this.wd[k * 2] = w.boden[k] === GRAS && !w.feld[k] && !w.strasse[k] && !w.gebAuf[k] && !w.tuerAuf[k] ? Math.max(0, Math.min(255, 255 - (w.pfad[k]! - 35) * 4)) : 0;
         const ziel = this.allesSehen || e[k]! & bit ? 1 : 0;
         const s = this.sicht[k]! + (ziel - this.sicht[k]!) * zug;
         this.sicht[k] = s; this.sd[k] = s * 255;
