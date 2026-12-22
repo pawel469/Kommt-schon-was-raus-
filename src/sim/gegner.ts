@@ -2,6 +2,7 @@
 import { TYPEN, W, def, istSoldat } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { BERG, FLACH, GRAS } from './karte.ts';
+import { stammNr } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { erzNahe } from './wirtschaft.ts';
@@ -62,7 +63,7 @@ export function taktGegner(w: Welt, v: Volk): void {
 // ---------- Aufbau ----------
 /** Die Wunschliste von oben nach unten; das erste Fehlende wird gebaut */
 function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
-  const a = l.anz, ki = v.ki!;
+  const a = l.anz, ki = v.ki!, nr = stammNr(v), gross: Typ = nr === 2 ? 'gutshof' : 'hausgross';
   const wehr = a.wachturm + a.wehrturm;
   const zivil = l.eigene.length - wehr - 1;
   const liste: Typ[] = [];
@@ -71,7 +72,7 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
 
   // Wohnraum richtet sich nach freien Trägern
   if (l.traegerFrei < 6 && l.hausRest === 0 && l.fertig.saegewerk > 0) {
-    liste.push(l.waren[W.brett]! > 14 && zivil > 22 ? 'hausgross' : l.waren[W.brett]! > 8 && zivil > 10 ? 'hausmittel' : 'hausklein');
+    liste.push(l.waren[W.brett]! > 14 && zivil > 22 ? gross : l.waren[W.brett]! > 8 && zivil > 10 ? 'hausmittel' : 'hausklein');
   }
   will('holzfaeller', 1); will('saegewerk', 1); will('steinmetz', 1); will('foerster', 1); will('holzfaeller', 2);
   ausbau(1);
@@ -82,15 +83,18 @@ function wunschliste(w: Welt, v: Volk, l: Lage): Typ[] {
   will('muehle', 1); will('baeckerei', 1); will('kohlemine', 1); will('eisenmine', 1); will('hof', 2);
   will('eisenschmelze', 1); will('waffenschmiede', 1); will('kaserne', 1); will('foerster', 3); will('fischer', 2);
   ausbau(4);
+  if (nr === 0) will('koehlerei', 1);
+  if (nr === 1) will('teich', 1);
   will('schweinehof', 1); will('metzgerei', 1); will('kohlemine', 2); will('hof', 3); will('werkzeugschmiede', 1);
   will('brunnen', 2); will('holzfaeller', 4);
   ausbau(5);
   will('goldmine', 1); will('goldschmelze', 1); will('eisenmine', 2); will('heiler', 1); will('baeckerei', 2);
   ausbau(6);
   if (zielVon(w) === 'grenzmal' && w.takt > MAL_AB[ki.stufe]!) will('grenzmal', 1);
-  if (zielVon(w) === 'wohlstand' && ki.stufe > 0 && w.takt > MAL_AB[ki.stufe]! && l.hausRest === 0 && l.baustellen < 2 && l.leute < 200) liste.push(zivil > 22 ? 'hausgross' : 'hausmittel');
+  if (zielVon(w) === 'wohlstand' && ki.stufe > 0 && w.takt > MAL_AB[ki.stufe]! && l.hausRest === 0 && l.baustellen < 2 && l.leute < 200) liste.push(zivil > 22 ? gross : 'hausmittel');
   if (ki.stufe > 0) {
-    will('brauerei', 1); will('schrein', 1); will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
+    if (nr === 3) will('steinkreis', 1); else { will('brauerei', 1); will('schrein', 1); }
+    if (nr === 0) { will('holzfaeller', 5); will('koehlerei', 2); } will('eisenschmelze', 2); will('waffenschmiede', 2); will('hof', 4); will('kohlemine', 3);
     will('fischer', 3); will('lager', 1); will('schweinehof', 2); will('metzgerei', 2);
     ausbau(8);
     will('hof', 5); will('kaserne', 2); will('muehle', 2); will('kohlemine', 4); will('eisenmine', 3); will('goldmine', 2);

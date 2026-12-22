@@ -5,6 +5,8 @@ export type V3 = [number, number, number];
 const c0 = new THREE.Color();
 
 export class Modell {
+  dachfarben: Record<number, number> = {}; // je Volk andere Dächer
+  steil = 1;
   pos: number[] = []; nor: number[] = []; col: number[] = []; teil: number[] = []; faerb: number[] = [];
   aktFaerb = 0; // 1 = Volksfarbe, 2 = Berufsfarbe, 3 = Laub (Jahreszeit)
   aktTeil = 0; // für Figuren: welcher Körperteil bewegt sich
@@ -68,6 +70,7 @@ export class Modell {
     return this;
   }
   zylinder(x: number, y: number, z: number, r: number, h: number, farbe: number, o: { r2?: number; n?: number; streu?: number; deckel?: number } = {}): this {
+    farbe = this.dachfarben[farbe] ?? farbe;
     const n = o.n ?? 8, r2 = o.r2 ?? r, st = o.streu ?? 0.05;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2;
@@ -83,6 +86,7 @@ export class Modell {
   }
   /** Satteldach, First entlang x (oder z), mit Giebelflächen */
   dach(x: number, y: number, z: number, b: number, h: number, t: number, farbe: number, o: { achse?: 'x' | 'z'; giebel?: number; ueber?: number; walm?: number } = {}): this {
+    farbe = this.dachfarben[farbe] ?? farbe; h *= this.steil;
     const alt = this.dreh, ax = this.ox, az = this.oz, ay = this.oy;
     const quer = o.achse === 'z';
     const [bb, tt] = quer ? [t, b] : [b, t];

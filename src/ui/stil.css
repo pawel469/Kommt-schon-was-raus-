@@ -120,5 +120,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 .wahl.vier{grid-template-columns:repeat(2,1fr)}.wahl.kurz.vier{grid-template-columns:repeat(4,1fr)}
 .marke{display:grid;gap:4px}.marke em{font-style:normal}
 @media (max-width:640px){.wahl.vier:not(.kurz){grid-template-columns:1fr 1fr}}
-.fest{position:sticky;bottom:0;z-index:1;box-shadow:0 -6px 14px #182023}html,body{background:#12191c}
+.fest{position:sticky;bottom:0;z-index:1;box-shadow:0 26px 0 #182023,0 -6px 14px #182023}html,body{background:#12191c}
 @media (max-height:520px) and (min-width:641px){.offen #leiste button{width:54px}}
+.voelker button{position:relative;padding-right:64px}.voelker img{position:absolute;right:8px;top:8px;width:48px;height:48px}.voelker .punkt{margin-right:6px;box-shadow:0 0 0 1px #0006}
+@media (max-width:640px){.wahl.vier.voelker:not(.kurz){grid-template-columns:1fr}}

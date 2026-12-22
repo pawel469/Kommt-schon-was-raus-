@@ -10,6 +10,7 @@ Stand: 22.12.2026
 - Jahreszeiten, tragfähiges Eis, Tauwetter, vier Wetterwunder
 - 3D-Darstellung mit Nebel, Tragen, Bauphasen, Schnee, Klangstimmung
 - Bedienung für Maus, Tastatur und Finger, Übersichtskarte, zwölf erste Schritte
+- Vier Völker mit Stärke, Schwäche, eigenem Gebäude und eigenen Dächern
 - Vier Ziele: Eroberung, Grenzmal, Wohlstand, Endlos; Partien ohne Gegner; Übersicht, wie weit alle sind
 - Automatisches und eigenes Speichern
 
@@ -17,6 +18,7 @@ Stand: 22.12.2026
 
 - Regeln, Spielstand und ganze Partien durch Tests, darunter: Die ersten Schritte führen auf allen Karten in rund fünf Minuten zu neuen Soldaten
 - Echte Klicks und Fingertipps im Browser, Bilder in drei Bildschirmgrößen
+- Gleichgewicht der Völker, letzte Messung mit 108 Partien „Fordernd“ gegen „Fordernd“, Siege von je 54: Heidekraut 33, Rotbuchen 28, Goldähren 27, Blauwasser 19. Blauwasser ist in Computerhand noch etwas schwach.
 - Computerpartien enden meist nach 10 bis 35 Minuten; zwei gleich starke harte Gegner können sich auch über 40 Minuten festbeißen
 
 ## Offen

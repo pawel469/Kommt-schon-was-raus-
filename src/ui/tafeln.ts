@@ -5,6 +5,7 @@ import type { Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { HALTEN, MEILENSTEINE, ZIELE, fortschritt, malVon, zielVon } from '../sim/ziele.ts';
+import { stammNr, stammVon } from '../sim/staemme.ts';
 import { bild } from './bildchen.ts';
 
 const RUHIG = ['Winterruhe', 'Niemand verwundet', 'Pausiert', 'Kein Werkzeug gebraucht', 'Der Wettergeist ist satt'];
@@ -25,7 +26,7 @@ export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): stri
   let h = `<div class="reiter">${RUBRIKEN.map((r) => `<button data-a="rubrik:${r.id}" class="${r.id === rubrik ? 'an' : ''}">${r.name}</button>`).join('')}</div><div class="bauten">`;
   for (const t of Object.keys(GEB) as Typ[]) {
     const d = def(t);
-    if (d.rubrik !== rubrik || t === 'burg' || (d.art === 'mal' && zielVon(w) !== 'grenzmal')) continue;
+    if (d.rubrik !== rubrik || t === 'burg' || (d.art === 'mal' && zielVon(w) !== 'grenzmal') || (d.nur !== undefined && d.nur !== stammNr(w.voelker[ich]!))) continue;
     h += `<button data-a="bau:${t}" class="${t === rat ? 'rat' : ''}" title="${esc(d.text)}">${bild('g:' + t)}<span>${d.name}</span><span class="preis"><b class="${s[W.brett]! < d.brett ? 'fehlt' : ''}">${bild('w:brett')}${d.brett}</b><b class="${s[W.stein]! < d.stein ? 'fehlt' : ''}">${bild('w:stein')}${d.stein}</b></span></button>`;
   }
   return h + '</div>';
@@ -34,7 +35,7 @@ export function bauen(w: Welt, ich: number, rubrik: Rubrik, rat: Typ | ''): stri
 function kette(d: ReturnType<typeof def>): string {
   const t = (o: Partial<Record<Ware, number>>): string => Object.entries(o).map(([k, m]) => `<span>${m! > 1 ? m + '×' : ''}${bild('w:' + k)}</span>`).join('');
   if (d.art === 'mine') return `<div class="fluss"><span>${bild('w:' + d.liebling)}</span>→ ${t(d.aus!)}</div>`;
-  if (!d.ein && !d.aus) return '';
+  if (!d.aus && !Object.keys(d.ein ?? {}).length) return '';
   return `<div class="fluss">${d.ein ? t(d.ein) + '→' : ''} ${d.aus ? t(d.aus) : ''}</div>`;
 }
 
@@ -149,6 +150,7 @@ export function ziel(w: Welt, ich: number): string {
   for (const v of w.voelker) {
     h += `<h3><span class="punkt" style="background:${v.farbe}"></span>${esc(v.name)}${v.id === ich ? ' (du)' : ''}</h3>`;
     if (v.besiegt) { h += '<p class="leise">besiegt</p>'; continue; }
+    const st = stammVon(v); h += `<p class="leise"><span class="gutt">+</span> ${st.gut} ${def(st.bau).name}.<br><span class="warn">−</span> ${st.schlecht}</p>`;
     for (const t of fortschritt(w, v.id)) h += `<div class="marke"><div class="zeile">${bild(t.bild)}<span>${t.name}</span><em>${Math.min(t.ist, 999)} / ${t.soll}</em></div><div class="balken"><i style="width:${Math.min(100, Math.round(t.ist / t.soll * 100))}%"></i></div></div>`;
     if (v.haelt) h += `<p class="${v.id === ich ? 'gutt' : 'warn'}">Sieg in ${uhr(HALTEN[z] - (w.takt - v.haelt))}</p>`;
     h += `<p class="leise">${land[v.id]} Felder Land, ${v.gebaut} Gebäude errichtet, ${v.gefallen} Gefallene</p>`;
@@ -157,15 +159,15 @@ export function ziel(w: Welt, ich: number): string {
 }
 
 export function wetter(w: Welt, ich: number, bisWinter: string): string {
-  const v = w.voelker[ich]!, schrein = [...w.gebaeude.values()].some((g) => g.v === ich && g.typ === 'schrein' && g.fertig);
+  const v = w.voelker[ich]!, schrein = [...w.gebaeude.values()].some((g) => g.v === ich && def(g.typ).art === 'schrein' && g.fertig);
   return `<p>${bisWinter}</p><p class="leise">Im Winter trägt das Eis auf Flüssen und flachen Seen. Beim Tauwetter bricht es: Wer dann draufsteht, wird schwer verletzt.</p>
-  <h3>Gunst: ${Math.floor(v.gunst)} von 150</h3><div class="balken"><i style="width:${v.gunst / 1.5}%;background:var(--blau)"></i></div>${schrein ? '' : '<p class="warn">Baue einen Wetterschrein und opfere Bier, um Gunst zu sammeln.</p>'}
+  <h3>Gunst: ${Math.floor(v.gunst)} von 150</h3><div class="balken"><i style="width:${v.gunst / 1.5}%;background:var(--blau)"></i></div>${schrein ? '' : `<p class="warn">Baue einen ${stammNr(v) === 3 ? 'Steinkreis oder Wetterschrein' : 'Wetterschrein und opfere Bier'}, um Gunst zu sammeln.</p>`}
   <div class="liste">${WUNDER.map((q) => `<button data-a="wunder:${q.id}" ${v.gunst < q.gunst ? 'disabled' : ''}><span><b>${q.name}</b><br><em class="leise" style="font-style:normal">${q.text}</em></span><b>${q.gunst}</b></button>`).join('')}</div>`;
 }
 
 export function hilfe(touch: boolean): string {
   return `<div class="anl">
-  <p><b>Ziel.</b> Du wählst es vor der Partie: erobern, ein Grenzmal bauen, Wohlstand halten oder endlos bauen. Unter „Ziel“ siehst du, wie weit alle sind. Wer keine Festung mehr hat, ist immer besiegt.</p>
+  <p><b>Volk.</b> Jedes der vier Völker hat Stärken, eine Schwäche und ein eigenes Gebäude. Unter „Ziel“ stehen sie zum Nachlesen.</p><p><b>Ziel.</b> Du wählst es vor der Partie: erobern, ein Grenzmal bauen, Wohlstand halten oder endlos bauen. Unter „Ziel“ siehst du, wie weit alle sind. Wer keine Festung mehr hat, ist immer besiegt.</p>
   <p><b>Aufbau.</b> Du setzt Gebäude, den Rest machen deine Siedler: planieren, Bretter und Steine tragen, bauen, einziehen. Jede Ware liegt sichtbar herum und wird getragen. Sind keine Träger frei, bleibt alles liegen.</p>
   <p><b>Land.</b> Wachtürme verschieben deine Grenzsteine, sobald ein Soldat einzieht. Grenzgänger stecken kleine Stücke zusätzlich ab.</p>
   <p><b>Bergbau.</b> Schicke einen Geologen ins Gebirge. Seine Schilder zeigen Kohle (schwarz), Eisen (rot), Gold (gelb) und Granit (weiß). Bergleute wollen essen.</p>

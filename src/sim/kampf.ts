@@ -1,5 +1,6 @@
 // Soldaten, Belagerung, Türme und Heilung.
-import { BOGENWEITE, LP, SCHADEN, SCHLAG, def } from './daten.ts';
+import { BOGENWEITE, SCHADEN, SCHLAG, def } from './daten.ts';
+import { maxLp, stammVon } from './staemme.ts';
 import type { Einheit, Gebaeude, Volk } from './typen.ts';
 import type { Welt } from './welt.ts';
 import { bewege } from './wirtschaft.ts';
@@ -7,11 +8,10 @@ import { bewege } from './wirtschaft.ts';
 const SICHT = 8;
 const MARSCH = 0.21;
 
-export const maxLp = (u: Einheit): number => LP[u.beruf as 'schwert'][u.stufe]!;
 const abstand = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 function schaden(w: Welt, u: Einheit): number {
-  let s = SCHADEN[u.beruf as 'schwert'][u.stufe]!;
+  let s = SCHADEN[u.beruf as 'schwert'][u.stufe]! * (stammVon(w.voelker[u.v]!).schaden[u.beruf] ?? 1);
   if (w.voelker[u.v]!.mutBis > w.takt) s *= 1.33;
   if (u.beruf !== 'hauptmann' && hauptmannNahe(w, u)) s *= 1.2;
   if (w.land[w.i(u.x, u.y)] === u.v) s *= 1.1; // Heimvorteil
@@ -35,7 +35,7 @@ function treffe(w: Welt, von: Einheit | null, ziel: Einheit, s: number): void {
 export function taktSoldat(w: Welt, u: Einheit): void {
   if (u.cd > 0) u.cd--;
   if (u.ruhe > 0) u.ruhe--;
-  if (u.innen) { if ((w.takt + u.id) % 40 === 0 && u.lp < maxLp(u)) u.lp = Math.min(maxLp(u), u.lp + 1.5); return; }
+  if (u.innen) { if ((w.takt + u.id) % 40 === 0 && u.lp < maxLp(w, u)) u.lp = Math.min(maxLp(w, u), u.lp + 1.5); return; }
 
   if (u.tun) {
     if (u.tun.a !== 'einziehen') { u.tun = null; return; }
@@ -267,8 +267,8 @@ function heile(w: Welt, g: Gebaeude): void {
   for (const u of w.einheiten.values()) {
     if (u.v !== g.v || u.innen) continue;
     if (u.beruf !== 'schwert' && u.beruf !== 'bogen' && u.beruf !== 'hauptmann') continue;
-    if (u.lp >= maxLp(u) || Math.hypot(u.x - g.tx, u.y - g.ty) > def(g.typ).radius!) continue;
-    u.lp = Math.min(maxLp(u), u.lp + 8);
+    if (u.lp >= maxLp(w, u) || Math.hypot(u.x - g.tx, u.y - g.ty) > def(g.typ).radius!) continue;
+    u.lp = Math.min(maxLp(w, u), u.lp + 8);
     w.melde({ t: 'heilung', x: u.x, y: u.y, v: u.v });
     if (++n >= 4) break;
   }

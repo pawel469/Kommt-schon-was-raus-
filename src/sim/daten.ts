@@ -87,6 +87,7 @@ export interface GebDef {
   besatzung?: number; // höchste Besatzung
   erz?: number; // Minen: 1 Kohle, 2 Eisen, 3 Gold, 4 Granit
   liebling?: Ware; // Minen: Lieblingsspeise gibt doppelt so viele Schichten
+  nur?: number; // nur dieses Volk darf es bauen
   text: string;
 }
 
@@ -194,6 +195,22 @@ export const GEB = {
   schrein: {
     name: 'Wetterschrein', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 4, stein: 6, beruf: 'priester',
     ein: { bier: 1 }, dauer: 70, text: 'Opfert Bier und sammelt Gunst für Wunder: Frost, Tauwetter, Ernte, Mut.',
+  },
+  koehlerei: {
+    name: 'Köhlerei', art: 'werkstatt', rubrik: 'berg', b: 2, t: 2, brett: 3, stein: 1, beruf: 'schmelzer', nur: 0,
+    ein: { stamm: 2 }, aus: { kohle: 1 }, dauer: 150, text: 'Nur bei den Rotbuchen. Brennt Holz zu Kohle, ganz ohne Mine und Brot.',
+  },
+  teich: {
+    name: 'Fischteich', art: 'werkstatt', rubrik: 'nahrung', b: 3, t: 3, brett: 2, stein: 4, beruf: 'fischer', nur: 1,
+    ein: { korn: 1, wasser: 1 }, aus: { fisch: 3 }, dauer: 100, text: 'Nur bei den Blauwassern. Züchtet Fische mit Korn und frischem Wasser, Sommer wie Winter.',
+  },
+  gutshof: {
+    name: 'Gutshof', art: 'haus', rubrik: 'dorf', b: 4, t: 3, brett: 10, stein: 7, siedler: 70, nur: 2,
+    text: 'Nur bei den Goldähren. Bringt 70 neue Siedler hervor.',
+  },
+  steinkreis: {
+    name: 'Steinkreis', art: 'schrein', rubrik: 'dorf', b: 3, t: 3, brett: 2, stein: 12, beruf: 'priester', nur: 3,
+    ein: {}, dauer: 260, text: 'Nur beim Heidekraut. Sammelt langsam Gunst, ganz ohne Bier.',
   },
   grenzmal: {
     name: 'Grenzmal', art: 'mal', rubrik: 'dorf', b: 4, t: 4, brett: 30, stein: 40,

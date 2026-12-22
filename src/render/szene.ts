@@ -5,7 +5,7 @@ import type { Beruf, Typ } from '../sim/daten.ts';
 import { BERG, FLACH, GRAS, SAND } from '../sim/karte.ts';
 import type { Einheit, Ereignis, Gebaeude } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
-import { maxLp } from '../sim/kampf.ts';
+import { maxLp } from '../sim/staemme.ts';
 import { BAUZEIT } from '../sim/wirtschaft.ts';
 import { Gelaende, NEBEL } from './gelaende.ts';
 import { Kamera } from './kamera.ts';
@@ -326,7 +326,7 @@ export class Szene {
       const aus = this.auswahl.has(u.id);
       if (aus) { P.set(x, z + 0.06, y); S.setScalar(g * 1.25); Q.identity(); this.ringe.dazu(M.compose(P, Q, S)); }
       if (soldat) {
-        const q = u.lp / maxLp(u);
+        const q = u.lp / maxLp(w, u);
         if (aus || q < 0.99) {
           const br = 0.62;
           P.set(x, z + g * 1.28, y); S.set(br + 0.06, 0.12, 1); this.balkenH.dazu(M.compose(P, kq, S));

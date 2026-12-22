@@ -75,6 +75,7 @@ export interface Volk {
   id: number;
   name: string;
   farbe: string;
+  stamm?: number; // welches der vier Völker, siehe staemme.ts
   ki: null | { stufe: number; naechst: number; angriff: number; welle: number; ziel: number; merk: Record<string, number> };
   besiegt: boolean;
   gunst: number;

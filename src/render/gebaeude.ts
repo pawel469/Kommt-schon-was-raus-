@@ -1,6 +1,7 @@
 // Modelle aller Gebäude. Ursprung = Mitte der Grundfläche am Boden, vorn = +z (dort ist die Tür).
 import { GEB, def } from '../sim/daten.ts';
 import type { Typ } from '../sim/daten.ts';
+import { FARBEN } from '../sim/daten.ts';
 import { BALKEN, BOHLE, DACH, Modell, PUTZ, STEIN, dunkler } from './bauteile.ts';
 import type * as THREE from 'three';
 
@@ -286,6 +287,48 @@ const BAU: Record<Typ, Bau> = {
     m.balken([-0.75, -0.2, 1.2], [-0.75, 1.0, 1.2], 0.06, BALKEN).quader(-0.62, 0.55, 1.2, 0.24, 0.36, 0.02, f, { streu: 0 });
     m.balken([0.75, -0.2, 1.2], [0.75, 1.0, 1.2], 0.06, BALKEN).quader(0.88, 0.55, 1.2, 0.24, 0.36, 0.02, f, { streu: 0 });
   },
+  koehlerei: (m, f) => {
+    // Meiler mit Glutloch, daneben ein Windschirm mit Holzstoß
+    m.zylinder(0.3, -0.3, -0.2, 0.78, 0.55, 0x4a4038, { r2: 0.7, n: 10, streu: 0.12 }).zylinder(0.3, 0.25, -0.2, 0.7, 0.75, 0x3b332d, { r2: 0.16, n: 10, streu: 0.14 });
+    m.quader(0.3, 0.02, 0.5, 0.24, 0.24, 0.1, 0xf08a2c, { streu: 0 }).zylinder(0.3, 0.98, -0.2, 0.17, 0.05, 0xd9661f, { n: 8 });
+    for (let i = 0; i < 6; i++) { const w = (i / 6) * Math.PI * 2; m.balken([0.3 + Math.cos(w) * 0.78, -0.05, -0.2 + Math.sin(w) * 0.78], [0.3 + Math.cos(w) * 0.25, 0.9, -0.2 + Math.sin(w) * 0.25], 0.06, 0x7a5230); }
+    for (const x of [-0.95, -0.45]) m.balken([x, -0.2, 0.3], [x, 0.75, 0.3], 0.07, BALKEN);
+    m.dach(-0.7, 0.6, -0.1, 0.65, 0.4, 0.95, DACH.moos, { achse: 'z', giebel: BOHLE });
+    for (let i = 0; i < 5; i++) m.balken([-0.9 + (i % 3) * 0.18, 0.06 + (i > 2 ? 0.15 : 0), -0.45], [-0.9 + (i % 3) * 0.18, 0.06 + (i > 2 ? 0.15 : 0), 0.25], 0.15, 0x9a6b3f);
+    wimpel(m, -0.95, 0.75, f);
+    return { rauch: [0.3, 1.15, -0.2], glut: true };
+  },
+  teich: (m, f, tx) => {
+    m.zylinder(-0.25, -0.5, -0.15, 1.12, 0.62, 0x9a9284, { n: 14, streu: 0.12 }).zylinder(-0.25, 0.1, -0.15, 0.97, 0.05, 0x3f8fb8, { n: 14, streu: 0.03 });
+    for (const [x, z] of [[-0.7, -0.4], [-0.1, 0.2], [-0.5, 0.35]] as const) m.quader(x, 0.15, z, 0.2, 0.03, 0.07, 0xe59a5a, { dreh: x * 3, streu: 0.1 });
+    for (const [x, z] of [[-0.95, 0.3], [-0.85, 0.42], [0.35, -0.75]] as const) m.balken([x, 0.1, z], [x + 0.03, 0.7, z], 0.035, 0x6f8f45).zylinder(x + 0.03, 0.62, z, 0.045, 0.18, 0x6b4526, { n: 5 });
+    m.quader(0.45, 0.14, 0.15, 1.0, 0.06, 0.3, BOHLE);
+    m.sockel(1.0, -0.55, 0.8, 0.14, 0.95); m.fachwerk(1.0, 0.14, -0.55, 0.75, 0.6, 0.9); m.dach(1.0, 0.74, -0.55, 0.75, 0.6, 0.9, DACH.reet, { achse: 'z', giebel: PUTZ });
+    m.tuer(1.0, -0.08, 0.5, 0.3).fass(1.05, 0, 0.75).fass(0.78, 0, 0.95);
+    wimpel(m, tx + 0.35, 1.2, f);
+  },
+  gutshof: (m, f, tx) => {
+    const r = haus(2.3, 1.7, 0.66, 1.1, DACH.ziegel, 2)(m, f, tx);
+    // Scheune mit Tor, davor Garben und Zaun
+    m.sockel(-1.45, -0.15, 0.95, 0.14, 2.1); m.quader(-1.45, 0.14, -0.15, 0.9, 0.85, 2.0, 0x9c6b42, { streu: 0.05 });
+    m.dach(-1.45, 0.99, -0.15, 0.9, 0.75, 2.0, DACH.reet, { achse: 'z', giebel: 0x9c6b42 });
+    m.quader(-1.45, 0.14, 0.87, 0.55, 0.66, 0.04, 0x5b3f28).quader(-1.45, 1.05, 0.88, 0.24, 0.24, 0.04, f, { streu: 0 });
+    for (const [x, z] of [[1.45, 0.4], [1.62, 0.72], [1.4, 1.0]] as const) m.zylinder(x, -0.1, z, 0.2, 0.5, 0xe0b84c, { r2: 0.07, n: 7, streu: 0.1 });
+    m.zaun(1.2, 1.3, 1.85, 1.3).zaun(1.85, 1.3, 1.85, -0.8);
+    wimpel(m, 1.75, 1.15, f);
+    return r;
+  },
+  steinkreis: (m, f) => {
+    m.zylinder(0, -0.7, -0.1, 1.42, 0.8, 0x7c8a58, { r2: 1.36, n: 14, streu: 0.08 });
+    for (let i = 0; i < 6; i++) {
+      const w = (i / 6) * Math.PI * 2 + 0.52, p = (d: number): [number, number] => [Math.sin(w + d) * 1.08, Math.cos(w + d) * 1.08 - 0.1];
+      for (const d of [-0.2, 0.2]) { const [x, z] = p(d); m.quader(x, 0.05, z, 0.24, 1.35, 0.24, 0x8f8b86, { dreh: w + d, oben: 0.85, streu: 0.12 }); }
+      if (i % 2) { const [x, z] = p(0); m.quader(x, 1.38, z, 0.78, 0.22, 0.3, 0xa09b94, { dreh: w, streu: 0.1 }); }
+      const [x, z] = p(0.52); m.kugel(x * 1.05, 0.13, z, 0.13, 0x9a62a8, { streu: 0.25 });
+    }
+    m.quader(0, 0.05, -0.1, 0.8, 0.26, 0.5, 0x77736e, { streu: 0.08 }).kugel(0, 0.42, -0.1, 0.15, 0xc99be0, { n: 1, streu: 0.1 });
+    m.balken([0.95, -0.2, 1.2], [0.95, 1.1, 1.2], 0.06, BALKEN).quader(1.1, 0.6, 1.2, 0.26, 0.42, 0.02, f, { streu: 0 });
+  },
   grenzmal: (m, f) => {
     m.quader(0, -0.8, -0.1, 3.7, 1.0, 3.5, 0x8f8778, { streu: 0.05 }).quader(0, 0.2, -0.1, 3.0, 0.25, 2.8, 0xa49c8c, { streu: 0.05 }).quader(0, 0.45, -0.1, 2.2, 0.25, 2.1, 0xb4ab9a, { streu: 0.05 });
     m.quader(0, 0.7, -0.1, 1.15, 3.9, 1.05, STEIN, { oben: 0.66, streu: 0.07 });
@@ -341,12 +384,19 @@ const BAU: Record<Typ, Bau> = {
 };
 
 const speicher = new Map<string, GebModell>();
+/** Dachfarben und Dachneigung je Volk, nach Volksfarbe */
+const DACHART: Record<string, { f: Record<number, number>; steil: number }> = {
+  [FARBEN[1]!]: { f: { [DACH.ziegel]: 0x4c7796, [DACH.reet]: 0xa8b2a4, [DACH.schindel]: 0x5f7f8c }, steil: 0.84 },
+  [FARBEN[2]!]: { f: { [DACH.ziegel]: 0xd6a445, [DACH.reet]: 0xe0bd62, [DACH.schindel]: 0xb58443 }, steil: 1 },
+  [FARBEN[3]!]: { f: { [DACH.ziegel]: 0x7d5a86, [DACH.reet]: 0x978a70, [DACH.schindel]: 0x655a6c }, steil: 1.2 },
+};
 export function gebaeudeModell(typ: Typ, farbe: string): GebModell {
   const k = typ + farbe;
   let g = speicher.get(k);
   if (!g) {
     const m = new Modell(), d = def(typ);
     const tx = (d.b >> 1) - (d.b - 1) / 2;
+    const art = DACHART[farbe]; if (art) { m.dachfarben = art.f; m.steil = art.steil; }
     const extra = BAU[typ](m, parseInt(farbe.slice(1), 16), tx) ?? {};
     let h = 0;
     for (let i = 1; i < m.pos.length; i += 3) h = Math.max(h, m.pos[i]!);

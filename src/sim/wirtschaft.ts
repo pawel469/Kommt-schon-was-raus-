@@ -1,4 +1,5 @@
 // Träger, Handwerker, Baustellen und Betriebe.
+import { dauerFuer, stammVon } from './staemme.ts';
 import {
   AUSLAGER, BERUFE, EINLAGER, LAGERPLATZ, NAHRUNG, W, WERKZEUGE, WZAHL, WAREN, def,
 } from './daten.ts';
@@ -250,7 +251,8 @@ function arbeite(w: Welt, u: Einheit, t: Extract<Einheit['tun'], { a: 'arbeit' }
     const nah = d.ziel === 'fels' || d.ziel === 'baum' ? Math.abs(u.x - zx) <= 1 && Math.abs(u.y - zy) <= 1 : steht(u, zx, zy);
     if (!nah) { if (!w.geheZu(u, zx, zy, d.ziel === 'fels' || d.ziel === 'baum')) { t.s = 2; w.belegt[t.ziel] = 0; g.rast = 60; } return; }
     t.s = 1;
-    t.z = d.dauer! * (w.winter() && (d.ziel === 'fisch' || d.ziel === 'wasser') ? 2 : 1);
+    const volk = w.voelker[u.v]!;
+    t.z = dauerFuer(volk, d.beruf, d.dauer!) * (w.winter() && !stammVon(volk).eisfest && (d.ziel === 'fisch' || d.ziel === 'wasser') ? 2 : 1);
     return;
   }
   if (t.s === 1) {
@@ -478,7 +480,7 @@ function werke(w: Welt, g: Gebaeude, d: GebDef): void {
     }
     for (const [n, m] of Object.entries(d.ein!)) g.ein[W[n as Ware]]! -= m!;
   }
-  g.meldung = ''; g.laeuft = true; g.z = d.dauer!;
+  g.meldung = ''; g.laeuft = true; g.z = dauerFuer(w.voelker[g.v]!, d.beruf, d.dauer!);
 }
 
 function foerdere(w: Welt, g: Gebaeude, d: GebDef): boolean {

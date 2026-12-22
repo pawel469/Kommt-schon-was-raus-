@@ -1,8 +1,9 @@
 // Der gesamte Spielzustand und der Takt. Ohne Grafik, reproduzierbar: gleiche Saat + gleiche Befehle = gleiche Partie.
+import { STAEMME, stammNr, stammVon, verteileStaemme } from './staemme.ts';
 import { malVon, pruefeZiele, zielVon } from './ziele.ts';
 import type { Ziel } from './ziele.ts';
 import {
-  FARBEN, GEB, JAHR, LP, VOLKSNAMEN, W, WINTER_AB, WZAHL, def, istSoldat,
+  GEB, JAHR, LP, W, WINTER_AB, WZAHL, def, istSoldat,
 } from './daten.ts';
 import type { Beruf, Typ } from './daten.ts';
 import { AUSGEWACHSEN, BERG, FLACH, GRAS, SAND, TIEF, GIPFEL, erzeugeKarte } from './karte.ts';
@@ -18,7 +19,7 @@ import { fuehreAus } from './befehle.ts';
 export interface Einstellung {
   art: Kartenart;
   saat: number;
-  voelker: { ki: number | null; name?: string }[]; // ki: null = Mensch, sonst Stärke 0..2
+  voelker: { ki: number | null; name?: string; stamm?: number }[]; // ki: null = Mensch, sonst Stärke 0..2
   groesse?: number;
   ziel?: Ziel;
 }
@@ -77,15 +78,16 @@ export class Welt {
 
   static neu(einst: Einstellung): Welt {
     const w = new Welt(einst);
-    einst.voelker.forEach((v, i) => w.gruendeVolk(i, v.ki, v.name));
+    const staemme = verteileStaemme(einst.voelker.map((v) => v.stamm));
+    einst.voelker.forEach((v, i) => w.gruendeVolk(i, v.ki, staemme[i]!, v.name));
     w.rechneGebiet();
     w.lueften();
     return w;
   }
 
-  private gruendeVolk(i: number, ki: number | null, name?: string): void {
+  private gruendeVolk(i: number, ki: number | null, stamm: number, name?: string): void {
     this.voelker.push({
-      id: i, name: name ?? VOLKSNAMEN[i]!, farbe: FARBEN[i]!,
+      id: i, name: name ?? STAEMME[stamm]!.name, farbe: STAEMME[stamm]!.farbe, stamm,
       ki: ki === null ? null : { stufe: ki, naechst: 20 + i * 7, angriff: 0, welle: 0, ziel: 0, merk: {} },
       besiegt: false, gunst: 0, mutBis: 0, auftrag: new Array<number>(WZAHL).fill(0), auto: true,
       anteilSchwert: 0.6, ausbildung: 1, reserve: 6,
@@ -144,7 +146,7 @@ export class Welt {
   neueEinheit(beruf: Beruf, v: number, x: number, y: number, stufe = 0): Einheit {
     const u: Einheit = {
       id: this.neueId(), v, beruf, x, y, zx: x, zy: y, t: 0, weg: [], tun: null, traegt: -1, innen: 0, heim: 0,
-      lp: istSoldat(beruf) ? LP[beruf as 'schwert'][stufe]! : 40, stufe, cd: 0, feind: 0, belagert: 0, ordre: null,
+      lp: istSoldat(beruf) ? LP[beruf as 'schwert'][stufe]! * (stammVon(this.voelker[v]!).leben[beruf] ?? 1) : 40, stufe, cd: 0, feind: 0, belagert: 0, ordre: null,
       verteidigt: 0, ruhe: 0,
     };
     this.einheiten.set(u.id, u);
@@ -191,6 +193,7 @@ export class Welt {
     const d = def(typ);
     if (x < 1 || y < 1 || x + d.b >= this.b - 1 || y + d.t >= this.h - 1) return 'Zu nah am Kartenrand';
     const mine = d.art === 'mine';
+    if (d.nur !== undefined && d.nur !== stammNr(this.voelker[v]!)) return 'Das baut nur ein anderes Volk';
     if (d.art === 'mal') {
       if (zielVon(this) !== 'grenzmal') return 'Gehört nicht zu dieser Partie';
       if (malVon(this, v)) return 'Es kann nur ein Grenzmal geben';
@@ -443,7 +446,7 @@ export class Welt {
       this.melde({ t: 'platsch', x: u.x, y: u.y, v: u.v });
       if (best < 0) { this.einheiten.delete(u.id); continue; }
       u.x = u.zx = best % this.b; u.y = u.zy = (best / this.b) | 0; u.t = 0; u.weg = [];
-      if (istSoldat(u.beruf)) { u.lp -= LP[u.beruf as 'schwert'][u.stufe]! * 0.4; if (u.lp <= 0) this.sterben(u); }
+      if (istSoldat(u.beruf) && !stammVon(this.voelker[u.v]!).eisfest) { u.lp -= LP[u.beruf as 'schwert'][u.stufe]! * 0.4; if (u.lp <= 0) this.sterben(u); }
     }
   }
 

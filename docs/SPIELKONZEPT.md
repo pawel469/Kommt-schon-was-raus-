@@ -30,6 +30,17 @@ Ein Jahr dauert zehn Minuten. In den letzten knapp drei Minuten ist Winter: Flac
 - Spielbar auf Handy und PC mit derselben Datei.
 - Einfaches Deutsch, keine Fachwörter.
 
+## Völker
+
+Der Spieler wählt sein Volk, die Gegner bekommen zufällig andere. Jedes hat eigene Farben, Dächer und ein eigenes Gebäude. Die Zahlen stehen in `src/sim/staemme.ts`.
+
+| Volk | Stärke | Schwäche | Eigenes Gebäude |
+|---|---|---|---|
+| Rotbuchen | schnelle Säger und Förster, treffsichere Bogenschützen | langsame Steinmetze | Köhlerei: Holz zu Kohle |
+| Blauwasser | schnelle Fischer, auch im Winter; zähe Bogenschützen; brechendes Eis verletzt Soldaten nicht | langsame Bauern | Fischteich: Korn und Wasser zu Fisch |
+| Goldähren | schnelle Bauern, Müller, Bäcker | Soldaten halten etwas weniger aus | Gutshof: 70 Siedler |
+| Heidekraut | schnelle Bergleute, zähe Schwertkämpfer | langsame Säger | Steinkreis: Gunst ohne Bier |
+
 ## Ziele einer Partie
 
 Wer keine Stammburg und keinen besetzten Turm mehr hat, ist immer besiegt. Bleibt nur ein Volk übrig, gewinnt es (außer im Endlosmodus). Dazu wählt der Spieler vorher ein Ziel:

@@ -38,6 +38,7 @@ await Promise.all(welche.map(async (f) => {
     if (l.length) { fehler++; console.log(f, n, l.join(', ')); }
   };
   await bild('menue');
+  await p.click('[data-s="volk:3"]'); await p.evaluate(() => document.querySelector('.voelker').scrollIntoView({ block: 'center' })); await bild('volk');
   await p.click('[data-s=neu]'); await p.waitForFunction(() => window.spiel); await p.waitForTimeout(700);
   await bild('start'); await pruefe('start');
   await p.click('#kbauen'); await bild('bauen'); await pruefe('bauen');
