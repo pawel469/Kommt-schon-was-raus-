@@ -26,14 +26,14 @@ export const STAEMME: Stamm[] = [
   },
   {
     name: VOLKSNAMEN[2]!, farbe: FARBEN[2]!, bau: 'gutshof',
-    gut: 'Schnelle Bauern, Müller und Bäcker, viel Nachwuchs.', schlecht: 'Langsame Holzfäller.',
-    tempo: { bauer: 1.3, mueller: 1.3, baecker: 1.3, holzfaeller: 0.85 }, leben: {}, schaden: {},
+    gut: 'Schnelle Bauern, Müller und Bäcker, viel Nachwuchs, kräftige Schwertkämpfer.', schlecht: 'Langsame Holzfäller.',
+    tempo: { bauer: 1.3, mueller: 1.3, baecker: 1.3, holzfaeller: 0.9 }, leben: { schwert: 1.05 }, schaden: {},
     truppe: { name: 'Drescher', beruf: 'schwert', text: 'treffen mit dem Flegel zwei Gegner auf einmal' },
   },
   {
     name: VOLKSNAMEN[3]!, farbe: FARBEN[3]!, bau: 'steinkreis',
-    gut: 'Schnelle Bergleute, zähe Schwertkämpfer.', schlecht: 'Langsame Säger.',
-    tempo: { bergmann: 1.18, saeger: 0.8 }, leben: { schwert: 1.03 }, schaden: {},
+    gut: 'Schnelle Bergleute, Gunst ganz ohne Bier.', schlecht: 'Langsame Säger.',
+    tempo: { bergmann: 1.1, saeger: 0.8 }, leben: {}, schaden: {},
     truppe: { name: 'Schildwachen', beruf: 'schwert', text: 'fangen ein Viertel des Pfeilschadens mit dem Schild ab' },
   },
 ];

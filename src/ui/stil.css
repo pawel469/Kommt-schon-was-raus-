@@ -56,6 +56,7 @@ p{margin:0}
 .preis b{font-weight:600;display:flex;align-items:center;gap:1px}.preis .b{width:18px;height:18px}.preis .fehlt{color:var(--schlecht)}
 .zeile{display:flex;align-items:center;gap:8px;min-height:34px}
 .zeile>span:first-of-type{flex:1;min-width:0}
+.zeile:has(button+button) button{padding:4px 9px}.zeile:has(button+button){gap:6px}
 .zeile button{min-height:36px;padding:4px 11px}
 .zeile em{font-style:normal;color:var(--leise);font-variant-numeric:tabular-nums}
 .leise{color:var(--leise);font-size:13.5px}

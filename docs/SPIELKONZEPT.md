@@ -111,8 +111,8 @@ Der Spieler wählt sein Volk, die Gegner bekommen zufällig andere. Jedes hat ei
 |---|---|---|---|
 | Rotbuchen | schnelle Säger und Förster, treffsichere Bogenschützen | langsame Steinmetze | Köhlerei: Holz zu Kohle |
 | Blauwasser | schnelle Fischer, auch im Winter; zähe Bogenschützen; brechendes Eis verletzt Soldaten nicht | langsame Bauern | Fischteich: Korn und Wasser zu Fisch |
-| Goldähren | schnelle Bauern, Müller, Bäcker | langsame Holzfäller | Gutshof: 70 Siedler |
-| Heidekraut | schnelle Bergleute, zähe Schwertkämpfer | langsame Säger | Steinkreis: Gunst ohne Bier |
+| Goldähren | schnelle Bauern, Müller, Bäcker; kräftige Schwertkämpfer | langsame Holzfäller | Gutshof: 70 Siedler |
+| Heidekraut | schnelle Bergleute | langsame Säger | Steinkreis: Gunst ohne Bier |
 
 ## Ziele einer Partie
 

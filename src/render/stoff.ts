@@ -209,7 +209,7 @@ if (vArt < 9.5 || vArt > 10.5) {
 if (vArt > 9.5 && vArt < 10.5) { // Blattkarte; in der Ferne schließt sich das Laub
   vec4 bl = texture2D(tBlatt, vKarte);
   float nadel = step(0.25, vKarte.x) * step(vKarte.x, 0.5);
-  float saum = mix(0.5 - 0.12 * nadel, 0.3 - 0.12 * nadel, smoothstep(14.0, 60.0, vViewPosition.z)) + step(vKarte.x, 0.25) * uSchnee * (0.12 + 0.55 * rr(vWelt.xz * 2.0 + vWelt.y * 2.5)), kante = max(fwidth(bl.a), 0.02);
+  float saum = mix(0.5 - 0.12 * nadel, 0.3 - 0.12 * nadel, smoothstep(14.0, 60.0, vViewPosition.z)) + step(vKarte.x, 0.25) * uSchnee * 0.1, kante = max(fwidth(bl.a), 0.02);
   diffuseColor.a = smoothstep(saum - kante * 0.5, saum + kante * 0.5, bl.a); // weicher Rand, die Mehrfachabtastung glättet ihn
   if (diffuseColor.a < 0.02) discard;
   diffuseColor.rgb *= 0.5 + 0.72 * bl.r; gWickel = 0.45;
@@ -218,7 +218,14 @@ if (vArt > 9.5 && vArt < 10.5) { // Blattkarte; in der Ferne schließt sich das 
 #endif
 #endif
 #ifndef S_FIGUR
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * smoothstep(0.25, 0.6, vAuf) * 0.93);
+float haube = smoothstep(0.25, 0.6, vAuf) * 0.93;
+#ifdef S_NATUR
+if (vArt > 9.5 && vArt < 10.5) { // Laub: bereift, oben eine weiche Schneehaube statt einzelner weißer Blätter
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.56, 0.52) * (0.7 + 0.3 * vAuf), uSchnee * 0.55);
+  haube = smoothstep(-0.35, 0.75, vAuf + (rr(vWelt.xz * 0.8 + vWelt.y * 0.6) - 0.5) * 0.5) * 0.9;
+}
+#endif
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * haube);
 #endif
 `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if defined(OBER) && defined(FARBIG) && !defined(SCHLICHT)
