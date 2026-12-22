@@ -66,10 +66,10 @@ export function erzeugeKarte(art: Kartenart, voelker: number, saat: number, groe
   lege(felsen, pol(weg + Math.PI + seite * 0.55, 13.5), 2.7);
   lege(felsen, pol(weg - seite * 1.9, 24), 2.6);
 
-  const naehe = (liste: Fleck[], x: number, y: number, stoer: number): number => {
+  const naehe = (liste: Fleck[], x: number, y: number, stoer: number, weite = 1): number => {
     let best = 0;
     for (const f of liste) {
-      const d = Math.hypot(x - f.x, y - f.y) / f.r + stoer;
+      const d = Math.hypot(x - f.x, y - f.y) / (f.r * weite) + stoer;
       best = Math.max(best, 1 - d);
     }
     return best; // >0 innerhalb, 1 im Zentrum
@@ -117,6 +117,8 @@ export function erzeugeKarte(art: Kartenart, voelker: number, saat: number, groe
       berg = Math.max(berg, kamm * glatt(3, 8, pass));
     }
     if (berg > 0) z += glatt(0, 0.95, berg) * (5.4 + fein * 5);
+    const hang = naehe(seen, x, y, 0, 2.3); // sanfter Hang zum Ufer
+    if (hang > 0) z += (0.6 - z) * glatt(0, 0.52, hang) * (berg > 0 ? 0.5 : 1);
     if (see > 0 && berg <= 0.05) z = z * (1 - glatt(0, 0.25, see)) - glatt(0.05, 0.7, see) * 1.5;
     // Fluss
     if (art === 'flusstal') {

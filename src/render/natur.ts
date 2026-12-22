@@ -1,0 +1,80 @@
+// Bäume, Felsen, Korn und Kleinkram am Boden
+import type * as THREE from 'three';
+import { Modell } from './bauteile.ts';
+
+export function tanne(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.zylinder(0, -0.2, 0, 0.09, 0.5, 0x5d4027, { n: 5 });
+  m.zylinder(0, 0.25, 0, 0.55, 0.85, 0x3a5e42, { r2: 0, n: 7, streu: 0.14 });
+  m.zylinder(0, 0.72, 0, 0.44, 0.75, 0x426a48, { r2: 0, n: 7, streu: 0.14 });
+  m.zylinder(0, 1.18, 0, 0.31, 0.72, 0x4b7650, { r2: 0, n: 6, streu: 0.14 });
+  return m.geometrie();
+}
+export function eiche(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.zylinder(0, -0.2, 0, 0.12, 0.85, 0x6b4a2e, { r2: 0.08, n: 5 }).balken([0, 0.5, 0], [0.24, 0.9, 0.05], 0.07, 0x6b4a2e);
+  m.aktFaerb = 3;
+  m.kugel(0, 1.12, 0, 0.5, 0x6f9648, { sy: 0.85, streu: 0.13 }).kugel(0.32, 0.92, 0.12, 0.33, 0x648842, { streu: 0.13 }).kugel(-0.26, 0.94, -0.16, 0.34, 0x7a9d50, { streu: 0.13 });
+  return m.geometrie();
+}
+export function birke(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.zylinder(0, -0.2, 0, 0.065, 1.1, 0xe4ddcd, { r2: 0.045, n: 5, streu: 0.14 });
+  m.aktFaerb = 3;
+  m.kugel(0, 1.2, 0, 0.36, 0x93ab5c, { sy: 1.45, streu: 0.13 }).kugel(0.16, 0.85, 0.1, 0.23, 0x869f52, { streu: 0.13 });
+  return m.geometrie();
+}
+export function busch(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.quader(0, -0.05, 0, 0.05, 0.22, 0.05, 0x6b4a2e);
+  m.aktFaerb = 3;
+  m.kugel(0, 0.36, 0, 0.26, 0x7c9c50, { sy: 1.2, streu: 0.14 });
+  return m.geometrie();
+}
+export function felsen(v: number): THREE.BufferGeometry {
+  const m = new Modell(), f = [0xa7a196, 0x9a948a][v]!;
+  m.kugel(0, 0.18, 0, 0.46, f, { sy: 0.85, streu: 0.13 }).kugel(0.3, 0.06, 0.2, 0.27, f, { streu: 0.13 });
+  if (v) m.kugel(-0.24, 0.12, 0.2, 0.25, f, { sy: 1.5, streu: 0.13 });
+  return m.geometrie();
+}
+/** ein Feld Korn; Wuchsstufe 1..4 */
+export function korn(stufe: number): THREE.BufferGeometry {
+  const m = new Modell(), h = [0.1, 0.24, 0.42, 0.52][stufe - 1]!, f = [0x7fa948, 0x86ad44, 0xa9b04a, 0xe0b640][stufe - 1]!;
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) {
+    const x = -0.33 + r * 0.33 + ((q * 7 + r * 3) % 5 - 2) * 0.02, z = -0.33 + q * 0.33;
+    m.quader(x, -0.04, z, 0.13, h + ((r * 5 + q * 3) % 4) * 0.025, 0.2, f, { oben: stufe > 2 ? 1.35 : 0.5, streu: 0.12 });
+  }
+  return m.geometrie();
+}
+export function blume(): THREE.BufferGeometry {
+  const m = new Modell();
+  for (const [x, z, f] of [[0, 0, 0xf0e7d0], [0.2, 0.12, 0xe8c24c], [-0.14, 0.2, 0xd97a6a]] as const) {
+    m.quader(x, 0, z, 0.02, 0.12, 0.02, 0x5f8a3f).quader(x, 0.11, z, 0.075, 0.045, 0.075, f);
+  }
+  return m.geometrie();
+}
+export function schilf(): THREE.BufferGeometry {
+  const m = new Modell();
+  for (let i = 0; i < 6; i++) {
+    const x = Math.sin(i * 2.4) * 0.22, z = Math.cos(i * 1.7) * 0.2, h = 0.38 + (i % 3) * 0.12;
+    m.balken([x, -0.25, z], [x * 1.3, h, z * 1.2], 0.03, 0x8a9a4a);
+    if (i % 2) m.quader(x * 1.25, h - 0.13, z * 1.17, 0.055, 0.15, 0.055, 0x6b4527);
+  }
+  return m.geometrie();
+}
+export function grenzstein(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.quader(0, -0.25, 0, 0.26, 0.62, 0.2, 0xbdb5a6, { oben: 0.82, streu: 0.08 });
+  m.aktFaerb = 1;
+  m.quader(0, 0.37, 0, 0.23, 0.13, 0.18, 0xffffff, { oben: 0.55, streu: 0.03 });
+  m.quader(0, 0.12, 0, 0.27, 0.1, 0.21, 0xffffff, { streu: 0 });
+  return m.geometrie();
+}
+/** Schild des Geologen: Farbe zeigt die Sorte */
+export function erzschild(): THREE.BufferGeometry {
+  const m = new Modell();
+  m.quader(0, -0.2, 0, 0.045, 0.62, 0.045, 0x7a5a3a);
+  m.aktFaerb = 1;
+  m.kugel(0, 0.5, 0, 0.13, 0xffffff, { streu: 0.12 });
+  return m.geometrie();
+}
