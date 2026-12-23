@@ -8,6 +8,7 @@ import { kaputtbild, maleUnheil } from './unheilbild.ts';
 import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BLUME, BUSCH, EICHE, FELS, FLACH, GRAS, REIHE, SAND, STK, TANNE, TIEF, rausch, stueckVon, zufall } from './karte.ts';
+import { traegerWeit } from './pruefungen.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { OHNE_WINTER, kurz } from './regeln.ts';
 import { FARBEN, gewaechs, wahrzeichen } from './fernbilder.ts';
@@ -272,7 +273,7 @@ export class Bildwelt {
     }
     if (this.bau && this.maus.da) {
       const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), b = Bi.hausbild(this.bau, farbe, winter, 0, wuchs(s.startStufe(this.bau))); g.globalAlpha = 0.8; g.drawImage(b, bx * F - 1, (by + 2) * F + 1 - b.height); g.globalAlpha = 1; g.fillStyle = nein ? '#ff3a3a50' : '#7cff6a40'; g.fillRect(bx * F, by * F, 32, 32); g.strokeStyle = nein ? '#ff6a5a' : '#d8ffb0'; g.strokeRect(bx * F + 0.5, by * F + 0.5, 31, 31);
-      if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, 6.5 * F, 6.5 * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+      if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, traegerWeit(s.z) * F, traegerWeit(s.z) * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     }
     this.g.imageSmoothingEnabled = false; this.g.drawImage(this.klein, Math.round(W / 2 - (lb / 2) * this.zoom), Math.round(H / 2 - (lh / 2) * this.zoom), lb * this.zoom, lh * this.zoom);
     this.schreibe(dt, kauf, d);

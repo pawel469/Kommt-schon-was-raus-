@@ -1,5 +1,6 @@
 // Erfolge: Jeder macht für immer alles ein wenig schneller
 import { GEGNER } from './gegner.ts';
+import { PRUEFUNGEN, raenge, rang } from './pruefungen.ts';
 import type { Spiel } from './regeln.ts';
 import type { Ware } from './daten.ts';
 
@@ -76,4 +77,8 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'schmuck', name: 'Alles glitzert', text: 'Besitze 1 Mio. Schmuck', bild: 'schmuck', n: 1e6, wert: ware('schmuck') },
   { id: 'auf1', name: 'Mutprobe', text: 'Schaffe eine besondere Insel', bild: 'staerke', n: 1, wert: (s) => s.z.geschafft.length },
   { id: 'auf2', name: 'Alles gemeistert', text: 'Schaffe alle sechs besonderen Inseln', bild: 'staerke', n: 6, wert: (s) => s.z.geschafft.length },
+  { id: 'pruef1', name: 'Auf die Probe gestellt', text: 'Bestehe eine Prüfung', bild: 'grenzstein', n: 1, wert: (s) => raenge(s.z) },
+  { id: 'pruef2', name: 'Jeder Regel gewachsen', text: 'Bestehe jede der acht Prüfungen einmal', bild: 'grenzstein', n: 8, wert: (s) => PRUEFUNGEN.filter((p) => rang(s.z, p.id)).length },
+  { id: 'pruef3', name: 'Aller guten Dinge', text: 'Erreiche in einer Prüfung Rang III', bild: 'gold', n: 3, wert: (s) => Math.max(...PRUEFUNGEN.map((p) => rang(s.z, p.id))) },
+  { id: 'pruef4', name: 'Meisterprüfung', text: 'Erreiche in allen acht Prüfungen Rang III', bild: 'schmuck', n: 24, wert: (s) => raenge(s.z) },
 ];

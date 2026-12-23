@@ -9,6 +9,7 @@ import { nimmAb, sockel, stelleAuf } from '../src/pixel/trophaeen.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
+import { verbot } from '../src/pixel/pruefungen.ts';
 
 const wert = (m: Menge): number => { let s = 0; for (const w in m) s += m[w as Ware]! * WERT[w as Ware]; return s; };
 /** Stellt auf, was hier am meisten bringt. OHNE_SCHATZ=1 lässt die Sockel leer, zum Vergleichen */
@@ -17,6 +18,8 @@ export function schmuecke(s: Spiel): void {
   const will = [...(z.feld ? ['rabea1'] : []), 'rabea3', ...(kalt && z.wesen.includes('baer') ? ['baer', 'woelfe'] : []), 'hummel', ...(s.zahl('steinkreis') ? ['vogel'] : []), 'wal', 'molch', 'spinne', 'riese', 'schlange', 'hain', 'dornen', 'woelfe', 'keiler'].filter((id, i, l) => z.wesen.includes(id) && l.indexOf(id) === i).slice(0, sockel(z.wesen.length));
   for (const id of [...z.schatz.auf]) if (!will.includes(id)) nimmAb(s, id); for (const id of will) if (!z.schatz.auf.includes(id)) stelleAuf(s, id);
 }
+/** Was der Spieler nicht bauen soll, etwa bei der Prüfung Drei Dächer */
+export const meide = new Set<Typ>();
 /** Ein Zug; klicks: Handgriffe je Sekunde */
 export function zug(s: Spiel, klicks: number): void {
   schmuecke(s);
@@ -35,13 +38,13 @@ export function zug(s: Spiel, klicks: number): void {
   // fehlende Glieder der Kette zuerst
   const knapp = s.arbeiter() + 3 > s.leute(), will: Typ[] = [];
   if ((knapp || !s.zahl('haus')) && s.offen('haus')) will.push('haus');
-  for (const t of TYPEN) if (s.offen(t) && !s.zahl(t) && (t !== 'haus')) will.push(t);
+  for (const t of TYPEN) if (s.offen(t) && !meide.has(t) && !verbot(s, t) && !s.zahl(t) && (t !== 'haus')) will.push(t);
   for (const t of will) if (s.reicht(s.preis(t)) && (t === 'haus' || s.arbeiter() + DEF[t].leute <= s.leute())) { let p = s.besterPlatz(t); if (!p && t !== 'haus' && DEF[t].lage !== 'wasser' && !DEF[t].boden) { const h = s.z.haeuser.filter((h) => s.zahl(h.typ) > 2 && h.typ !== 'haus').sort((a, b) => a.st - b.st)[0]; if (h) { s.reisseAb(h); p = s.besterPlatz(t); } } if (p) s.baue(t, p.x, p.y); }
   // was fehlt gerade am meisten?
   const eng = (t: Typ): number => { const d = DEF[t]; if (!d.raus) return 0.6; const m = Object.keys(d.raus).some((w) => fehlt.has(w as Ware)) ? 5 : 1; return m * eng1(t); }, eng1 = (t: Typ): number => { const d = DEF[t]; if (!d.raus) return 0.6; let k = 1; for (const w in d.raus) { const n = s.z.w[w as Ware], r = s.rate[w as Ware]; k = n < 60 * Math.max(0.2, Math.abs(r)) ? 2 : 1; if (n > 5000 && r > 0 && n > 900 * r) k = 0.4; } for (const h of s.z.haeuser) if (h.typ === t && (s.last.get(h.id) ?? 1) < 0.6) return k * 0.15; return k; };
   type K = { q: number; f: () => void }; const l: K[] = [];
   for (const h of s.z.haeuser) { if (h.typ === 'steinkreis' || h.st >= s.hoechstStufe()) continue; const p = s.stufenPreis(h); if (!s.reicht(p)) continue; const g = DEF[h.typ].raus ? wert(DEF[h.typ].raus!) * s.kraft(h) / h.st : 0.4 * s.global(); l.push({ q: g * eng(h.typ) / wert(p), f: () => s.werteAuf(h) }); }
-  for (const t of TYPEN) { if (!s.offen(t) || t === 'steinkreis' || t === 'haus' || (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) || (t === 'traeger' && s.zahl(t) > 3) || (!s.zahl('markt') && s.zahl(t) > 2)) continue; const p = s.preis(t); if (!s.reicht(p) || s.arbeiter() + DEF[t].leute > s.leute()) continue; const g = (DEF[t].raus ? wert(DEF[t].raus!) : 1) * s.typKraft(t) * s.global(); l.push({ q: g * eng(t) / wert(p), f: () => { const o = s.besterPlatz(t); if (o) s.baue(t, o.x, o.y); } }); }
+  for (const t of TYPEN) { if (!s.offen(t) || meide.has(t) || verbot(s, t) || t === 'steinkreis' || t === 'haus' || (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) || (t === 'traeger' && s.zahl(t) > 3) || (!s.zahl('markt') && s.zahl(t) > 2)) continue; const p = s.preis(t); if (!s.reicht(p) || s.arbeiter() + DEF[t].leute > s.leute()) continue; const g = (DEF[t].raus ? wert(DEF[t].raus!) : 1) * s.typKraft(t) * s.global(); l.push({ q: g * eng(t) / wert(p), f: () => { const o = s.besterPlatz(t); if (o) s.baue(t, o.x, o.y); } }); }
   l.sort((a, b) => b.q - a.q); for (const k of l.slice(0, 3)) k.f();
   // neues Land, wenn es höchstens die Hälfte der Vorräte kostet oder wenn Berg fehlt
   let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { const m = s.landPreis(p); let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1); if (g < bp) { bp = g; best = p; } }

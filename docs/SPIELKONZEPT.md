@@ -30,7 +30,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 68 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 72 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit (einzige Ausnahme: die Trophäe Singendes Muschelhorn). Lässt sich unter „Mehr“ abschalten.
@@ -159,6 +159,25 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 - **Kontor:** Aufträge öffnen die Schilffeste.
 - **Unheil:** Alle sechs Arten kehren als Phasen des Nebelkönigs zurück.
 - **Wahrzeichen:** Der letzte Grenzstein wächst durch Siege statt durch Waren.
+
+## Prüfungen
+Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfungen: kurze Partien mit einer eigenen Regel und je drei Rängen. Jeder Rang bringt eine Gabe, die es sonst nirgends gibt.
+
+| Prüfung | Regel | Ziel je Rang | Gabe je Rang |
+|---|---|---|---|
+| Ohne Hände | kein Sammeln von Hand | 5, 8, 10 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
+| Ewiger Frost | immer Winter | 25.000, 130.000, 500.000 Nahrung | Frühling beginnt mit 20, 40, 60 s doppeltem Tempo |
+| Kleines Land | höchstens 9 Stücke Land | Platz für 250, 370, 410 Leute | 1, 2, 3 Stücke Land mehr am Start |
+| Drei Dächer | nur drei Gebäudearten | 10.000, 40.000, 120.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
+| Lange Nacht | voll arbeitet man nur im Licht | 8, 10, 12 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
+| Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 26, 29, 31 | 1, 2, 3 Aufträge mehr |
+| Wilde Jagd | Unheil fünfmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |
+| Fünfzehn Stufen | Gebäude nur bis Stufe 15 | 38, 50, 58 Gebäude | neue Gebäude 2, 4, 6 Stufen höher |
+
+- Die Reise wird beim Antreten ganz weggelegt (`pruef.heim`) und beim Heimkehren wieder hervorgeholt. Daheim wird solange weitergearbeitet wie bei geschlossenem Spiel, kein Vorrat wird kleiner. Abbrechen kostet nichts.
+- Alle beginnen gleich stark, auf einer festen Insel je Prüfung. Kampf, Gäste, Aufträge, Erfolge und Neuanfang ruhen.
+- Ein bestandener Rang gilt sofort. Wer mag, spielt in derselben Partie für den nächsten weiter.
+- Dauer messen: `node tests/pixel-pruefungen.ts alle 0 40` (Prüfung, Volk, Minuten).
 
 ## Gestaltung
 

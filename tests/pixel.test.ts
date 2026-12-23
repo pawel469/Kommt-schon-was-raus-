@@ -13,6 +13,7 @@ import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { GAESTE, richtung } from '../src/pixel/gast.ts'; import type { Besuch } from '../src/pixel/gast.ts'; import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
 import { FEST_DAUER, GABEN, GABE_PAUSE, eigenbau, gabeDa, gabeWarten, lotsenlicht, rufeGabe } from '../src/pixel/volksgabe.ts';
 import { PAARE, TROPHAEEN, nimmAb, schatzZahl, sockel, stelleAuf } from '../src/pixel/trophaeen.ts'; import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
+import { PRUEFUNGEN, kehreZurueck, traegerWeit, trittAn, verbot } from '../src/pixel/pruefungen.ts'; import { pruefe } from './pixel-pruefungen.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
@@ -412,3 +413,32 @@ test('Mengenwahl: verteilt Stufen auf die niedrigsten Häuser und zahlt genau de
   s.z.insel = 'moor'; for (const h of s.z.haeuser) h.st = 24; assert.equal(plane(s, 'saegewerk', 10)!.zahl, 3); for (const h of s.z.haeuser) h.st = 25; assert.equal(plane(s, 'saegewerk', 0), null);
 });
 test('Große Zahlen lassen sich ausschreiben', () => { assert.equal(kurz(1234567), '1,23 Mio.'); opt.lang = true; assert.equal(kurz(1234567), '1.234.567'); opt.lang = false; });
+// ---------- Prüfungen ----------
+const reisend = (): Spiel => { const s = new Spiel(neuerStand(5)); Object.assign(s.z, { reich: ['bluete', 'wald', 'moor'], steine: 321, steineJe: 900, lauf: 5, siege: 3 }); s.z.w.holz = 777; s.z.erfolge.push(ERFOLGE[0]!.id); return s; };
+test('Prüfungen: erst ab drei Inseln im Reich, nie zwei zugleich', () => {
+  const s = new Spiel(neuerStand(5)); assert.ok(trittAn(s, 'frost', 0)); assert.equal(s.z.pruef, null); const r = reisend(); assert.equal(trittAn(r, 'frost', 2), null); assert.equal(r.z.stamm, 2); assert.ok(trittAn(r, 'land', 0)); assert.ok(r.neuanfang(0)); assert.equal(r.malPreis(), null);
+  assert.equal(new Set(PRUEFUNGEN.map((p) => p.id)).size, 8); for (const p of PRUEFUNGEN) assert.ok(p.stufen[0] < p.stufen[1] && p.stufen[1] < p.stufen[2]);
+});
+test('Prüfungen: Abbruch verliert nichts, auch mitten drin gesichert und geladen', () => {
+  for (const p of PRUEFUNGEN) {
+    const s = reisend(), vor = JSON.parse(JSON.stringify(s.z)); assert.equal(trittAn(s, p.id, 1), null); for (let i = 0; i < 90; i++) { s.schritt(1); s.sekunde(); }
+    const g = lade(JSON.stringify(s.z))!; assert.ok(g, p.id); assert.equal(g.z.pruef!.id, p.id); assert.equal(g.z.pruef!.heim.steine, 321); assert.equal(kehreZurueck(g), null);
+    for (const k of ['steine', 'steineJe', 'lauf', 'siege', 'stamm', 'reich', 'erbe', 'haeuser', 'land', 'saat', 'pruefungen'] as const) assert.deepEqual(g.z[k], vor[k], `${p.id}: ${k}`); for (const e of vor.erfolge) assert.ok(g.z.erfolge.includes(e)); assert.ok(g.z.w.holz >= 777); assert.equal(g.z.pruef, null);
+  }
+});
+test('Prüfungen: alte Stände laden, unbekannte Prüfung führt heim', () => {
+  const alt = JSON.parse(JSON.stringify(reisend().z)); delete alt.pruefungen; delete alt.pruef; const a = lade(JSON.stringify(alt))!; assert.deepEqual(a.z.pruefungen, {}); assert.equal(a.z.pruef, null); assert.equal(a.z.steine, 321);
+  const s = reisend(); trittAn(s, 'nacht', 0); s.z.pruef!.id = 'gibtsnicht'; const h = lade(JSON.stringify(s.z))!; assert.equal(h.z.pruef, null); assert.equal(h.z.steine, 321);
+});
+test('Prüfungen: jede ist in allen drei Rängen schaffbar, und der Rang gilt daheim', () => {
+  for (const p of PRUEFUNGEN) { const e = pruefe(p.id, 0, 90); assert.equal(e.min.length, 3, `${p.id}: ${e.min}`); assert.equal(e.s.z.pruef!.heim.pruefungen[p.id], 3); assert.equal(kehreZurueck(e.s), null); assert.equal(e.s.z.pruefungen[p.id], 3); assert.ok(trittAn(e.s, p.id, 0)); }
+});
+test('Prüfungen: Sonderregeln gelten nur dort', () => {
+  const in_ = (id: string): Spiel => { const s = reisend(); assert.equal(trittAn(s, id, 0), null); return s; };
+  assert.equal(in_('fuenfzehn').hoechstStufe(), 15); assert.ok(reisend().hoechstStufe() > 15); assert.ok(in_('frost').winter()); assert.equal(in_('kassen').bekannt('markt'), false);
+  const s = in_('daecher'); for (const w of ['holz', 'stein', 'brett'] as Ware[]) s.z.w[w] = 1e6; for (const t of ['holzfaeller', 'steinbruch', 'saegewerk'] as Typ[]) s.z.haeuser.push({ id: ++s.z.nr, typ: t, x: 40, y: 40, st: 1 }); assert.ok(verbot(s, 'hof')); assert.equal(verbot(s, 'haus'), null); assert.equal(verbot(s, 'saegewerk'), null);
+});
+test('Prüfungen: Gaben wirken beim Neuanfang', () => {
+  const s = reisend(); Object.assign(s.z.pruefungen, { land: 3, daecher: 2, nacht: 1, fuenfzehn: 1 }); assert.equal(traegerWeit(s.z), 8); s.z.ruhm = 1e15; assert.equal(s.neuanfang(1), null); assert.equal(s.z.pruefungen.land, 3); assert.ok(s.z.land.length >= 4); assert.deepEqual(s.z.haeuser.map((h) => h.typ).sort(), ['haus', 'holzfaeller', 'steinbruch']); assert.ok(s.z.haeuser.every((h) => h.st >= 6));
+  for (let saat = 1; saat <= 60; saat++) { const n = new Spiel(neuerStand(saat)); n.z.ruhm = 1e15; n.neuanfang(0, saat); const ohne = n.z.land.length, m = new Spiel(neuerStand(saat)); m.z.ruhm = 1e15; m.z.pruefungen.land = 3; m.neuanfang(0, saat); assert.equal(m.z.land.length, ohne + 3, `Saat ${saat}`); }
+});

@@ -26,6 +26,8 @@ import { hinweis } from './hilfe.ts';
 import { gabeDa, gabeVon, rufeGabe } from './volksgabe.ts';
 import * as Ui from './oberflaeche.ts';
 import { waehleInsel } from './reichtafel.ts';
+import { kehreZurueck, naechsterRang, regelt, trittAn, verbot } from './pruefungen.ts';
+import { pruefFeier, pruefWahl } from './pruefungstafel.ts';
 import { nimmAb, stelleAuf } from './trophaeen.ts';
 import { VORGABE, liesOptionen, opt } from './optionen.ts';
 import type { Schalter } from './optionen.ts';
@@ -114,6 +116,7 @@ function verbinde(): void {
     else if (art === 'koenig') { geraeusch('warnung'); if (!s.z.feld?.phase) { welt.x = 45 * F; welt.y = 36.8 * F; } }
     else if (art === 'koenigweg') { Ui.melde(d!.text!, true); geraeusch('getroffen'); }
     else if (art === 'weltreich') { geraeusch('sieg'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(46 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', '#c0b8ea'], 90, 2.2); Ui.weltreich(s); sichere(); }
+    else if (art === 'pruefung') { geraeusch('sieg'); welt.x = 45 * F; welt.y = 45 * F; welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', '#ff9fb8'], 90, 2.2); Ui.dialog(pruefFeier(s), (w) => { Ui.dialog(null); if (w === 'weiter') pruefWeiter(); else pruefHeim(); }); sichere(); }
     else if (art === 'geliefert') geraeusch('kauf', 0.4);
     else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
     else if (art === 'krone') { geraeusch('sieg'); waehleInsel(''); Ui.finale(s); }
@@ -143,6 +146,9 @@ function uebernimm(n: number, dann: () => void): void {
 addEventListener('storage', () => wacht()); addEventListener('pageshow', () => wacht());
 
 // ---------- Handlungen ----------
+function pruefWeiter(): void { if (!nein(naechsterRang(s))) { geraeusch('ziel'); male(); sichere(); } }
+function pruefHeim(): void { if (nein(kehreZurueck(s))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'reich'; Ui.melde('Willkommen daheim! Deine Leute haben fleißig weitergearbeitet'); }
+function pruefungen(): void { pruefWahl(s, Ui.dialog, (id, volk) => { if (nein(trittAn(s, id, volk))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'bauen'; Ui.melde('Die Prüfung beginnt!'); }); }
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
 function waehle(h: Haus | null): void { l.wahl = welt.wahl = h; male(); }
 function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
@@ -164,6 +170,7 @@ function zeigeHaus(h: Haus): void { waehle(h); welt.x = (h.x + 1) * F; welt.y = 
 function segen(): void { if (nein(s.rufeSegen())) return; geraeusch('segen'); Ui.melde('Der Segen wirkt: dreifache Arbeit'); male(); }
 let folge = 0, zuletzt = 0; // wer schnell sammelt, hört die Töne steigen
 function sammle(x: number, y: number): boolean {
+  if (regelt(s, 'haende')) { if (!halten) Ui.melde('In dieser Prüfung wird nicht von Hand gesammelt', true); return false; }
   const n = s.karte.natur[y * B + x]; if (n === ADER && !s.zahl('markt')) { if (!halten) Ui.melde('Erz kannst du sammeln, sobald ein Markt steht', true); return false; }
   const m = s.sammle(x, y); if (!m) return false; const [w, z] = Object.entries(m)[0] as [Ware, number];
   welt.ruettle(y * B + x); welt.sage(x * F + 8 + (Math.random() - 0.5) * 10, y * F - 8, '+' + kurz(z), zeichen(w));
@@ -242,7 +249,7 @@ function wehreAb(x: number, y: number): void { s.wehreAb(); geraeusch('helfen', 
 /** Mit anpacken, solange Unheil tobt */
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
-function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein(DEF[t].hoechstens! > 1 ? `Mehr als ${DEF[t].hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
+function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (nein(verbot(s, t))) return; if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein(DEF[t].hoechstens! > 1 ? `Mehr als ${DEF[t].hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Knöpfe ----------
 document.addEventListener('click', (e) => {
@@ -275,7 +282,10 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl, weg = (): void => { if (s.z.haeuser.includes(h) && !nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }; if (opt.frage) Ui.frage(`${DEF[h.typ].name} auf Stufe ${h.st} wirklich abreißen?`, 'Abreißen', weg); else weg(); }
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
-  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'grenze'; if (insel) Ui.ankunft(s); Ui.melde((insel === 'fest' ? 'Neues Land in Sicht!' : 'Eine neue Insel!') + ' Gib zuerst deine Grenzsteine aus'); }, d.ziel);
+  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'grenze'; if (insel) Ui.ankunft(s); Ui.melde((insel === 'fest' ? 'Neues Land in Sicht!' : 'Eine neue Insel!') + ' Gib zuerst deine Grenzsteine aus'); }, d.ziel, pruefungen);
+  else if (d.pruef === 'wahl') { geraeusch('klick'); pruefungen(); }
+  else if (d.pruef === 'weiter') pruefWeiter();
+  else if (d.pruef === 'heim') { if (s.z.pruef?.fertig) pruefHeim(); else Ui.frage('Prüfung abbrechen? Daheim ist alles noch da. Diese Prüfung beginnt beim nächsten Mal von vorn.', 'Abbrechen und heim', pruefHeim); }
   else if (d.insel) { waehleInsel(d.insel); geraeusch('klick'); }
   else if (d.liefer) { if (!nein(s.erfuelle(+d.liefer))) { geraeusch('siegel'); sichere(); } }
   else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
