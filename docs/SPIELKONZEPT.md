@@ -179,6 +179,13 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 - Ein bestandener Rang gilt sofort. Wer mag, spielt in derselben Partie für den nächsten weiter.
 - Dauer messen: `node tests/pixel-pruefungen.ts alle 0 40` (Prüfung, Volk, Minuten).
 
+## Sprachen, Optionen und Komfort
+
+- Das Spiel gibt es auf Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start gilt die Sprache des Browsers, sonst Englisch. Umschalten geht im Startmenü und in den Optionen, auch mitten im Spiel. Der Name Grenzstein bleibt überall gleich.
+- Optionen (Startmenü, Reiter „Mehr“ oder Taste O) gelten für alle Spielstände: Lautstärke gesamt, Musik, Geräusche, Natur und Arbeit, Ruhe im Hintergrund; Vollbild, Schriftgröße, weniger Bewegung, Wetter, Tag und Nacht, Zahlen über den Häusern; ausgeschriebene Zahlen, Nachfrage beim Abreißen, Marthes Tipps.
+- Läuft ein Spielstand in zwei Fenstern, übernimmt das jüngere. Das ältere sichert vorher und hält an.
+- Beim Aufwerten wählt man 1, 10 oder alle Stufen. Die Stufen gehen an die niedrigsten Häuser der Art, die Karte zeigt vorher, was es bringt. „Was gerade bremst“ nennt fehlende Waren und führt zum passenden Haus.
+
 ## Gestaltung
 
 Felder zu 16 Pixeln, ganzzahlige Vergrößerung, dunkler Rand um jede Figur, Licht von links oben, vier Jahreszeiten. Jedes Bild entsteht im Programm selbst. Die Menüs sind bewohnt: Über jeder Tafel arbeitet und spricht jemand auf einer kleinen Bühne, die Spielstand, Wetter und Tageszeit zeigt. Leisten sind aus Holz, Tafeln aus Papier. Die Waren stehen oben in Gruppen (Baustoffe, Essen, Stoffe, Metall, Schätze, Heer, Erbe). Genaue Menge und Rate klappen auf, wenn die Maus darüberfährt, ein Klick hält sie offen. Sinkt eine Ware, steht das rot an ihrer Gruppe. Bis zu vier Waren stehen am Anfang noch einzeln da. Landpreise erscheinen erst unter der Maus, damit die Karte ruhig bleibt. Schrift: Jersey 15 (SIL Open Font License 1.1, liegt in `src/pixel/schrift`).

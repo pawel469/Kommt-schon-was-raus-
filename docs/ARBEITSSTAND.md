@@ -25,10 +25,12 @@ Stand: 23.12.2026
 - Vorratsleiste mit Gruppen: genaue Mengen klappen unter der Maus auf
 - Bedienung mit Maus und Tastatur, Ziele, Dialoge, Spielstand auch als Text zum Mitnehmen
 - Eigene Musik (`src/pixel/musik.ts`, nur Noten) und eigenes Klangwerk (`src/pixel/klang.ts`), drei Regler und Taste M; die 3D-Fassung behält `src/audio/klang.ts`
+- Übersetzung am Ausgang (`src/pixel/sprache.ts`, Tafeln in `src/pixel/texte/`): Texte stehen weiter deutsch im Code. `node werkzeuge/texte.mjs liste.json` nennt fehlende Sätze, `node werkzeuge/tafeln.mjs en liste.json` fügt fertige Übersetzungen ein. Sätze, die erst im Spiel aus Teilen entstehen, stehen in `zusatz.json`
+- Optionen (`optionen.ts`, `optionstafel.ts`), Fensterschutz (`fenster.ts`), Mengenwahl und Engpässe (`komfort.ts`)
 
 ## Geprüft
 
-- 137 Regeltests (65 davon für die Pixelfassung), dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- Regeltests für Spielregeln und Pixelfassung, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
 - Lehrzeit mit einem gemütlichen Testspieler (vier Saaten): fünftes Ziel nach 3, zehntes nach 9 bis 13, zwanzigstes nach 19 bis 29 Minuten. Die erste Insel dauert mit einem Zug alle fünf Sekunden und vier Schlägen je Sekunde im Kampf 62 bis 72 Minuten bei vier bis fünf Niederlagen, die ganze Reise mit Festland 6,8 bis 7,1 Stunden (drei Saaten)
 - Vor der Lehrzeit gemessen: Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert
@@ -38,6 +40,8 @@ Stand: 23.12.2026
 
 ## Offen
 
+- Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen. Bei Zahl 1 kann eine Mehrzahl stehen
+- Einzelne erste Ränge der Prüfungen dauern nur zwei bis vier Minuten, „Ewiger Frost“ mit Heidekraut über dreißig. Die Hauptreise mit vielen Gaben ist nicht gemessen
 - Mit Burgausbau, Volksgaben und Trophäen (drei Saaten): 5,5 bis 6,1 Stunden, vier Niederlagen gegen die ersten Naturwesen, höchstens 80 Sekunden Leerlauf am Stück auf dem Festland
 - Im Kampf liegen bei allen 18 Gegnern alle Ziele frei, gemessen bei drei Fenstergrößen, auch mit der höchsten Burg
 - Noch von keinem Menschen durchgespielt, das Tempo ist nur am Testspieler gemessen

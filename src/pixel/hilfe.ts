@@ -26,7 +26,7 @@ function bau(s: Spiel, t: Typ, gewaehlt: Typ | null): Hinweis | null {
 }
 export function hinweis(s: Spiel, gewaehlt: Typ | null, haus: Haus | null): Hinweis | null {
   if (!tippsAn(s) || s.z.lauf > 1 || s.z.ziel >= HILFE_BIS) return null; const w = ZIELE[s.z.ziel]!.wenn;
-  if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, gewaehlt); if (w.a === 'land') return land(s);
+  if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, gewaehlt); if (w.a === 'land') return land(s, s.z.ziel >= 16); // danach braucht man einen Berg für die Minen
   if (w.a === 'forsch') return { knopf: '[data-forsch]:not(:disabled)', reiter: 'forschung' };
   if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (q.typ !== 'steinkreis' && (!h || q.st > h.st)) h = q; if (!h) return null; const p = s.stufenPreis(h); return !s.reicht(p) ? fehlt(s, p) : haus === h ? { knopf: '#haus [data-auf="1"]' } : { feld: [h.x + 1, h.y - 1] }; }
   if (w.a === 'mal') { const p = s.malPreis(); return p && s.reicht(p) ? { knopf: '[data-tu=mal]', reiter: 'grenze' } : null; }

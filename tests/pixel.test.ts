@@ -442,3 +442,8 @@ test('Prüfungen: Gaben wirken beim Neuanfang', () => {
   const s = reisend(); Object.assign(s.z.pruefungen, { land: 3, daecher: 2, nacht: 1, fuenfzehn: 1 }); assert.equal(traegerWeit(s.z), 8); s.z.ruhm = 1e15; assert.equal(s.neuanfang(1), null); assert.equal(s.z.pruefungen.land, 3); assert.ok(s.z.land.length >= 4); assert.deepEqual(s.z.haeuser.map((h) => h.typ).sort(), ['haus', 'holzfaeller', 'steinbruch']); assert.ok(s.z.haeuser.every((h) => h.st >= 6));
   for (let saat = 1; saat <= 60; saat++) { const n = new Spiel(neuerStand(saat)); n.z.ruhm = 1e15; n.neuanfang(0, saat); const ohne = n.z.land.length, m = new Spiel(neuerStand(saat)); m.z.ruhm = 1e15; m.z.pruefungen.land = 3; m.neuanfang(0, saat); assert.equal(m.z.land.length, ohne + 3, `Saat ${saat}`); }
 });
+test('Marthes Pfeil führt vor den Minen zu einem Berg', () => {
+  let n = 0; for (let saat = 1; saat <= 6; saat++) { const s = new Spiel(neuerStand(saat)); s.z.lehre = true; s.z.wegfrei = true; s.ordne(); for (const w of WAREN) s.z.w[w] = 1e6; const feld = (z: number): number => { s.z.ziel = z; const f = hinweis(s, null, null)?.feld; return f ? Math.floor(f[1] / 10) * 9 + Math.floor(f[0] / 10) : -1; }, berge = (p: number): number => { let b = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * 90 + (p % 9) * 10 + (k % 10)] === 4) b++; return b; };
+    const da = [...Array(81).keys()].filter((p) => s.kaufbar(p) && s.karte.fund[p] !== 3 && berge(p) > 12); if (da.length) { n++; assert.ok(berge(feld(16)) > 12); } assert.ok(feld(11) >= 0); }
+  assert.ok(n > 0);
+});

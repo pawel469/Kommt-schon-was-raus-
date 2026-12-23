@@ -15,5 +15,7 @@
 13. **Eigene Angriffe, Inselwesen und Rabea** (fertig): Jeder Gegner kämpft anders, jede Insel hat einen, das Festland eine Gegenspielerin.
 14. **Baustil der Völker, wachsende Häuser, Burgausbau** (fertig): Jedes Volk baut anders, sechs Wuchsstufen je Haus, sechs Burgstufen.
 15. **Volksgebäude und Volksgaben, Schatzkammer, Abnahme** (fertig): vier eigene Gebäude mit Gabe, 18 Trophäen auf fünf Sockeln mit sechs Paaren, freie Sicht auf alle Ziele im Kampf, Meldung bei voller Ablage.
+16. **Sprachen, Optionen, Komfort** (fertig): Englisch, Spanisch und Französisch, Optionsmenü, Schutz bei zwei Fenstern, Mengenwahl, Engpass-Übersicht.
+17. **Prüfungen** (fertig): acht kurze Partien mit eigener Regel, je drei Rängen und bleibender Gabe.
 
 Die 3D-Fassung bleibt spielbar (`dist/3d.html`), wird aber nicht weiter ausgebaut.
