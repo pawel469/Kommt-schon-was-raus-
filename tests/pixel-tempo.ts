@@ -16,7 +16,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
-  if (s.fall() && s.waehle(false)) s.waehle(true);
+  if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
   if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
   if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
   // was braucht das Wahrzeichen am längsten? Auf dem Festland: die nächste Festung oder der König

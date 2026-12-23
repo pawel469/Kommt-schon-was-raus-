@@ -18,7 +18,8 @@ import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
 import { schutz, schutzZahl, unheilTafel } from './unheiltafel.ts';
 import { ankunftText, endeText, fallTafel, finaleText, inselTafel, kontor, kontorZahl, neueInseln, reich, zeichenTafel } from './reichtafel.ts';
-import { boden, ideenbild, marthe, reiterbild, sinnbild } from './szenen.ts';
+import { GAESTE, GAST_PLUS, gastVon, richtung } from './gast.ts';
+import { boden, gastbild, ideenbild, marthe, reiterbild, sinnbild } from './szenen.ts';
 import { bild, dauer, perle, preis, siegel, uhr } from './teile.ts';
 
 export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; nacht: boolean; gesehen: Set<string> }
@@ -76,7 +77,7 @@ export function male(s: Spiel, l: Lage): void {
   if (!s.warm()) bl += '<div class="tafel rot">Zu kalt! Holz fehlt zum Heizen, alles halb so schnell</div>';
   for (const b of z.schub) if (b.bis > z.zeit) bl += `<div class="tafel ${b.k < 1 ? 'rot' : 'glut'}">${b.was === 'alles' ? 'Alles' : DEF[b.was].name}: ×${String(b.k).replace('.', ',')}, noch ${Math.ceil(b.bis - z.zeit)} s</div>`;
   if (s.zahl('steinkreis')) { const an = z.zeit < z.segenBis, w = Math.ceil(z.segenAb - z.zeit); bl += `<button class="knopf" data-tu="segen" ${w > 0 ? 'disabled' : ''}>${an ? `Segen: ${Math.ceil(z.segenBis - z.zeit)} s` : w > 0 ? `Segen in ${w} s` : `Segen rufen (×${s.segenKraft()})`}</button>`; }
-  setze('lage', bl); setze('fall', fallTafel(s)); setze('unheil', kriegTafel(s) + unheilTafel(s));
+  setze('lage', bl); setze('fall', gastTafel(s) + fallTafel(s)); setze('unheil', kriegTafel(s) + unheilTafel(s));
 
   // Reiter mit der Zahl der Dinge, die gerade gehen
   const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && s.arbeiter() + DEF[y].leute <= s.leute()).length, kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
@@ -128,6 +129,13 @@ function lehrtafel(s: Spiel): string {
   return `<div class="tafel lehre"><small><span>Kapitel ${k + 1}: ${KAPITEL[k]!.name}</span><span>${z.ziel - KAPITEL[k]!.ab + 1} von ${bis - KAPITEL[k]!.ab}</span></small><div class="rede">${marthe()}<p>${LEHREN[z.ziel]!}</p></div><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div><small class="lohn"><span title="In der Lehrzeit arbeiten deine Leute langsamer. Jedes Ziel macht sie schneller">Lehrzeit: Tempo ${Math.round(s.lehrzeit() * 100)} %</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small></div>`;
 }
 function rufTafel(s: Spiel): string { const r = ruf(s); return r ? `<div class="tafel lehre ruf"><div class="rede">${marthe()}<p>${r.text}</p></div><button class="knopf" data-ruf="${r.id}">Verstanden</button></div>` : ''; }
+/** Wer am Tor steht und was er oder sie braucht */
+function gastTafel(s: Spiel): string {
+  const g = s.z.gast, q = g && gastVon(g.id); if (!g || !q) return ''; const b = q.bitte, p = s.gastPreis(), v = s.gastWeit();
+  const unten = p ? `<div class="knopfe"><button class="knopf breit" data-tu="schenken" ${s.reicht(p) ? '' : 'disabled'}>Schenken <span class="preis">${bild((b as { w: Ware }).w)}${kurz(g.n)}</span></button></div>` : b.a === 'such' ? (s.z.zeit - g.ab > 25 ? `<p class="klein">Marthe meint, ${richtung(g.x, g.y)} funkelt etwas.</p>` : '') : `<div class="balken"><i style="width:${Math.round(v * 100)}%"></i></div>`;
+  return `<div class="tafel gast"><small>Besuch am Tor: ${q.name}</small><div class="rede">${gastbild(q.id)}<p>„${q.text}“</p></div><b>${q.tun}</b>${unten}</div>`;
+}
+function gaestebuch(s: Spiel): string { const n = s.z.gaeste.length; return `<h2 class="kopf">Gästebuch: ${n} von ${GAESTE.length}</h2><p class="klein">Wer Hilfe bekam, erzählt es weiter. Jeder Eintrag macht für immer alles ${Math.round(GAST_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * GAST_PLUS * 100)} %.</p>` + s.z.gaeste.map((id) => gastVon(id)).map((q) => (q ? `<div class="karte klein-bild fertig">${gastbild(q.id)}<h3>${q.name}</h3><p>„${q.dank}“</p></div>` : '')).join(''); }
 export function gesellenbrief(): void { dialog(`<h1>Der Gesellenbrief</h1><div class="brief">${marthe()}<p>„Der Grundstein liegt, und du brauchst mich nicht mehr bei jedem Schritt. Ab jetzt arbeiten deine Leute mit voller Kraft.“</p></div><p><b>So geht es weiter:</b> Baue das Grenzmal, Abschnitt für Abschnitt. Irgendwann geht es nur noch zäh voran. Das ist kein Fehler, sondern der Moment für einen <b>Neuanfang</b>: Du lässt die Insel zurück und bekommst dafür Grenzsteine. Damit kaufst du Vorteile, die für immer bleiben.</p><p>Jede neue Insel geht schneller als die letzte. Und hinter dem ersten Grenzmal wartet noch viel mehr: ein Hafen, zehn fremde Inseln, Unheil und ein König aus Nebel.</p><div class="mitte"><button class="knopf" data-w="ok">Danke, Marthe!</button></div>`, () => dialog(null)); }
 /** Die besondere Insel steht unter dem Ziel */
 function aufgabeTafel(s: Spiel): string {
@@ -136,7 +144,7 @@ function aufgabeTafel(s: Spiel): string {
 }
 function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
-  return `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${bild(e.bild)}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('');
+  return `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${bild(e.bild)}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + gaestebuch(s);
 }
 const steuerung = `<p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen, dann Startmenü<br>M: Ton aus und an</p>`;
 const regler = (l: Lage): string => `${([['musik', 'Musik'], ['ton', 'Geräusche'], ['natur', 'Natur und Arbeit']] as const).map(([k, n]) => `<label class="regler${laut.stumm ? ' stumm' : ''}"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${laut[k]}" data-laut="${k}"><b>${laut.stumm || !laut[k] ? 'aus' : laut[k] + ' %'}</b></label>`).join('')}<div class="knopfe" style="margin:8px 0 12px"><button class="knopf breit ${laut.stumm ? 'zwei' : ''}" data-tu="stumm">Ton ${laut.stumm ? 'aus' : 'an'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`;

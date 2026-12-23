@@ -2,6 +2,7 @@
 import { STAEMME, TYPEN, WAREN } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { burgbild, url } from './bilder.ts';
+import { GAESTE } from './gast.ts';
 import { inselVon } from './reich.ts';
 import { Spiel, lade, neuerStand } from './regeln.ts';
 import { dauer } from './teile.ts';
@@ -22,7 +23,7 @@ export function schaudorf(): Spiel {
 }
 /** Abbild eines Spielstands als Hintergrund. Es wird nie gespeichert */
 export const abbild = (text: string): Spiel | null => { const s = lade(text); return s && s.z.haeuser.length > 5 ? friede(s) : null; };
-function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; } return s; }
+function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.gast = null; z.gaeste = GAESTE.map((q) => q.id); z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; } return s; }
 
 const knopf = (was: string, text: string, unten = '', art = ''): string => `<button class="knopf ${art}" data-m="${was}"><span>${text}</span>${unten ? `<small>${unten}</small>` : ''}</button>`;
 const zurueck = knopf('seite:start', 'Zurück', '', 'zwei');

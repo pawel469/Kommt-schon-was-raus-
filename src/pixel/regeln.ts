@@ -1,6 +1,8 @@
 // Die Spielregeln ohne Bild und Ton. Zustand ist reines JSON, die Karte entsteht aus der Saat neu.
 import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
 import type { Feldzug } from './festland.ts';
+import { GAESTE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
+import type { Besuch } from './gast.ts';
 import { RUFE, lehrgeld, lehrtempo } from './lehre.ts';
 import { AUFGABE_MAL, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
@@ -24,7 +26,7 @@ export interface Stand {
   insel: string; reich: string[]; sterne: string[]; krone: number; dauer: number; hier: Record<string, number>; // fremde Insel, angeschlossene Inseln, erfüllte Wünsche als insel:nummer; hier zählt nur auf dieser Insel
   siegel: number; siegelJe: number; kontor: Record<string, number>; auftraege: Auftrag[]; auftragAb: number; schreiber: boolean;
   fall: { id: string; bis: number } | null; fallAb: number; faelle: string[]; schub: { was: Typ | 'alles'; k: number; bis: number }[];
-  unheil: { id: string; stufe: number; ab: number; bis: number; kraft: number; hilf: number; ziele: number[] } | null; unheilAb: number; unheilWar: string; kaputt: Record<string, number>; schutz: Record<string, number>; besiegt: Record<string, number>; meister: Record<string, number>; feld: Feldzug | null; weltreich: number; lehre: boolean; gelernt: string[]; // Schutz und Siege bleiben für immer, Schäden heilen
+  unheil: { id: string; stufe: number; ab: number; bis: number; kraft: number; hilf: number; ziele: number[] } | null; unheilAb: number; unheilWar: string; kaputt: Record<string, number>; schutz: Record<string, number>; besiegt: Record<string, number>; meister: Record<string, number>; feld: Feldzug | null; weltreich: number; lehre: boolean; gelernt: string[]; gast: Besuch | null; gaeste: string[]; // Schutz und Siege bleiben für immer, Schäden heilen
 }
 /** Vorschlag, den ein Aufruf zurückgibt: null heißt gelungen, sonst steht da der Grund */
 export type Antwort = string | null;
@@ -145,6 +147,28 @@ export class Spiel {
     if (e.perlen) { this.z.hafen.perlen += e.perlen; this.z.hafen.perlenJe += e.perlen; } if (e.siegel) { this.z.siegel += e.siegel; this.z.siegelJe += e.siegel; } if (e.leute) this.z.hier.gaeste = (this.z.hier.gaeste ?? 0) + e.leute;
     this.plus1('fall'); this.hier1('fall'); this.z.fall = null; this.ereignis('folge', { text: e.sagt + wirkung(e) }); return null;
   }
+  // ---------- Besuch am Burgtor ----------
+  private neues = ''; private neuAb = 0;
+  private gastZaehler(a: string): number { return a === 'hand' ? this.z.zaehl.hand ?? 0 : a === 'bau' ? this.z.nr : this.z.haeuser.reduce((n, h) => n + h.st - 1, 0); }
+  /** Wie weit ist die Bitte erfüllt? 0..1 */
+  gastWeit(): number { const g = this.z.gast, q = g && gastVon(g.id); if (!g || !q) return 0; const b = q.bitte; return Math.max(0, Math.min(1, b.a === 'such' ? 0 : b.a === 'gib' ? this.z.w[b.w] / g.n : (this.gastZaehler(b.a) - g.von) / g.n)); }
+  gastPreis(): Menge | null { const g = this.z.gast, b = g && gastVon(g.id)?.bitte; return g && b && b.a === 'gib' ? { [b.w]: g.n } : null; }
+  private versteck(): [number, number] | null {
+    const z = this.z; for (let i = 0; i < 80; i++) { const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0); if (this.karte.boden[y * B + x]! >= SAND && !this.karte.natur[y * B + x] && !this.hausAuf(x, y) && !this.inBurg(x, y) && !this.imHof(x, y)) return [x, y]; }
+    return null;
+  }
+  private losGast(): void {
+    const z = this.z, m = [z.ziel, z.mal, z.land.length, z.forsch.length, z.reich.length, z.gaeste.length, z.unheil ? 1 : 0].join(); if (m !== this.neues) { this.neues = m; this.neuAb = z.zeit; }
+    if (z.gast) { const q = gastVon(z.gast.id); if (!q) z.gast = null; else if (q.bitte.a === 'such') { if (this.hausAuf(z.gast.x, z.gast.y)) { const o = this.versteck(); if (o) [z.gast.x, z.gast.y] = o; } } else if (q.bitte.a !== 'gib' && this.gastWeit() >= 1) this.gastGeht(); return; }
+    if (z.zeit - this.neuAb < GAST_RUHE || z.haeuser.length < 2 || z.fall || z.unheil || z.feld) return;
+    const q = GAESTE.find((g) => !z.gaeste.includes(g.id) && (g.bitte.a !== 'gib' || this.brutto(g.bitte.w) > 0)); if (!q) return; const b = q.bitte, o = b.a === 'such' ? this.versteck() : [0, 0]; if (!o) return;
+    z.gast = { id: q.id, ab: z.zeit, von: this.gastZaehler(b.a), n: b.a === 'such' ? 1 : b.a === 'gib' ? Math.ceil(Math.max(b.n, this.brutto(b.w) * b.sek)) : b.n, x: o[0]!, y: o[1]! }; this.ereignis('gast', { text: q.name });
+  }
+  private gastGeht(): void { const g = this.z.gast!, q = gastVon(g.id)!; this.gib(this.lohn(30)); this.z.gast = null; this.z.gaeste.push(q.id); this.ereignis('gastweg', { text: q.name.split(',')[0] + ': „' + q.dank + '“' }); }
+  /** Die Bitte erfüllen: Waren schenken */
+  beschenke(): Antwort { const p = this.gastPreis(); if (!p) return 'Gerade wartet niemand'; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.gastGeht(); return null; }
+  /** Die Fundsache wurde angeklickt */
+  finde(): Antwort { const g = this.z.gast; if (!g || gastVon(g.id)?.bitte.a !== 'such') return 'Hier ist nichts verloren'; this.gastGeht(); return null; }
   private losFall(): void {
     const z = this.z; if (z.fall && z.zeit > z.fall.bis) z.fall = null; if (z.fall || z.zeit < z.fallAb) return; z.fallAb = z.zeit + 200 + Math.random() * 200; if (z.haeuser.length < 8 || !this.zahl('markt')) return;
     const da = FAELLE.filter((f) => (!f.nur || f.nur === z.insel || (!!z.feld && (f.nur !== 'nord' || this.winter()))) && (!f.braucht || this.zahl(f.braucht)) && (!f.a.perlen && !f.b.perlen || this.hafenOffen())); let l = da.filter((f) => !z.faelle.includes(f.id)); if (!l.length) { z.faelle = []; l = da; }
@@ -380,7 +404,7 @@ export class Spiel {
   global(): number {
     let k = TEMPO * this.lehrzeit() * (1 + 0.3 * (this.z.erbe.segen ?? 0)); k *= 1.5 ** this.z.mal * (1 + 0.1 * this.z.dorf); if (this.satt) k *= this.sattKraft(); k *= (1 + ERFOLG_PLUS * this.z.erfolge.length) * (1 + FEUER_PLUS) ** this.z.feuer * (1 + 0.5 * this.ausbau('glanz')) * (1 + FUND_PLUS * this.z.hafen.funde.length) * (this.z.hafen.funde.length >= FUNDE.length ? 2 : 1); if (this.hier('hand')) k /= 3; if (this.kann('winter') && this.winter()) k *= 2; if (this.z.zeit < this.z.segenBis) k *= this.segenKraft();
     k *= (1 + REICH_PLUS) ** this.z.reich.length * (1 + STERN_PLUS * this.z.sterne.length) * (this.z.krone ? KRONE_MAL : 1) * WELT_MAL ** this.z.weltreich * (1 + 0.15 * this.kontor('zunft')) * this.schub('alles'); let bad = 0; for (const h of this.z.haeuser) if (h.typ === 'badehaus') bad += h.st * this.meisterKraft('badehaus'); k *= 1 + bad * 0.01;
-    k *= 1 + UNHEIL_PLUS * this.siegeAlle(); if (this.tobt() && !this.haelt()) k /= 2;
+    k *= (1 + UNHEIL_PLUS * this.siegeAlle()) * (1 + GAST_PLUS * this.z.gaeste.length); if (this.tobt() && !this.haelt()) k /= 2;
     if (!this.warm()) k /= 2; const b = this.beben(); if (b) k *= b === 1 ? 0 : 3;
     for (const f of FORSCHUNG) if (f.alles && this.z.forsch.includes(f.id)) k *= f.alles; return k;
   }
@@ -427,7 +451,7 @@ export class Spiel {
       const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0);
       if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + 16 }; this.ereignis('hirsch', { x, y }); }
     }
-    this.losFall(); this.losUnheil(); if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
+    this.losFall(); this.losUnheil(); this.losGast(); if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
     if (this.zahl('markt') && z.auftraege.length < this.auftragZahl() && z.zeit > z.auftragAb) { const a = this.neuerAuftrag(); if (a) { z.auftraege.push(a); z.auftragAb = z.zeit + 20; } }
     if (z.schreiber && this.kontor('schreiber')) { const i = z.auftraege.findIndex((a) => this.reicht(mal(a.will, 2))); if (i >= 0) { this.erfuelle(i); this.ereignis('geliefert'); } }
     const er = ERFOLGE.find((q) => !z.erfolge.includes(q.id) && q.wert(this) >= q.n); if (er) { z.erfolge.push(er.id); this.ereignis('erfolg', { text: er.name }); } // einer je Sekunde, damit man jeden sieht
@@ -455,7 +479,7 @@ export class Spiel {
   kaufeErbe(id: string): Antwort { const e = ERBE.find((q) => q.id === id)!, p = this.erbePreis(id); if ((this.z.erbe[id] ?? 0) >= e.max) return 'Schon voll'; if (this.z.steine < p) return 'Dir fehlen Grenzsteine'; this.z.steine -= p; this.z.erbe[id] = (this.z.erbe[id] ?? 0) + 1; if (id === 'bau') this.z.baumeister = true; return null; }
   neuanfang(stamm: number, saat = (Math.random() * 1e9) | 0, aufgabe = '', insel = ''): Antwort {
     const n = this.ertrag(), q = inselVon(insel); if (q && (!this.reichOffen() || !this.erreichbar(q))) return 'Den Weg dorthin kennst du noch nicht'; if (n < 1 && !q) return 'Dein Ruhm reicht noch nicht';
-    const a = this.z, z = neuerStand(saat); z.steine = a.steine + n; z.steineJe = a.steineJe + n; z.erbe = a.erbe; z.baumeister = a.baumeister; z.lauf = a.lauf + 1; z.stamm = stamm; z.siege = a.siege; z.zaehl = a.zaehl; z.erfolge = a.erfolge; z.geschafft = a.geschafft; z.aufgabe = aufgabe; z.hafen = a.hafen; z.insel = insel; z.reich = a.reich; z.sterne = a.sterne; z.krone = a.krone; z.dauer = a.dauer + a.zeit; z.siegel = a.siegel; z.siegelJe = a.siegelJe; z.kontor = a.kontor; z.schreiber = a.schreiber; z.faelle = a.faelle; z.schutz = a.schutz; z.besiegt = a.besiegt; z.meister = a.meister; z.weltreich = a.weltreich; if (insel === FESTLAND.id) z.feld = neuerFeldzug(); z.unheilWar = a.unheilWar; z.unheilAb = 420; const auf = a.kontor.marsch ?? 0; if (auf) z.schub.push({ was: 'alles', k: 2, bis: auf * 180 }); z.forsch = a.forsch.slice(0, 3 * this.ausbau('buch'));
+    const a = this.z, z = neuerStand(saat); z.steine = a.steine + n; z.steineJe = a.steineJe + n; z.erbe = a.erbe; z.baumeister = a.baumeister; z.lauf = a.lauf + 1; z.stamm = stamm; z.siege = a.siege; z.zaehl = a.zaehl; z.erfolge = a.erfolge; z.geschafft = a.geschafft; z.aufgabe = aufgabe; z.hafen = a.hafen; z.insel = insel; z.reich = a.reich; z.sterne = a.sterne; z.krone = a.krone; z.dauer = a.dauer + a.zeit; z.siegel = a.siegel; z.siegelJe = a.siegelJe; z.kontor = a.kontor; z.schreiber = a.schreiber; z.faelle = a.faelle; z.schutz = a.schutz; z.besiegt = a.besiegt; z.meister = a.meister; z.weltreich = a.weltreich; z.lehre = a.lehre; z.gelernt = a.gelernt; z.gaeste = a.gaeste; this.neues = ''; if (insel === FESTLAND.id) z.feld = neuerFeldzug(); z.unheilWar = a.unheilWar; z.unheilAb = 420; const auf = a.kontor.marsch ?? 0; if (auf) z.schub.push({ was: 'alles', k: 2, bis: auf * 180 }); z.forsch = a.forsch.slice(0, 3 * this.ausbau('buch'));
     const v = a.erbe.vorrat ?? 0; if (v) { z.w.holz = 50 * 4 ** v; z.w.stein = 25 * 4 ** v; }
     this.z = z; this.warmBis = 0; this.karte = baueKarte(saat, insel); this.last.clear(); this.rate = leer(); this.ordne(); return null;
   }
@@ -481,7 +505,7 @@ const leer = (): Record<Ware, number> => Object.fromEntries(WAREN.map((w) => [w,
 export const mal = (m: Menge, k: number): Menge => runde(Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n * k])) as Menge);
 const runde = (m: Menge): Menge => Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n < 1000 ? Math.ceil(n) : Math.ceil(n / 10 ** (Math.floor(Math.log10(n)) - 2)) * 10 ** (Math.floor(Math.log10(n)) - 2)])) as Menge;
 export function neuerStand(saat: number): Stand {
-  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, mal: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 100, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [] };
+  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, mal: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 100, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [] };
 }
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];

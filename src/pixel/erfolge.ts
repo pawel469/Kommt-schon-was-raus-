@@ -59,6 +59,7 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'fest1', name: 'Fuß in der Tür', text: 'Erobere eine Festung auf dem Festland', bild: 'staerke', n: 1, wert: zaehl('festung') },
   { id: 'fest2', name: 'Alle Schlüssel', text: 'Erobere acht Festungen', bild: 'eisen', n: 8, wert: zaehl('festung') },
   { id: 'fest3', name: 'Ohne Grenzen', text: 'Besiege den Nebelkönig', bild: 'gold', n: 1, wert: zaehl('weltreich') },
+  { id: 'gast', name: 'Offenes Tor', text: 'Hilf allen zwölf Gästen am Burgtor', bild: 'brot', n: 12, wert: (s) => s.z.gaeste.length },
   { id: 'stahl', name: 'Hart wie Stahl', text: 'Besitze 1 Mio. Stahl', bild: 'stahl', n: 1e6, wert: ware('stahl') },
   { id: 'schmuck', name: 'Schatzkammer', text: 'Besitze 1 Mio. Schmuck', bild: 'schmuck', n: 1e6, wert: ware('schmuck') },
   { id: 'auf1', name: 'Mutprobe', text: 'Schaffe eine besondere Insel', bild: 'staerke', n: 1, wert: (s) => s.z.geschafft.length },

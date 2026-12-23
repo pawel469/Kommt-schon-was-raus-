@@ -5,7 +5,7 @@ import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from 
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
-import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
+import { GAESTE, richtung } from '../src/pixel/gast.ts'; import type { Besuch } from '../src/pixel/gast.ts'; import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
@@ -274,4 +274,15 @@ test('Zwischenrufe kommen einmal, ohne Einführung nie, und alte Stände werden 
 test('Startmenü: Kurzfassung der Spielstände, Kulisse und Texte', () => {
   const s = schaudorf(); assert.ok(s.z.haeuser.length >= 20); const e = schau(2, s.speichere())!; assert.equal(e.haeuser, s.z.haeuser.length); assert.equal(e.platz, 2); for (const t of [null, '', 'Unsinn', '{}']) assert.equal(schau(1, t), null);
   assert.equal(abbild(new Spiel(neuerStand(1)).speichere()), null); assert.ok(abbild(s.speichere())); assert.match(titelText('start', [null, e, null], 1, '', ''), /data-m="weiter"/); assert.doesNotMatch(titelText('start', [null, null, null], 1, '', ''), /weiter|staende/);
+});
+
+test('Besuch am Tor: kommt bei Leerlauf, jede Bitte ist erfüllbar, das Gästebuch bleibt für immer', () => {
+  const s = new Spiel(neuerStand(1)); for (const w of WAREN) s.z.w[w] = 1e6; s.z.land = [40, 31, 39, 41, 49]; s.ordne(); for (const t of ['holzfaeller', 'steinbruch', 'haus', 'hof', 'backhaus'] as Typ[]) { const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); }
+  for (let i = 0; i < 90; i++) s.schritt(1); s.sekunde(); assert.equal(s.z.gast, null, 'erst nach einer ruhigen Weile'); const k = s.global();
+  for (let i = 0; i < 20000 && s.z.gaeste.length < GAESTE.length; i++) {
+    for (const w of WAREN) s.z.w[w] = 1e6; s.z.fall = s.z.unheil = null; s.z.unheilAb = s.z.fallAb = 1e9; s.schritt(1); s.sekunde(); const g = s.z.gast as Besuch | null; if (!g) continue; const b = GAESTE.find((q) => q.id === g.id)!.bitte;
+    if (b.a === 'gib') assert.equal(s.beschenke(), null); else if (b.a === 'such') { assert.ok(s.mein(g.x, g.y) && !s.hausAuf(g.x, g.y)); assert.match(richtung(g.x, g.y), /^(im [NSWO]|gleich)/); assert.equal(s.finde(), null); } else if (b.a === 'stufe') s.werteAuf(s.z.haeuser[0]!); else if (b.a === 'bau') { const o = s.besterPlatz('haus')!; s.baue('haus', o.x, o.y); } else s.z.zaehl.hand = (s.z.zaehl.hand ?? 0) + 5;
+  }
+  assert.equal(new Set(s.z.gaeste).size, 12); assert.equal(s.beschenke(), 'Gerade wartet niemand'); assert.ok(s.global() > k * 1.2); s.z.ruhm = 1e9; s.z.lehre = false; s.z.gelernt = ['voll']; assert.equal(s.neuanfang(0, 2), null); assert.equal(s.z.gaeste.length, 12); assert.equal(s.z.lehre, false); assert.deepEqual(s.z.gelernt, ['voll']);
+  const alt = JSON.parse(s.speichere()); delete alt.gast; delete alt.gaeste; assert.deepEqual(lade(JSON.stringify(alt))!.z.gaeste, []);
 });

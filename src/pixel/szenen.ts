@@ -6,6 +6,7 @@ import { ERFOLGE } from './erfolge.ts';
 import { zufall } from './karte.ts';
 import { Maler, eiche, grenzbild, hausbild, leinwand, leutebild, schein, schiffbild, tanne, ton, url, zeichen } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
+import { gastVon } from './gast.ts';
 import { drachenbild } from './unheilbild.ts';
 import type { Reiter } from './reiter.ts';
 import type { Spiel } from './regeln.ts';
@@ -49,6 +50,7 @@ const LEUTE: Record<Reiter, Kopf> = {
 
 /** Marthe führt durch die Lehrzeit */
 export const marthe = (): string => `<img class="marthe" src="${url(gesicht({ haut: '#f4c79a', haar: '#a5563a', kleid: '#3a7a5a', hut: 'krempe', hutfarbe: '#c98a3c', lang: true, brille: true }))}" alt="Marthe">`;
+export const gastbild = (id: string): string => { const q = gastVon(id)!, [haut, haar, kleid, hut, hutfarbe, x] = q.sieht; return `<img class="marthe" src="${url(gesicht({ haut, haar, kleid, hut, hutfarbe, bart: x.includes('b'), lang: x.includes('l'), brille: x.includes('c') }))}" alt="${q.name}">`; };
 // ---------- Was sie sagen ----------
 /** Zuerst das, was gerade zählt, danach ein wenig Geplauder */
 export function sprueche(s: Spiel, r: Reiter): string[] {

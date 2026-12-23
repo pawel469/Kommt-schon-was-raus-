@@ -17,6 +17,7 @@ import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL } from './lehre.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
+import { gastVon } from './gast.ts';
 import { hinweis } from './hilfe.ts';
 import * as Ui from './oberflaeche.ts';
 import { waehleInsel } from './reichtafel.ts';
@@ -54,6 +55,8 @@ function verbinde(): void {
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
     else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
     else if (art === 'fall') geraeusch('fall');
+    else if (art === 'gast') { geraeusch('fall'); Ui.melde('Besuch am Tor: ' + d!.text); }
+    else if (art === 'gastweg') { geraeusch('erfolg'); Ui.melde(d!.text!); welt.spritz(45.5 * F, 47 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 26, 1.2); }
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
     else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
@@ -110,6 +113,7 @@ const ort = (e: PointerEvent | WheelEvent): [number, number] => { const r = c.ge
 c.addEventListener('pointerdown', (e) => {
   wecke(); c.focus({ preventScroll: true }); const [x, y] = ort(e); c.setPointerCapture(e.pointerId); welt.maus = { x, y, da: true }; const h = s.z.hirsch, m = welt.welt(x, y);
   if (e.button === 0 && h && Math.abs(m.x - h.x * F - 8) < 24 && Math.abs(m.y - h.y * F - 6) < 20) { const hx = h.x * F, hy = h.y * F, g = s.fangeHirsch()!; geraeusch('erfolg'); welt.spritz(hx + 8, hy, ['#ffd048', '#fff2a8'], 30, 1.4); Object.entries(g).slice(0, 5).forEach(([w, n], i) => welt.sage(hx + 8, hy - 8 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a', true)); male(); return; }
+  const g = s.z.gast; if (e.button === 0 && g && gastVon(g.id)?.bitte.a === 'such' && Math.abs(m.x - g.x * F - 8) < 14 && Math.abs(m.y - g.y * F - 6) < 14) { welt.spritz(g.x * F + 8, g.y * F + 4, ['#ffd048', '#ffffff'], 24, 1.2); s.finde(); male(); return; }
   const f = feld(x, y); if (e.button === 0 && !l.bau && f.ernte && !hausBei(x, y)) { sammle(f.x, f.y); halten = true; ernte = griff(); male(); return; }
   zieh = { x, y, kx: welt.x, ky: welt.y, weit: false, taste: e.button };
 });
@@ -154,6 +158,7 @@ document.addEventListener('click', (e) => {
   if (d.reiter) { l.reiter = d.reiter as Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('reiter'); }
   else if (d.ruf) { s.z.gelernt.push(d.ruf); geraeusch('klick'); }
   else if (d.tu === 'titel') zeigeTitel();
+  else if (d.tu === 'schenken') nein(s.beschenke());
   else if (d.tu === 'lehre') { s.z.lehre = !s.z.lehre; geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
   else if (d.bau) wunschBau(d.bau as Typ);
