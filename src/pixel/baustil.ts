@@ -62,7 +62,7 @@ export function dach(m: Maler, x: number, y: number, b: number, h: number, f: st
 export function tuer(m: Maler, x: number, y: number, v = -1): void {
   if (v === 1) m.r(x, y + 1, 6, 8, '#ffffff').r(x + 1, y, 4, 1, '#ffffff').r(x + 1, y + 2, 4, 7, '#3f7fb8').r(x + 2, y + 1, 2, 1, '#3f7fb8').r(x + 1, y + 2, 1, 7, '#6fb0dc').p(x + 4, y + 5, GOLD);
   else if (v === 2) m.ball(x + 3, y + 5, 4, 4.6, ['#8a5230', '#8a5230', '#5f3626']).ball(x + 3, y + 5, 2.9, 3.6, ['#7cb04a', '#5a9038', '#3f6a2c']).r(x, y + 8, 6, 1, '#5f3626').p(x + 4, y + 5, GOLD);
-  else if (v === 3) m.r(x - 1, y - 1, 8, 10, '#c4bcd4').r(x, y, 6, 9, '#2f2a40').r(x + 1, y + 1, 4, 8, '#5a4a5a').r(x, y + 3, 6, 1, '#a9b4c8').r(x, y + 6, 6, 1, '#a9b4c8').p(x + 4, y + 5, '#c8a0ff');
+  else if (v === 3) m.r(x - 1, y, 8, 9, '#2f2a40').r(x, y - 1, 6, 1, '#2f2a40').r(x, y + 1, 6, 8, '#7a4a3a').r(x, y + 1, 1, 8, '#a5684c').r(x + 3, y + 1, 1, 8, '#4a2c28').p(x + 1, y + 2, '#c4cede').p(x + 1, y + 6, '#c4cede').p(x + 5, y + 2, '#c4cede').p(x + 5, y + 6, '#c4cede').p(x + 4, y + 4, '#c8a0ff');
   else { const f = v === 0 ? '#5f8f3c' : '#8a5230'; m.r(x, y, 6, 9, '#4c2b20').r(x + 1, y + 1, 4, 8, f).r(x + 2, y + 1, 1, 8, ton(f, 0.75)).p(x + 4, y + 5, '#f2c14a'); if (v === 0) m.r(x + 1, y - 1, 4, 1, '#4c2b20').r(x + 2, y - 2, 2, 1, '#4c2b20'); }
 }
 export function fenster(m: Maler, x: number, y: number, v = -1, gold = false): void {
@@ -84,7 +84,7 @@ export function haube(m: Maler, mx: number, y: number, r: number, f: string, win
 export function schmuck(m: Maler, x: number, y: number, v: number, gold = false): void {
   const a = gold ? GOLD : undefined;
   if (v === 0) { const f = a ?? '#f0e0c0'; m.r(x - 1, y - 2, 2, 2, '#a5683a').r(x - 4, y - 5, 1, 3, f).r(x - 3, y - 3, 2, 1, f).p(x - 5, y - 6, f).p(x - 2, y - 5, f).r(x + 3, y - 5, 1, 3, f).r(x + 1, y - 3, 2, 1, f).p(x + 4, y - 6, f).p(x + 1, y - 5, f); }
-  else if (v === 1) { const f = a ?? '#e8f4fa'; m.r(x, y - 4, 1, 4, '#38648c').r(x - 3, y - 7, 6, 3, f).r(x - 2, y - 8, 3, 1, f).r(x + 3, y - 8, 1, 5, f).p(x - 2, y - 6, '#22344a').r(x - 2, y - 5, 5, 1, a ? '#cf8a22' : '#8fc4dc'); }
+  else if (v === 1) { const f = a ?? '#e8f4fa'; m.r(x, y - 3, 1, 3, '#38648c').r(x - 4, y - 6, 7, 2, f).r(x - 3, y - 7, 5, 1, f).r(x - 3, y - 4, 5, 1, a ? '#cf8a22' : '#8fc4dc').p(x + 3, y - 6, f).r(x + 4, y - 7, 1, 4, f).p(x + 5, y - 8, f).p(x + 5, y - 3, f).p(x - 3, y - 6, '#22344a').p(x - 1, y - 8, f); }
   else if (v === 2) { const f = a ?? '#ffdf70'; m.r(x - 1, y - 5, 2, 5, '#c98a2c').r(x - 3, y - 8, 2, 4, f).r(x + 1, y - 8, 2, 4, f).r(x - 1, y - 9, 2, 4, f).r(x - 2, y - 3, 4, 1, '#e8503a').p(x - 1, y - 8, '#c98a2c').p(x - 3, y - 6, '#c98a2c').p(x + 2, y - 6, '#c98a2c'); }
   else if (v === 3) m.r(x - 1, y - 7, 1, 7, a ? GLANZ : '#f0dcff').r(x, y - 7, 1, 7, a ?? '#a868f0').r(x - 3, y - 4, 1, 4, a ?? '#c48aff').r(x + 2, y - 5, 1, 5, a ?? '#7a44c0').p(x - 1, y - 8, '#ffffff');
   else { const f = a ?? '#d0d8e0'; m.r(x, y - 5, 1, 5, '#5b6076').r(x - 2, y - 7, 4, 2, f).p(x - 3, y - 8, f).p(x + 2, y - 8, '#e8503a'); }
