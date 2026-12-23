@@ -11,8 +11,7 @@ type Bau = (m: Modell, f: number, tx: number) => Omit<GebModell, 'geo' | 'gruen'
 
 const flagge = (m: Modell, x: number, y: number, z: number, f: number, g = 1): void => {
   m.quader(x, y, z, 0.05 * g, 0.95 * g, 0.05 * g, 0x4a3520);
-  m.flaeche([[x, y + 0.92 * g, z], [x, y + 0.55 * g, z], [x + 0.62 * g, y + 0.7 * g, z + 0.08]], f, 0);
-  m.flaeche([[x, y + 0.55 * g, z], [x, y + 0.92 * g, z], [x + 0.62 * g, y + 0.7 * g, z + 0.08]], f, 0);
+  m.tuch(x, y + 0.74 * g, z, 0.72 * g, 0.4 * g, f, { spitz: true });
 };
 const zinnen = (m: Modell, x: number, y: number, z: number, b: number, t: number, farbe = STEIN): void => {
   const d = 0.2;
@@ -23,7 +22,7 @@ const zinnen = (m: Modell, x: number, y: number, z: number, b: number, t: number
 const wimpel = (m: Modell, x: number, z: number, f: number, y = 0): void => {
   // kleines Banner neben der Tür in Volksfarbe
   m.quader(x, y, z, 0.05, 0.8, 0.05, 0x4a3520);
-  m.quader(x + 0.13, y + 0.42, z, 0.24, 0.34, 0.02, f, { streu: 0 });
+  m.tuch(x + 0.02, y + 0.6, z, 0.34, 0.27, f).kugel(x, y + 0.82, z, 0.035, 0xe8b84a, { streu: 0 });
 };
 
 const minenbau = (erzfarbe: number): Bau => (m, f, tx) => {

@@ -47,7 +47,7 @@ export class Szene {
   private sonne = new THREE.DirectionalLight(0xffefd6, 3); private himmel = new THREE.HemisphereLight(0xb4d2f4, 0x8f9670, 1.75);
   private stF: Stoff; private stFig: Stoff; private stB: Stoff; private stN: Stoff;
   private luft = new Himmel(); private truppen: Schar[] = [];
-  private figuren = new Map<Beruf, Schar>(); private waren: Schar[] = [];
+  private figuren = new Map<Beruf, Schar>(); private satz: { figuren: Map<Beruf, Schar>; truppen: Schar[] }[] = []; private waren: Schar[] = [];
   private bauten = new Map<string, Schar>(); private gerueste = new Map<string, Schar>(); private plaene = new Map<string, Schar>();
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
   private ringe: Schar; private balkenH: Schar; private balkenV: Schar; private punkte: Schar; private pfeile: Schar;
@@ -82,8 +82,12 @@ export class Szene {
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
 
     WAREN.forEach((n) => this.waren.push(new Schar(this.s, warenModell(n), this.stF)));
-    STAEMME.forEach((q, i) => this.truppen.push(new Schar(this.s, figur(q.truppe.beruf, i), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 })));
-    for (const b of Object.keys(BERUFE) as Beruf[]) this.figuren.set(b, new Schar(this.s, figur(b), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }));
+    // Zwei Sätze Leute: fein für die Nähe, sparsam für den Blick von weit oben
+    for (const f of [guete.gras > 0, false]) {
+      setzeFein(f); const leute = (g: THREE.BufferGeometry): Schar => new Schar(this.s, g, this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
+      this.satz.push({ truppen: STAEMME.map((q, i) => leute(figur(q.truppe.beruf, i))), figuren: new Map((Object.keys(BERUFE) as Beruf[]).map((b) => [b, leute(figur(b))])) });
+    }
+    setzeFein(guete.gras > 0); this.figuren = this.satz[0]!.figuren; this.truppen = this.satz[0]!.truppen;
     this.fluegel = new Schar(this.s, fluegel(), this.stF); this.saege = new Schar(this.s, saegeblatt(), this.stF);
     this.steine = new Schar(this.s, natur.grenzstein(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, true, 256);
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
@@ -390,6 +394,8 @@ export class Szene {
   private zeichneLeute(dt: number): void {
     const w = this.w, zeit = (w.takt + this.alpha) / 10;
     for (const f of [...this.figuren.values(), ...this.truppen]) f.leeren();
+    const sa = this.satz[this.kam.abstand > 30 ? 1 : 0]!;
+    if (sa.figuren !== this.figuren) { for (const f of [...this.figuren.values(), ...this.truppen]) f.fertig(); this.figuren = sa.figuren; this.truppen = sa.truppen; for (const f of [...this.figuren.values(), ...this.truppen]) f.leeren(); }
     this.esel.leeren(); this.boote.leeren(); this.kaehne.leeren();
     const ruft = new Set<number>();
     this.ringe.leeren(); this.balkenH.leeren(); this.balkenV.leeren();
@@ -411,6 +417,7 @@ export class Szene {
       if (Math.abs(zx) + Math.abs(zy) > 0.2) ziel = Math.atan2(zx, zy);
       let dw = ziel - l.w; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
       l.w += dw * Math.min(1, dt * 11);
+      if (!FR.intersectsSphere(LU.set(R.set(x, 1, y), 3))) continue; // außerhalb des Bildes, samt Schatten
       if (geht) { bein = Math.sin(ph) * 0.65; re = -bein * 0.8; li = bein * 0.8; hub = Math.abs(Math.cos(ph)) * 0.035; }
       else hub = Math.sin(zeit * 2 + u.id) * 0.006;
       const hieb = (z: number, d: number): number => { const q = (((zeit * 10 + z * 3) % d) + d) % d / d; return q < 0.6 ? -0.5 - (q / 0.6) * 2.2 : -2.7 + ((q - 0.6) / 0.4) * 2.2; };
@@ -695,5 +702,5 @@ export class Szene {
   hoeheVon(g: Gebaeude): number { return gebaeudeModell(g.typ, this.w.voelker[g.v]!.farbe, g.rang ?? g.dorf?.stufe).hoehe; }
 }
 const QD = new THREE.Quaternion();
-const FR = new THREE.Frustum(), KU = new THREE.Sphere(new THREE.Vector3(), CH * 0.75 + 4);
+const LU = new THREE.Sphere(), FR = new THREE.Frustum(), KU = new THREE.Sphere(new THREE.Vector3(), CH * 0.75 + 4);
 const R = new THREE.Vector3(), L = new THREE.Color(), H0 = new THREE.Color(1.25, 1.25, 0.8), H1 = new THREE.Color(2.3, 0.9, 0.42), H2 = new THREE.Color(1.0, 0.72, 0.7), ST = new THREE.Raycaster();

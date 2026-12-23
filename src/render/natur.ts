@@ -59,17 +59,28 @@ function reihen(m: Modell, spalte: number, h: number, farbe: number, n = 4, brei
   }
 }
 /** ein Feld Korn; Wuchsstufe 1..4 */
+/** Büschel aus gekreuzten Halmkarten in lockeren Reihen, von oben wie von der Seite dicht */
+function bueschel(m: Modell, h: number, breit: number, farbe: number, spalte: number, reihe = 4): void {
+  for (let a = 0; a < reihe; a++) for (let b = 0; b < 4; b++) {
+    const z01 = (q: number): number => { const v = Math.sin((a * 7 + b * 3 + 1) * 12.99 * q) * 43758.55; return v - Math.floor(v); };
+    const x = (b + 0.5) / 4 - 0.5 + (z01(1) - 0.5) * 0.1, z = (a + 0.5) / reihe - 0.5 + (z01(2) - 0.5) * 0.06, g = 0.85 + z01(3) * 0.3, dreh = z01(4) * 3.14, f = dunkler(farbe, 0.88 + z01(5) * 0.24);
+    for (let i = 0; i < 2; i++) {
+      const w = dreh + i * 1.57, c = Math.cos(w) * breit * g, e = Math.sin(w) * breit * g, kx = -Math.sin(w) * h * 0.22, kz = Math.cos(w) * h * 0.22, o: V3 = [0, 1, 0];
+      m.blatt([[x - c, -0.03, z - e], [x + c, -0.03, z + e], [x + c + kx, h * g, z + e + kz], [x - c + kx, h * g, z - e + kz]], spalte, f, [o, o, o, o]);
+    }
+  }
+}
 export function korn(stufe: number): THREE.BufferGeometry {
   const m = new Modell();
-  if (stufe < 3) reihen(m, 3, [0.12, 0.27][stufe - 1]!, [0x6d8c40, 0x65853a][stufe - 1]!);
-  else reihen(m, 2, stufe === 3 ? 0.44 : 0.5, stufe === 3 ? 0x8a9148 : 0xd4af62, 5);
+  if (stufe < 3) bueschel(m, [0.17, 0.32][stufe - 1]!, [0.1, 0.14][stufe - 1]!, [0x7fa046, 0x74963e][stufe - 1]!, 3);
+  else { reihen(m, 2, stufe === 3 ? 0.44 : 0.5, stufe === 3 ? 0x8a9148 : 0xd4af62, 5); bueschel(m, stufe === 3 ? 0.4 : 0.44, 0.17, stufe === 3 ? 0x838c44 : 0xcaa458, 2, 3); }
   return m.geometrie();
 }
-/** ein Feld Klee, in Blüte mit rosa und weißen Köpfchen */
+/** ein Feld Klee als niedrige Polster, in Blüte mit rosa und weißen Köpfchen */
 export function klee(bluete: boolean): THREE.BufferGeometry {
   const m = new Modell();
-  reihen(m, 3, bluete ? 0.27 : 0.17, bluete ? 0x4d7238 : 0x587d3e, 5);
-  if (bluete) for (let i = 0; i < 16; i++) { const x = ((i * 0.381) % 1) - 0.5, z = ((i * 0.618) % 1) - 0.5; m.kugel(x, 0.2 + (i % 3) * 0.03, z, 0.032, i % 4 ? 0xcf86a8 : 0xf0e6da, { n: 1, streu: 0.08 }); }
+  for (let i = 0; i < 9; i++) m.krone((i % 3) / 3 - 0.33 + (i % 2) * 0.05, bluete ? 0.06 : 0.02, ((i / 3) | 0) / 3 - 0.33, bluete ? 0.21 : 0.17, bluete ? 0x5c8a42 : 0x6a9a48, 0.55, 9);
+  if (bluete) for (let i = 0; i < 16; i++) { const x = ((i * 0.381) % 1) - 0.5, z = ((i * 0.618) % 1) - 0.5; m.kugel(x, 0.19 + (i % 3) * 0.03, z, 0.032, i % 4 ? 0xcf86a8 : 0xf0e6da, { n: 1, streu: 0.08 }); }
   return m.geometrie();
 }
 export function blume(): THREE.BufferGeometry {

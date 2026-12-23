@@ -55,7 +55,7 @@ export class Modell {
       }
       this.art.push(art); this.uv.push(this.karte ? this.karte[i * 2]! : 0, this.karte ? this.karte[i * 2 + 1]! : 0);
       this.pos.push(q[0], q[1], q[2]); this.nor.push(ax, ay, az);
-      this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); const zi = this.ziegel; this.teil.push(zi ? zi[i]![0] : this.aktTeil); this.faerb.push(zi ? 5 + zi[i]![1] : this.aktFaerb);
+      this.col.push(c0.r * f * ao, c0.g * f * ao, c0.b * f * ao); const zi = this.ziegel; this.teil.push(zi ? zi[i]![0] : this.aktTeil); this.faerb.push(zi ? 5 + zi[i]![1] : this.zug ? this.zug[i]! : this.aktFaerb);
     }
   }
   /** Quader; x,z = Mitte, y = Unterkante */
@@ -215,7 +215,7 @@ export class Modell {
     return this;
   }
   kugel(x: number, y: number, z: number, r: number, farbe: number, o: { sy?: number; n?: number; streu?: number } = {}): this {
-    const g = new THREE.IcosahedronGeometry(1, r < 0.02 ? 0 : fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
+    const g = new THREE.IcosahedronGeometry(1, r < (fein ? 0.02 : 0.07) ? 0 : fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
     const sy = o.sy ?? 1, weich = !this.rund, merkArt = this.aktArt;
     if (merkArt < 0) this.aktArt = artVon(farbe) === ART.mauer && r > 0.2 ? ART.fels : ART.glatt;
     const fertig = this.einTon(o.streu ?? 0.08, () => {
@@ -267,7 +267,7 @@ export class Modell {
   /** Weich gedrehte Form aus Ringen [t, rx, rz, dx, dz]; t läuft nach oben (oder mit achse z nach vorn), bogen = nur ein Ausschnitt [von, bis] im Bogenmaß, 0 zeigt nach vorn */
   form(x: number, y: number, z: number, ringe: (readonly [number, number, number, number?, number?])[], farbe: number, o: { achse?: 'y' | 'z'; n?: number; bogen?: [number, number]; streu?: number } = {}): this {
     const alt = this.rund; this.rund = null;
-    const laengs = o.achse === 'z', bo = o.bogen, [a0, a1] = bo ?? [0, Math.PI * 2], n = fein ? o.n ?? 12 : Math.min(8, o.n ?? 8), R = ringe;
+    const laengs = o.achse === 'z', bo = o.bogen, [a0, a1] = bo ?? [0, Math.PI * 2], n = fein ? o.n ?? 12 : Math.min(7, o.n ?? 7), R = ringe;
     const um = (a: number, b: number, c: number): V3 => laengs ? [a, -c, b] : [a, b, c];
     const P = (i: number, k: number): V3 => { const q = R[k]!, a = a0 + ((a1 - a0) * i) / n, p = um((q[3] ?? 0) + Math.sin(a) * q[1], q[0], (q[4] ?? 0) + Math.cos(a) * q[2]); return [x + p[0], y + p[1], z + p[2]]; };
     const N = (i: number, k: number, s: number): V3 => {
@@ -284,6 +284,18 @@ export class Modell {
       }
     });
     this.rund = alt;
+    return this;
+  }
+  private zug: number[] | null = null;
+  /** Fahnentuch, das vom Mast (x) nach +x weht; spitz = Wimpel. Mit volk zählt die Volksfarbe der Figur */
+  tuch(x: number, y: number, z: number, l: number, h: number, farbe: number, o: { spitz?: boolean; volk?: boolean } = {}): this {
+    const n = 7, hoehe = (q: number): number => (o.spitz ? (h / 2) * (1 - q) : h / 2) + 0.004, wert = (q: number): number => o.volk ? 1 + q * 0.4 : -1 - q, fa = this.aktFaerb;
+    this.aktArt = 0;
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n, p: V3[] = [[x + a * l, y - hoehe(a), z], [x + b * l, y - hoehe(b), z], [x + b * l, y + hoehe(b), z], [x + a * l, y + hoehe(a), z]], w = [wert(a), wert(b), wert(b), wert(a)];
+      this.zug = w; this.flaeche(p, farbe, 0); this.zug = [...w].reverse(); this.flaeche([...p].reverse(), farbe, 0);
+    }
+    this.zug = null; this.aktArt = -1; this.aktFaerb = fa;
     return this;
   }
   /** Gewölbter Schild, Blick nach -x; schmal = wie spitz er unten zuläuft, 0 = oval */

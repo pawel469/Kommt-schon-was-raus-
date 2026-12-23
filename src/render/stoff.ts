@@ -87,6 +87,23 @@ attribute float iTon; varying vec2 vKarte;
 `;
 const FORM = `
 #include <begin_vertex>
+float falte = 0.0;
+#if defined(S_FIGUR) || defined(S_BAU)
+{ // Fahnen wehen: zum freien Ende hin immer stärker
+  #ifdef S_FIGUR
+  float zug = faerb > 1.001 && faerb < 1.45 ? (faerb - 1.0) * 2.5 : 0.0;
+  #else
+  float zug = faerb < -1.001 ? -faerb - 1.0 : 0.0;
+  #endif
+  if (zug > 0.0) {
+    float ph = uZeit * 5.5 - zug * 5.2;
+    #ifdef USE_INSTANCING
+    ph += dot(instanceMatrix[3].xz, vec2(0.7, 1.3));
+    #endif
+    transformed.z += sin(ph) * 0.09 * zug; transformed.y -= 0.05 * zug * zug; falte = cos(ph) * 0.2 * min(1.0, zug * 2.0);
+  }
+}
+#endif
 #ifdef S_FIGUR
 {
   float w = 0.0; float py = 0.0;
@@ -140,6 +157,9 @@ export function patch(m: THREE.Material, sorte: Sorte, farbig: boolean): void {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + KOPF + '#include <rauschen>\n#include <wind>\n').replace('#include <begin_vertex>', FORM + `
 #ifdef FARBIG
+  #if defined(S_FIGUR) || defined(S_BAU)
+  vColor.rgb *= 1.0 + falte;
+  #endif
   vLaub = step(2.5, faerb);
   #ifdef USE_INSTANCING
   vWelt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;

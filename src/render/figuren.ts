@@ -134,7 +134,7 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   if (b === 'geologe') m.form(0, 0.34, -0.165, [[0, 0.09, 0.045], [0.03, 0.12, 0.065], [0.2, 0.115, 0.065], [0.26, 0.07, 0.04], [0.265, 0, 0]], 0x7a5a3a, { n: 12 });
   if (b === 'pionier' || b === 'hauptmann') {
     m.balken([-0.08, 0.35, -0.15], [-0.08, 1.32, -0.17], 0.03, BALKEN);
-    m.aktFaerb = 1; m.quader(0.07, 1.06, -0.17, 0.28, 0.22, 0.015, 0xffffff, { streu: 0 });
+    m.tuch(-0.075, 1.19, -0.17, 0.36, 0.22, 0xffffff, { volk: true });
   }
   if (b === 'hauptmann') { m.aktFaerb = 1; umhang(m, 0.08); }
   return m.geometrie();
@@ -158,37 +158,58 @@ export function esel(): THREE.BufferGeometry {
   return m.geometrie();
 }
 
+/** Bootsrumpf mit Bordwand, Boden und hochgezogenem Bug; l = halbe Länge */
+function rumpf(m: Modell, l: number, b: number, h: number, holz: number): void {
+  const n = 14, k = 6, breite = (q: number): number => b * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), q > 0 ? 2.2 : 3.2)), 0.75) + 0.015, bord = (q: number): number => h * (0.62 + (q > 0 ? 0.5 : 0.28) * q * q);
+  const P = (i: number, j: number, innen: number): [number, number, number] => { const q = (i / n) * 2 - 1, a = (j / k) * Math.PI - Math.PI / 2, br = breite(q) - innen, o = bord(q), t = h * 0.42 + h * 0.3 * q * q * -1; return [Math.sin(a) * br, o - Math.pow(Math.cos(a), 0.7) * (o + t - innen * 1.6), q * (l - innen)]; };
+  const N = (i: number, j: number, s: number): [number, number, number] => { const a = (j / k) * Math.PI - Math.PI / 2, q = (i / n) * 2 - 1; return [s * Math.sin(a), -s * Math.cos(a), s * q * Math.abs(q) * 0.8]; };
+  for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) {
+    const f = j % 2 ? holz : 0x8b6340, e = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]] as const;
+    m.flaeche([...e].reverse().map(([a, c]) => P(a, c, 0)), f, 0.03, [...e].reverse().map(([a, c]) => N(a, c, 1))); m.flaeche(e.map(([a, c]) => P(a, c, 0.035)), 0xa9794a, 0.03, e.map(([a, c]) => N(a, c, -1)));
+  }
+  for (const j of [0, k]) for (let i = 0; i < n; i++) { const a = P(i, j, 0.015), c = P(i + 1, j, 0.015); m.balken([a[0], a[1] + 0.01, a[2]], [c[0], c[1] + 0.01, c[2]], 0.05, 0x5d3f24); }
+  const v = P(n, 0, 0); m.balken([0, -h * 0.2, l - 0.03], [0, v[1] + 0.16, l + 0.05], 0.06, 0x5d3f24);
+}
+
 /** Handelsboot; Segel in Naturton, Wimpel golden */
 export function boot(): THREE.BufferGeometry {
   const m = new Modell(), holz = 0x7d5633;
-  m.quader(0, -0.12, 0, 0.62, 0.34, 1.7, holz, { oben: 1.25, streu: 0.05 }).quader(0, -0.08, 0.98, 0.34, 0.42, 0.4, holz, { oben: 1.2 }).quader(0, -0.08, -0.98, 0.42, 0.42, 0.36, holz, { oben: 1.2 });
-  m.quader(0, 0.2, 0, 0.6, 0.03, 1.5, 0xa9794a).balken([0, 0.2, 0.1], [0, 2.1, 0.1], 0.07, 0x4a3520).balken([-0.75, 1.75, 0.12], [0.75, 1.75, 0.12], 0.05, 0x4a3520);
-  for (let i = 0; i < 5; i++) m.quader(-0.56 + i * 0.28, 0.72, 0.15, 0.28, 1.02, 0.03, i & 1 ? 0xc9973f : 0xf1e8d2, { streu: 0.02 });
-  m.quader(0.2, 2.0, 0.1, 0.36, 0.14, 0.02, 0xe0b84c).fass(-0.12, 0.22, -0.5, 0.7).quader(0.14, 0.22, -0.55, 0.24, 0.22, 0.24, 0x94683c);
+  rumpf(m, 1.18, 0.36, 0.34, holz);
+  m.balken([0, 0.12, 0.1], [0, 2.1, 0.1], 0.07, 0x4a3520).balken([-0.72, 1.78, 0.12], [0.72, 1.78, 0.12], 0.05, 0x4a3520).balken([-0.62, 0.68, 0.14], [0.62, 0.68, 0.14], 0.035, 0x4a3520);
+  // Segel, vom Wind gebläht
+  const sp = 10, re = 6, S = (u: number, v: number): [number, number, number] => [(u - 0.5) * (1.24 + 0.14 * v), 0.7 + v * 1.05, 0.16 + 0.3 * Math.sin(Math.PI * v) * (0.45 + 0.55 * Math.sin(Math.PI * u))];
+  const N = (u: number, v: number, s: number): [number, number, number] => { const a = S(u + 0.01, v), b = S(u - 0.01, v), c = S(u, v + 0.01), d = S(u, v - 0.01); return [-s * (a[2] - b[2]) / (a[0] - b[0]), -s * (c[2] - d[2]) / 0.021, s]; };
+  m.aktArt = 0;
+  for (let i = 0; i < sp; i++) for (let k = 0; k < re; k++) {
+    const e: [number, number][] = [[i / sp, k / re], [(i + 1) / sp, k / re], [(i + 1) / sp, (k + 1) / re], [i / sp, (k + 1) / re]], f = (i >> 1) & 1 ? 0xc9973f : 0xf1e8d2;
+    m.flaeche(e.map((q) => S(...q)), f, 0, e.map((q) => N(...q, 1))); m.flaeche([...e].reverse().map((q) => S(...q)), f, 0, [...e].reverse().map((q) => N(...q, -1)));
+  }
+  m.aktArt = -1;
+  m.balken([0, 2.0, 0.1], [0, 0.3, 1.1], 0.014, 0xcbb68a).balken([0, 2.0, 0.1], [0, 0.3, -1.05], 0.014, 0xcbb68a).quader(0.2, 2.0, 0.1, 0.36, 0.12, 0.012, 0xe0b84c).fass(-0.12, 0.08, -0.5, 0.7).quader(0.14, 0.08, -0.55, 0.24, 0.22, 0.24, 0x94683c);
   return m.geometrie();
 }
 
 /** Ruderboot der Fischer */
 export function kahn(): THREE.BufferGeometry {
   const m = new Modell(), holz = 0x8a5f38;
-  m.quader(0, -0.1, 0, 0.5, 0.26, 1.15, holz, { oben: 1.25, streu: 0.05 }).quader(0, -0.06, 0.66, 0.26, 0.3, 0.26, holz, { oben: 1.2 }).quader(0, -0.06, -0.62, 0.36, 0.28, 0.2, holz, { oben: 1.2 });
-  m.quader(0, 0.14, 0, 0.5, 0.02, 1.0, 0x5d3f24).quader(0, 0.17, -0.1, 0.54, 0.04, 0.16, 0xb08a58);
+  rumpf(m, 0.8, 0.28, 0.26, holz);
+  m.quader(0, 0.13, -0.1, 0.48, 0.035, 0.15, 0xb08a58).quader(0, 0.13, 0.36, 0.38, 0.035, 0.12, 0xb08a58);
   for (const s of [-1, 1]) m.balken([s * 0.24, 0.24, 0.05], [s * 0.72, -0.02, 0.2], 0.035, 0xb99a62).quader(s * 0.74, -0.06, 0.21, 0.16, 0.03, 0.09, 0xb99a62);
-  m.quader(0, 0.16, 0.38, 0.3, 0.07, 0.26, 0xa9b3a0, { streu: 0.1 });
+  m.form(0, 0.02, -0.42, [[0, 0.13, 0.13], [0.06, 0.12, 0.12], [0.1, 0.05, 0.05], [0.11, 0, 0]], 0xa9b3a0, { n: 12, streu: 0.1 });
   return m.geometrie();
 }
 
 const BAUE: Record<Ware, (m: Modell) => void> = {
   stamm: (m) => m.balken([-0.36, 0.08, 0], [0.36, 0.08, 0], 0.13, 0x7d5633).quader(0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72).quader(-0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72),
   brett: (m) => m.quader(0, 0, 0, 0.62, 0.045, 0.17, 0xdcb47a).quader(0, 0.05, 0.01, 0.6, 0.045, 0.16, 0xcfa468),
-  stein: (m) => m.quader(0, 0, 0, 0.27, 0.19, 0.22, 0xbab4a8, { oben: 0.88, streu: 0.1 }),
-  fisch: (m) => m.quader(0, 0.02, 0, 0.3, 0.1, 0.06, 0x8fb0c4, { oben: 0.7 }).quader(-0.19, 0.0, 0, 0.09, 0.14, 0.03, 0x6f93aa).quader(0.02, 0.0, 0.08, 0.26, 0.09, 0.05, 0x9fbccd),
-  korn: (m) => m.zylinder(0, 0, 0, 0.09, 0.17, 0xd9b44a, { r2: 0.05, n: 6 }).zylinder(0, 0.17, 0, 0.05, 0.16, 0xe6c55a, { r2: 0.13, n: 6 }),
-  mehl: (m) => m.quader(0, 0, 0, 0.2, 0.24, 0.17, 0xf0e8d6, { oben: 0.72 }).quader(0, 0.24, 0, 0.09, 0.05, 0.08, 0xd8cdb4),
-  brot: (m) => m.kugel(0, 0.08, 0, 0.13, 0xc98a45, { sy: 0.65 }).kugel(0.15, 0.07, 0.05, 0.11, 0xb97a3a, { sy: 0.65 }),
+  stein: (m) => m.brocken(0, 0.09, 0, 0.13, 0xbab4a8, 0.8).brocken(0.15, 0.05, 0.05, 0.075, 0xaca698, 0.8),
+  fisch: (m) => { for (const [x, z, d, f] of [[0, -0.03, 1.5, 0x8fb0c4], [0.03, 0.07, 1.75, 0x9fbccd]] as const) { const alt = [m.ox, m.oz, m.dreh] as const; m.ox += x; m.oz += z; m.dreh += d; m.form(0, 0.05, 0, [[-0.2, 0.05, 0.006], [-0.15, 0.012, 0.018], [-0.05, 0.03, 0.045], [0.06, 0.036, 0.05], [0.14, 0.022, 0.03], [0.17, 0, 0]], f, { achse: 'z', n: 10 }).kugel(0.02, 0.07, 0.12, 0.009, 0x20262a, { streu: 0 }); [m.ox, m.oz, m.dreh] = alt; } },
+  korn: (m) => m.form(0, 0, 0, [[0, 0.085, 0.085], [0.1, 0.05, 0.05], [0.16, 0.04, 0.04], [0.24, 0.075, 0.075], [0.33, 0.13, 0.13], [0.345, 0.1, 0.1], [0.36, 0, 0]], 0xe0bb4e, { n: 14 }).form(0, 0, 0, [[0.14, 0.047, 0.047], [0.18, 0.047, 0.047]], 0x9a6f38, { n: 12 }),
+  mehl: (m) => m.form(0, 0, 0, [[0, 0.07, 0.06], [0.02, 0.105, 0.09], [0.1, 0.115, 0.098], [0.19, 0.09, 0.075], [0.225, 0.035, 0.035], [0.24, 0.032, 0.032], [0.275, 0.06, 0.055], [0.27, 0, 0]], 0xf0e8d6, { n: 14 }).form(0, 0, 0, [[0.218, 0.04, 0.04], [0.24, 0.038, 0.038]], 0x9a7748, { n: 10 }),
+  brot: (m) => { for (const [x, z, f] of [[-0.06, -0.03, 0xc98a45], [0.1, 0.05, 0xb97a3a]] as const) { m.form(x, 0.065, z, [[-0.13, 0, 0], [-0.115, 0.04, 0.035], [-0.05, 0.072, 0.062], [0.05, 0.072, 0.062], [0.115, 0.04, 0.035], [0.13, 0, 0]], f, { achse: 'z', n: 12 }); for (const q of [-0.05, 0, 0.05]) m.balken([x - 0.03, 0.122, z + q - 0.012], [x + 0.03, 0.122, z + q + 0.012], 0.014, 0xecc588); } },
   wasser: (m) => m.zylinder(0, 0, 0, 0.1, 0.2, 0x8a6138, { r2: 0.13, n: 8, deckel: 0x55a0c8 }),
   schwein: (m) => schwein(m, 0, 0, 0, 1.57, 0.8),
-  fleisch: (m) => m.quader(0, 0.02, 0, 0.23, 0.14, 0.13, 0xb8483a, { oben: 0.75 }).quader(0.16, 0.06, 0, 0.13, 0.04, 0.04, 0xf2ead8),
+  fleisch: (m) => { const alt = m.dreh; m.dreh += 1.57; m.form(0, 0.075, 0, [[-0.15, 0, 0], [-0.13, 0.055, 0.05], [-0.04, 0.09, 0.075], [0.05, 0.07, 0.06], [0.11, 0.03, 0.028], [0.12, 0, 0]], 0xa85444, { achse: 'z', n: 14 }).form(0, 0.075, 0, [[0.1, 0.016, 0.016], [0.19, 0.014, 0.014], [0.2, 0.028, 0.02], [0.22, 0, 0]], 0xf2ead8, { achse: 'z', n: 8 }).form(0, 0.075, 0, [[-0.154, 0, 0], [-0.15, 0.03, 0.026], [-0.138, 0.044, 0.04]], 0xf0d8c4, { achse: 'z', n: 12 }); m.dreh = alt; },
   bier: (m) => m.fass(0, 0, 0, 0.8),
   kohle: (m) => m.kugel(0, 0.07, 0, 0.1, 0x2b2927).kugel(0.13, 0.06, 0.05, 0.08, 0x34312f).kugel(-0.1, 0.06, 0.07, 0.08, 0x1f1d1c),
   eisenerz: (m) => m.kugel(0, 0.07, 0, 0.11, 0xa8613c, { streu: 0.2 }).kugel(0.13, 0.06, 0.04, 0.08, 0x8a7a70, { streu: 0.2 }).kugel(-0.11, 0.06, 0.05, 0.08, 0xb06a42),
