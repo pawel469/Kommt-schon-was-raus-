@@ -58,6 +58,10 @@
   "Hast du ein paar Handvoll Holz oder Stein für mich?“",
   "Je Sekunde",
   "Je Sekunde, alle zusammen",
-  "Ausgeschrieben: {0}"
+  "Ausgeschrieben: {0}",
+  "kurz",
+  "normal",
+  "groß",
+  "ausgeschrieben"
  ]
 }

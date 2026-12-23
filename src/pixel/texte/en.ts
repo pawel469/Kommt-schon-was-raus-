@@ -2244,4 +2244,10 @@ export const EN: Record<string, string> = {
   "Daheim ist alles noch da.": "Everything is still there at home.",
   "Diese Prüfung beginnt beim nächsten Mal von vorn.": "Next time this trial starts over.",
   "Abbrechen und heim": "Quit and go home",
+  "Klang": "Sound",
+  "Klang an": "Sound on",
+  "kurz": "short",
+  "normal": "normal",
+  "groß": "large",
+  "ausgeschrieben": "in full",
 };

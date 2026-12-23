@@ -9,7 +9,7 @@ const zeile = (name: string, was: string, an: boolean, unten = '', ja = 'an', ne
 const schalter = (k: Schalter, name: string, unten = '', ja = 'an', nein = 'aus'): string => zeile(name, k, opt[k], unten, ja, nein);
 /** Alles unter dem Abschnitt Sprache. tipps und nacht kommen vom laufenden Spiel */
 export function optionsText(nacht: boolean, tipps: boolean): string {
-  return `<div class="spalten"><section><h2 class="kopf">Ton</h2>${regler('gesamt', 'Gesamt')}${regler('musik', 'Musik')}${regler('ton', 'Geräusche')}${regler('natur', 'Natur und Arbeit')}${zeile('Ton', 'stumm', !laut.stumm, 'Taste M')}${schalter('still', 'Im Hintergrund still', 'Ton aus, wenn du in einem anderen Fenster bist')}`
+  return `<div class="spalten"><section><h2 class="kopf">Klang</h2>${regler('gesamt', 'Gesamt')}${regler('musik', 'Musik')}${regler('ton', 'Geräusche')}${regler('natur', 'Natur und Arbeit')}${zeile('Klang an', 'stumm', !laut.stumm, 'Taste M')}${schalter('still', 'Im Hintergrund still', 'Ton aus, wenn du in einem anderen Fenster bist')}`
     + `<h2 class="kopf">Spiel</h2>${schalter('lang', 'Große Zahlen', 'Kurz: 1,20 Mio. Ausgeschrieben: 1.200.000', 'ausgeschrieben', 'kurz')}${schalter('frage', 'Vor dem Abreißen fragen')}${zeile('Tipps', 'tipps', tipps, 'Marthe erklärt, was neu ist')}</section>`
     + `<section><h2 class="kopf">Bild</h2>${zeile('Vollbild', 'vollbild', !!document.fullscreenElement)}${schalter('gross', 'Schrift', '', 'groß', 'normal')}${schalter('ruhig', 'Weniger Bewegung', 'Kein Wackeln, keine Funken')}${schalter('wetter', 'Wetter', 'Regen, Schnee und Blütenblätter')}${zeile('Tag und Nacht', 'nacht', nacht)}${schalter('zahlen', 'Zahlen über den Häusern', 'Ertrag und Schaden')}</section></div>`;
 }
