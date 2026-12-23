@@ -35,7 +35,7 @@ await Promise.all(welche.map(async (f) => {
   p.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !m.text().includes('GPU stall'))) { fehler++; console.log(f, m.type(), m.text().slice(0, 900)); } });
   p.on('pageerror', (e) => { fehler++; console.log(f, 'FEHLER', e.stack.slice(0, 900)); });
   await p.addInitScript(([s, g]) => { localStorage.setItem('grenzstein.auto', s); localStorage.setItem('grenzstein.einst', JSON.stringify({ guete: g, ton: false, musik: false, hilfe: true })); }, [stand, 'niedrig']);
-  await p.goto('file://' + process.cwd() + '/dist/index.html?pruefen');
+  await p.goto('file://' + process.cwd() + '/dist/3d.html?pruefen');
   const bild = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: `bilder/${f}-${n}.png` }); };
   // Überlappungen: feste Kästen dürfen sich nicht verdecken
   const pruefe = async (n) => {

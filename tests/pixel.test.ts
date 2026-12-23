@@ -1,0 +1,56 @@
+// Regeln des Pixelspiels
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
+import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
+import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';
+import { zug } from './pixel-tempo.ts';
+
+const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
+const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
+function pflanze(s: Spiel): void { for (const t of TYPEN) { if (s.arbeiter() + DEF[t].leute > s.leute()) { const o = s.besterPlatz('haus')!; s.baue('haus', o.x, o.y); } for (let v = 0; v < 30 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e12; } const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
+
+test('jede Insel beginnt mit Bäumen und Felsen und liegt ganz im Meer', () => {
+  for (let saat = 1; saat <= 40; saat++) {
+    const k = baueKarte(saat); let baum = 0, fels = 0, berg = 0; const mx = (MITTE % 9) * 10, my = ((MITTE / 9) | 0) * 10;
+    for (let y = my; y < my + 10; y++) for (let x = mx; x < mx + 10; x++) { const n = k.natur[y * B + x]!; if (n === EICHE || n === TANNE) baum++; if (n === FELS) fels++; }
+    assert.ok(baum >= 5 && fels >= 2, `Saat ${saat}: ${baum} Bäume, ${fels} Felsen`);
+    for (let i = 0; i < B * B; i++) if (k.boden[i] === BERG) berg++; assert.ok(berg > 100, `Saat ${saat}: Berg ${berg}`); assert.ok(k.natur.includes(ADER)); assert.equal(k.boden[0], TIEF);
+  }
+});
+test('von Hand sammeln, Baum wird leer und wächst nach', () => {
+  const s = new Spiel(neuerStand(3)); let f: [number, number] | null = null; for (let y = 40; y < 50 && !f; y++) for (let x = 40; x < 50 && !f; x++) if ([EICHE, TANNE].includes(s.karte.natur[y * B + x]!)) f = [x, y];
+  for (let i = 0; i < 8; i++) assert.ok(s.sammle(...f!)); assert.equal(s.z.w.holz, 8); assert.equal(s.sammle(...f!), null); spiele(s, 26); assert.ok(s.sammle(...f!)); assert.equal(s.sammle(5, 5), null);
+});
+test('alle Gebäude lassen sich bauen und jede Kette liefert', () => {
+  const s = reich(); pflanze(s); const vor = { ...s.z.w }; for (const w of WAREN) s.z.w[w] = 1e6; void vor; const ruhm = s.z.ruhm; spiele(s, 5);
+  for (const t of TYPEN) { assert.equal(s.zahl(t) >= 1, true); if (DEF[t].raus) assert.equal(s.last.get(s.z.haeuser.find((h) => h.typ === t)!.id), 1, t); } assert.ok(s.z.ruhm > ruhm);
+});
+test('ohne Zutaten steht ein Verarbeiter still und nichts wird negativ', () => {
+  const s = reich(); pflanze(s); s.z.haeuser = s.z.haeuser.filter((h) => h.typ === 'schmelze' || h.typ === 'haus'); s.ordne(); for (const w of WAREN) s.z.w[w] = 0; spiele(s, 3);
+  assert.equal(s.z.w.eisen, 0); assert.equal(s.satt, false); for (const w of WAREN) assert.ok(s.z.w[w] >= 0);
+});
+test('Aufwerten wird teurer, zehnte Stufe verdoppelt', () => {
+  const s = reich(), o = s.besterPlatz('holzfaeller')!; s.baue('holzfaeller', o.x, o.y); const h = s.z.haeuser[0]!, p = s.stufenPreis(h).holz!; s.werteAuf(h, 8); const k9 = s.kraft(h); assert.ok(s.stufenPreis(h).holz! > p); s.werteAuf(h); assert.ok(Math.abs(s.kraft(h) / k9 - (10 / 9) * 2) < 1e-9);
+  s.z.w.holz = 0; assert.ok(s.werteAuf(h)); assert.equal(h.st, 10); assert.equal(s.stufenDrin(h), 0);
+});
+test('Spielstand übersteht Speichern und Laden, Unsinn wird abgewiesen', () => {
+  const s = reich(); pflanze(s); spiele(s, 20); const t = lade(s.speichere())!; assert.deepEqual(t.z, s.z); assert.equal(t.global(), s.global()); spiele(s, 5); spiele(t, 5); assert.deepEqual(t.z.w, s.z.w);
+  for (const q of ['', '{}', 'null', '{"v":1}', '{"v":1,"land":[40],"haeuser":[{"typ":"schloss"}]}']) assert.equal(lade(q), null);
+});
+test('Zeit ohne Spieler zählt, aber nur bis zur Grenze', () => {
+  const s = new Spiel(neuerStand(5)); s.z.w.holz = 100; const o = s.besterPlatz('holzfaeller')!; s.baue('holzfaeller', o.x, o.y); const r = s.holeNach(3600); assert.equal(r.sek, 3600); assert.ok(r.plus.holz! > 100);
+  assert.equal(s.holeNach(1e6).sek, 7200); s.z.erbe.schlaf = 2; assert.equal(s.holeNach(1e6).sek, 36000);
+});
+test('Neuanfang behält Steine und Erbe, nimmt den Rest', () => {
+  const s = reich(); pflanze(s); assert.ok(s.z.ruhm < 1e6 || s.ertrag() > 0); s.z.ruhm = 1e9; const n = s.ertrag(); assert.ok(n >= 5); s.z.mal = GRENZMAL.length; assert.ok(s.ertrag() >= 2 * n); s.z.mal = 0; assert.equal(s.neuanfang(1, 77), null);
+  assert.equal(s.z.steine, n); assert.equal(s.z.haeuser.length, 0); assert.equal(s.z.lauf, 2); assert.equal(s.z.stamm, 1); assert.equal(s.kaufeErbe('segen'), null); assert.equal(s.z.steine, n - 1); assert.ok(s.neuanfang(1), 'ohne Ruhm kein zweites Mal');
+  s.z.steine = 1e9; for (const e of ERBE) for (let i = 0; i < Math.min(e.max, 12); i++) assert.equal(s.kaufeErbe(e.id), null); s.z.ruhm = 1e9; s.neuanfang(0, 78); assert.ok(s.z.w.holz > 1000 && s.leute() > 5);
+});
+test('Ziele und Forschung hängen an Dingen, die es gibt', () => {
+  const ids = new Set(FORSCHUNG.map((f) => f.id)); assert.equal(ids.size, FORSCHUNG.length); for (const f of FORSCHUNG) if (f.nach) assert.ok(ids.has(f.nach)); for (const z of ZIELE) if (z.wenn.a === 'bau') assert.ok(z.wenn.t in DEF);
+  const s = reich(); pflanze(s); let n = 0; while (n < 99) { const f = FORSCHUNG.find((q) => s.forschbar(q.id)); if (!f) break; assert.equal(s.erforsche(f.id), null); for (const w of WAREN) s.z.w[w as Ware] = 1e12; n++; } assert.equal(n, FORSCHUNG.length);
+});
+test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
+test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {
+  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 2700; t++) { zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 240 && erster < 1500, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
+});

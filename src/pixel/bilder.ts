@@ -1,0 +1,180 @@
+// Alle Pixelbilder entstehen hier im Programm: Gebäude, Bäume, Leute, Tiere, Warenzeichen
+import type { Typ, Ware } from './daten.ts';
+import { zufall } from './karte.ts';
+
+const RAND = '#2a1b26';
+export const leinwand = (b: number, h: number): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
+const hex = (f: string): [number, number, number] => [parseInt(f.slice(1, 3), 16), parseInt(f.slice(3, 5), 16), parseInt(f.slice(5, 7), 16)];
+export const ton = (f: string, k: number): string => '#' + hex(f).map((v) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))).toString(16).padStart(2, '0')).join('');
+
+/** Kleiner Maler auf einer Pixelfläche */
+export class Maler {
+  c: HTMLCanvasElement; g: CanvasRenderingContext2D; b: number; h: number;
+  constructor(b: number, h: number) { this.b = b; this.h = h; this.c = leinwand(b, h); this.g = this.c.getContext('2d', { willReadFrequently: true })!; }
+  p(x: number, y: number, f: string): this { this.g.fillStyle = f; this.g.fillRect(x | 0, y | 0, 1, 1); return this; }
+  r(x: number, y: number, b: number, h: number, f: string): this { this.g.fillStyle = f; this.g.fillRect(x | 0, y | 0, b | 0, h | 0); return this; }
+  /** Kreis oder Ei, beleuchtet von links oben, mit den drei Tönen f[0] hell, f[1] mittel, f[2] dunkel */
+  ball(mx: number, my: number, rx: number, ry: number, f: readonly string[], korn = 0, saat = 0): this {
+    for (let y = Math.floor(my - ry); y <= my + ry; y++) for (let x = Math.floor(mx - rx); x <= mx + rx; x++) {
+      const u = (x + 0.5 - mx) / rx, v = (y + 0.5 - my) / ry; if (u * u + v * v > 1) continue;
+      const l = -u * 0.55 - v * 0.8 + (zufall(x, y, saat) - 0.5) * korn; this.p(x, y, l > 0.35 ? f[0]! : l > -0.3 ? f[1]! : f[2]!);
+    }
+    return this;
+  }
+  /** Dunkler Rand um alles Gemalte */
+  rand(f = RAND): this {
+    const d = this.g.getImageData(0, 0, this.b, this.h), voll = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < this.b && y < this.h && d.data[(y * this.b + x) * 4 + 3]! > 100;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.b; x++) if (!voll(x, y) && (voll(x - 1, y) || voll(x + 1, y) || voll(x, y - 1) || voll(x, y + 1))) this.p(x, y, f);
+    return this;
+  }
+  karte(x: number, y: number, z: readonly string[], f: Record<string, string>): this { z.forEach((q, j) => [...q].forEach((c, i) => { if (f[c]) this.p(x + i, y + j, f[c]!); })); return this; }
+}
+
+// ---------- Warenzeichen, 12 × 12 ----------
+const W: Record<Ware | 'leute' | 'grenzstein' | 'land', [readonly string[], Record<string, string>]> = {
+  holz: [['            ', '      bbbbb ', '    bbabbbhh', '  bbbabbbhrh', ' bbabbbbbhhh', ' hhbbabbbbb ', 'hrrhbbbabb  ', 'hrrhabbb    ', ' hhbbb      '], { a: '#6b3f22', b: '#9a5f32', h: '#eec98a', r: '#c99350' }],
+  stein: [['            ', '    hhhh    ', '  hhmmmmm   ', ' hmmmmmmmd  ', ' hmmmhmmmdd ', 'hmmmmmmmmdd ', 'hmmdmmmmddd ', 'mmmmmmdmddd ', ' ddmmmddddd ', '  ddddddd   '], { h: '#e4e3dc', m: '#b0aeaa', d: '#797682' }],
+  korn: [['     gg     ', '  g ghhg g  ', ' ghgghhghg  ', ' ghhghhghhg ', '  ghghhghg  ', ' gg hhhh gg ', '  ghghhghg  ', '   ggssgg   ', '     ss     ', '    ssss    ', '   s ss s   '], { g: '#d9982a', h: '#ffd95c', s: '#a8762c' }],
+  brot: [['            ', '            ', '   oooooo   ', '  ohhohhoo  ', ' ohhohhohoo ', 'ohhohhohoood', 'oohooooooodd', 'ooooooooodd ', ' oooooodddd ', '  dddddd    '], { h: '#f8d48e', o: '#d48a3e', d: '#96552a' }],
+  brett: [['            ', '      hhhhh ', '    hhooooo ', '  hhooooodd ', ' hoooooddhh ', ' ooooddhhoo ', ' odddhhooood', '  hhhoooodd ', ' hooooodd   ', ' oooodd     ', '  ddd       '], { h: '#ffdf9e', o: '#e0a95c', d: '#a16b35' }],
+  kohle: [['            ', '     mm     ', '    mhhm    ', '   mhmmdd   ', '  mmmmmddm  ', ' mhhdmmdmmm ', ' mhmmdddmhm ', 'mmmmmddmmmmd', 'dmmmdddmmmdd', ' dddddddddd '], { h: '#8b8ca6', m: '#4a4a5e', d: '#26263a' }],
+  erz: [['            ', '    mmmm    ', '  mmhmmoo   ', ' mhmmmoOod  ', ' mmoommood  ', 'mmoOoommmdd ', 'mmmoommoodd ', 'mmmmmmoOodd ', ' dmmmmmoddd ', '  dddddddd  '], { h: '#c9b8b0', m: '#8f7f80', d: '#5e4f5a', o: '#d9793a', O: '#ffc07a' }],
+  eisen: [['            ', '            ', '   hhhhhhh  ', '  hwwwwwhm  ', ' hwwwwwhmm  ', 'hhhhhhhmmd  ', 'mmmmmmmmd   ', 'mmmmmmmd    ', 'dddddddd    '], { w: '#ffffff', h: '#cfe0ee', m: '#8fa4bd', d: '#566783' }],
+  muenze: [['            ', '    gggg    ', '  gghhhhgg  ', ' ghhggggogg ', ' ghgghhgoog ', 'ghggh gggoog', 'ghggh gggoog', ' ghgghhgoog ', ' gghggggoog ', '  ggoooogg  ', '    dddd    '], { h: '#fff1a0', g: '#f6be35', o: '#cf8a22', d: '#97591d' }],
+  staerke: [[' w        w ', ' hw      wh ', '  hw    wh  ', '   hw  wh   ', '    hwwh    ', '     wh     ', '    whhw    ', ' g wh  hw g ', '  gh    hg  ', '  bg    gb  ', ' b  g  g  b '], { w: '#ffffff', h: '#a9bbd0', g: '#eab12f', b: '#8a5230' }],
+  leute: [['            ', '    kkkk    ', '   kssssk   ', '   sssssk   ', '   sbsbss   ', '   ssssss   ', '    ssss    ', '  rrrrrrrr  ', ' rrrrrrrrrr ', ' srrrrrrrrs ', '  rrrrrrrr  '], { k: '#7a4a28', s: '#f4c79a', b: '#33222a', r: '#d8432f' }],
+  grenzstein: [['    hhhh    ', '   hmmmmd   ', '   hmmmmd   ', '   hmmmmd   ', '   rrrrrR   ', '   rrrrrR   ', '   hmmmmd   ', '   hmmmmd   ', '  hhmmmmdd  ', ' gggggggggg ', '  GGGGGGGG  '], { h: '#fffbe8', m: '#e2d8c0', d: '#a89a8c', r: '#e8503a', R: '#a02f2c', g: '#78b83e', G: '#4c8a34' }],
+  land: [['  w  www  w ', ' gg gggg gg ', 'gggggggggggg', 'ghggggghgggg', 'gggghggggggg', 'gghgggggghgg', 'gggggghggggg', 'bbbbbbbbbbbb', 'bdbbbbdbbbdb', 'bbbbdbbbbbbb', ' dd bbbb dd '], { w: '#ffffff', g: '#6fb53c', h: '#a4dc58', b: '#9a6238', d: '#70402a' }],
+};
+const zwischen = new Map<string, HTMLCanvasElement>();
+const merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = zwischen.get(k); if (!c) zwischen.set(k, (c = f())); return c; };
+export const zeichen = (w: keyof typeof W): HTMLCanvasElement => merke('w' + w, () => { const m = new Maler(14, 14); m.karte(1, 1, W[w][0], W[w][1]); return m.rand().c; });
+const quelle = new Map<HTMLCanvasElement, string>();
+export const url = (c: HTMLCanvasElement): string => { let u = quelle.get(c); if (!u) quelle.set(c, (u = c.toDataURL())); return u; };
+
+// ---------- Natur ----------
+export type Zeit = 0 | 1 | 2 | 3; // Frühling, Sommer, Herbst, Winter
+const LAUB: readonly (readonly string[])[][] = [
+  [['#b4e65c', '#72bd42', '#3f8540'], ['#ffd3e4', '#f093b8', '#b85a90'], ['#c8ee74', '#84c84a', '#4a9044']],
+  [['#93d64c', '#4f9f3c', '#2c6a3c'], ['#a8dc50', '#62ac3c', '#357640'], ['#7fcb52', '#439046', '#285f40']],
+  [['#ffc04c', '#e58229', '#a24a24'], ['#ffdf60', '#e0a52c', '#a06a22'], ['#f28a4c', '#c9502f', '#84302e']],
+  [['#ffffff', '#d5e4f2', '#94aecb'], ['#ffffff', '#cfdfee', '#8ea8c6'], ['#f6fbff', '#c9dbec', '#89a3c2']],
+];
+export const eiche = (zeit: Zeit, art: number): HTMLCanvasElement => merke('e' + zeit + art, () => {
+  const m = new Maler(24, 28), f = LAUB[zeit]![art % 3]!;
+  m.r(10, 19, 4, 8, '#7a4c2c').r(10, 19, 1, 8, '#a5703f').r(13, 19, 1, 8, '#4f2f22').p(9, 26, '#7a4c2c').p(14, 26, '#4f2f22');
+  m.ball(7, 14, 5.5, 5, f, 0.5, art).ball(17, 14, 5.5, 5, [f[1]!, f[1]!, f[2]!], 0.5, art + 1).ball(12, 16, 6, 4.5, [f[1]!, f[2]!, f[2]!], 0.5, art + 2).ball(12, 8.5, 7.5, 7, f, 0.55, art + 3);
+  for (let i = 0; i < 9; i++) { const x = 4 + zufall(i, art, 5) * 15, y = 4 + zufall(i, art, 6) * 12; m.p(x, y, f[0]!).p(x + 1, y, f[0]!).p(x, y + 1, f[2]!); }
+  return m.rand(zeit === 3 ? '#54647f' : '#1f3a2c').c;
+});
+export const tanne = (zeit: Zeit, art: number): HTMLCanvasElement => merke('t' + zeit + art, () => {
+  const m = new Maler(20, 30), f = zeit === 3 ? ['#ffffff', '#c4d8ea', '#4f8074'] : zeit === 2 ? ['#6fb06a', '#3a7a58', '#22504a'] : ['#76c468', '#358458', '#1f5648'];
+  m.r(8, 24, 4, 5, '#6b4128').r(8, 24, 1, 5, '#96643a');
+  const st = 4; for (let s = 0; s < st; s++) { const o = 1 + s * 5, h = 9, w = 3 + s * 2 + (art & 1 && s === 2 ? 1 : 0); for (let y = 0; y < h; y++) { const b = Math.round((y / (h - 1)) * w) + 1; for (let x = -b; x < b; x++) { const l = -x / b + (zufall(x, y + s * 9, art) - 0.5) * 0.7; if (y === h - 1 && (x + art) % 3 === 0) continue; m.p(10 + x, o + y, y > h - 3 ? f[2]! : l > 0.3 ? f[0]! : l > -0.45 ? f[1]! : f[2]!); } } }
+  return m.rand(zeit === 3 ? '#3c5468' : '#142f30').c;
+});
+export const stumpf = (zeit: Zeit): HTMLCanvasElement => merke('s' + zeit, () => { const m = new Maler(12, 10); m.r(2, 4, 8, 4, '#7a4c2c').r(2, 4, 2, 4, '#a5703f').r(2, 2, 8, 3, zeit === 3 ? '#f4f9ff' : '#e6bd7c').r(4, 3, 4, 1, zeit === 3 ? '#d5e4f2' : '#b98349'); return m.rand().c; });
+export const fels = (zeit: Zeit, art: number, ader = false): HTMLCanvasElement => merke('f' + zeit + art + ader, () => {
+  const m = new Maler(18, 16), g = ['#dcd8cc', '#aaa59f', '#716c78']; m.ball(9, 9, 7.5, 5.5, g, 0.25, art); if (art % 2) m.ball(13, 11, 4, 3, g, 0.3, art + 1); else m.ball(5, 11, 4, 3, g, 0.3, art + 2);
+  m.p(8, 8, g[2]!).p(9, 9, g[2]!).p(9, 10, g[2]!).p(10, 11, g[2]!); if (zeit === 3) m.r(5, 4, 8, 2, '#ffffff').r(4, 5, 5, 1, '#ffffff').p(12, 6, '#eef5ff');
+  if (ader) for (const [x, y] of [[6, 7], [10, 6], [12, 9], [8, 11]] as const) m.r(x, y, 2, 2, '#e07c36').p(x, y, '#ffcf8e');
+  return m.rand('#3a2f3e').c;
+});
+export const busch = (zeit: Zeit, art: number): HTMLCanvasElement => merke('b' + zeit + art, () => { const m = new Maler(16, 14), f = LAUB[zeit]![0]!; m.ball(5, 8, 4, 4, f, 0.5, art).ball(11, 8, 4, 4, [f[1]!, f[1]!, f[2]!], 0.5, art).ball(8, 6.5, 4.5, 4.5, f, 0.5, art + 4); for (const [x, y] of [[5, 7], [9, 5], [11, 9], [7, 10]] as const) m.p(x, y, zeit === 3 ? '#a5304a' : '#f04a5a').p(x, y - 1, '#ffb0a8'); return m.rand(zeit === 3 ? '#54647f' : '#1f3a2c').c; });
+
+// ---------- Gebäude, 32 × 44; Grundfläche sind die unteren 32 × 32 ----------
+interface Wand { hell: string; mittel: string; dunkel: string; art: 'fach' | 'stein' | 'holz' }
+const FACH: Wand = { hell: '#fff0cc', mittel: '#ecd3a0', dunkel: '#b98d62', art: 'fach' }, STEINW: Wand = { hell: '#dcd5c4', mittel: '#b3aba0', dunkel: '#7c7580', art: 'stein' }, HOLZW: Wand = { hell: '#c98d52', mittel: '#a56a3a', dunkel: '#6f4229', art: 'holz' };
+function wand(m: Maler, x: number, y: number, b: number, h: number, w: Wand): void {
+  m.r(x, y, b, h, w.mittel).r(x, y, b, 2, w.dunkel).r(x + b - 2, y, 2, h, w.dunkel).r(x, y + 2, 1, h - 2, w.hell);
+  if (w.art === 'fach') { const k = '#7d4b2d'; m.r(x, y + h - 2, b, 2, k); for (let i = 0; i < b; i += 7) m.r(x + i, y, 2, h, k); m.r(x + b - 2, y, 2, h, '#5f3626').r(x, y + ((h / 2) | 0), b, 1, k); }
+  else if (w.art === 'stein') for (let j = 0; j < h; j += 3) { m.r(x, y + j + 2, b, 1, w.dunkel); for (let i = (j / 3) % 2 ? 2 : 5; i < b; i += 6) m.r(x + i, y + j, 1, 2, w.dunkel).p(x + i + 1, y + j, w.hell); }
+  else for (let i = 2; i < b; i += 4) m.r(x + i, y, 1, h, w.dunkel).r(x + i + 1, y + 2, 1, h - 3, w.hell);
+}
+/** Dach mit Ziegelreihen; oben ein Stück schmaler. Im Winter liegt Schnee darauf */
+function dach(m: Maler, x: number, y: number, b: number, h: number, f: string, winter: boolean, schraeg = 3, saat = 1): void {
+  for (let j = 0; j < h; j++) {
+    const e = Math.round(schraeg * (1 - j / h)), reihe = (j / 3) | 0, unten = j % 3 === 2;
+    for (let i = e; i < b - e; i++) {
+      const q = i + reihe * 2, z = zufall((q / 4) | 0, reihe, saat); let c = ton(f, (1.32 - j / h * 0.42) * (0.93 + z * 0.14));
+      if (unten) c = ton(f, 0.62); else if (q % 4 === 3) c = ton(f, 0.78);
+      if (winter && j < h - 2 - (zufall((i / 3) | 0, saat, 8) * 4 | 0)) c = unten ? '#cbdcec' : z > 0.8 ? '#e4eef8' : '#fbfdff';
+      if (i > b - e - 3) c = ton(c, 0.8);
+      m.p(x + i, y + j, c);
+    }
+  }
+  m.r(x + schraeg, y, b - schraeg * 2, 1, winter ? '#ffffff' : ton(f, 1.5));
+}
+const tuer = (m: Maler, x: number, y: number): void => { m.r(x, y, 6, 9, '#4c2b20').r(x + 1, y + 1, 4, 8, '#8a5230').r(x + 2, y + 1, 1, 8, '#6d3e28').p(x + 4, y + 5, '#f2c14a'); };
+const fenster = (m: Maler, x: number, y: number): void => { m.r(x, y, 5, 5, '#5f3626').r(x + 1, y + 1, 3, 3, '#ffd96a').p(x + 1, y + 1, '#fff5c0').r(x + 2, y + 1, 1, 3, '#c98a35'); };
+const kamin = (m: Maler, x: number, y: number, winter: boolean): void => { m.r(x, y, 5, 9, '#a39a94').r(x, y, 1, 9, '#d6cfc4').r(x + 4, y, 1, 9, '#6e6672').r(x, y + 3, 5, 1, '#7c7580').r(x, y + 6, 5, 1, '#7c7580').r(x - 1, y, 7, 2, winter ? '#ffffff' : '#c4bbae').r(x + 1, y, 3, 1, '#2a1b26'); };
+const staemme = (m: Maler, x: number, y: number, n = 3): void => { for (let i = 0; i < n; i++) { const a = x + (i % 2) * 2, b = y - i * 3; m.r(a, b, 9, 3, '#9a5f32').r(a, b, 9, 1, '#c08047').r(a, b + 2, 9, 1, '#6b3f22').r(a, b, 2, 3, '#eec98a').p(a, b + 1, '#c99350'); } };
+const fass = (m: Maler, x: number, y: number): void => { m.r(x, y, 6, 7, '#a5683a').r(x, y, 1, 7, '#cf9257').r(x + 5, y, 1, 7, '#6f4229').r(x, y + 1, 6, 1, '#5b6076').r(x, y + 5, 6, 1, '#5b6076').r(x + 1, y, 4, 1, '#6f4229'); };
+export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0): HTMLCanvasElement => merke('h' + t + farbe + winter + bild, () => {
+  const m = new Maler(34, 46), O = '#d9682f', R = '#c24a34', G = '#8a8f9e', S = '#d9a440';
+  const w = winter; // alles sitzt um 1 versetzt, damit der Rand passt
+  switch (t) {
+    case 'haus': kamin(m, 23, 4, w); wand(m, 5, 27, 24, 14, FACH); dach(m, 3, 10, 28, 18, R, w, 3, 2); tuer(m, 14, 32); fenster(m, 7, 31); fenster(m, 22, 31); m.r(6, 40, 4, 2, '#5aa03c').p(7, 39, '#ff7a9a').p(9, 39, '#ffe07a'); break;
+    case 'holzfaeller': wand(m, 4, 27, 20, 14, HOLZW); dach(m, 2, 13, 24, 15, '#7f9a4a', w, 3, 3); tuer(m, 7, 32); fenster(m, 16, 31); staemme(m, 21, 38, 4); m.r(18, 36, 1, 5, '#e6bd7c').r(17, 35, 3, 2, '#cfe0ee'); break;
+    case 'steinbruch': wand(m, 3, 28, 16, 13, STEINW); dach(m, 1, 15, 20, 14, G, w, 2, 4); tuer(m, 6, 32); m.r(27, 10, 2, 28, '#7d4b2d').r(17, 10, 13, 2, '#a5703f').r(18, 12, 1, 12, '#e6d9b8').r(15, 24, 7, 5, '#cfc8bb').r(15, 28, 7, 1, '#7c7580'); m.ball(25, 37, 5, 4, ['#e4e0d4', '#b0aaa4', '#77727e'], 0.3, 4).ball(19, 39, 3, 2.6, ['#e4e0d4', '#b0aaa4', '#77727e'], 0.3, 5); break;
+    case 'hof': wand(m, 3, 27, 18, 14, HOLZW); dach(m, 1, 11, 22, 17, S, w, 3, 5); m.r(8, 31, 9, 10, '#4c2b20').r(9, 32, 3, 9, '#8a5230').r(13, 32, 3, 9, '#8a5230'); m.ball(26, 35, 5.5, 5.5, ['#ffe07a', '#e5b03c', '#a8762c'], 0.8, 5).r(21, 40, 11, 1, '#a8762c'); m.r(23, 24, 1, 7, '#7d4b2d').r(20, 24, 7, 1, '#7d4b2d').ball(23.5, 22, 2.4, 2.4, ['#f8d48e', '#e5b03c', '#a8762c']).r(21, 19, 6, 1, '#7a4a28').r(22, 17, 4, 2, '#7a4a28'); break;
+    case 'fischer': wand(m, 4, 26, 19, 13, HOLZW); dach(m, 2, 12, 23, 15, '#4f8fb0', w, 3, 6); tuer(m, 7, 30); fenster(m, 15, 30); m.r(2, 39, 30, 2, '#b98349').r(2, 41, 30, 1, '#6f4229').r(26, 20, 1, 19, '#7d4b2d'); for (let i = 0; i < 6; i++) m.r(27 + (i % 2), 22 + i * 2, 4 - (i % 2), 1, '#e8e2d0'); m.r(24, 36, 5, 2, '#8fc4dc').p(29, 36, '#5a8fb0').p(24, 36, '#ffffff'); break;
+    case 'saegewerk': wand(m, 3, 27, 27, 14, HOLZW); dach(m, 1, 12, 31, 16, O, w, 3, 7); m.r(7, 31, 13, 10, '#3a2028'); m.ball(13.5, 37, 4.6, 4.6, ['#ffffff', '#c9d6e4', '#8c9bb0']).p(13, 37, '#5b6076').r(6, 38, 15, 2, '#e0a95c').r(6, 40, 15, 1, '#a16b35'); if (bild) m.p(10, 34, '#fff').p(16, 40, '#fff'); else m.p(16, 34, '#fff').p(10, 40, '#fff'); for (let i = 0; i < 3; i++) m.r(22, 39 - i * 2, 9, 2, '#e0a95c').r(22, 39 - i * 2, 9, 1, '#ffdf9e'); break;
+    case 'backhaus': kamin(m, 4, 3, w); wand(m, 4, 27, 25, 14, FACH); dach(m, 2, 11, 29, 17, '#b8573a', w, 3, 8); tuer(m, 8, 32); m.r(18, 31, 9, 9, '#8f8790').r(19, 32, 7, 8, '#4a2a26').r(20, 35, 5, 4, bild ? '#ffb03a' : '#ff8a2e').r(21, 36, 3, 3, '#ffe07a'); m.r(17, 24, 6, 4, '#d48a3e').r(17, 24, 6, 1, '#f8d48e'); break;
+    case 'traeger': wand(m, 5, 27, 24, 14, FACH); dach(m, 3, 12, 28, 16, farbe, w, 4, 9); m.r(11, 31, 12, 10, '#4c2b20').r(12, 32, 10, 9, '#6f4229'); m.r(3, 37, 6, 5, '#c98d52').r(3, 37, 6, 1, '#ffdf9e').r(3, 39, 6, 1, '#7d4b2d'); fass(m, 24, 35); m.r(16, 3, 1, 10, '#7d4b2d').r(17, 3 + bild, 7, 4, farbe).r(17, 3 + bild, 7, 1, ton(farbe, 1.35)); break;
+    case 'markt': for (const x of [4, 28]) m.r(x, 20, 2, 21, '#7d4b2d'); m.r(5, 31, 24, 10, '#a56a3a').r(5, 31, 24, 2, '#e0a95c').r(5, 36, 24, 1, '#6f4229'); for (let i = 0; i < 7; i++) { const c = i % 2 ? '#fff3dc' : farbe; m.r(2 + i * 4 + (i ? 1 : 0), 11, 4, 13, c).r(2 + i * 4 + (i ? 1 : 0), 24, 4, 1, ton(c, 0.7)).r(3 + i * 4, 25, 2, 1, ton(c, 0.8)); } m.r(2, 11, 30, 2, w ? '#ffffff' : '#ffffff55').r(2, 21, 30, 1, '#00000030'); if (w) m.r(4, 13, 9, 2, '#fff').r(17, 13, 11, 1, '#fff'); m.ball(9, 30, 2.4, 2.2, ['#ffb0a8', '#f04a5a', '#a5304a']).ball(14, 30, 2.4, 2.2, ['#ffe07a', '#e5b03c', '#a8762c']).ball(19, 30, 2.4, 2.2, ['#c8ee74', '#72bd42', '#3f8540']).r(23, 28, 5, 3, '#d48a3e').r(23, 28, 5, 1, '#f8d48e'); break;
+    case 'kohlemine': case 'erzmine': {
+      const g = ['#d6cdbd', '#a39a94', '#6b6472'], c = t === 'kohlemine' ? ['#8b8ca6', '#3c3c50', '#20202e'] : ['#ffc07a', '#d9793a', '#8a4526'];
+      m.ball(16, 28, 14.5, 14, g, 0.35, 6).ball(10, 18, 7, 7, g, 0.35, 7).ball(22, 20, 6, 7, [g[1]!, g[1]!, g[2]!], 0.35, 8); if (w) m.ball(10, 14, 6, 3, ['#ffffff', '#ffffff', '#d5e4f2']).ball(22, 16, 5, 2.6, ['#ffffff', '#f0f6fc', '#d5e4f2']);
+      m.r(9, 27, 14, 14, '#2a1b26').r(8, 25, 16, 3, '#a5703f').r(8, 25, 16, 1, '#d39a5c').r(8, 28, 3, 13, '#7d4b2d').r(21, 28, 3, 13, '#7d4b2d'); m.r(11, 39, 10, 1, '#8c8fa0').r(3 + bild, 0, 0, 0, '#000');
+      m.r(12 + bild, 34, 8, 5, '#6d7488').r(12 + bild, 34, 8, 1, '#a9b4c8').ball(16 + bild, 33.5, 3.5, 2.5, c).p(14 + bild, 39, '#2a1b26').p(18 + bild, 39, '#2a1b26'); m.ball(27, 38, 4, 3.4, c, 0.4, 3); break;
+    }
+    case 'schmelze': wand(m, 3, 27, 15, 14, STEINW); dach(m, 1, 14, 19, 14, '#6f5a78', w, 2, 10); tuer(m, 6, 32); for (let y = 8; y < 41; y++) { const b = 5 + ((y - 8) / 33) * 3; for (let x = -b; x < b; x++) m.p(24 + x, y, (y % 4 === 3) ? '#7a4238' : x < -b * 0.4 ? '#dc8a68' : x < b * 0.45 ? '#b8604a' : '#7a4238'); } m.r(18, 7, 12, 3, w ? '#fff' : '#8f8790').r(20, 7, 8, 1, '#2a1b26').r(20, 31, 8, 9, '#3a2028').r(21, 33, 6, 6, bild ? '#ffb03a' : '#ff7a26').r(22, 35, 4, 4, '#ffe88a'); break;
+    case 'kaserne': wand(m, 3, 20, 28, 21, STEINW); for (let i = 0; i < 5; i++) m.r(2 + i * 6, 14, 5, 7, '#b3aba0').r(2 + i * 6, 14, 5, 1, w ? '#ffffff' : '#ece6d6').r(6 + i * 6, 14, 1, 7, '#7c7580'); m.r(13, 30, 8, 11, '#4c2b20').r(14, 31, 6, 10, '#8a5230').r(16, 31, 1, 10, '#5f3626'); for (const x of [6, 23]) m.r(x, 24, 5, 11, farbe).r(x, 24, 1, 11, ton(farbe, 1.3)).r(x + 2, 27, 1, 4, '#ffe9a8').p(x, 35, farbe).p(x + 4, 35, farbe); m.r(17, 2, 1, 13, '#7d4b2d').r(18, 2 + bild, 8, 5, farbe).r(18, 2 + bild, 8, 1, ton(farbe, 1.35)); break;
+    case 'steinkreis': m.ball(17, 32, 15, 9, w ? ['#ffffff', '#e4eef8', '#bcd0e4'] : ['#c4b088', '#a8936c', '#7f6b54'], 0.3, 2); for (const [x, y, h] of [[4, 18, 15], [12, 12, 15], [21, 12, 15], [27, 19, 14]] as const) { m.r(x, y, 5, h, '#a9a4a6').r(x, y, 1, h, '#e0dcd0').r(x + 4, y, 1, h, '#6e6876').r(x, y, 5, 1, w ? '#fff' : '#d6cfc4'); m.r(x + 2, y + 4, 1, 5, bild ? '#c8fbff' : '#5fd4e8').p(x + 1, y + 6, '#5fd4e8'); } m.ball(17, 29, 4.4, 5, bild ? ['#ffffff', '#a8f4ff', '#4ab8dc'] : ['#e4fdff', '#6fe0f2', '#2f94bc']); for (const x of [7, 23]) m.r(x, 33, 5, 8, '#b3aba0').r(x, 33, 1, 8, '#e8e4d8').r(x + 4, 33, 1, 8, '#6e6876'); break;
+  }
+  return m.rand().c;
+});
+
+/** Die Burg in der Mitte, 66 × 70; Grundfläche unten 64 × 48 */
+export const burgbild = (farbe: string, winter: boolean, bild: number): HTMLCanvasElement => merke('burg' + farbe + winter + bild, () => {
+  const m = new Maler(68, 76), F = '#c94a38';
+  const zinne = (x: number, y: number, b: number): void => { for (let i = 0; i < b; i += 5) m.r(x + i, y - 4, 3, 5, '#ccc4b4').r(x + i, y - 4, 3, 1, winter ? '#ffffff' : '#f0eadb'); };
+  wand(m, 20, 26, 28, 24, FACH); dach(m, 17, 9, 34, 19, F, winter, 4, 21); for (const x of [25, 32, 39]) fenster(m, x, 31);
+  const turm = (x: number, y: number, h: number): void => { wand(m, x, y, 13, h, STEINW); for (let j = 0; j < 13; j++) { const b = Math.round((j / 12) * 8) + 1; for (let i = -b; i < b; i++) { const c = winter && j < 9 ? (i < b * 0.3 ? '#ffffff' : '#cbdcec') : j % 3 === 2 ? ton(F, 0.62) : ton(F, i < -b * 0.2 ? 1.25 : i < b * 0.45 ? 1 : 0.75); m.p(x + 6 + i, y - 12 + j, c); } } m.r(x + 5, y + 5, 3, 5, '#33222a').p(x + 5, y + 5, '#ffd96a').p(x + 5, y + 6, '#ffd96a'); };
+  turm(8, 28, 24); turm(47, 28, 24);
+  wand(m, 6, 48, 56, 24, STEINW); zinne(6, 48, 56); turm(2, 42, 31); turm(53, 42, 31);
+  m.ball(34, 60, 8, 8, ['#8f8790', '#8f8790', '#6e6672']).r(26, 60, 16, 13, '#8f8790').ball(34, 60, 6, 6, ['#4c2b20', '#4c2b20', '#3a2028']).r(28, 60, 12, 13, '#4c2b20').r(29, 61, 10, 12, '#8a5230').r(33, 57, 1, 16, '#4c2b20').r(29, 64, 10, 1, '#4c2b20').p(31, 67, '#f2c14a').p(35, 67, '#f2c14a');
+  for (const x of [19, 44]) m.r(x, 52, 6, 14, farbe).r(x, 52, 1, 14, ton(farbe, 1.35)).r(x + 5, 52, 1, 14, ton(farbe, 0.7)).r(x + 2, 56, 2, 5, '#ffe9a8').p(x, 66, farbe).p(x + 5, 66, farbe);
+  m.r(33, 0, 1, 10, '#7d4b2d').r(34, 1 + bild, 10, 6, farbe).r(34, 1 + bild, 10, 1, ton(farbe, 1.35)).r(42, 3 + bild, 2, 2, ton(farbe, 0.75));
+  return m.rand().c;
+});
+/** Das Grenzmal in fünf Bauabschnitten */
+export const malbild = (stufe: number, farbe: string, winter: boolean): HTMLCanvasElement => merke('mal' + stufe + farbe + winter, () => {
+  const m = new Maler(36, 64), h = 8 + stufe * 9, o = 62 - h; m.r(3, 54, 30, 8, '#b3aba0').r(3, 54, 30, 1, winter ? '#fff' : '#ece6d6').r(3, 58, 30, 1, '#7c7580');
+  if (stufe) { for (let y = o; y < 54; y++) { const b = 7 + ((y - o) / 46) * 3; for (let x = -b; x < b; x++) m.p(18 + x, y, x < -b * 0.55 ? '#fffbe8' : x < b * 0.35 ? '#e6dcc4' : '#a89a8c'); } for (let i = 1; i <= stufe; i++) if (i % 2) m.r(10, 56 - i * 9, 16, 4, farbe).r(10, 56 - i * 9, 16, 1, ton(farbe, 1.3)); }
+  if (stufe >= 5) m.ball(18, o - 1, 6, 6, ['#fff6c0', '#ffce4a', '#cf8a22']); else { m.r(5, o - 4, 1, 58 - o, '#a5703f').r(30, o - 4, 1, 58 - o, '#a5703f').r(5, o + 4, 26, 1, '#c98d52'); }
+  return m.rand().c;
+});
+
+// ---------- Leute und Tiere ----------
+export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: number, links: boolean, traegt: boolean): HTMLCanvasElement => merke('l' + kleid + hut + frau + schritt + links + traegt, () => {
+  const m = new Maler(12, 17), H = '#f4c79a', u = schritt % 2;
+  if (frau) m.r(3, 12, 6, 3, '#a8764e').r(3, 14, 6, 1, '#e2d6bc').p(4 + u, 15, '#4c2b20').p(7 - u, 15, '#4c2b20');
+  else if (schritt === 0) m.r(4, 12, 1, 4, '#5a4636').r(7, 12, 1, 4, '#5a4636'); else m.r(3 + (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').r(7 - (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').p(schritt === 1 ? 3 : 5, 14, '#4c2b20').p(schritt === 1 ? 8 : 6, 14, '#4c2b20').p(schritt === 1 ? 3 : 5, 15, '#4c2b20');
+  m.r(3, 7, 6, 5, kleid).r(3, 7, 1, 5, ton(kleid, 1.3)).r(8, 7, 1, 5, ton(kleid, 0.7)).r(3, 11, 6, 1, '#5f3626');
+  if (traegt) m.r(2, 3, 1, 5, kleid).r(9, 3, 1, 5, ton(kleid, 0.75)).p(2, 2, H).p(9, 2, H); else m.r(2, 8 + (u ? 0 : 0), 1, 3, ton(kleid, 0.85)).r(9, 8, 1, 3, ton(kleid, 0.7)).p(2, 11, H).p(9, 11, H);
+  m.r(3, 3, 6, 4, H).p(8, 3, '#d99e74').p(8, 5, '#d99e74').p(links ? 4 : 5, 5, '#33222a').p(links ? 6 : 7, 5, '#33222a');
+  m.r(3, 1, 6, 2, hut).r(3, 1, 6, 1, ton(hut, 1.25)); if (frau) m.r(links ? 9 : 2, 3, 1, 4, '#a5602c'); else m.p(links ? 8 : 3, 3, '#7a4a28');
+  return m.rand().c;
+});
+export const hirschbild = (gold: boolean, schritt: number, links: boolean): HTMLCanvasElement => merke('r' + gold + schritt + links, () => {
+  const m = new Maler(22, 20), a = gold ? '#ffd048' : '#b8784a', h = gold ? '#fff2a8' : '#dfa874', d = gold ? '#c98a22' : '#7a4a2c';
+  m.r(4, 9, 11, 5, a).r(4, 9, 11, 1, h).r(4, 13, 11, 1, d).r(13, 6, 3, 5, a).r(14, 4, 5, 3, a).r(14, 4, 5, 1, h).p(17, 5, '#2a1b26').p(19, 5, d).p(3, 9, h).p(3, 10, '#fff');
+  const l = schritt ? [4, 7, 11, 14] : [5, 6, 12, 13]; l.forEach((x, i) => m.r(x, 14, 1, 4, i % 2 ? d : a)); const g = gold ? '#fff7d0' : '#e9d9b8'; m.r(14, 1, 1, 3, g).r(17, 0, 1, 4, g).p(13, 1, g).p(12, 0, g).p(18, 1, g).p(19, 0, g).p(16, 1, g);
+  m.rand(gold ? '#7a4a14' : RAND); if (links) { const c = leinwand(22, 20), q = c.getContext('2d')!; q.translate(22, 0); q.scale(-1, 1); q.drawImage(m.c, 0, 0); return c; } return m.c;
+});
+export const grenzbild = (farbe: string, winter: boolean): HTMLCanvasElement => merke('g' + farbe + winter, () => { const m = new Maler(9, 14); m.r(2, 2, 5, 11, '#e6dcc4').r(2, 2, 1, 11, '#fffbe8').r(6, 2, 1, 11, '#a89a8c').r(3, 1, 3, 1, winter ? '#fff' : '#fffbe8').r(2, 5, 5, 3, farbe).r(2, 5, 1, 3, ton(farbe, 1.3)).r(6, 5, 1, 3, ton(farbe, 0.7)); return m.rand().c; });
+export const truhe = (): HTMLCanvasElement => merke('truhe', () => { const m = new Maler(16, 14); m.r(2, 3, 12, 9, '#a5683a').r(2, 3, 12, 3, '#cf9257').r(2, 7, 12, 1, '#5f3626').r(7, 6, 2, 3, '#ffe07a').r(4, 3, 1, 9, '#eab12f').r(11, 3, 1, 9, '#eab12f'); return m.rand().c; });
+export const zelt = (): HTMLCanvasElement => merke('zelt', () => { const m = new Maler(26, 24); for (let y = 0; y < 17; y++) { const b = Math.round((y / 16) * 11) + 1; for (let x = -b; x < b; x++) m.p(13 + x, 4 + y, x < -b * 0.2 ? '#8a7f86' : x < b * 0.5 ? '#665b68' : '#463c4c'); } m.r(11, 12, 4, 9, '#2a1b26').r(12, 0, 1, 6, '#7d4b2d').r(13, 1, 6, 4, '#33222a').p(15, 2, '#fff').p(17, 2, '#fff'); return m.rand().c; });
+export const dorfbild = (winter: boolean): HTMLCanvasElement => hausbild('haus', '#c24a34', winter);

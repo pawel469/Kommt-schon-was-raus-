@@ -1,0 +1,122 @@
+// Alle Zahlen des Pixelspiels: Waren, Gebäude, Forschung, Erbe, Völker, Ziele
+export const WAREN = ['holz', 'stein', 'korn', 'brot', 'brett', 'kohle', 'erz', 'eisen', 'muenze', 'staerke'] as const;
+export type Ware = (typeof WAREN)[number];
+export type Menge = Partial<Record<Ware, number>>;
+export const WNAME: Record<Ware, string> = { holz: 'Holz', stein: 'Stein', korn: 'Korn', brot: 'Nahrung', brett: 'Bretter', kohle: 'Kohle', erz: 'Erz', eisen: 'Eisen', muenze: 'Münzen', staerke: 'Stärke' };
+/** Wie viel eine Einheit zum Ruhm beiträgt */
+export const WERT: Record<Ware, number> = { holz: 1, stein: 1.5, korn: 1, brot: 2.5, brett: 4, kohle: 3, erz: 3, eisen: 14, muenze: 12, staerke: 40 };
+
+export const TYPEN = ['holzfaeller', 'steinbruch', 'haus', 'hof', 'fischer', 'saegewerk', 'backhaus', 'traeger', 'markt', 'kohlemine', 'erzmine', 'schmelze', 'kaserne', 'steinkreis'] as const;
+export type Typ = (typeof TYPEN)[number];
+export type Lage = 'wald' | 'fels' | 'wiese' | 'wasser' | 'ader' | null;
+export interface Def {
+  name: string; text: string; kosten: Menge; rein?: Menge; raus?: Menge; leute: number; lage: Lage;
+  boden?: 'berg'; nach?: Typ; hoechstens?: number;
+}
+export const DEF: Record<Typ, Def> = {
+  holzfaeller: { name: 'Holzfäller', text: 'Schlägt Holz. Je mehr Bäume ringsum, desto besser.', kosten: { holz: 12 }, raus: { holz: 0.6 }, leute: 1, lage: 'wald' },
+  steinbruch: { name: 'Steinbruch', text: 'Bricht Stein. Braucht Felsen in der Nähe.', kosten: { holz: 25 }, raus: { stein: 0.45 }, leute: 1, lage: 'fels', nach: 'holzfaeller' },
+  haus: { name: 'Wohnhaus', text: 'Bringt neue Leute. Jede Stufe schafft einen Platz mehr.', kosten: { holz: 25, stein: 12 }, leute: 0, lage: null, nach: 'steinbruch' },
+  hof: { name: 'Bauernhof', text: 'Baut Korn an. Freie Wiese ringsum macht ihn stark, im Winter ruht das Feld.', kosten: { holz: 60, stein: 25 }, raus: { korn: 0.7 }, leute: 1, lage: 'wiese', nach: 'haus' },
+  fischer: { name: 'Fischer', text: 'Fängt Fisch, muss am Wasser stehen.', kosten: { holz: 90, stein: 20 }, raus: { brot: 0.25 }, leute: 1, lage: 'wasser', nach: 'haus' },
+  saegewerk: { name: 'Sägewerk', text: 'Macht aus Holz Bretter.', kosten: { holz: 140, stein: 60 }, rein: { holz: 0.8 }, raus: { brett: 0.4 }, leute: 1, lage: null, nach: 'haus' },
+  backhaus: { name: 'Backhaus', text: 'Backt Brot aus Korn. Satte Leute arbeiten schneller.', kosten: { holz: 120, stein: 90 }, rein: { korn: 0.6 }, raus: { brot: 0.45 }, leute: 1, lage: null, nach: 'hof' },
+  traeger: { name: 'Trägerhaus', text: 'Alle Gebäude im Umkreis arbeiten schneller. Klug in die Mitte setzen!', kosten: { brett: 45, stein: 60 }, leute: 1, lage: null, nach: 'saegewerk' },
+  markt: { name: 'Markt', text: 'Verkauft Bretter und Nahrung für Münzen.', kosten: { brett: 60, stein: 120 }, rein: { brett: 0.2, brot: 0.25 }, raus: { muenze: 0.4 }, leute: 1, lage: null, nach: 'saegewerk' },
+  kohlemine: { name: 'Kohlemine', text: 'Fördert Kohle. Nur auf Berg, am besten bei Erzadern.', kosten: { brett: 90, stein: 160 }, raus: { kohle: 0.35 }, leute: 2, lage: 'ader', boden: 'berg', nach: 'markt' },
+  erzmine: { name: 'Erzmine', text: 'Fördert Eisenerz. Nur auf Berg, am besten bei Erzadern.', kosten: { brett: 110, stein: 180 }, raus: { erz: 0.35 }, leute: 2, lage: 'ader', boden: 'berg', nach: 'markt' },
+  schmelze: { name: 'Schmelze', text: 'Schmilzt Erz mit Kohle zu Eisen.', kosten: { brett: 200, stein: 350, muenze: 60 }, rein: { kohle: 0.3, erz: 0.3 }, raus: { eisen: 0.22 }, leute: 2, lage: null, nach: 'erzmine' },
+  kaserne: { name: 'Kaserne', text: 'Bildet Wachen aus. Mit Stärke eroberst du bewachtes Land.', kosten: { brett: 300, stein: 400, eisen: 25 }, rein: { eisen: 0.12, brot: 0.3 }, raus: { staerke: 0.1 }, leute: 2, lage: null, nach: 'schmelze' },
+  steinkreis: { name: 'Steinkreis', text: 'Ruft den Segen: eine halbe Minute lang dreifache Arbeit.', kosten: { stein: 900, muenze: 250 }, leute: 0, lage: null, nach: 'markt', hoechstens: 1 },
+};
+export const LAGETEXT: Record<Exclude<Lage, null>, string> = { wald: 'Bäume', fels: 'Felsen', wiese: 'freie Wiese', wasser: 'Wasser', ader: 'Erzadern' };
+
+export const NEU_WACHS = 1.9, STUFE_WACHS = 1.27, STUFE_ANTEIL = 0.8; // Preis je weiterem Haus, je Stufe, erste Stufe im Verhältnis zum Bau
+export const TEMPO = 0.35; // Grundtempo aller Arbeit
+export const MARKEN = [10, 20, 30, 40, 50, 75, 100, 150, 200]; // bei diesen Stufen verdoppelt sich die Leistung
+export const JAHR = 240, WINTER = 180; // Sekunden; danach ist Winter
+
+export interface Forschung { id: string; name: string; text: string; kosten: Menge; nach?: string; ab?: Typ; mal?: Partial<Record<Typ, number>>; hand?: number; alles?: number }
+export const FORSCHUNG: Forschung[] = [
+  { id: 'axt', name: 'Scharfe Äxte', text: 'Holzfäller doppelt so schnell', kosten: { holz: 240, stein: 120 }, mal: { holzfaeller: 2 } },
+  { id: 'hand1', name: 'Feste Handschuhe', text: 'Von Hand sammelst du das Dreifache', kosten: { holz: 210 }, hand: 3 },
+  { id: 'keil', name: 'Eisenkeile', text: 'Steinbrüche doppelt so schnell', kosten: { holz: 880, stein: 530 }, mal: { steinbruch: 2 } },
+  { id: 'pflug', name: 'Räderpflug', text: 'Bauernhöfe doppelt so schnell', kosten: { holz: 1900, stein: 940 }, ab: 'hof', mal: { hof: 2 } },
+  { id: 'netz', name: 'Feine Netze', text: 'Fischer dreimal so schnell', kosten: { holz: 4400, brett: 380 }, ab: 'fischer', mal: { fischer: 3 } },
+  { id: 'ofen', name: 'Steinofen', text: 'Backhäuser doppelt so schnell', kosten: { stein: 5000, brett: 670 }, ab: 'backhaus', mal: { backhaus: 2 } },
+  { id: 'gatter', name: 'Gattersäge', text: 'Sägewerke doppelt so schnell', kosten: { stein: 5500, brett: 1300 }, ab: 'saegewerk', mal: { saegewerk: 2 } },
+  { id: 'hand2', name: 'Kräftige Schwünge', text: 'Von Hand sammelst du das Fünffache', kosten: { brett: 2200, muenze: 590 }, nach: 'hand1', hand: 5 },
+  { id: 'waage', name: 'Ehrliche Waagen', text: 'Märkte doppelt so einträglich', kosten: { brett: 5900, muenze: 2000 }, ab: 'markt', mal: { markt: 2 } },
+  { id: 'karren', name: 'Handkarren', text: 'Alles arbeitet ein Viertel schneller', kosten: { brett: 13000, muenze: 5200 }, ab: 'traeger', alles: 1.25 },
+  { id: 'axt2', name: 'Zweimannsägen', text: 'Holzfäller dreimal so schnell', kosten: { brett: 24000, muenze: 10000 }, nach: 'axt', ab: 'markt', mal: { holzfaeller: 3 } },
+  { id: 'keil2', name: 'Kräne', text: 'Steinbrüche dreimal so schnell', kosten: { brett: 41000, muenze: 18000 }, nach: 'keil', ab: 'markt', mal: { steinbruch: 3 } },
+  { id: 'stollen', name: 'Stützbalken', text: 'Beide Minen doppelt so schnell', kosten: { brett: 74000, muenze: 31000 }, ab: 'erzmine', mal: { kohlemine: 2, erzmine: 2 } },
+  { id: 'balg', name: 'Großer Blasebalg', text: 'Schmelzen doppelt so schnell', kosten: { stein: 410000, eisen: 6500 }, ab: 'schmelze', mal: { schmelze: 2 } },
+  { id: 'winterkorn', name: 'Winterkorn', text: 'Höfe und Fischer arbeiten auch im Winter voll', kosten: { korn: 430000, muenze: 87000 }, ab: 'markt' },
+  { id: 'hand3', name: 'Helfende Hände', text: 'Jeder Handgriff bringt zusätzlich eine Sekunde deiner Produktion', kosten: { muenze: 220000, eisen: 8600 }, nach: 'hand2' },
+  { id: 'pflug2', name: 'Dreifelderwirtschaft', text: 'Höfe und Backhäuser dreimal so schnell', kosten: { muenze: 480000, eisen: 29000 }, nach: 'pflug', mal: { hof: 3, backhaus: 3 } },
+  { id: 'drill', name: 'Schildwall', text: 'Kasernen dreimal so schnell', kosten: { muenze: 1000000, eisen: 76000 }, ab: 'kaserne', mal: { kaserne: 3 } },
+  { id: 'gilde', name: 'Gilden', text: 'Sägewerke und Märkte dreimal so schnell', kosten: { muenze: 2700000, eisen: 170000 }, nach: 'waage', mal: { saegewerk: 3, markt: 3 } },
+  { id: 'strassen', name: 'Gepflasterte Wege', text: 'Alles arbeitet anderthalbmal so schnell', kosten: { stein: 27000000, muenze: 5400000 }, nach: 'karren', alles: 1.5 },
+  { id: 'stollen2', name: 'Wasserräder', text: 'Minen und Schmelzen dreimal so schnell', kosten: { muenze: 18000000, eisen: 1500000 }, nach: 'stollen', mal: { kohlemine: 3, erzmine: 3, schmelze: 3 } },
+  { id: 'krone', name: 'Eigene Krone', text: 'Alles arbeitet doppelt so schnell', kosten: { muenze: 120000000, eisen: 9600000, staerke: 400000 }, nach: 'strassen', alles: 2 },
+];
+
+/** Bauabschnitte des Grenzmals; jeder macht alles anderthalbmal so schnell */
+export const GRENZMAL: Menge[] = [
+  { stein: 30000, brett: 5000, muenze: 1500 }, { stein: 4e5, brett: 60000, eisen: 3000, muenze: 30000 }, { stein: 5e6, eisen: 60000, muenze: 5e5, staerke: 2000 },
+  { stein: 6e7, eisen: 1e6, muenze: 8e6, staerke: 40000 }, { stein: 8e8, eisen: 2e7, muenze: 1.5e8, staerke: 8e5 },
+];
+
+export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number }
+export const ERBE: Erbe[] = [
+  { id: 'segen', name: 'Alter Segen', text: 'Alles arbeitet je Stufe 30 % schneller', preis: 1, wachs: 1.45, max: 99 },
+  { id: 'vorrat', name: 'Volle Karren', text: 'Du startest mit Holz und Stein, jede Stufe viermal so viel', preis: 1, wachs: 2, max: 6 },
+  { id: 'hand', name: 'Goldene Hände', text: 'Von Hand sammelst du je Stufe das Dreifache', preis: 2, wachs: 2.2, max: 8 },
+  { id: 'bau', name: 'Baumeister', text: 'Wertet Gebäude von allein auf (abschaltbar)', preis: 4, wachs: 1, max: 1 },
+  { id: 'karte', name: 'Kartenleser', text: 'Neues Land kostet je Stufe 20 % weniger', preis: 2, wachs: 1.9, max: 5 },
+  { id: 'schlaf', name: 'Nachtwache', text: 'Deine Leute arbeiten je Stufe vier Stunden länger ohne dich', preis: 2, wachs: 1.8, max: 5 },
+  { id: 'hirsch', name: 'Hirschfährte', text: 'Der goldene Hirsch kommt öfter und bringt mehr', preis: 3, wachs: 2, max: 4 },
+  { id: 'leute', name: 'Guter Ruf', text: 'Je Stufe ziehen von Beginn an fünf Leute mehr mit', preis: 2, wachs: 1.7, max: 10 },
+];
+
+export interface Stamm { id: string; name: string; text: string; farbe: string; dunkel: string; mal: Partial<Record<Typ, number>>; hand?: number }
+export const STAEMME: Stamm[] = [
+  { id: 'rot', name: 'Rotbuchen', text: 'Holzfäller und Sägewerke doppelt', farbe: '#d8432f', dunkel: '#8f2626', mal: { holzfaeller: 2, saegewerk: 2 } },
+  { id: 'blau', name: 'Blauwasser', text: 'Fischer vierfach, Märkte doppelt', farbe: '#3f7fd0', dunkel: '#28488f', mal: { fischer: 4, markt: 2 } },
+  { id: 'gold', name: 'Goldähren', text: 'Höfe und Backhäuser dreifach', farbe: '#eab12f', dunkel: '#a8691f', mal: { hof: 3, backhaus: 3 } },
+  { id: 'heide', name: 'Heidekraut', text: 'Minen, Schmelzen und Kasernen doppelt', farbe: '#9a52b8', dunkel: '#5a2f7d', mal: { kohlemine: 2, erzmine: 2, schmelze: 2, kaserne: 2 } },
+];
+
+export type Bedingung = { a: 'ware'; w: Ware; n: number } | { a: 'bau'; t: Typ; n: number } | { a: 'land'; n: number } | { a: 'stufe'; n: number } | { a: 'forsch'; n: number } | { a: 'mal'; n: number };
+export interface Ziel { text: string; wenn: Bedingung; lohn: Menge }
+export const ZIELE: Ziel[] = [
+  { text: 'Klicke auf Bäume und sammle 12 Holz', wenn: { a: 'ware', w: 'holz', n: 12 }, lohn: { holz: 10 } },
+  { text: 'Baue einen Holzfäller nah an die Bäume', wenn: { a: 'bau', t: 'holzfaeller', n: 1 }, lohn: { holz: 20 } },
+  { text: 'Baue einen Steinbruch neben Felsen', wenn: { a: 'bau', t: 'steinbruch', n: 1 }, lohn: { holz: 25, stein: 10 } },
+  { text: 'Baue ein Wohnhaus, damit neue Leute kommen', wenn: { a: 'bau', t: 'haus', n: 1 }, lohn: { holz: 30, stein: 20 } },
+  { text: 'Werte ein Gebäude auf Stufe 5 auf', wenn: { a: 'stufe', n: 5 }, lohn: { holz: 60, stein: 30 } },
+  { text: 'Kaufe neues Land am Rand', wenn: { a: 'land', n: 2 }, lohn: { holz: 80, stein: 40 } },
+  { text: 'Erforsche etwas', wenn: { a: 'forsch', n: 1 }, lohn: { holz: 100, stein: 50 } },
+  { text: 'Baue einen Bauernhof auf freier Wiese', wenn: { a: 'bau', t: 'hof', n: 1 }, lohn: { korn: 60 } },
+  { text: 'Baue ein Backhaus: Satte Leute arbeiten schneller', wenn: { a: 'bau', t: 'backhaus', n: 1 }, lohn: { brot: 80 } },
+  { text: 'Baue ein Sägewerk', wenn: { a: 'bau', t: 'saegewerk', n: 1 }, lohn: { brett: 40 } },
+  { text: 'Bringe ein Gebäude auf Stufe 10, dann verdoppelt es sich', wenn: { a: 'stufe', n: 10 }, lohn: { holz: 400, stein: 200 } },
+  { text: 'Baue einen Markt für Münzen', wenn: { a: 'bau', t: 'markt', n: 1 }, lohn: { muenze: 30 } },
+  { text: 'Setze ein Trägerhaus zwischen deine Gebäude', wenn: { a: 'bau', t: 'traeger', n: 1 }, lohn: { brett: 100 } },
+  { text: 'Besitze 6 Stücke Land', wenn: { a: 'land', n: 6 }, lohn: { muenze: 60 } },
+  { text: 'Baue eine Kohlemine auf einen Berg', wenn: { a: 'bau', t: 'kohlemine', n: 1 }, lohn: { kohle: 60 } },
+  { text: 'Baue eine Erzmine auf einen Berg', wenn: { a: 'bau', t: 'erzmine', n: 1 }, lohn: { erz: 60 } },
+  { text: 'Baue eine Schmelze', wenn: { a: 'bau', t: 'schmelze', n: 1 }, lohn: { eisen: 25 } },
+  { text: 'Lege den Grundstein des Grenzmals', wenn: { a: 'mal', n: 1 }, lohn: { muenze: 500 } },
+  { text: 'Baue eine Kaserne', wenn: { a: 'bau', t: 'kaserne', n: 1 }, lohn: { staerke: 20 } },
+  { text: 'Besitze 14 Stücke Land', wenn: { a: 'land', n: 14 }, lohn: { muenze: 3000 } },
+  { text: 'Bringe ein Gebäude auf Stufe 50', wenn: { a: 'stufe', n: 50 }, lohn: { muenze: 6000 } },
+  { text: 'Vollende das Grenzmal', wenn: { a: 'mal', n: 5 }, lohn: { muenze: 1e6 } },
+];
+
+/** Mützenfarben der Leute je Gebäude */
+export const BERUFE: Record<Typ, string[]> = {
+  holzfaeller: ['#4f8f3c', '#8f5a34'], steinbruch: ['#8a8f9e', '#6f7488'], haus: ['#8a6a48', '#c9584a', '#5f7488'], hof: ['#ffd95c', '#e5b03c'], fischer: ['#4f8fb0', '#3a6f90'], saegewerk: ['#d9682f', '#a5683a'], backhaus: ['#ffffff', '#fff0cc'],
+  traeger: ['#6b4a3a', '#8a6a48', '#6f7f5a'], markt: ['#9a52b8', '#d8a03f'], kohlemine: ['#4a4a5e', '#f6be35'], erzmine: ['#8a5a3a', '#f6be35'], schmelze: ['#5a4a50', '#a04a34'], kaserne: ['#cfe0ee', '#a9bbd0'], steinkreis: ['#6fe0f2'],
+};

@@ -1,0 +1,43 @@
+// Ein einfacher Spieler, der immer das kauft, was sich am schnellsten lohnt. Misst, wie schnell das Spiel vorangeht.
+// node tests/pixel-tempo.ts [Saat] [Minuten] [Läufe]
+import { DEF, FORSCHUNG, GRENZMAL, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
+import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
+import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
+import { B } from '../src/pixel/karte.ts';
+
+const wert = (m: Menge): number => { let s = 0; for (const w in m) s += m[w as Ware]! * WERT[w as Ware]; return s; };
+/** Ein Zug; klicks: Handgriffe je Sekunde */
+export function zug(s: Spiel, klicks: number): void {
+  if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); }
+  for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(f.kosten)) s.erforsche(f.id);
+  if (GRENZMAL[s.z.mal]) s.baueMal();
+  // fehlende Glieder der Kette zuerst
+  const knapp = s.arbeiter() + 3 > s.leute(), will: Typ[] = [];
+  if (knapp && s.offen('haus')) will.push('haus');
+  for (const t of TYPEN) if (s.offen(t) && !s.zahl(t) && (t !== 'haus')) will.push(t);
+  for (const t of will) if (s.reicht(s.preis(t))) { const p = s.besterPlatz(t); if (p) s.baue(t, p.x, p.y); }
+  // was fehlt gerade am meisten?
+  const eng = (t: Typ): number => { const d = DEF[t]; if (!d.raus) return 0.6; let k = 1; for (const w in d.raus) { const n = s.z.w[w as Ware], r = s.rate[w as Ware]; k = n < 60 * Math.max(0.2, Math.abs(r)) ? 2 : 1; if (n > 5000 && r > 0 && n > 900 * r) k = 0.4; } for (const h of s.z.haeuser) if (h.typ === t && (s.last.get(h.id) ?? 1) < 0.6) return k * 0.15; return k; };
+  type K = { q: number; f: () => void }; const l: K[] = [];
+  for (const h of s.z.haeuser) { if (h.typ === 'steinkreis') continue; const p = s.stufenPreis(h); if (!s.reicht(p)) continue; const g = DEF[h.typ].raus ? wert(DEF[h.typ].raus!) * s.kraft(h) / h.st : 0.4 * s.global(); l.push({ q: g * eng(h.typ) / wert(p), f: () => s.werteAuf(h) }); }
+  for (const t of TYPEN) { if (!s.offen(t) || t === 'steinkreis' || t === 'haus' || (t === 'traeger' && s.zahl(t) > 3)) continue; const p = s.preis(t); if (!s.reicht(p) || s.arbeiter() + DEF[t].leute > s.leute()) continue; const g = (DEF[t].raus ? wert(DEF[t].raus!) : 1) * s.typKraft(t) * s.global(); l.push({ q: g * eng(t) / wert(p), f: () => { const o = s.besterPlatz(t); if (o) s.baue(t, o.x, o.y); } }); }
+  l.sort((a, b) => b.q - a.q); for (const k of l.slice(0, 3)) k.f();
+  // neues Land, wenn es höchstens die Hälfte der Vorräte kostet oder wenn Berg fehlt
+  let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { const m = s.landPreis(p); let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1); if (g < bp) { bp = g; best = p; } }
+  if (best >= 0) { const m = s.landPreis(best); let a = 0; for (const w in m) a = Math.max(a, m[w as Ware]! / Math.max(1, s.z.w[w as Ware])); if (a < 0.6 || (a < 1 && !s.besterPlatz('erzmine'))) s.kaufeLand(best); }
+}
+if (process.argv[1]?.endsWith('pixel-tempo.ts')) {
+  const saat = +(process.argv[2] ?? 1), minuten = +(process.argv[3] ?? 60), laeufe = +(process.argv[4] ?? 1), s = new Spiel(neuerStand(saat)); let gesamt = 0;
+  for (let l = 0; l < laeufe; l++) {
+    let ziel = -1, mal = 0, steine = 0; console.log(`--- Lauf ${l + 1}, Erbe ${JSON.stringify(s.z.erbe)}`);
+    for (let t = 0; t < minuten * 60; t++) {
+      zug(s, t < 600 ? 3 : 0.5 > Math.random() ? 1 : 0); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); gesamt++;
+      if (s.z.ziel !== ziel) { ziel = s.z.ziel; console.log(`${(t / 60).toFixed(1).padStart(6)} min  Ziel ${ziel}: ${ZIELE[ziel]?.text ?? 'alle fertig'}`); }
+      if (s.z.mal !== mal) { mal = s.z.mal; console.log(`${(t / 60).toFixed(1).padStart(6)} min  Grenzmal ${mal}, brächte ${s.ertrag()} Grenzsteine`); }
+      if (t % 600 === 599) console.log(`${((t + 1) / 60).toFixed(0).padStart(6)} min  Ruhm ${kurz(s.z.ruhm)} → ${s.ertrag()} Steine | Land ${s.z.land.length} Häuser ${s.z.haeuser.length} Leute ${s.arbeiter()}/${s.leute()} Forschung ${s.z.forsch.length} | ${Object.entries(s.z.w).map(([w, n]) => w + ' ' + kurz(n) + ' (' + kurz(s.rate[w as Ware]) + ')').join(' ')}`);
+      if (l < laeufe - 1 && s.ertrag() >= Math.max(8, s.z.steineJe) && s.ertrag() > steine) break;
+      steine = 0;
+    }
+    if (l < laeufe - 1) { console.log(`Neuanfang bringt ${s.ertrag()}, insgesamt ${(gesamt / 60).toFixed(0)} min`); s.neuanfang(l % 4, saat + l + 1); let ok = true; while (ok) { ok = false; for (const id of ['bau', 'vorrat', 'segen', 'segen', 'karte', 'leute', 'segen']) if (!s.kaufeErbe(id)) ok = true; } }
+  }
+}

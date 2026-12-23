@@ -1,0 +1,131 @@
+// Verbindet Regeln, Bild, Ton und Eingabe
+import { geraeusch, klangLage, stelleTon, stimmung, ton, weckeTon } from '../audio/klang.ts';
+import { DEF, STAEMME } from './daten.ts';
+import type { Typ, Ware } from './daten.ts';
+import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
+import { Spiel, kurz, lade } from './regeln.ts';
+import type { Haus } from './regeln.ts';
+import { Bildwelt } from './zeichnen.ts';
+import { zeichen } from './bilder.ts';
+import * as Ui from './oberflaeche.ts';
+
+const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
+const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* ohne Speicher spielt man eben so */ } };
+const alt = pruefen ? null : lies(SCHLUESSEL), geladen = alt ? lade(alt) : null; let s = geladen ?? new Spiel();
+const c = document.getElementById('welt') as HTMLCanvasElement, welt = new Bildwelt(s, c, document.getElementById('schrift') as HTMLCanvasElement);
+const l: Ui.Lage = { reiter: 'bauen', bau: null, wahl: null, an: true, musik: true, gesehen: new Set() };
+const F = 16;
+if (lies('grenzstein-ton')) { const q = lies('grenzstein-ton')!; l.an = ton.an = q[0] === '1'; l.musik = ton.musik = q[1] === '1'; }
+welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * (devicePixelRatio || 1)) / 270)));
+
+const nein = (g: string | null): boolean => { if (g) { Ui.melde(g, true); geraeusch('nein'); return true; } return false; };
+let gleich = false; const male = (): void => { gleich = true; };
+function verbinde(): void {
+  s.ereignis = (art, d) => {
+    if (art === 'hirsch') { Ui.melde('Ein goldener Hirsch! Schnell anklicken'); geraeusch('wunder'); }
+    else if (art === 'ziel') { Ui.melde('Geschafft: ' + d!.text); geraeusch('fertig'); }
+    else if (art === 'gewonnen') { geraeusch('sieg'); Ui.gewonnen(s); }
+    else { Ui.melde(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'gewinn'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
+  };
+}
+verbinde();
+function neuesSpiel(q: Spiel): void { s = q; verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
+let gesperrt = false; const sichere = (): void => { if (!pruefen && !gesperrt) schreib(SCHLUESSEL, s.speichere()); };
+
+// ---------- Handlungen ----------
+function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
+function waehle(h: Haus | null): void { l.wahl = welt.wahl = h; male(); }
+function werteAuf(h: Haus, n: number): void { if (nein(s.werteAuf(h, n))) return; geraeusch('setzen'); welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
+function segen(): void { if (nein(s.rufeSegen())) return; geraeusch('wunder'); Ui.melde('Der Segen wirkt: dreifache Arbeit'); male(); }
+function sammle(x: number, y: number): boolean {
+  const n = s.karte.natur[y * B + x]; if (n === ADER && !s.zahl('markt')) { if (!halten) Ui.melde('Erz kannst du sammeln, sobald ein Markt steht', true); return false; }
+  const m = s.sammle(x, y); if (!m) return false; const [w, z] = Object.entries(m)[0] as [Ware, number];
+  welt.ruettle(y * B + x); welt.sage(x * F + 8 + (Math.random() - 0.5) * 10, y * F - 8, '+' + kurz(z), zeichen(w));
+  const holz = n === EICHE || n === TANNE; welt.spritz(x * F + 8, y * F + 4, holz ? ['#7cc850', '#c98d52', '#4f9f3c'] : n === FELS || n === ADER ? ['#dcd8cc', '#8f8790'] : ['#f04a5a', '#72bd42'], 6);
+  geraeusch(s.leerBis(x, y) && holz ? 'baumfall' : holz ? 'hacken' : n === FELS || n === ADER ? 'picken' : 'klick', 0.6); return true;
+}
+/** Welches Feld ist gemeint? Kronen ragen über ihr Feld hinaus */
+function feld(px: number, py: number): { x: number; y: number; ernte: boolean } {
+  const m = welt.welt(px, py), x = Math.floor(m.x / F), y = Math.floor(m.y / F);
+  for (const d of [1, 0]) { const n = y + d < B && y + d >= 0 ? s.karte.natur[(y + d) * B + x]! : 0; if ((d ? n === EICHE || n === TANNE : n > 0 && n <= 5) && s.mein(x, y + d) && !s.inBurg(x, y + d) && !s.hausAuf(x, y + d) && !s.hausAuf(x, y) && !s.leerBis(x, y + d)) return { x, y: y + d, ernte: true }; }
+  return { x, y, ernte: false };
+}
+function hausBei(px: number, py: number): Haus | undefined { const m = welt.welt(px, py), x = Math.floor(m.x / F), y = Math.floor(m.y / F); return s.hausAuf(x, y) ?? (y + 1 < B ? s.hausAuf(x, y + 1) : undefined); }
+
+// ---------- Maus ----------
+let halten = false, ernte = 0, zieh: { x: number; y: number; kx: number; ky: number; weit: boolean; taste: number } | null = null;
+const ort = (e: PointerEvent | WheelEvent): [number, number] => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+c.addEventListener('pointerdown', (e) => {
+  weckeTon(); c.focus({ preventScroll: true }); const [x, y] = ort(e); c.setPointerCapture(e.pointerId); welt.maus = { x, y, da: true }; const h = s.z.hirsch, m = welt.welt(x, y);
+  if (e.button === 0 && h && Math.abs(m.x - h.x * F - 8) < 24 && Math.abs(m.y - h.y * F - 6) < 20) { const hx = h.x * F, hy = h.y * F, g = s.fangeHirsch()!; geraeusch('gewinn'); welt.spritz(hx + 8, hy, ['#ffd048', '#fff2a8'], 30, 1.4); Object.entries(g).slice(0, 5).forEach(([w, n], i) => welt.sage(hx + 8, hy - 8 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a', true)); male(); return; }
+  const f = feld(x, y); if (e.button === 0 && !l.bau && f.ernte && !hausBei(x, y)) { sammle(f.x, f.y); halten = true; ernte = 0.16; male(); return; }
+  zieh = { x, y, kx: welt.x, ky: welt.y, weit: false, taste: e.button };
+});
+c.addEventListener('pointermove', (e) => {
+  const [x, y] = ort(e); welt.maus = { x, y, da: true };
+  if (zieh) { const dx = x - zieh.x, dy = y - zieh.y; if (Math.hypot(dx, dy) > 5) zieh.weit = true; if (zieh.weit) { const k = (devicePixelRatio || 1) / welt.zoom; welt.x = zieh.kx - dx * k; welt.y = zieh.ky - dy * k; c.classList.add('zieht'); } }
+  const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y)));
+});
+const los = (e: PointerEvent): void => {
+  halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
+  const [x, y] = ort(e), m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
+  if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('setzen'); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
+  const h = hausBei(x, y); if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
+  if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('gewinn'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
+  waehle(null);
+};
+c.addEventListener('pointerup', los); c.addEventListener('pointercancel', () => { halten = false; zieh = null; }); c.addEventListener('pointerleave', () => { welt.maus.da = false; welt.land = -1; }); c.addEventListener('contextmenu', (e) => e.preventDefault());
+let rad = 0; c.addEventListener('wheel', (e) => { e.preventDefault(); rad += e.deltaY; if (Math.abs(rad) < 40) return; const [x, y] = ort(e), v = welt.welt(x, y); welt.zoom = Math.max(1, Math.min(8, welt.zoom - Math.sign(rad))); rad = 0; const n = welt.welt(x, y); welt.x += v.x - n.x; welt.y += v.y - n.y; }, { passive: false });
+
+// ---------- Tasten ----------
+const tasten = new Set<string>();
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).tagName === 'TEXTAREA' || Ui.offenerDialog()) return; tasten.add(e.code);
+  if (e.code === 'Escape') { if (l.bau) waehleBau(null); else waehle(null); }
+  else if (e.code === 'KeyU' && l.wahl) werteAuf(l.wahl, 1);
+  else if (e.code === 'Space' && !(e.target as Element).closest('button') && s.zahl('steinkreis')) { e.preventDefault(); segen(); }
+  else if (/^Digit[1-9]$/.test(e.code)) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
+});
+addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; });
+function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein('Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
+
+// ---------- Knöpfe ----------
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; weckeTon(); const d = b.dataset;
+  if (d.reiter) { l.reiter = d.reiter as Ui.Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); }
+  else if (d.bau) wunschBau(d.bau as Typ);
+  else if (d.stufe) { const h = s.z.haeuser.filter((x) => x.typ === d.stufe).reduce((a, x) => (x.st < a.st ? x : a)); werteAuf(h, 1); }
+  else if (d.auf && l.wahl) werteAuf(l.wahl, +d.auf);
+  else if (d.forsch) { if (!nein(s.erforsche(d.forsch))) geraeusch('fertig'); }
+  else if (d.erbe) { if (!nein(s.kaufeErbe(d.erbe))) { geraeusch('gewinn'); sichere(); } }
+  else if (d.tu === 'segen') segen();
+  else if (d.tu === 'zu') waehle(null);
+  else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }
+  else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('gewinn'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); sichere(); } }
+  else if (d.tu === 'neu') Ui.neuanfang(s, (st) => { if (nein(s.neuanfang(st))) return; geraeusch('sieg'); neuesSpiel(s); l.reiter = 'grenze'; Ui.melde('Eine neue Insel! Gib zuerst deine Grenzsteine aus'); });
+  else if (d.tu === 'baumeister') { s.z.baumeister = !s.z.baumeister; geraeusch('klick'); }
+  else if (d.tu === 'ton' || d.tu === 'musik') { if (d.tu === 'ton') l.an = ton.an = !ton.an; else l.musik = ton.musik = !ton.musik; stelleTon(); schreib('grenzstein-ton', (ton.an ? '1' : '0') + (ton.musik ? '1' : '0')); geraeusch('klick'); }
+  else if (d.tu === 'sichern') { const t = document.getElementById('text') as HTMLTextAreaElement; t.value = s.speichere(); t.focus(); t.select(); Ui.melde('Markiert: Mit Strg+C kopieren'); }
+  else if (d.tu === 'laden') { const q = lade((document.getElementById('text') as HTMLTextAreaElement).value.trim()); if (q) { neuesSpiel(q); Ui.melde('Spielstand geladen'); } else nein('Füge erst einen gesicherten Text ins Feld ein'); }
+  else if (d.tu === 'loeschen') Ui.frage('Wirklich alles löschen, auch Grenzsteine und Erbe?', 'Alles löschen', () => { neuesSpiel(new Spiel()); willkommen(); });
+  male();
+});
+const willkommen = (): void => Ui.willkommen(s.z.stamm, (st) => { s.z.stamm = st; weckeTon(); geraeusch('fertig'); male(); sichere(); });
+
+// ---------- Lauf ----------
+let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, winter = s.winter();
+function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus); male(); }
+function bild(jetzt: number): void {
+  requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; if (dt > 30) { nachholen(dt); dt = 0; }
+  const ruht = Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
+  const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
+  if (halten) { ernte -= dt; if (ernte <= 0) { ernte = 0.16; const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
+  if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null);
+  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); stimmung(s.winter() ? 1 : 0, 0.4); }
+  if (s.winter() !== winter) { winter = s.winter(); klangLage.winter = winter; geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? 'Der Winter ist da: Höfe und Fischer ruhen' : 'Es taut: Der Frühling kommt'); }
+  sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
+}
+addEventListener('pagehide', sichere); document.addEventListener('visibilitychange', () => { if (document.hidden) sichere(); });
+if (geladen) { const weg = (Date.now() - s.z.gesehen) / 1000; if (weg > 20) nachholen(weg); } else willkommen();
+if (pruefen) Object.assign(window as unknown as Record<string, unknown>, { spiel: s, welt, lage: l, malen: male });
+void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);

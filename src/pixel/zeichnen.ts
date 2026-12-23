@@ -1,0 +1,220 @@
+// Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
+import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER } from './daten.ts';
+import type { Typ, Ware } from './daten.ts';
+import { ADER, B, BERG, BLUME, BUSCH, EICHE, FELS, FLACH, GRAS, REIHE, SAND, STK, TANNE, TIEF, rausch, stueckVon, zufall } from './karte.ts';
+import type { Haus, Spiel } from './regeln.ts';
+import { kurz } from './regeln.ts';
+import * as Bi from './bilder.ts';
+import type { Zeit } from './bilder.ts';
+
+const F = 16, CP = STK * F; // Feld in Pixeln, Landstück in Pixeln
+interface Figur { x: number; y: number; zx: number; zy: number; haus: Haus; stufe: number; ruhe: number; was: Ware | null; ph: number; frau: boolean; hut: string; links: boolean }
+interface Funke { x: number; y: number; vx: number; vy: number; t: number; f: string; schwer: boolean }
+interface Schrift { x: number; y: number; t: number; text: string; bild?: HTMLCanvasElement; f: string; gross: boolean }
+const BODEN: Record<Zeit, { gras: string[]; tupf: string[] }> = {
+  0: { gras: ['#7cc850', '#8ad45a', '#70ba48'], tupf: ['#a9e86e', '#5da63e'] }, 1: { gras: ['#6cb544', '#79c24c', '#61a63f'], tupf: ['#96d85a', '#4f9136'] },
+  2: { gras: ['#a8ad48', '#b5b850', '#9a9e42'], tupf: ['#d0c860', '#8a7f36'] }, 3: { gras: ['#e6eff8', '#f1f7fc', '#dbe7f3'], tupf: ['#ffffff', '#c3d5e8'] },
+};
+
+export class Bildwelt {
+  s: Spiel; c: HTMLCanvasElement; o: HTMLCanvasElement; zoom = 3; x = 45 * F; y = 45 * F; // Kameramitte in Weltpixeln
+  bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; wahl: Haus | null = null; land = -1;
+  private g: CanvasRenderingContext2D; private go: CanvasRenderingContext2D; private klein = Bi.leinwand(8, 8); private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
+  private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; private t = 0; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
+  private dunst: HTMLCanvasElement;
+  constructor(s: Spiel, c: HTMLCanvasElement, o: HTMLCanvasElement) {
+    this.s = s; this.c = c; this.o = o; this.g = c.getContext('2d')!; this.go = o.getContext('2d')!;
+    this.dunst = Bi.leinwand(CP, CP); const d = this.dunst.getContext('2d')!; // Wolkendecke über unbekanntem Land
+    for (let y = 0; y < CP; y += 2) for (let x = 0; x < CP; x += 2) { const q = this.ringrausch(x, y, 26) * 0.65 + this.ringrausch(x, y, 11) * 0.35, l = q - this.ringrausch(x + 4, y + 5, 26) * 0.65 - this.ringrausch(x + 4, y + 5, 11) * 0.35; d.fillStyle = l > 0.05 ? '#8fa0c4' : l > -0.035 ? '#7887b0' : '#65729c'; d.fillRect(x, y, 2, 2); }
+  }
+  /** Rauschen, das an den Rändern eines Landstücks nahtlos weitergeht */
+  private ringrausch(x: number, y: number, w: number): number { const n = Math.round(CP / w), u = (x / CP) * n, v = (y / CP) * n, a = Math.floor(u), b = Math.floor(v), s = u - a, t = v - b, q = s * s * (3 - 2 * s), r = t * t * (3 - 2 * t), z = (i: number, j: number): number => zufall(((i % n) + n) % n, ((j % n) + n) % n, n); return (z(a, b) * (1 - q) + z(a + 1, b) * q) * (1 - r) + (z(a, b + 1) * (1 - q) + z(a + 1, b + 1) * q) * r; }
+  wechsle(s: Spiel): void { this.s = s; this.grund.clear(); this.wege.clear(); this.leute = []; this.stand = ''; this.funken = []; this.schrift = []; this.x = this.y = 45 * F; this.wahl = null; this.neu.clear(); }
+  zeit(): Zeit { const q = this.s.z.zeit % JAHR; return q >= WINTER ? 3 : (Math.floor(q / (WINTER / 3)) as Zeit); }
+  /** Bildschirmpunkt (CSS) → Weltpixel und umgekehrt */
+  welt(px: number, py: number): { x: number; y: number } { const d = devicePixelRatio || 1; return { x: this.x + ((px - this.c.clientWidth / 2) * d) / this.zoom, y: this.y + ((py - this.c.clientHeight / 2) * d) / this.zoom }; }
+  schirm(x: number, y: number): { x: number; y: number } { return { x: (Math.round(x) - Math.round(this.x)) * this.zoom + this.o.width / 2, y: (Math.round(y) - Math.round(this.y)) * this.zoom + this.o.height / 2 }; }
+
+  // ---------- Boden ----------
+  private boden(p: number, zeit: Zeit): HTMLCanvasElement {
+    const k = zeit + ':' + p, da = this.grund.get(k); if (da) return da;
+    const c = Bi.leinwand(CP, CP), g = c.getContext('2d')!, d = g.createImageData(CP, CP), ox = (p % REIHE) * CP, oy = ((p / REIHE) | 0) * CP, R = 7, M = CP + R * 2, a = new Uint8Array(M * M), sa = this.s.z.saat, bo = this.s.karte.boden;
+    // Verwackelte Grenzen zwischen den Bodenarten, damit nichts eckig aussieht
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+      const wx = ox + x - R, wy = oy + y - R, jx = wx + (rausch(wx / 9, wy / 9, sa + 1) - 0.5) * 15 + (rausch(wx / 3, wy / 3, sa + 3) - 0.5) * 4, jy = wy + (rausch(wx / 9, wy / 9, sa + 2) - 0.5) * 15 + (rausch(wx / 3, wy / 3, sa + 4) - 0.5) * 4;
+      const tx = Math.max(0, Math.min(B - 1, Math.floor(jx / F))), ty = Math.max(0, Math.min(B - 1, Math.floor(jy / F))); a[y * M + x] = bo[ty * B + tx]!;
+    }
+    const at = (x: number, y: number): number => a[(y + R) * M + x + R]!, P = BODEN[zeit], winter = zeit === 3;
+    for (let y = 0; y < CP; y++) for (let x = 0; x < CP; x++) {
+      const wx = ox + x, wy = oy + y, b = at(x, y), z = zufall(wx, wy, 5); let f: string;
+      if (b <= FLACH) {
+        const nah = at(x, y - 5) > FLACH ? 2 : at(x, y - 2) > FLACH || at(x - 3, y) > FLACH || at(x + 3, y) > FLACH || at(x, y + 3) > FLACH ? 1 : 0;
+        if (at(x, y - 1) > FLACH || at(x - 1, y) > FLACH || at(x + 1, y) > FLACH || at(x, y + 1) > FLACH) f = winter ? '#ffffff' : '#e6fbff';
+        else if (winter) { const r = rausch(wx / 14, wy / 14, sa + 7); f = b === FLACH || r > 0.45 ? (Math.abs(rausch(wx / 11, wy / 11, sa + 8) - 0.5) < 0.018 ? '#ffffff' : r > 0.62 ? '#c4e4f2' : '#acd6ea') : '#4f94c4'; }
+        else f = nah === 2 ? '#2f78b4' : nah ? '#7fd8e6' : b === FLACH ? (rausch(wx / 6, wy / 4, sa + 7) > 0.62 ? '#6fd0e2' : '#56bfdc') : rausch(wx / 13, wy / 7, sa + 7) > 0.6 ? '#3c92cc' : '#3484c0';
+      } else if (b === SAND) f = winter ? (z > 0.5 ? '#eef3f6' : '#e2eaf0') : z > 0.93 ? '#c9a566' : rausch(wx / 6, wy / 6, sa + 9) > 0.55 ? '#f2dc9c' : '#e8cd88';
+      else if (b === BERG) {
+        const h = (u: number, v: number): number => rausch(u / 13, v / 13, sa + 13) * 0.65 + rausch(u / 5, v / 5, sa + 14) * 0.35, l = h(wx, wy) - h(wx - 2, wy - 3);
+        const tief = at(x, y + 6) !== BERG ? 2 : at(x, y + 3) !== BERG ? 1 : 0; const o = at(x, y - 1) !== BERG || at(x - 1, y) !== BERG;
+        if (at(x, y + 1) !== BERG || at(x + 1, y) !== BERG) f = '#4c4150'; else if (tief) f = z > 0.75 ? '#6f6270' : (wx + (z * 2 | 0)) % 6 < 2 ? '#5f5362' : '#7b6d78';
+        else if (o) f = winter ? '#ffffff' : '#e0d8c8'; else f = winter ? (l > 0.03 ? '#ffffff' : l > -0.045 ? '#e2ebf4' : l > -0.1 ? '#b8c6d8' : '#978f9c') : l > 0.07 ? '#d0c7b8' : l > -0.02 ? '#b4aaa2' : l > -0.09 ? '#a0969a' : '#857a86';
+      } else {
+        const r = rausch(wx / 19, wy / 19, sa + 15) * 0.6 + rausch(wx / 7, wy / 7, sa + 16) * 0.4 + (z - 0.5) * 0.06; f = r > 0.6 ? P.gras[1]! : r < 0.38 ? P.gras[2]! : P.gras[0]!;
+        const tu = zufall((wx / 5) | 0, (wy / 4) | 0, 6); if (tu > 0.86) { const u = wx % 5, v = wy % 4; if ((v === 0 && (u === 1 || u === 3)) || (v === 1 && u === 2)) f = P.tupf[0]!; if (v === 2 && u === 2) f = P.tupf[1]!; }
+        if (at(x, y - 3) === BERG) f = P.tupf[1]!; else if (at(x, y + 1) <= SAND || at(x + 1, y) <= SAND) f = P.tupf[1]!;
+      }
+      const i = (y * CP + x) * 4, n = parseInt(f.slice(1), 16); d.data[i] = n >> 16; d.data[i + 1] = (n >> 8) & 255; d.data[i + 2] = n & 255; d.data[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    for (let k2 = 0; k2 < STK * STK; k2++) { // Blumen gehören zum Boden
+      const x = (p % REIHE) * STK + (k2 % STK), y = ((p / REIHE) | 0) * STK + ((k2 / STK) | 0); if (this.s.karte.natur[y * B + x] !== BLUME || winter) continue;
+      for (let i = 0; i < 6; i++) { const u = (k2 % STK) * F + 2 + zufall(x, y, i + 40) * 12, v = ((k2 / STK) | 0) * F + 2 + zufall(x, y, i + 50) * 12, f = ['#ffffff', '#ffe05a', '#ff8fb0', '#b48af0'][(zufall(x, y, 60) * 4) | 0]!; g.fillStyle = f; g.fillRect((u | 0) - 1, v | 0, 3, 1); g.fillRect(u | 0, (v | 0) - 1, 1, 3); g.fillStyle = '#e8a030'; g.fillRect(u | 0, v | 0, 1, 1); }
+    }
+    if (this.grund.size > 60) this.grund.delete(this.grund.keys().next().value!);
+    this.grund.set(k, c); return c;
+  }
+  /** Trampelpfade von jedem Haus zur Burg */
+  private legeWege(): void {
+    this.wegfeld.clear(); this.wege.clear();
+    for (const h of this.s.z.haeuser) {
+      let x = h.x + 0.5, y = h.y + 2; const zx = 45, zy = 47; let v = [x, y] as [number, number];
+      for (let i = 0; i < 90 && Math.hypot(zx - x, zy - y) > 0.7; i++) {
+        const w = Math.atan2(zy - y, zx - x) + (rausch(x / 4, y / 4, 3) - 0.5) * 1.6; x += Math.cos(w) * 0.6; y += Math.sin(w) * 0.6;
+        const k = Math.floor(y) * B + Math.floor(x); if (this.wegfeld.has(k) && i > 3) break; this.wegfeld.set(k, v); v = [x, y];
+        this.pfad.push([x, y]);
+      }
+    }
+  }
+  private pfad: [number, number][] = [];
+  private weg(p: number, winter: boolean): HTMLCanvasElement | null {
+    const da = this.wege.get(p); if (da !== undefined) return da;
+    const ox = (p % REIHE) * CP, oy = ((p / REIHE) | 0) * CP; let c: HTMLCanvasElement | null = null, g: CanvasRenderingContext2D | null = null;
+    for (const [x, y] of this.pfad) {
+      const px = x * F - ox, py = y * F - oy; if (px < -10 || py < -10 || px > CP + 10 || py > CP + 10) continue;
+      if (!c) { c = Bi.leinwand(CP, CP); g = c.getContext('2d')!; }
+      for (let v = -6; v <= 6; v++) for (let u = -6; u <= 6; u++) { const a = Math.round(px) + u, b = Math.round(py) + v, r = Math.hypot(u, v * 1.2) + (zufall(a + ox, b + oy, 9) - 0.5) * 2.4; if (r > 5) continue; const bo = this.s.karte.boden[Math.floor((b + oy) / F) * B + Math.floor((a + ox) / F)]!; if (bo !== GRAS && bo !== SAND) continue; const z = zufall(a + ox, b + oy, 12); g!.fillStyle = r > 3.9 ? (winter ? '#c9d2dc' : '#a8854e') : winter ? (z > 0.8 ? '#d9cdbf' : '#c4b6aa') : z > 0.9 ? '#b98f58' : z < 0.12 ? '#e0bd84' : '#cfa76c'; g!.fillRect(a, b, 1, 1); }
+    }
+    this.wege.set(p, c); return c;
+  }
+
+  // ---------- Effekte ----------
+  spritz(x: number, y: number, f: string[], n = 8, kraft = 1): void { if (this.funken.length > 400) return; for (let i = 0; i < n; i++) this.funken.push({ x, y, vx: (Math.random() - 0.5) * 60 * kraft, vy: (-30 - Math.random() * 50) * kraft, t: 0.5 + Math.random() * 0.4, f: f[(Math.random() * f.length) | 0]!, schwer: true }); }
+  sage(x: number, y: number, text: string, bild?: HTMLCanvasElement, f = '#fff6da', gross = false): void { if (this.schrift.length > 60) this.schrift.shift(); this.schrift.push({ x, y, t: 0, text, bild, f, gross }); }
+  ruettle(feld: number): void { this.wackel.set(feld, this.t); }
+  gebaut(h: Haus): void { this.neu.set(h.id, this.t); this.spritz((h.x + 1) * F, (h.y + 2) * F, ['#e8d5a8', '#c9a878', '#ffffff'], 16); }
+
+  // ---------- Leute ----------
+  private besetze(): void {
+    const da = new Map<number, Figur[]>(); for (const f of this.leute) { const l = da.get(f.haus.id); if (l) l.push(f); else da.set(f.haus.id, [f]); }
+    const alle: Figur[] = [], zahl = this.s.z.haeuser.length;
+    for (const h of this.s.z.haeuser) {
+      const n = h.typ === 'steinkreis' ? 0 : zahl > 110 ? (h.id % 2) : zahl > 24 || h.typ === 'haus' ? 1 : 2, l = da.get(h.id) ?? [];
+      while (l.length < n) { const q = Math.random(); l.push({ x: (h.x + 1) * F, y: (h.y + 2) * F + 2, zx: (h.x + 1) * F, zy: (h.y + 2) * F + 2, haus: h, stufe: l.length % 2, ruhe: Math.random() * 3, was: null, ph: q * 9, frau: Math.random() < 0.5, hut: BERUFE[h.typ][(Math.random() * BERUFE[h.typ].length) | 0]!, links: false }); }
+      alle.push(...l.slice(0, n));
+    }
+    this.leute = alle;
+  }
+  private ziel(f: Figur): void {
+    const h = f.haus, d = DEF[h.typ]; f.stufe = (f.stufe + 1) % 2; const tuer = (): void => { f.zx = (h.x + 0.5 + Math.random()) * F; f.zy = (h.y + 2) * F + 3; };
+    if (f.stufe === 0) { f.was = d.lage ? Object.keys(d.raus!)[0] as Ware : f.was && h.typ === 'traeger' ? null : d.rein ? Object.keys(d.rein)[0] as Ware : null; tuer(); return; }
+    f.was = null; // hinaus: zum Rohstoff, zur Burg oder zu einem Nachbarn
+    if (d.lage && Math.random() < 0.7) {
+      for (let v = 0; v < 24; v++) { const x = h.x - 4 + ((Math.random() * 10) | 0), y = h.y - 4 + ((Math.random() * 10) | 0); if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1) continue; const n = this.s.karte.natur[y * B + x]!, b = this.s.karte.boden[y * B + x]!;
+        const ok = d.lage === 'wald' ? n === EICHE || n === TANNE : d.lage === 'fels' ? n === FELS : d.lage === 'ader' ? n === ADER : d.lage === 'wasser' ? b === SAND || (b === GRAS && this.s.karte.boden[(y + 1) * B + x]! <= FLACH) : b === GRAS && !n && !this.s.hausAuf(x, y);
+        if (ok && !this.s.hausAuf(x, y) && this.s.mein(x, y)) { f.zx = x * F + 13; f.zy = y * F + 15; return; } }
+    }
+    if (d.raus) f.was = Object.keys(d.raus)[0] as Ware;
+    if (h.typ === 'traeger' && this.s.z.haeuser.length > 1) { const q = this.s.z.haeuser[(Math.random() * this.s.z.haeuser.length) | 0]!; if (Math.hypot(q.x - h.x, q.y - h.y) < 9) { f.zx = (q.x + 1) * F; f.zy = (q.y + 2) * F + 3; const w = Object.keys(DEF[q.typ].raus ?? {})[0] as Ware | undefined; f.was = w ?? null; return; } }
+    f.zx = 45 * F + (Math.random() - 0.5) * 24; f.zy = 47 * F + Math.random() * 8;
+  }
+
+  // ---------- Bild ----------
+  zeichne(dt: number): void {
+    this.t += dt; const s = this.s, z = s.z, d = devicePixelRatio || 1, W = Math.round(this.c.clientWidth * d), H = Math.round(this.c.clientHeight * d); if (!W || !H) return;
+    const lb = Math.ceil(W / this.zoom / 2) * 2, lh = Math.ceil(H / this.zoom / 2) * 2; if (this.klein.width !== lb || this.klein.height !== lh) { this.klein.width = lb; this.klein.height = lh; }
+    if (this.c.width !== W || this.c.height !== H) { this.c.width = this.o.width = W; this.c.height = this.o.height = H; }
+    const rand = 20; this.x = Math.max(-rand, Math.min(B * F + rand, this.x)); this.y = Math.max(-rand, Math.min(B * F + rand, this.y));
+    const zeit = this.zeit(), winter = zeit === 3, farbe = STAEMME[z.stamm]!.farbe, neu = z.haeuser.length + ':' + z.nr + ':' + z.land.length + ':' + winter;
+    if (neu !== this.stand) { this.stand = neu; this.pfad = []; this.legeWege(); this.besetze(); }
+    const g = this.klein.getContext('2d')!, x0 = Math.round(this.x) - lb / 2, y0 = Math.round(this.y) - lh / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = winter ? '#4f94c4' : '#3484c0'; g.fillRect(0, 0, lb, lh); g.translate(-x0, -y0);
+    const pa = Math.max(0, Math.floor(x0 / CP)), pe = Math.min(REIHE - 1, Math.floor((x0 + lb) / CP)), qa = Math.max(0, Math.floor(y0 / CP)), qe = Math.min(REIHE - 1, Math.floor((y0 + lh) / CP));
+    const meins = new Set(z.land), rand1 = new Set<number>(); for (let p = 0; p < REIHE * REIHE; p++) if (s.kaufbar(p)) rand1.add(p);
+    for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) { const n = q * REIHE + p; if (!meins.has(n) && !rand1.has(n)) continue; g.drawImage(this.boden(n, zeit), p * CP, q * CP); const w = this.weg(n, winter); if (w) g.drawImage(w, p * CP, q * CP); }
+    const ax = Math.max(0, Math.floor(x0 / F) - 1), ex = Math.min(B - 1, Math.floor((x0 + lb) / F) + 1), ay = Math.max(0, Math.floor(y0 / F) - 1), ey = Math.min(B - 1, Math.floor((y0 + lh) / F) + 3);
+    // Glitzern auf dem Wasser
+    if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = zufall(x, y, 70), t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } }
+    // alles Aufrechte nach Reihen ordnen
+    const reihen: (() => void)[][] = Array.from({ length: ey - ay + 4 }, () => []), leg = (y: number, f: () => void): void => { reihen[Math.max(0, Math.min(reihen.length - 1, Math.floor(y) - ay))]!.push(f); };
+    const bild = Math.floor(this.t * 3) % 2;
+    for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) {
+      const k = y * B + x, n = s.karte.natur[k]!; if (!n || n === BLUME || s.hausAuf(x, y) || s.inBurg(x, y)) continue; const p = stueckVon(x, y); if (!meins.has(p) && !rand1.has(p)) continue;
+      const art = (zufall(x, y, 80) * 3) | 0, leerer = s.leerBis(x, y), w = this.wackel.get(k), dx = w !== undefined && this.t - w < 0.25 ? Math.round(Math.sin((this.t - w) * 50) * 2) : 0, jx = Math.round((zufall(x, y, 81) - 0.5) * 5), jy = Math.round((zufall(x, y, 82) - 0.5) * 4);
+      const b = leerer ? Bi.stumpf(zeit) : n === EICHE ? Bi.eiche(zeit, art) : n === TANNE ? Bi.tanne(zeit, art) : n === BUSCH ? Bi.busch(zeit, art) : Bi.fels(zeit, art, n === ADER);
+      if (leerer && (n === FELS || n === ADER)) continue;
+      leg(y, () => { this.schatten(g, x * F + 8 + jx, y * F + 14 + jy, b.width * 0.42); g.drawImage(b, x * F + 8 - (b.width >> 1) + dx + jx, y * F + 16 - b.height + jy); });
+    }
+    leg(45, () => { g.fillStyle = '#1a203040'; g.fillRect(43 * F + 4, 46 * F - 4, 66, 7); g.drawImage(Bi.burgbild(farbe, winter, bild), 43 * F - 2, 46 * F - 74); });
+    leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(47 * F + 4, 48 * F - 3, 34, 5); g.drawImage(Bi.malbild(z.mal, farbe, winter), 47 * F - 2, 48 * F - 62); });
+    for (const h of z.haeuser) {
+      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0), a = this.t - (this.neu.get(h.id) ?? -9);
+      leg(h.y + 1, () => {
+        const X = h.x * F - 1, Y = (h.y + 2) * F - 45; g.fillStyle = '#1a203040'; g.fillRect(X + 4, Y + 42, 32, 5);
+        if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + 46 - 46 * k, 34 * (2 - k), 46 * k); } else g.drawImage(b, X, Y);
+        if (h.typ !== 'steinkreis') { const n = h.st >= 50 ? 3 : h.st >= 25 ? 2 : h.st >= 10 ? 1 : 0; for (let i = 0; i < n; i++) { g.fillStyle = '#7a4a14'; g.fillRect(X + 12 + i * 5 - n * 2 + 2, Y + 43, 5, 4); g.fillStyle = '#ffd048'; g.fillRect(X + 13 + i * 5 - n * 2 + 2, Y + 44, 3, 2); } }
+        if (this.wahl === h) { g.strokeStyle = bild ? '#ffffff' : '#ffe07a'; g.strokeRect(h.x * F - 0.5, h.y * F - 0.5, 33, 33); }
+      });
+    }
+    // Leute laufen
+    const v = dt * 20 * (s.z.zeit < s.z.segenBis ? 2 : 1);
+    for (const f of this.leute) {
+      if (f.ruhe > 0) { f.ruhe -= dt; if (f.ruhe <= 0) this.ziel(f); } else { const dx = f.zx - f.x, dy = f.zy - f.y, l = Math.hypot(dx, dy); if (l < v + 0.5) { f.ruhe = f.stufe ? 1.2 + Math.random() * 2 : 0.5 + Math.random(); if (f.stufe && DEF[f.haus.typ].lage && !f.was && Math.random() < 0.8) this.spritz(f.x, f.y - 6, DEF[f.haus.typ].lage === 'wald' ? ['#c98d52', '#7cc850'] : DEF[f.haus.typ].lage === 'wasser' ? ['#bdf0fa', '#ffffff'] : DEF[f.haus.typ].lage === 'wiese' ? ['#ffd95c', '#a8762c'] : ['#dcd8cc', '#8f8790'], 4, 0.6); } else { f.x += (dx / l) * v; f.y += (dy / l) * v; f.links = dx < 0; f.ph += dt * 7; } }
+      if (f.x < x0 - 10 || f.x > x0 + lb + 10 || f.y < y0 - 5 || f.y > y0 + lh + 20) continue;
+      const steht = f.ruhe > 0, b = Bi.leutebild(farbe, f.hut, f.frau, steht ? (f.stufe && !f.was ? (Math.floor(this.t * 5 + f.ph) % 2) : 0) : 1 + (Math.floor(f.ph) % 2), f.links, !!f.was && !steht);
+      leg(f.y / F, () => { this.schatten(g, f.x, f.y, 4); g.drawImage(b, Math.round(f.x) - 6, Math.round(f.y) - 16); if (f.was && !steht) g.drawImage(Bi.zeichen(f.was), Math.round(f.x) - 5, Math.round(f.y) - 25, 10, 10); });
+    }
+    if (z.hirsch) { const h = z.hirsch, hx = h.x * F + 8 + Math.round(Math.sin(this.t * 0.9) * 9), hy = h.y * F + 14; leg(h.y, () => { this.schatten(g, hx, hy, 8); g.drawImage(Bi.hirschbild(true, Math.floor(this.t * 4) % 2, Math.cos(this.t * 0.9) < 0), hx - 11, hy - 18); }); if (Math.random() < dt * 14) this.funken.push({ x: hx + (Math.random() - 0.5) * 22, y: hy - Math.random() * 20, vx: 0, vy: -9, t: 0.7, f: Math.random() < 0.5 ? '#fff2a8' : '#ffd048', schwer: false }); }
+    // Funde und Grenzsteine
+    for (const p of rand1) { const f = s.karte.fund[p], x = (p % REIHE) * CP + CP / 2, y = ((p / REIHE) | 0) * CP + CP / 2; if (f === 1) leg(y / F, () => g.drawImage(Bi.truhe(), x - 8, y - 12)); if (f === 2) leg(y / F, () => { g.drawImage(Bi.dorfbild(winter), x - 34, y - 36); g.drawImage(Bi.dorfbild(winter), x + 2, y - 30); }); if (f === 3) leg(y / F, () => { g.drawImage(Bi.zelt(), x - 26, y - 20); g.drawImage(Bi.zelt(), x + 2, y - 14); }); }
+    for (const p of z.land) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n)) continue; for (let i = 0; i <= 4; i++) { const gx = X + ux * CP + lx * i * 40, gy = Y + uy * CP + ly * i * 40, k = Math.floor(Math.max(0, Math.min(B * F - 1, gy - 1)) / F) * B + Math.floor(Math.max(0, Math.min(B * F - 1, gx - 1)) / F); if (s.karte.boden[k]! > FLACH) leg((gy - 1) / F, () => g.drawImage(Bi.grenzbild(farbe, winter), gx - 4, gy - 12)); } } }
+    for (const r of reihen) for (const f of r) f();
+    // Rauch
+    for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]!, vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' ? '#8a8096' : '#e8e4ec', schwer: false }); }
+    for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
+    // Kaufbares Land liegt im Schatten, der Rest unter Wolken
+    for (let q = qa - 1; q <= qe + 1; q++) for (let p = pa - 1; p <= pe + 1; p++) {
+      const drin = p >= 0 && q >= 0 && p < REIHE && q < REIHE, n = q * REIHE + p; if (drin && meins.has(n)) continue;
+      if (drin && rand1.has(n)) { g.fillStyle = this.land === n ? '#1c285030' : '#1c285078'; g.fillRect(p * CP, q * CP, CP, CP); if (this.land === n) { g.strokeStyle = '#fff2a8'; g.setLineDash([6, 4]); g.lineDashOffset = -this.t * 12; g.strokeRect(p * CP + 2.5, q * CP + 2.5, CP - 5, CP - 5); g.setLineDash([]); } }
+      else if (drin) { const r = Math.floor(this.t * 4) % CP; g.save(); g.beginPath(); g.rect(p * CP, q * CP, CP, CP); g.clip(); g.drawImage(this.dunst, p * CP + r, q * CP); g.drawImage(this.dunst, p * CP + r - CP, q * CP); g.restore(); }
+    }
+    // Wolkenrand über dem kaufbaren Land weich ausfransen
+    for (const p of rand1) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n) || rand1.has(n) || n < 0 || n >= 81 || Math.abs((n % REIHE) - (p % REIHE)) > 1) continue; for (let i = 0; i < 12; i++) { const r = 6 + zufall(p, i, n) * 8 + Math.sin(this.t + i) * 1.5, u = X + ux * CP + lx * (i * 14 + 3), w = Y + uy * CP + ly * (i * 14 + 3); g.fillStyle = i % 3 ? '#7887b0' : '#8fa0c4'; g.beginPath(); g.ellipse(Math.round(u), Math.round(w), Math.round(r), Math.round(r * 0.8), 0, 0, 7); g.fill(); } } }
+    if (winter) { g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { const q = zufall(i, 1, 90), w = zufall(i, 2, 90), u = ((q * 997 + this.t * (6 + q * 8) + Math.sin(this.t + i) * 5) % lb + lb) % lb, y = (w * 991 + this.t * (18 + w * 16)) % lh; g.fillRect(x0 + (u | 0), y0 + (y | 0), i % 4 ? 1 : 2, i % 4 ? 1 : 2); } }
+    if (z.zeit < z.segenBis) { g.fillStyle = '#ffe07a18'; g.fillRect(x0, y0, lb, lh); if (Math.random() < dt * 30) this.funken.push({ x: x0 + Math.random() * lb, y: y0 + Math.random() * lh, vx: 0, vy: -14, t: 1, f: '#a8f4ff', schwer: false }); }
+    // Bauvorschau
+    if (this.bau && this.maus.da) {
+      const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by); g.globalAlpha = 0.8; g.drawImage(Bi.hausbild(this.bau, farbe, winter), bx * F - 1, (by + 2) * F - 45); g.globalAlpha = 1; g.fillStyle = nein ? '#ff3a3a50' : '#7cff6a40'; g.fillRect(bx * F, by * F, 32, 32); g.strokeStyle = nein ? '#ff6a5a' : '#d8ffb0'; g.strokeRect(bx * F + 0.5, by * F + 0.5, 31, 31);
+      if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, 6.5 * F, 6.5 * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+    }
+    this.g.imageSmoothingEnabled = false; this.g.drawImage(this.klein, Math.round(W / 2 - (lb / 2) * this.zoom), Math.round(H / 2 - (lh / 2) * this.zoom), lb * this.zoom, lh * this.zoom);
+    this.schreibe(dt, rand1, d);
+  }
+  private schatten(g: CanvasRenderingContext2D, x: number, y: number, r: number): void { g.fillStyle = '#1a203040'; x = Math.round(x); y = Math.round(y); r = Math.round(r); g.fillRect(x - r + 1, y - 2, r * 2 - 1, 4); g.fillRect(x - r, y - 1, r * 2 + 1, 2); }
+  private text(t: string, x: number, y: number, f: string, gr: number): void { const g = this.go; g.font = `${gr}px Pixel, monospace`; g.lineWidth = Math.max(3, gr * 0.22); g.strokeStyle = '#2a1b26'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = f; g.fillText(t, x, y); }
+  /** Schrift in voller Auflösung über dem Pixelbild */
+  private schreibe(dt: number, rand1: Set<number>, d: number): void {
+    const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
+    for (const p of rand1) {
+      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
+      const pr = Object.entries(s.landPreis(p)) as [Ware, number][], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; const nah = this.land === p; g.globalAlpha = nah ? 1 : 0.86;
+      g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
+      g.textAlign = 'center'; this.text(s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, s.karte.fund[p] === 3 ? '#ff9a8a' : '#ffe9a8', gr); y += h * 1.05; g.textAlign = 'left';
+      for (const [w, n] of pr) { g.drawImage(Bi.zeichen(w), m.x - gr * 2.9, y - gr * 0.7, gr * 1.4, gr * 1.4); this.text(kurz(n), m.x - gr * 1.2, y, s.z.w[w] >= n ? '#c8ff9a' : '#ff9a8a', gr); y += h; }
+    }
+    if (this.bau && this.maus.da) { const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), q = this.schirm((bx + 1) * F, by * F - 16); g.textAlign = 'center'; const k = s.lage(this.bau, bx, by) * (1 + s.traegerBei(bx, by)); this.text(nein ?? (DEF[this.bau].raus ? `${Math.round(k * 100)} %` : 'Hier bauen'), q.x, q.y, nein ? '#ff9a8a' : k >= 1.2 ? '#c8ff9a' : k >= 0.8 ? '#fff2a8' : '#ffc07a', gr * 1.25); }
+    g.textAlign = 'left';
+    for (const q of this.schrift) { q.t += dt; const m = this.schirm(q.x, q.y - q.t * 22), gg = gr * (q.gross ? 1.6 : 1.1) * (q.t < 0.1 ? 0.7 + q.t * 4 : 1); g.globalAlpha = Math.min(1, (q.gross ? 2.2 : 1.1) - q.t) ; if (g.globalAlpha <= 0) continue; g.font = `${gg}px Pixel, monospace`; const b = g.measureText(q.text).width + (q.bild ? gg * 1.3 : 0); this.text(q.text, m.x - b / 2, m.y, q.f, gg); if (q.bild) g.drawImage(q.bild, m.x + b / 2 - gg * 1.1, m.y - gg * 0.65, gg * 1.25, gg * 1.25); }
+    g.globalAlpha = 1; this.schrift = this.schrift.filter((q) => q.t < (q.gross ? 2.2 : 1.1));
+    // Zwischendurch zeigen Häuser, was sie schaffen
+    this.uhr -= dt; if (this.uhr < 0 && s.z.haeuser.length) { this.uhr = Math.max(0.12, 1.6 / Math.sqrt(s.z.haeuser.length)); const h = s.z.haeuser[(Math.random() * s.z.haeuser.length) | 0]!, r = DEF[h.typ].raus; if (r && this.zoom >= 2 * d) { const w = WAREN.find((q) => r[q])!, n = r[w]! * s.kraft(h) * (s.last.get(h.id) ?? 1) * 2; if (n > 0.05) this.sage((h.x + 1) * F, h.y * F - 8, '+' + kurz(n), Bi.zeichen(w)); } }
+  }
+}

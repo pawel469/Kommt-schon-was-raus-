@@ -1,8 +1,8 @@
 # Grenzstein
 
-Ein Aufbau-Strategiespiel im Browser, im Geist der klassischen Siedlerspiele, mit eigener Welt und eigenen Regeln. Du setzt Gebäude, deine Siedler erledigen den Rest: planieren, tragen, bauen, ernten, schmieden, kämpfen.
+Ein Incremental-Spiel von oben mit Pixelgrafik. Du klickst Bäume, baust ein Dorf, wertest es auf, kaufst Land und fängst auf neuen Inseln stärker wieder an. Deine Leute arbeiten weiter, auch wenn das Spiel zu ist.
 
-**Das Besondere:** Das Land gehört, wem die Grenzsteine gehören. Und im Winter friert das Wasser zu: Aus dem schützenden Fluss wird eine Straße, für dich und für deine Feinde.
+**Das Besondere:** Der Platz zählt. Wo ein Gebäude steht, entscheidet, wie viel es schafft.
 
 ## Starten
 
@@ -11,24 +11,25 @@ npm install
 npm run build
 ```
 
-Danach `dist/index.html` im Browser öffnen. Die Datei enthält alles und läuft auch ohne Internet.
+Danach `dist/index.html` im Browser öffnen. Die Datei enthält alles und läuft auch ohne Internet. Die frühere 3D-Fassung, ein Aufbau-Strategiespiel in Echtzeit, liegt daneben als `dist/3d.html`.
 
 ## Befehle
 
 | Befehl | Zweck |
 |---|---|
-| `npm run build` | fertige Einzeldatei bauen |
+| `npm run build` | beide Einzeldateien bauen |
 | `npm run typen` | Typen prüfen |
 | `npm test` | Regeln, Spielstände, Anleitung und ganze Partien prüfen |
 | `npm run klicken` | echte Klicks und Fingertipps im Browser (braucht Playwright) |
-| `npm run bilder` | Prüfbilder für PC, Handy hoch und quer (braucht Playwright) |
-| `npm run partien` | Computer gegen Computer, für die Balance |
+| `npm run bilder` | Prüfbilder der 3D-Fassung für PC, Handy hoch und quer (braucht Playwright) |
+| `npm run tempo` | ein Testspieler misst, wie schnell es vorangeht |
+| `npm run partien` | 3D-Fassung: Computer gegen Computer |
 
 ## Aufbau
 
-- `src/sim` Spielregeln ohne Grafik, bei gleicher Saat immer gleich
-- `src/render` Darstellung mit Three.js, liest die Welt nur
-- `src/ui` Bedienung, `src/audio` erzeugte Klänge und Musik
+- `src/pixel` das Spiel: `daten.ts` Zahlen, `regeln.ts` Regeln, `karte.ts` Insel, `bilder.ts` Pixelbilder, `zeichnen.ts` Darstellung, `oberflaeche.ts` Bedienung
+- `src/audio` erzeugte Klänge und Musik, für beide Fassungen
+- `src/sim`, `src/render`, `src/ui` die 3D-Fassung
 - `docs/SPIELKONZEPT.md` was das Spiel sein soll, `docs/ARBEITSPLAN.md` was als Nächstes kommt, `docs/ARBEITSSTAND.md` was fertig ist
 
-Alle Modelle, Klänge und Musik entstehen im Programm selbst.
+Alle Bilder, Klänge und Musik entstehen im Programm selbst. Schrift im Pixelspiel: Jersey 15 (SIL Open Font License 1.1).
