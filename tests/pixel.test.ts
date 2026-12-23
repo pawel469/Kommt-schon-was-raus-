@@ -2,6 +2,7 @@
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { fehlt, sage, setzeTafel, stelleSprache, wunschSprache } from '../src/pixel/sprache.ts'; import { EN } from '../src/pixel/texte/en.ts'; import { ES } from '../src/pixel/texte/es.ts'; import { FR } from '../src/pixel/texte/fr.ts';
 import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, WUCHS } from '../src/pixel/daten.ts';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, STAEMME, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
@@ -386,4 +387,13 @@ test('Schatzkammer: Paare entdeckt man selbst, im Kampf ist zu, und alles bleibt
   const alt = JSON.parse(s.speichere()); delete alt.schatz; const t = lade(JSON.stringify(alt))!; assert.deepEqual(t.z.schatz, { auf: [], paare: [] }); assert.equal(schatzZahl(t), 5); assert.equal(stelleAuf(t, 'wal'), null);
   for (const q of [null, 7, { auf: 'x' }, { auf: ['wal', 'wal', 'xy', 'hain', 'baer', 'molch', 'krake', 'riese'], paare: ['quatsch', 'see'] }]) { const u = lade(JSON.stringify({ ...alt, schatz: q }))!; assert.ok(u.z.schatz.auf.length <= 5); assert.ok(!u.z.schatz.paare.includes('quatsch')); assert.ok(u.global() > 0); }
   const n = new Spiel(neuerStand(2)), hoert: string[] = []; n.ereignis = (a) => hoert.push(a); assert.ok(!reiterDa(n).includes('schatz')); assert.match(stelleAuf(n, 'dornen')!, /noch nicht/); n.z.ziel = 9; n.sekunde(); n.stelleDich(); n.schlage(1e6); assert.ok(hoert.includes('trophaee')); assert.ok(reiterDa(n).includes('schatz')); assert.equal(schatzZahl(n), 1); assert.equal(stelleAuf(n, 'dornen'), null); assert.equal(schatzZahl(n), 0);
+});
+test('Sprachen: Sätze, Zahlen, Namen und Bruchstücke werden übersetzt, Unbekanntes bleibt deutsch', () => {
+  stelleSprache('en'); setzeTafel({ 'Besitze {0} {1}': 'Own {0} {1}', 'Besitze {0}': 'Own {0}', Eisen: 'iron', 'Erfolg:': 'Achievement:', 'Großer Tag': 'Big day', 'Alles arbeitet {0} % schneller': 'Everything works {0}% faster', 'Von {0} nach {1}': 'To {1} from {0}', 'Ihre Raben fangen deine Schläge ab': 'Her ravens catch your blows', Holz: 'wood' });
+  assert.equal(sage('Besitze 1,5 Mio. Eisen'), 'Own 1.5M iron'); assert.equal(sage('Erfolg: Großer Tag (+3 %)'), 'Achievement: Big day (+3%)'); assert.equal(sage('Alles arbeitet 15 % schneller. Ihre Raben fangen deine Schläge ab.'), 'Everything works 15% faster. Her ravens catch your blows.'); assert.equal(sage('Von Holz nach Eisen'), 'To iron from wood'); assert.equal(sage('10 000'), '10,000'); assert.equal(sage('2,45 Tsd.'), '2.45K'); assert.equal(sage(' Holz '), ' wood ');
+  assert.equal(fehlt.size, 0); assert.equal(sage('Das kennt keiner'), 'Das kennt keiner'); assert.ok(fehlt.has('Das kennt keiner')); assert.equal(wunschSprache('fr-CA'), 'fr'); assert.equal(wunschSprache('it'), 'en'); stelleSprache('de'); assert.equal(sage('Besitze 1,5 Mio. Eisen'), 'Besitze 1,5 Mio. Eisen');
+});
+test('Sprachen: jeder Text aus dem Code steht in allen Tafeln, mit denselben Lücken', async () => {
+  const { sammle } = await import('../werkzeuge/texte.mjs' as string) as { sammle: () => Map<string, string> }, alle = [...sammle().keys()], luecken = (t: string): string => [...new Set(t.match(/\{\d+\}/g) ?? [])].sort().join();
+  for (const t of [EN, ES, FR]) { assert.deepEqual(alle.filter((k) => !(k in t)), []); for (const k in t) { assert.equal(luecken(t[k]!), luecken(k), k); assert.ok(t[k]!.trim(), k); } }
 });

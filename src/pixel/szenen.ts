@@ -1,4 +1,5 @@
 // Das Leben in den Menüs: über jeder Tafel eine kleine Bühne, auf der jemand wohnt, arbeitet und etwas zu sagen hat
+import { sage } from './sprache.ts';
 import { DEF, STAEMME, nacht } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { INSELN } from './reich.ts';
@@ -160,7 +161,7 @@ export function spieleSzene(s: Spiel, reiter: Reiter, nachtAn: boolean, jetzt = 
   if (reiter !== wer) { wer = reiter; start = jetzt; satz = 0; zuletzt = 0; sprichtBis = 0; }
   if (jetzt - zuletzt < 90 || (ruhig && zuletzt)) return; zuletzt = jetzt;
   if (c.width !== B) { c.width = B; c.height = H; } const g = c.getContext('2d')!, t = (jetzt - start) / 1000 + 4; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
-  const l = sprueche(s, reiter), nr = Math.floor((t - 4) / 11); if (!sprichtBis || nr !== satz) { satz = nr; text = l[nr % l.length]!; sprichtBis = jetzt + 400 + text.length * 45; if (p.textContent !== text) p.textContent = text; }
+  const l = sprueche(s, reiter), nr = Math.floor((t - 4) / 11); if (!sprichtBis || nr !== satz) { satz = nr; text = sage(l[nr % l.length]!); sprichtBis = jetzt + 400 + text.length * 45; if (p.textContent !== text) p.textContent = text; }
   p.className = jetzt > sprichtBis + 3000 && !ruhig ? 'still' : '';
   BUEHNE[reiter](g, s, t, STAEMME[s.z.stamm]!.farbe, s.dunkel() ? 1 : nachtAn ? nacht(s.z.zeit) : 0);
   const spricht = jetzt < sprichtBis && Math.floor(jetzt / 130) % 2 === 0, hoch = jetzt < freut ? Math.abs(Math.sin((freut - jetzt) / 75)) * 4 : Math.sin(t * 1.8) > 0.6 ? 1 : 0;

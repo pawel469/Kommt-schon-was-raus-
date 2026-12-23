@@ -5,6 +5,8 @@ import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from '.
 import type { Laut } from './klang.ts';
 import { freue, spieleSzene, tapeziere } from './szenen.ts';
 import { schichtVon } from './musik.ts';
+import { SPRACHEN, fehlt, setzeTafel, sprache, stelleSprache, wunschSprache } from './sprache.ts';
+import type { Sprache } from './sprache.ts';
 import { AUFGABEN, BURG_NAMEN, DEF, STAEMME, WNAME, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
@@ -38,6 +40,9 @@ let s = kulisse();
 const c = document.getElementById('welt') as HTMLCanvasElement, welt = new Bildwelt(s, c, document.getElementById('schrift') as HTMLCanvasElement);
 const l: Ui.Lage = { reiter: 'bauen', bau: null, wahl: null, nacht: true, gesehen: new Set() };
 const F = 16;
+function sprich(w: Sprache): void { stelleSprache(w); document.documentElement.lang = w; Ui.neuSprechen(); }
+{ const w = lies('grenzstein-sprache'); sprich(SPRACHEN.find(([k]) => k === w)?.[0] ?? (pruefen ? 'de' : wunschSprache())); }
+document.addEventListener('click', (e) => { const w = (e.target as Element).closest<HTMLElement>('[data-sprache]')?.dataset.sprache as Sprache | undefined; if (!w || w === sprache()) return; schreib('grenzstein-sprache', w); sprich(w); male(); });
 { const q = lies('grenzstein-klang'), v = lies('grenzstein-ton'); try { if (q) { const w = JSON.parse(q) as Record<string, unknown>; for (const k of ['musik', 'ton', 'natur'] as const) if (typeof w[k] === 'number') laut[k] = Math.max(0, Math.min(100, w[k])); laut.stumm = w.stumm === true; l.nacht = welt.nachtAn = w.nacht !== false; } else if (v) { if (v[0] === '0') laut.ton = laut.natur = 0; if (v[1] === '0') laut.musik = 0; l.nacht = welt.nachtAn = v[2] !== '0'; } } catch { /* dann eben die Vorgaben */ } }
 const merke = (): void => { stelle(); schreib('grenzstein-klang', JSON.stringify({ ...laut, nacht: l.nacht })); };
 const stumm = (): void => { laut.stumm = !laut.stumm; wecke(); merke(); Ui.melde(laut.stumm ? 'Ton aus' : 'Ton an'); male(); };
@@ -332,5 +337,5 @@ addEventListener('pagehide', sichere); document.addEventListener('visibilitychan
 // Auch ein geladenes Spiel klingt nach dem ersten Klick oder Tastendruck
 addEventListener('pointerdown', wecke); addEventListener('keydown', wecke);
 rahme();
-if (pruefen) Object.assign(window as unknown as Record<string, unknown>, { spiel: s, welt, lage: l, malen: male });
+if (pruefen) Object.assign(window as unknown as Record<string, unknown>, { spiel: s, welt, lage: l, malen: male, zeige: () => Ui.male(s, l), sprachen: { stelle: sprich, tafel: setzeTafel, fehlt } });
 tapeziere(); void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);

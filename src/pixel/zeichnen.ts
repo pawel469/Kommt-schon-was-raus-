@@ -1,4 +1,5 @@
 // Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
+import { sage } from './sprache.ts';
 import { festlichter, legeFeldzug, maleKoenig } from './festbild.ts';
 import { HEIMAT, PROVINZEN, festung, provinzBei, stuecke } from './festland.ts';
 import { legeSchutz, maleDeiche, schutzlichter } from './schutzbild.ts';
@@ -322,7 +323,7 @@ export class Bildwelt {
   /** Fährt gerade ein Boot im Bild? */
   bootNah(): boolean { return this.boote.some((b) => Math.abs(b.x - this.x) < 220 && Math.abs(b.y - this.y) < 130); }
   private schatten(g: CanvasRenderingContext2D, x: number, y: number, r: number): void { g.fillStyle = '#1a203040'; x = Math.round(x); y = Math.round(y); r = Math.round(r); g.fillRect(x - r + 1, y - 2, r * 2 - 1, 4); g.fillRect(x - r, y - 1, r * 2 + 1, 2); }
-  private text(t: string, x: number, y: number, f: string, gr: number): void { const g = this.go; g.font = `${gr}px Pixel, monospace`; g.lineWidth = Math.max(3, gr * 0.22); g.strokeStyle = '#2a1b26'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = f; g.fillText(t, x, y); }
+  private text(t: string, x: number, y: number, f: string, gr: number): void { t = sage(t); const g = this.go; g.font = `${gr}px Pixel, monospace`; g.lineWidth = Math.max(3, gr * 0.22); g.strokeStyle = '#2a1b26'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = f; g.fillText(t, x, y); }
   /** Schrift in voller Auflösung über dem Pixelbild */
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);

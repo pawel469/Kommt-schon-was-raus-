@@ -14,6 +14,7 @@ import type { Reiter } from './reiter.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { kurz } from './regeln.ts';
 import { laut } from './klang.ts';
+import { sage, uebersetze } from './sprache.ts';
 import { burgbild, fundbild, hausbild, malbild, schiffbild, url } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
@@ -44,7 +45,9 @@ function gleiche(alt: Node, neu: Node): void {
   for (let i = n.length; i < a.length; i++) alt.removeChild(a[i]!);
 }
 const zuletzt = new Map<string, string>();
-function setze(id: string, html: string): void { if (zuletzt.get(id) === html) return; zuletzt.set(id, html); const t = document.createElement('template'); t.innerHTML = html; gleiche($(id), t.content); }
+function setze(id: string, html: string): void { if (zuletzt.get(id) === html) return; zuletzt.set(id, html); const t = document.createElement('template'); t.innerHTML = html; uebersetze(t.content); gleiche($(id), t.content); }
+/** Nach einem Sprachwechsel wird alles neu geschrieben */
+export const neuSprechen = (): void => { zuletzt.clear(); };
 
 const jeSek = (n: number): string => `${n < 0 ? '−' : '+'}${kurz(Math.abs(n))}/s`;
 
@@ -207,10 +210,10 @@ function haustafel(s: Spiel, h: Haus): string {
 }
 
 export const stille = (): void => { $('meldungen').innerHTML = ''; };
-export function melde(text: string, nein = false): void { const m = $('meldungen'), d = document.createElement('div'); if (nein) d.className = 'nein'; d.textContent = text; for (const q of [...m.children]) if (q.textContent === text) q.remove(); m.append(d); while (m.children.length > 3) m.firstChild!.remove(); setTimeout(() => d.remove(), (nein ? 1200 : 3000) + text.length * (nein ? 25 : 35)); }
+export function melde(text: string, nein = false): void { const m = $('meldungen'), d = document.createElement('div'); if (nein) d.className = 'nein'; text = sage(text); d.textContent = text; for (const q of [...m.children]) if (q.textContent === text) q.remove(); m.append(d); while (m.children.length > 3) m.firstChild!.remove(); setTimeout(() => d.remove(), (nein ? 1200 : 3000) + text.length * (nein ? 25 : 35)); }
 
 let aufWahl = 0, inselWahl = '';
-export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'), titel = (): string => d.querySelector('h1, h2')?.textContent ?? '', vorher = titel(), stelle = d.querySelector('.tafel')?.scrollTop ?? 0; d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus({ preventScroll: true }); if (html && titel() === vorher) d.querySelector('.tafel')!.scrollTop = stelle; }
+export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'), titel = (): string => d.querySelector('h1, h2')?.textContent ?? '', vorher = titel(), stelle = d.querySelector('.tafel')?.scrollTop ?? 0; d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; uebersetze(d); d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus({ preventScroll: true }); if (html && titel() === vorher) d.querySelector('.tafel')!.scrollTop = stelle; }
 export const offenerDialog = (): boolean => $('dialog').className === 'auf';
 const staemme = (): string => `<div class="staemme">${STAEMME.map((v, i) => `<button data-w="stamm${i}" class="${aufWahl === i ? 'an' : ''}"><img src="${url(burgbild(v.farbe, false, 0, 4))}" alt=""><b>${v.name}</b>${v.text}<br><em>${DEF[eigenbau(i)].name}</em></button>`).join('')}</div>`;
 export function willkommen(start: number, fertig: (stamm: number, lehre: boolean) => void, zurueck: () => void): void {
