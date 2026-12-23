@@ -11,5 +11,6 @@
 9. **Festland** (fertig): letzter Durchlauf mit neun Provinzen, acht Festungen und dem Nebelkönig.
 10. **Startmenü und Lehrzeit** (fertig): Titelbild, drei Spielstände, langsame erste Insel als Tutorial mit Marthe.
 11. **Besuch am Tor** (fertig): kleine Bitten füllen ruhige Minuten, das Gästebuch bleibt für immer.
+12. **Naturwesen** (fertig): vier Gegner auf der ersten Insel, die ohne dauerhafte Wehr gewinnen.
 
 Die 3D-Fassung bleibt spielbar (`dist/3d.html`), wird aber nicht weiter ausgebaut.

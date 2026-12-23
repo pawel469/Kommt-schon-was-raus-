@@ -2,6 +2,7 @@
 import { festlichter, legeFeldzug, maleKoenig } from './festbild.ts';
 import { HEIMAT, PROVINZEN, festung, provinzBei, stuecke } from './festland.ts';
 import { legeSchutz, maleDeiche, schutzlichter } from './schutzbild.ts';
+import { maleWesen } from './gegnerbild.ts';
 import { kaputtbild, maleUnheil } from './unheilbild.ts';
 import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
@@ -29,6 +30,7 @@ export class Bildwelt {
   bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; wahl: Haus | null = null; land = -1;
   private g: CanvasRenderingContext2D; private go: CanvasRenderingContext2D; private klein = Bi.leinwand(8, 8); private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; private t = 0; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
+  treffer = 0;
   schau = false; nachtAn = true; pfeil: [number, number] | null = null; private platz = { k: '', o: null as { x: number; y: number; g: number } | null }; private dunkel = Bi.leinwand(8, 8);
   private segler: { x: number; y: number; vx: number; t: number; heim: boolean }[] = [];
   private boote: Boot[] = []; private see = new Set<number>(); private vieh: Vieh[] = []; private schwarm: { x: number; y: number; vx: number; vy: number; n: number } | null = null; private schwarmUhr = 6;
@@ -260,7 +262,7 @@ export class Bildwelt {
       for (let i = 0; i < n; i++) { const q = zufall(i, 5, 90), w = zufall(i, 6, 90), f = 190 + w * 90, y = (w * 991 + this.t * f) % (lh + 20), x = (((q * 997 - this.t * f * 0.25) % lb) + lb) % lb; g.globalAlpha = this.nass * (0.35 + q * 0.4); g.fillRect(x0 + (x | 0), y0 + (y | 0) - 10, 1, 4); g.fillRect(x0 + (x | 0) - 1, y0 + (y | 0) - 6, 1, 3); if (i % 3 === 0) { const t = (this.t * 2.5 + q * 7) % 1, r = Math.round(t * 3), u = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 91) * lb), v = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 92) * lh); g.fillRect(x0 + u - r, y0 + v, 1, 1); g.fillRect(x0 + u + r, y0 + v, 1, 1); } } g.globalAlpha = 1;
     }
     if (z.zeit < z.segenBis) { g.fillStyle = '#ffe07a18'; g.fillRect(x0, y0, lb, lh); if (Math.random() < dt * 30) this.funken.push({ x: x0 + Math.random() * lb, y: y0 + Math.random() * lh, vx: 0, vy: -14, t: 1, f: '#a8f4ff', schwer: false }); }
-    maleKoenig(g, s, this.t, x0, y0, lb, lh); maleUnheil(g, s, this.t, x0, y0, lb, lh);
+    maleWesen(g, s, this.t, this.treffer -= dt); maleKoenig(g, s, this.t, x0, y0, lb, lh); maleUnheil(g, s, this.t, x0, y0, lb, lh);
     // Bauvorschau
     if (this.bau) { // der beste freie Platz ist umrandet
       const k = this.bau + z.haeuser.length + '.' + z.land.length; if (this.platz.k !== k) this.platz = { k, o: s.besterPlatz(this.bau) }; const o = this.platz.o;
@@ -324,7 +326,7 @@ export class Bildwelt {
   /** Schrift in voller Auflösung über dem Pixelbild */
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
-    if (!this.schau) for (const p of rand1) {
+    if (!this.schau && !s.z.kampf) for (const p of rand1) {
       const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
       const nah = this.land === p, alle = Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
       g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;

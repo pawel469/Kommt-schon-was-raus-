@@ -286,3 +286,15 @@ test('Besuch am Tor: kommt bei Leerlauf, jede Bitte ist erfüllbar, das Gästebu
   assert.equal(new Set(s.z.gaeste).size, 12); assert.equal(s.beschenke(), 'Gerade wartet niemand'); assert.ok(s.global() > k * 1.2); s.z.ruhm = 1e9; s.z.lehre = false; s.z.gelernt = ['voll']; assert.equal(s.neuanfang(0, 2), null); assert.equal(s.z.gaeste.length, 12); assert.equal(s.z.lehre, false); assert.deepEqual(s.z.gelernt, ['voll']);
   const alt = JSON.parse(s.speichere()); delete alt.gast; delete alt.gaeste; assert.deepEqual(lade(JSON.stringify(alt))!.z.gaeste, []);
 });
+
+test('Naturwesen: versperren den Weg, ohne Wehr verliert man die Insel, mit Wehr wird der Weg frei', () => {
+  const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); assert.equal(s.z.kampf!.nr, 0); for (const w of WAREN) s.z.w[w] = 1e6; assert.match(s.kaufeLand(41)!, /versperrt/); assert.match(s.baueMal()!, /versperrt/);
+  for (let i = 0; i < 300; i++) s.schritt(1); assert.equal(s.z.kampf!.tobt, false, 'greift nie von allein an'); assert.equal(s.stelleDich(), null); assert.ok(s.neuanfang(0)); for (let t = 0; t < 70 && s.z.kampf; t++) { s.schritt(1); s.schlage(4); } assert.equal(s.z.wacht, 1); assert.equal(s.z.steine, 1); assert.equal(s.kaufeLand(41), null);
+  s.z.ziel = 15; s.sekunde(); assert.equal(s.z.kampf!.nr, 1); assert.ok(s.aussicht() < 0.7); s.stelleDich(); for (let t = 0; t < 200 && !s.z.kampf?.aus; t++) { s.schritt(1); s.schlage(4); } assert.ok(s.z.kampf!.aus); const zeit = s.z.zeit, trost = s.trost(); assert.ok(trost >= 4); s.schritt(5); assert.equal(s.z.zeit, zeit, 'nach dem Fall steht alles still');
+  const t = lade(s.speichere())!; assert.ok(t.z.kampf!.aus); assert.equal(t.nochmal(), null); assert.equal(t.z.kampf, null); assert.equal(t.z.wacht, 0); assert.equal(t.z.saat, 2); assert.equal(t.z.steine, 1 + trost); assert.equal(t.z.land.length, 1); assert.equal(t.wegFrei(), false); assert.equal(t.reichOffen(), false);
+  t.z.steine = 1e6; const k = t.global(); for (const id of ['klinge', 'turm', 'wall']) for (let i = 0; i < 7; i++) assert.equal(t.kaufeErbe(id), null); assert.ok(t.global() > k * 2); t.z.ziel = 30; t.z.mal = 1; for (let i = 0; i < 4; i++) { t.sekunde(); assert.equal(t.z.kampf!.nr, i); assert.ok(t.aussicht() > 1); t.stelleDich(); for (let j = 0; j < 400 && t.z.kampf; j++) { t.schritt(1); t.schlage(4); } assert.equal(t.z.kampf, null); }
+  assert.ok(t.wegFrei()); assert.ok(t.reichOffen()); t.sekunde(); assert.equal(t.z.kampf, null); const alt = JSON.parse(t.speichere()); for (const f of ['kampf', 'wacht', 'wegfrei']) delete alt[f]; assert.ok(lade(JSON.stringify(alt))!.wegFrei(), 'alte Spielstände behalten ihren Fortschritt');
+});
+test('Naturwesen: wer das Spiel schließt, verliert dadurch nichts', () => {
+  const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); s.stelleDich(); s.schritt(5); s.holeNach(4000); assert.equal(s.z.kampf!.tobt, false); assert.equal(s.z.kampf!.aus, false); s.stelleDich(); assert.equal(s.z.kampf!.weg, 0);
+});

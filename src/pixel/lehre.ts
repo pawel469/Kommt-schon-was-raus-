@@ -36,6 +36,8 @@ export const LEHREN: string[] = [
 ];
 /** Zwischenrufe: Beim ersten Mal erklärt Marthe, was da gerade passiert. Jeder kommt nur einmal */
 export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] = [
+  { id: 'gegner', wenn: (s) => !!s.z.kampf, text: 'Siehst du das da drüben? Solange es dort lauert, kommen wir nicht weiter. Es greift erst an, wenn du dich stellst. Beim ersten reicht es, kräftig draufzuklicken.' },
+  { id: 'verloren', wenn: (s) => (s.z.zaehl.verloren ?? 0) > 0 && !s.z.kampf?.aus, text: 'Kopf hoch! Die ersten Male verliert hier jeder. Unter „Grenze“ kaufst du mit Grenzsteinen Klingen, Bogenschützen und Mauern. Die bleiben dir für immer.' },
   { id: 'gesell', wenn: (s) => s.z.lauf > 1 || s.z.ziel >= LEHRZIELE, text: 'Deine Lehrzeit ist um! Ab jetzt arbeiten alle mit voller Kraft, und du entscheidest selbst. Ich melde mich nur noch, wenn etwas Neues kommt.' },
   { id: 'voll', wenn: (s) => s.z.haeuser.length > 3 && s.leute() - s.arbeiter() < 1, text: 'Alle haben zu tun, es ist niemand mehr frei. Bau ein Wohnhaus oder werte eins auf, dann ziehen neue Leute ein.' },
   { id: 'leer', wenn: (s) => s.z.ziel < 9 && Object.values(s.z.ernte).filter((e) => e[1] > s.z.zeit).length > 3, text: 'Hier ist alles abgeerntet. Keine Sorge, das wächst nach einer knappen halben Minute nach. So lange schaffen deine Leute für dich weiter.' },

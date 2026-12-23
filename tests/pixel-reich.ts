@@ -1,6 +1,6 @@
 // Spielt die ganze Reise: vom ersten Baum bis zur Krone der See. Misst, wie lange das dauert und wie lange nichts Neues kommt.
 // node tests/pixel-reich.ts [Saat] [Zug alle n Sekunden] [ausführlich]
-import { ERBE } from '../src/pixel/daten.ts'; import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts'; import { INSELN } from '../src/pixel/reich.ts'; import { zug } from './pixel-tempo.ts';
+import { ERBE } from '../src/pixel/daten.ts'; import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts'; import { INSELN } from '../src/pixel/reich.ts'; import { kaempfe, zug } from './pixel-tempo.ts';
 export interface Abschnitt { ort: string; min: number; flaute: number }
 /** alle: der Spieler handelt nur alle so viele Sekunden */
 /** Der letzte Durchlauf */
@@ -16,7 +16,7 @@ export function reise(saat: number, alle: number, sag: (t: string) => void = () 
     }
     teile.push({ ort, min: (gesamt - an) / 60, flaute }); sag(`${(gesamt / 60).toFixed(0).padStart(4)} min  ${ort.padEnd(15)} ${((gesamt - an) / 60).toFixed(0).padStart(3)} min  Abschnitte ${s.z.mal}/${s.malStufen()}  Wünsche ${[0, 1, 2].filter((i) => s.wunschDa(i)).length}  Land ${s.z.land.length} Häuser ${s.z.haeuser.length} Stufe ${Math.max(...s.z.haeuser.map((h) => h.st))}  Kraft ${kurz(s.global())}  Steine +${s.ertrag()}  Siegel ${s.z.siegelJe}  Unheil ${s.siegeAlle()} von ${s.z.zaehl.unheil ?? 0} (${Object.values(s.z.schutz).join('')})  Rest ${kurz(s.z.steine)}  Meister ${["holzfaeller","haus","hof","markt","weberei"].map((t) => s.meister(t as never)).join("/")}  Flaute ${flaute} s ab ${(wann / 60).toFixed(0)}` + (fertig() ? '' : '  NICHT GESCHAFFT ' + JSON.stringify(s.malPreis()) + ' ' + JSON.stringify(s.z.w)));
   };
-  spiele('Erste Insel', () => s.ertrag() >= 8, 7200); s.neuanfang(1, saat + 1); erbe();
+  spiele('Erste Insel', () => s.wegFrei() && s.ertrag() >= 8, 14400); sag('  Kämpfe: ' + kaempfe.join(', ')); s.neuanfang(1, saat + 1); erbe();
   for (const q of INSELN) { const g = s.neuanfang(['bluete', 'duenen'].includes(q.id) ? 2 : ['nord', 'stein', 'feuer'].includes(q.id) ? 3 : 0, saat + q.x, '', q.id); if (g) throw new Error(q.id + ': ' + g); erbe(); spiele(q.name, () => !s.malPreis(), 7200); if (s.malPreis()) break; }
   if (s.z.krone && fest) festland(s, saat, erbe, (fertig) => spiele('Festland', fertig, 14400));
   return { teile, s, min: gesamt / 60 };

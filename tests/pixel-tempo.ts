@@ -1,5 +1,6 @@
 // Ein einfacher Spieler, der immer das kauft, was sich am schnellsten lohnt. Misst, wie schnell das Spiel vorangeht.
 // node tests/pixel-tempo.ts [Saat] [Minuten] [Läufe]
+import { GEGNER } from '../src/pixel/gegner.ts';
 import { UNHEIL } from '../src/pixel/unheil.ts';
 import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
 import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
@@ -16,7 +17,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
-  if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
+  wehre(s); if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
   if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
   if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
   // was braucht das Wahrzeichen am längsten? Auf dem Festland: die nächste Festung oder der König
@@ -35,6 +36,13 @@ export function zug(s: Spiel, klicks: number): void {
   // neues Land, wenn es höchstens die Hälfte der Vorräte kostet oder wenn Berg fehlt
   let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { const m = s.landPreis(p); let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1); if (g < bp) { bp = g; best = p; } }
   if (best >= 0) { const m = s.landPreis(best); let a = 0; for (const w in m) a = Math.max(a, m[w as Ware]! / Math.max(1, s.z.w[w as Ware])); if (a < 0.6 || (a < 1 && !s.besterPlatz('erzmine'))) s.kaufeLand(best); }
+}
+/** Kämpft mit 20 Schlägen je Zug, das sind vier je Sekunde bei einem Zug alle fünf Sekunden. Wartet lieber kurz, wenn es aussichtslos ist */
+export const kaempfe: string[] = [];
+export function wehre(s: Spiel): void {
+  const k = s.z.kampf; if (!k) return; const uhr = Math.round((s.z.dauer + s.z.zeit) / 60);
+  if (k.aus) { kaempfe.push(`${uhr}: verliert gegen ${k.nr + 1} (${Math.round((1 - k.leben / GEGNER[k.nr]!.leben) * 100)} %)`); s.nochmal(); for (let i = 0; i < 40; i++) { const l = ['klinge', 'turm', 'wall', 'segen'].filter((id) => s.erbePreis(id) <= s.z.steine).sort((a, b) => s.erbePreis(a) - s.erbePreis(b)); if (!l.length || s.kaufeErbe(l[0]!)) break; } return; }
+  if (!k.tobt) { s.stelleDich(); return; } const n = k.nr; s.schlage(20); if (!s.z.kampf) kaempfe.push(`${uhr}: besiegt ${n + 1}`);
 }
 if (process.argv[1]?.endsWith('pixel-tempo.ts')) {
   const saat = +(process.argv[2] ?? 1), minuten = +(process.argv[3] ?? 60), laeufe = +(process.argv[4] ?? 1), s = new Spiel(neuerStand(saat)); let gesamt = 0;

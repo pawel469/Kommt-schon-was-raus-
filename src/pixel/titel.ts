@@ -12,7 +12,7 @@ export type Seite = 'start' | 'neu' | 'staende' | 'einstellungen' | 'steuerung';
 export interface Eintrag { platz: number; ort: string; zeit: number; haeuser: number; inseln: number; stamm: number; gesehen: number }
 /** Kurz hineinsehen, ohne die Karte zu bauen */
 export function schau(platz: number, text: string | null): Eintrag | null {
-  try { const z = JSON.parse(text ?? '') as Spiel['z']; if (z?.v !== 1 || !Array.isArray(z.haeuser)) return null; return { platz, ort: inselVon(z.insel ?? '')?.name ?? (z.lauf > 1 ? 'Ruhige Insel' : 'Erste Insel'), zeit: (z.dauer ?? 0) + z.zeit, haeuser: z.haeuser.length, inseln: (z.reich ?? []).length, stamm: STAEMME[z.stamm] ? z.stamm : 0, gesehen: z.gesehen ?? 0 }; } catch { return null; }
+  try { const z = JSON.parse(text ?? '') as Spiel['z']; if (z?.v !== 1 || !Array.isArray(z.haeuser)) return null; return { platz, ort: inselVon(z.insel ?? '')?.name ?? (z.lauf > 1 && (z.wegfrei ?? true) ? 'Ruhige Insel' : 'Erste Insel'), zeit: (z.dauer ?? 0) + z.zeit, haeuser: z.haeuser.length, inseln: (z.reich ?? []).length, stamm: STAEMME[z.stamm] ? z.stamm : 0, gesehen: z.gesehen ?? 0 }; } catch { return null; }
 }
 /** Ein Dorf zum Anschauen, solange es noch kein eigenes gibt */
 export function schaudorf(): Spiel {

@@ -17,6 +17,7 @@ import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL } from './lehre.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
+import { wesenbild, wesenort } from './gegnerbild.ts';
 import { gastVon } from './gast.ts';
 import { hinweis } from './hilfe.ts';
 import * as Ui from './oberflaeche.ts';
@@ -55,6 +56,11 @@ function verbinde(): void {
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
     else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
     else if (art === 'fall') geraeusch('fall');
+    else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …', true); }
+    else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
+    else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!, true); sichere(); }
+    else if (art === 'wegfrei') { geraeusch('sieg'); Ui.wegfrei(); sichere(); }
+    else if (art === 'verloren') { geraeusch('getroffen'); schlagen = false; sichere(); }
     else if (art === 'gast') { geraeusch('fall'); Ui.melde('Besuch am Tor: ' + d!.text); }
     else if (art === 'gastweg') { geraeusch('erfolg'); Ui.melde(d!.text!); welt.spritz(45.5 * F, 47 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 26, 1.2); }
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
@@ -108,11 +114,12 @@ function hausBei(px: number, py: number): Haus | undefined { const m = welt.welt
 // ---------- Maus ----------
 /** In der Lehrzeit geht auch das Sammeln von Hand gemächlicher */
 const griff = (): number => (s.lehrzeit() < 1 ? 0.3 : 0.16);
-let halten = false, ernte = 0, zieh: { x: number; y: number; kx: number; ky: number; weit: boolean; taste: number } | null = null;
+let schlagen = false, schlagZeit = 0, letzterSchlag = 0, halten = false, ernte = 0, zieh: { x: number; y: number; kx: number; ky: number; weit: boolean; taste: number } | null = null;
 const ort = (e: PointerEvent | WheelEvent): [number, number] => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 c.addEventListener('pointerdown', (e) => {
   wecke(); c.focus({ preventScroll: true }); const [x, y] = ort(e); c.setPointerCapture(e.pointerId); welt.maus = { x, y, da: true }; const h = s.z.hirsch, m = welt.welt(x, y);
   if (e.button === 0 && h && Math.abs(m.x - h.x * F - 8) < 24 && Math.abs(m.y - h.y * F - 6) < 20) { const hx = h.x * F, hy = h.y * F, g = s.fangeHirsch()!; geraeusch('erfolg'); welt.spritz(hx + 8, hy, ['#ffd048', '#fff2a8'], 30, 1.4); Object.entries(g).slice(0, 5).forEach(([w, n], i) => welt.sage(hx + 8, hy - 8 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a', true)); male(); return; }
+  if (e.button === 0 && s.z.kampf && !l.bau) { const o = wesenort(s), b = wesenbild(s.z.kampf.nr, 0); if (Math.abs(m.x - o.x) < b.width * 0.5 + 14 && m.y > o.y - b.height - 8 && m.y < o.y + 14) { if (s.z.kampf.tobt) { schlagen = true; schlage(e.clientX, e.clientY); } else Ui.melde('Es lauert nur. Oben kannst du dich ihm stellen'); return; } }
   const g = s.z.gast; if (e.button === 0 && g && gastVon(g.id)?.bitte.a === 'such' && Math.abs(m.x - g.x * F - 8) < 14 && Math.abs(m.y - g.y * F - 6) < 14) { welt.spritz(g.x * F + 8, g.y * F + 4, ['#ffd048', '#ffffff'], 24, 1.2); s.finde(); male(); return; }
   const f = feld(x, y); if (e.button === 0 && !l.bau && f.ernte && !hausBei(x, y)) { sammle(f.x, f.y); halten = true; ernte = griff(); male(); return; }
   zieh = { x, y, kx: welt.x, ky: welt.y, weit: false, taste: e.button };
@@ -122,7 +129,7 @@ c.addEventListener('pointermove', (e) => {
   if (zieh) { const dx = x - zieh.x, dy = y - zieh.y; if (Math.hypot(dx, dy) > 5) zieh.weit = true; if (zieh.weit) { const k = (devicePixelRatio || 1) / welt.zoom; welt.x = zieh.kx - dx * k; welt.y = zieh.ky - dy * k; c.classList.add('zieht'); } }
   const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y)));
 });
-const los = (e: PointerEvent): void => {
+const los = (e: PointerEvent): void => { schlagen = false;
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
   const [x, y] = ort(e), m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
   if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
@@ -147,6 +154,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */
 function spruehe(x: number, y: number): void { for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
+/** Ein Schlag gegen das Naturwesen, höchstens zwölf je Sekunde */
+function schlage(x: number, y: number): void { const t = performance.now(), k = s.z.kampf; if (!k?.tobt || t - letzterSchlag < 80) return; letzterSchlag = t; schlagZeit = 0.3; const o = wesenort(s), h = s.hieb(); welt.treffer = 0.09; welt.sage(o.x + Math.random() * 30 - 15, o.y - 34, '-' + (h < 10 ? h.toFixed(1).replace('.', ',') : kurz(h)), undefined, '#ff9a8a'); s.schlage(); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 /** Mit anpacken, solange Unheil tobt */
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
@@ -158,6 +167,8 @@ document.addEventListener('click', (e) => {
   if (d.reiter) { l.reiter = d.reiter as Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('reiter'); }
   else if (d.ruf) { s.z.gelernt.push(d.ruf); geraeusch('klick'); }
   else if (d.tu === 'titel') zeigeTitel();
+  else if (d.tu === 'stellen') { nein(s.stelleDich()); male(); }
+  else if (d.tu === 'schlagen') schlage(e.clientX, e.clientY);
   else if (d.tu === 'schenken') nein(s.beschenke());
   else if (d.tu === 'lehre') { s.z.lehre = !s.z.lehre; geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
@@ -261,6 +272,8 @@ function nachholen(weg: number): void { const r = s.holeNach(weg), sieg = r.erob
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
+  if (schlagen && s.z.kampf?.tobt && (schlagZeit -= dt) <= 0) schlage(0, 0);
+  if (s.z.kampf?.aus && !seite && !Ui.offenerDialog()) Ui.verloren(s, () => { Ui.dialog(null); if (nein(s.nochmal())) return; neuesSpiel(s); geraeusch('neu'); l.reiter = 'grenze'; male(); Ui.melde('Von vorn, aber stärker. Gib zuerst deine Grenzsteine aus'); });
   const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = griff(); const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null); if (!seite) rueckNach(Math.min(dt, 0.1));
