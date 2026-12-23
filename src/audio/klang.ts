@@ -27,10 +27,20 @@ function starteWind(): void {
   q.connect(windF).connect(windG).connect(laut); q.start();
 }
 let vogel = 0;
-export function stimmung(winter: number, weite: number): void {
+let tierUhr = 0;
+/** nah: Tiere und Orte in Hörweite, Lautstärke 0..1 */
+export function stimmung(winter: number, weite: number, nah: { schwein: number; wolf: number; meer: number } = { schwein: 0, wolf: 0, meer: 0 }): void {
   if (!ctx) return;
   const t = ctx.currentTime;
   windG.gain.setTargetAtTime(0.018 + winter * 0.05 + weite * 0.0005, t, 1); windF.frequency.setTargetAtTime(300 + winter * 380 + Math.sin(t * 0.3) * 90, t, 1);
+  if (t > tierUhr) {
+    tierUhr = t + 1.5 + Math.random() * 3.5;
+    const wahl = (['schwein', 'wolf', 'meer'] as const).filter((q) => nah[q] > 0.05), q = wahl[(Math.random() * wahl.length) | 0];
+    if (q === 'schwein') geraeusch('grunzen', nah.schwein);
+    else if (q === 'wolf') { if (Math.random() < 0.3) geraeusch('heulen', nah.wolf); }
+    else if (q === 'meer') geraeusch(winter < 0.3 && Math.random() < 0.4 ? 'moewe' : 'welle', nah.meer);
+    else if (winter > 0.5 && Math.random() < 0.3) geraeusch('kraehe', 0.6);
+  }
   if (winter < 0.3 && t > vogel) {
     vogel = t + 2.5 + Math.random() * 7;
     const f = 2300 + Math.random() * 1700, n = 2 + ((Math.random() * 4) | 0);
@@ -69,6 +79,11 @@ export function geraeusch(art: string, g = 1): void {
     case 'platsch': schlag(700, 0.8, 0.4, 0.4 * g, t, 'lowpass'); break;
     case 'brand': schlag(300, 0.6, 1.4, 0.7 * g, t, 'lowpass'); schlag(1300, 0.7, 0.9, 0.2 * g, t + 0.1); break;
     case 'abriss': schlag(420, 0.8, 0.6, 0.5 * g, t, 'lowpass'); break;
+    case 'grunzen': for (let i = 0; i < 2 + ((Math.random() * 2) | 0); i++) { piep(150 * p, 95 * p, 0.13, 0.05 * g, t + i * 0.19, 'sawtooth'); schlag(420 * p, 2, 0.12, 0.09 * g, t + i * 0.19); } break;
+    case 'heulen': piep(300 * p, 520 * p, 0.7, 0.045 * g, t); piep(520 * p, 500 * p, 1.1, 0.045 * g, t + 0.6); piep(500 * p, 330 * p, 0.9, 0.035 * g, t + 1.6); break;
+    case 'moewe': for (let i = 0; i < 3; i++) piep(1500 * p, 950 * p, 0.24, 0.022 * g, t + i * 0.3, 'triangle'); break;
+    case 'welle': schlag(420 * p, 0.5, 2.2, 0.1 * g, t, 'lowpass'); schlag(900 * p, 0.5, 1.4, 0.035 * g, t + 0.35); break;
+    case 'kraehe': for (let i = 0; i < 2; i++) { piep(620 * p, 470 * p, 0.2, 0.02 * g, t + i * 0.32, 'sawtooth'); schlag(1100 * p, 2, 0.18, 0.05 * g, t + i * 0.32); } break;
     case 'klick': piep(620, 520, 0.05, 0.05, t, 'triangle'); break;
     case 'setzen': schlag(320, 1, 0.12, 0.5, t, 'lowpass'); piep(330, 300, 0.1, 0.08, t, 'triangle'); break;
     case 'nein': piep(210, 160, 0.16, 0.08, t, 'square'); break;

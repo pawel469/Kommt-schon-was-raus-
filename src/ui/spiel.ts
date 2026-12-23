@@ -3,6 +3,7 @@ import { JAHR, WINTER_AB, def, istSoldat, BERUFE } from '../sim/daten.ts';
 import type { Beruf, Rubrik, Typ } from '../sim/daten.ts';
 import type { Befehl, Einheit, Ereignis } from '../sim/typen.ts';
 import type { Welt } from '../sim/welt.ts';
+import { FLACH } from '../sim/karte.ts';
 import { zielVon } from '../sim/ziele.ts';
 import { speichere } from '../sim/spielstand.ts';
 import { Szene } from '../render/szene.ts';
@@ -94,7 +95,7 @@ export class Spiel {
     this.szene.zeichne(dt, Math.min(1, this.rest));
     this.zeigeSchilder();
     this.uhrUi += dt; this.uhrKarte += dt; this.uhrSich += dt;
-    if (this.uhrUi > 0.3) { this.uhrUi = 0; this.anzeige(); stimmung(this.w.winter() ? 1 : 0, this.szene.kam.weite); }
+    if (this.uhrUi > 0.3) { this.uhrUi = 0; this.anzeige(); stimmung(this.w.winter() ? 1 : 0, this.szene.kam.weite, this.hoerweite()); }
     if (this.uhrKarte > 0.7) { this.uhrKarte = 0; this.maleKarte(); }
     if (this.uhrSich > 60) { this.uhrSich = 0; this.sichere(); }
     // Läuft es zäh, wird die Grafik schrittweise einfacher
@@ -126,6 +127,18 @@ export class Spiel {
     try { localStorage.setItem('grenzstein.auto', speichere(this.w)); return true; } catch { return false; }
   }
 
+  /** Was die Kamera gerade hören kann: Schweinehöfe, Wolfsbaue und das Ufer */
+  private hoerweite(): { schwein: number; wolf: number; meer: number } {
+    const w = this.w, k = this.szene.kam, fern = Math.min(1, 26 / k.weite), laut = (x: number, y: number, r: number): number => this.szene.sieht(Math.round(x), Math.round(y)) ? Math.max(0, 1 - Math.hypot(x - k.x, y - k.z) / r) * fern : 0;
+    let schwein = 0, wolf = 0, nass = 0, n = 0;
+    for (const g of w.gebaeude.values()) if (g.typ === 'schweinehof' && g.fertig) schwein = Math.max(schwein, laut(g.x, g.y, 14));
+    for (const o of w.orte) if (o.art === 'wolf' && !o.leer) wolf = Math.max(wolf, laut(o.x, o.y, 24));
+    for (let dy = -9; dy <= 9; dy += 3) for (let dx = -9; dx <= 9; dx += 3) {
+      const x = Math.round(k.x + dx), y = Math.round(k.z + dy); n++;
+      if (w.drin(x, y) && this.szene.sieht(x, y) && w.boden[w.i(x, y)]! <= FLACH) nass++;
+    }
+    return { schwein, wolf, meer: nass / n > 0.12 ? Math.min(0.9, (nass / n) * 1.6) * fern : 0 };
+  }
   private hoere(e: Ereignis): void {
     if (e.t === 'frost' || e.t === 'tau' || e.t === 'wunder') { geraeusch(e.t); return; }
     if (e.x === 0 && e.y === 0 || e.t === 'ueberfall') return;

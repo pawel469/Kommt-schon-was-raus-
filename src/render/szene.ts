@@ -25,7 +25,7 @@ import { laubstoff } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, hofModell, saegeblatt } from './gebaeude.ts';
 import { nassNeben as liegt } from '../sim/boote.ts';
 import { STAEMME, truppeVon } from '../sim/staemme.ts';
-import { BERUFSFARBE, figur, warenModell, boot, esel, kahn } from './figuren.ts';
+import { BERUFSFARBE, FRAUEN, TRAEGERFARBEN, figur, warenModell, boot, esel, kahn } from './figuren.ts';
 import * as natur from './natur.ts';
 
 const CH = 32; // Kantenlänge eines Naturabschnitts
@@ -82,10 +82,10 @@ export class Szene {
     this.s.add(this.sonne, this.sonne.target, this.himmel, this.teil.punkte);
 
     WAREN.forEach((n) => this.waren.push(new Schar(this.s, warenModell(n), this.stF)));
-    // Zwei Sätze Leute: fein für die Nähe, sparsam für den Blick von weit oben
+    // Hinter den Truppen stehen die Frauen. Zwei Sätze Leute: fein für die Nähe, sparsam für den Blick von weit oben
     for (const f of [guete.gras > 0, false]) {
       setzeFein(f); const leute = (g: THREE.BufferGeometry): Schar => new Schar(this.s, g, this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
-      this.satz.push({ truppen: STAEMME.map((q, i) => leute(figur(q.truppe.beruf, i))), figuren: new Map((Object.keys(BERUFE) as Beruf[]).map((b) => [b, leute(figur(b))])) });
+      this.satz.push({ truppen: [...STAEMME.map((q, i) => leute(figur(q.truppe.beruf, i))), ...FRAUEN.map((b) => leute(figur(b, -1, true)))], figuren: new Map((Object.keys(BERUFE) as Beruf[]).map((b) => [b, leute(figur(b))])) });
     }
     setzeFein(guete.gras > 0); this.figuren = this.satz[0]!.figuren; this.truppen = this.satz[0]!.truppen;
     this.fluegel = new Schar(this.s, fluegel(), this.stF); this.saege = new Schar(this.s, saegeblatt(), this.stF);
@@ -436,11 +436,12 @@ export class Szene {
       if (faehrt) { bein = -1.45; hub = 0; re = li = t.s === 2 ? -1.1 + Math.sin(zeit * 2.2) * 0.25 : -0.9 + Math.sin(zeit * 5) * 0.5; }
       const g = u.beruf === 'hauptmann' ? 1.02 : soldat ? 0.84 : 0.74, z = faehrt ? 0.03 + Math.sin(zeit * 1.6 + u.id) * 0.025 : this.h(x, y);
       if (faehrt) { P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(1, 1, 1); this.kaehne.dazu(M.compose(P, Q, S)); }
-      P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g * 0.94, g * 1.1, g * 0.94);
-      const tr = truppeVon(w, u), f = tr >= 0 ? this.truppen[tr]! : this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
+      const eigen = zufallFeld(u.id, 21), gr = soldat ? 1 : 0.95 + eigen * 0.1;
+      P.set(x, z, y); Q.setFromAxisAngle(OBEN, l.w); S.set(g * 0.94, g * 1.1 * gr, g * 0.94);
+      const fr = zufallFeld(u.id, 22) < 0.5 ? FRAUEN.indexOf(u.beruf) : -1, tr = fr >= 0 ? STAEMME.length + fr : truppeVon(w, u), f = tr >= 0 ? this.truppen[tr]! : this.figuren.get(u.beruf)!, n = f.dazu(M.compose(P, Q, S));
       f.daten.iGlied!.set([bein, hub, re, li], n * 4);
-      C.set(w.voelker[u.v]!.farbe); const hell = C.r * 0.3 + C.g * 0.59 + C.b * 0.11; C.lerp(R3.setRGB(hell + 0.05, hell + 0.04, hell + 0.03), 0.3).multiplyScalar(0.8); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
-      C.set(soldat ? HELM[u.stufe]! : BERUFSFARBE[u.beruf] ?? 0xffffff); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
+      C.set(w.voelker[u.v]!.farbe); const hell = C.r * 0.3 + C.g * 0.59 + C.b * 0.11; C.lerp(R3.setRGB(hell + 0.05, hell + 0.04, hell + 0.03), 0.3).multiplyScalar(soldat ? 0.8 : 0.72 + eigen * 0.22); f.daten.iVolk!.set([C.r, C.g, C.b], n * 3);
+      C.set(soldat ? HELM[u.stufe]! : u.beruf === 'traeger' ? TRAEGERFARBEN[u.id % TRAEGERFARBEN.length]! : BERUFSFARBE[u.beruf] ?? 0xffffff); f.daten.iBeruf!.set([C.r, C.g, C.b], n * 3);
       if (handel) {
         if (t.s < 2) ruft.add(t.ziel);
         // Der Esel trottet hinterher, die Last liegt auf seinem Rücken

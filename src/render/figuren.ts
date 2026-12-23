@@ -12,13 +12,18 @@ export const BERUFSFARBE: Partial<Record<Beruf, number>> = {
   zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea, haendler: 0x3f6f8f,
 };
 
+/** Diese Berufe gibt es auch als Frauen, mit Rock, Zopf und Kopftuch */
+export const FRAUEN: Beruf[] = ['traeger', 'bauer', 'baecker', 'foerster', 'wasserholer', 'zuechter', 'mueller', 'bauarbeiter'];
+/** Mützen und Tücher der Träger, damit nicht alle gleich aussehen */
+export const TRAEGERFARBEN = [0x8a6a48, 0x6f7f5a, 0xb08a50, 0x5f7488, 0xa8604c, 0xd8cbb0];
+
 /** Umhang über den Schultern, unten weit */
 const umhang = (m: Modell, unten: number): void => { m.form(0, 0, -0.012, [[unten, 0.225, 0.2, 0, -0.03], [0.35, 0.18, 0.15, 0, -0.01], [0.52, 0.17, 0.122], [0.6, 0.14, 0.1], [0.65, 0.075, 0.07]], 0xe0e0e0, { n: 14, bogen: [1.5, 4.78] }); };
 
-export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
+export function figur(b: Beruf, truppe = -1, frau = false): THREE.BufferGeometry {
   const m = new Modell();
   const soldat = b === 'schwert' || b === 'bogen' || b === 'hauptmann', robe = b === 'priester' || b === 'heiler' || b === 'haendler', nr = [...b].reduce((q, c) => q + c.charCodeAt(0), 0);
-  const haar = [0x8a5a34, 0xc79a4e, 0x5a3b28, 0xb0683a, 0x6b4a30][nr % 5]!, hose = soldat ? 0x6a5a48 : [0xb9a37c, 0x8d7a5e, 0x77705f][nr % 3]!, leder = 0x5a3f2a;
+  const haar = [0x8a5a34, 0xc79a4e, 0x5a3b28, 0xb0683a, 0x6b4a30][(nr + (frau ? 2 : 0)) % 5]!, hose = soldat ? 0x6a5a48 : [0xb9a37c, 0x8d7a5e, 0x77705f][nr % 3]!, leder = 0x5a3f2a;
   // Beine mit Stiefeln
   for (const [t, s] of [[1, -1], [2, 1]] as const) {
     m.aktTeil = t; const x = s * 0.07;
@@ -29,7 +34,8 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   m.aktTeil = 0;
   // Kittel in Volksfarbe: Schultern, Taille, schwingender Saum
   m.aktFaerb = 1;
-  const saum = robe ? 0.05 : soldat ? 0.2 : 0.235, sr = robe ? 0.2 : 0.172;
+  const saum = robe ? 0.05 : soldat ? 0.2 : frau ? 0.3 : 0.235, sr = robe ? 0.2 : frau ? 0.15 : 0.172;
+  if (frau) { m.aktFaerb = 0; m.form(0, 0, 0, [[0.11, 0.165, 0.15], [0.08, 0.196, 0.18], [0.11, 0.194, 0.178], [0.22, 0.168, 0.148], [0.34, 0.124, 0.1]], [0x8f7a5c, 0x6d7468, 0x9a6a52][nr % 3]!, { n: 18 }).form(0, 0, 0, [[0.078, 0.199, 0.183], [0.1, 0.198, 0.182]], 0xe2d6bc, { n: 18 }); m.aktFaerb = 1; }
   m.form(0, 0, 0, [[saum + 0.03, sr - 0.03, sr * 0.8 - 0.03], [saum, sr, sr * 0.82], [saum + 0.035, sr * 0.985, sr * 0.81], [0.36, 0.122, 0.098], [0.42, 0.128, 0.102], [0.52, 0.152, 0.108], [0.575, 0.15, 0.1], [0.615, 0.112, 0.082], [0.645, 0.055, 0.055]], 0xf6f6f6, { n: 16 });
   m.form(0, 0, 0, [[saum - 0.004, sr + 0.004, sr * 0.82 + 0.004], [saum + 0.022, sr + 0.004, sr * 0.82 + 0.003]], soldat ? 0xd8c48c : 0xcfcfcf, { n: 16 });
   m.aktFaerb = 0;
@@ -44,10 +50,11 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   for (const s of [-1, 1]) m.kugel(s * 0.047, 0.782, 0.118, 0.0175, 0x2c2620, { sy: 1.35, streu: 0 }).kugel(s * 0.042, 0.79, 0.133, 0.006, 0xffffff, { streu: 0 }).kugel(s * 0.127, 0.775, -0.005, 0.027, HAUT, { sy: 1.4, streu: 0 }).balken([s * 0.026, 0.825, 0.126], [s * 0.074, 0.82, 0.112], 0.012, haar);
   m.form(0, 0.752, 0.123, [[-0.012, 0.018, 0.012], [0.004, 0.017, 0.018], [0.035, 0.007, 0.006], [0.04, 0, 0]], 0xe0a07a, { n: 8 }).balken([-0.022, 0.722, 0.118], [0.022, 0.722, 0.118], 0.008, 0xa8604c);
   // Haar: Kappe hinten tiefer als vorn, dazu Strähnen oder Zopf
-  const lang = nr % 3 === 0 && !soldat;
+  const lang = frau || (nr % 3 === 0 && !soldat);
   m.form(0, 0, -0.012, [[lang ? 0.64 : 0.7, 0.1, 0.1, 0, -0.012], [0.78, 0.138, 0.132, 0, -0.006], [0.85, 0.134, 0.13], [0.9, 0.103, 0.105], [0.94, 0.05, 0.05], [0.952, 0, 0]], haar, { n: 14, bogen: [1.12, 5.16] });
   m.form(0, 0, -0.004, [[0.845, 0.132, 0.138], [0.885, 0.112, 0.12], [0.93, 0.066, 0.07], [0.952, 0, 0]], haar, { n: 12, bogen: [-1.3, 1.3] });
-  if (nr % 4 === 1 && !soldat) m.form(0, 0, -0.15, [[0.56, 0.008, 0.008], [0.62, 0.03, 0.026], [0.72, 0.038, 0.034, 0, 0.004], [0.8, 0.02, 0.02, 0, 0.02]], haar, { n: 8 });
+  if (frau) for (const s of [-1, 1]) m.form(0, 0, 0, [[0.5, 0.006, 0.006, s * 0.12, 0.07], [0.53, 0.024, 0.024, s * 0.12, 0.068], [0.6, 0.027, 0.027, s * 0.125, 0.055], [0.68, 0.032, 0.03, s * 0.128, 0.025], [0.76, 0.02, 0.02, s * 0.12, 0]], haar, { n: 8 }).form(0, 0, 0, [[0.535, 0.028, 0.028, s * 0.12, 0.067], [0.55, 0.028, 0.028, s * 0.12, 0.065]], 0xc9584a, { n: 8 });
+  else if (nr % 4 === 1 && !soldat) m.form(0, 0, -0.15, [[0.56, 0.008, 0.008], [0.62, 0.03, 0.026], [0.72, 0.038, 0.034, 0, 0.004], [0.8, 0.02, 0.02, 0, 0.02]], haar, { n: 8 });
   if (['holzfaeller', 'schmied', 'bergmann', 'geologe', 'fischer', 'brauer'].includes(b)) {
     const bart = b === 'geologe' ? 0xd8d4cc : haar;
     m.form(0, 0, 0.012, [[0.612, 0, 0, 0, 0.075], [0.622, 0.034, 0.026, 0, 0.068], [0.655, 0.072, 0.06, 0, 0.042], [0.688, 0.094, 0.094, 0, 0.014], [0.708, 0.106, 0.103]], bart, { n: 14, bogen: [-1.5, 1.5] });
@@ -64,7 +71,8 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   const haube = (r: number, h: number, farbe = 0xffffff): void => { m.form(0, 0.845, -0.008, [[-0.02, r, r], [0.0, r + 0.006, r + 0.006], [h * 0.45, r * 0.94, r * 0.94], [h * 0.8, r * 0.62, r * 0.62], [h, 0.012, 0.012], [h * 1.01, 0, 0]], farbe, { n: 16 }); };
   /** Kapuze: vorn offen, Zipfel nach hinten */
   const kapuze = (farbe: number): void => { m.form(0, 0, -0.01, [[0.6, 0.15, 0.13], [0.66, 0.115, 0.115], [0.74, 0.142, 0.14], [0.85, 0.146, 0.148], [0.92, 0.11, 0.12, 0, -0.01], [0.98, 0.05, 0.06, 0, -0.06], [1.0, 0, 0, 0, -0.1]], farbe, { n: 16, bogen: [0.72, 5.56] }).form(0, 0, -0.004, [[0.86, 0.147, 0.15], [0.92, 0.11, 0.12], [0.98, 0.05, 0.06, 0, -0.06], [1.0, 0, 0, 0, -0.1]], farbe, { n: 8, bogen: [-0.74, 0.74] }); };
-  if (b === 'haendler') hut(0.25, 0.17, 0.0, 0xffffff, 0.95);
+  if (frau && b !== 'bauer' && b !== 'baecker' && b !== 'foerster') m.form(0, 0, -0.012, [[0.7, 0.06, 0.04, 0, -0.12], [0.76, 0.12, 0.09, 0, -0.06], [0.84, 0.147, 0.148], [0.9, 0.122, 0.126], [0.945, 0.07, 0.074], [0.97, 0, 0]], 0xffffff, { n: 16, bogen: [1.2, 5.08] }).form(0, 0, -0.004, [[0.862, 0.144, 0.148], [0.9, 0.124, 0.13], [0.945, 0.07, 0.076], [0.968, 0, 0]], 0xffffff, { n: 14, bogen: [-1.4, 1.4] });
+  else if (b === 'haendler') hut(0.25, 0.17, 0.0, 0xffffff, 0.95);
   else if (b === 'kundschafter') { kapuze(0xffffff); m.balken([0.13, 0.88, -0.02], [0.25, 1.08, -0.14], 0.025, 0xffffff); }
   else if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') hut(b === 'bauer' ? 0.27 : 0.215, 0.13, b === 'bauer' ? 0.03 : 0.012);
   else if (b === 'baecker' || b === 'mueller') m.form(0, 0.86, 0, [[0, 0.13, 0.13], [0.05, 0.13, 0.13], [0.07, 0.165, 0.165], [0.12, 0.175, 0.175], [0.16, 0.13, 0.13], [0.18, 0, 0]], 0xffffff, { n: 16 });
