@@ -12,7 +12,8 @@
     "partien": "node tests/partien.ts",
     "klicken": "node tests/pixel-klicken.mjs && node tests/klicken.mjs && node tests/feldzug-klicken.mjs",
     "bilder": "node werkzeuge/bilder.mjs",
-    "tempo": "node tests/pixel-tempo.ts"
+    "tempo": "node tests/pixel-tempo.ts",
+    "reise": "node tests/pixel-reich.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

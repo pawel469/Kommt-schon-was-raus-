@@ -16,7 +16,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 
 ## Regeln in Kürze
 
-- 10 Waren, 14 Gebäude. Ketten: Holz → Bretter, Korn → Nahrung, Kohle und Erz → Eisen, Bretter und Nahrung → Münzen, Eisen und Nahrung → Stärke.
+- 10 Waren und 14 Gebäude auf der Heimatinsel, mit dem Inselreich 19 Waren und 26 Gebäude. Ketten: Holz → Bretter, Korn → Nahrung, Kohle und Erz → Eisen, Bretter und Nahrung → Münzen, Eisen und Nahrung → Stärke.
 - Leistung = Stufe × Platz × Träger × Forschung × Segen. Auf den Stufen 10, 20, 30, 40, 50, 75, 100, 150 und 200 verdoppelt sie sich.
 - Jedes weitere Gebäude einer Art kostet 1,9-mal so viel, jede Stufe 1,27-mal so viel.
 - Satte Leute arbeiten anderthalbmal so schnell. Hunger bremst nur, er bestraft nicht.
@@ -24,7 +24,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 36 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 48 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
@@ -32,10 +32,15 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Hafen:** öffnet sich mit dem ersten vollendeten Grenzmal und bleibt für immer. Schiffe fahren zu fünf Zielen (2 Minuten bis 4 Stunden), auch wenn das Spiel zu ist und über einen Neuanfang hinweg. Sie bringen Waren, Perlen und Fundstücke. Perlen kaufen acht Vorteile, die für immer gelten; zwölf Fundstücke machen je 10 % schneller, alle zusammen noch einmal doppelt.
 - **Anfang:** Pfeil und leuchtender Knopf führen durch die ersten 17 Ziele: bei den ersten sechs sofort, danach erst nach zehn Sekunden Stillstand, und nur auf der ersten Insel. Beim Bauen ist der beste Platz umrandet. Reiter erscheinen erst, wenn sie nützen. Der erste Winter bremst noch nicht.
 - **Klang:** Alles entsteht im Browser. Jede Insel hat vier eigene Stücke aus ihrer Saat. Mit der Siedlung kommen Instrumente dazu: erst nur Laute und Bass, ab 6 Häusern Flöte und Streicher, ab 20 Trommel, ab 60 oder mit fertigem Grenzmal Glocken und zweite Stimme. Im Winter klingt es in Moll, nachts spielen Glöckchen. Man hört, was im Bild ist: Arbeit, Vieh, Meer, Regen, Leuchtfeuer. Fanfaren liegen in der Tonart der Musik, die dabei leiser wird.
+- **Luft zwischen den Häusern:** Zwischen zwei Gebäuden bleibt immer mindestens ein Feld frei, der Burghof ganz. Ein Dorf wächst in die Breite, nicht in die Dichte. Ältere Spielstände behalten ihre Häuser.
+- **Inselreich:** Nach dem ersten Grenzmal öffnet sich eine Seekarte mit zehn fremden Inseln. Jede hat eigene Landschaft, eine eigene Regel, neue Gebäude oder Waren, ein Wahrzeichen als Aufgabe und drei Wünsche. Eine fertige Insel gehört für immer zum Reich (alles 25 % schneller), jeder Wunsch gibt einen Stern. Am Ende steht die Krone der See im Herz der See.
+- **Kontor:** Kunden wollen Waren und zahlen mit anderen Waren und Siegeln. Siegel kaufen sechs dauerhafte Vorteile.
+- **Begebenheiten:** 26 kleine Vorfälle mit je zwei Antworten. Wer nicht antwortet, verliert nichts.
+- **Umfang:** Bis zur Krone sind es mindestens vier Stunden aktives Spiel. Nie soll länger als fünf Minuten nichts zu entscheiden sein.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 
 ## Gestaltung
 
-Felder zu 16 Pixeln, ganzzahlige Vergrößerung, dunkler Rand um jede Figur, Licht von links oben, vier Jahreszeiten. Jedes Bild entsteht im Programm selbst. Schrift: Jersey 15 (SIL Open Font License 1.1, liegt in `src/pixel/schrift`).
+Felder zu 16 Pixeln, ganzzahlige Vergrößerung, dunkler Rand um jede Figur, Licht von links oben, vier Jahreszeiten. Jedes Bild entsteht im Programm selbst. Die Menüs sind bewohnt: Über jeder Tafel arbeitet und spricht jemand auf einer kleinen Bühne, die Spielstand, Wetter und Tageszeit zeigt. Leisten sind aus Holz, Tafeln aus Papier. Landpreise erscheinen erst unter der Maus, damit die Karte ruhig bleibt. Schrift: Jersey 15 (SIL Open Font License 1.1, liegt in `src/pixel/schrift`).
 
 Keine Namen, Figuren, Grafiken, Musik oder Karten aus anderen Spielen.

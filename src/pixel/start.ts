@@ -1,6 +1,7 @@
 // Verbindet Regeln, Bild, Ton und Eingabe
 import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from './klang.ts';
 import type { Laut } from './klang.ts';
+import { freue, spieleSzene, tapeziere } from './szenen.ts';
 import { schichtVon } from './musik.ts';
 import { AUFGABEN, DEF, STAEMME, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
@@ -13,6 +14,7 @@ import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { hinweis } from './hilfe.ts';
 import * as Ui from './oberflaeche.ts';
+import { waehleInsel } from './reichtafel.ts';
 
 const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* ohne Speicher spielt man eben so */ } };
@@ -38,13 +40,20 @@ function verbinde(): void {
     else if (art === 'heimkehr') { Ui.melde(d!.text!); geraeusch('heimkehr'); welt.segel(true); }
     else if (art === 'ablegen') welt.segel(false);
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
+    else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
+    else if (art === 'fall') geraeusch('fall');
+    else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
+    else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
+    else if (art === 'geliefert') geraeusch('kauf', 0.4);
+    else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
+    else if (art === 'krone') { geraeusch('sieg'); waehleInsel(''); Ui.finale(s); }
     else if (art === 'gewonnen') { geraeusch('sieg'); Ui.gewonnen(s); }
     else { Ui.melde(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'land'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
   };
 }
 verbinde();
-let da = reiterDa(s);
-function neuesSpiel(q: Spiel): void { s = q; da = reiterDa(s); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
+let da = reiterDa(s), winter = s.winter();
+function neuesSpiel(q: Spiel): void { s = q; da = reiterDa(s); winter = s.winter(); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
 let gesperrt = false; const sichere = (): void => { if (!pruefen && !gesperrt) schreib(SCHLUESSEL, s.speichere()); };
 
 // ---------- Handlungen ----------
@@ -104,11 +113,13 @@ addEventListener('keydown', (e) => {
   else if (/^Digit[1-9]$/.test(e.code)) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
 });
 addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; });
+/** Kleine Funken unter der Maus, wenn man etwas kauft */
+function spruehe(x: number, y: number): void { for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
 function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein('Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Knöpfe ----------
 document.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; wecke(); const d = b.dataset;
+  const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; wecke(); const d = b.dataset; if (b.matches('#inhalt .knopf')) { freue(); spruehe(e.clientX, e.clientY); }
   if (d.reiter) { l.reiter = d.reiter as Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('reiter'); }
   else if (d.bau) wunschBau(d.bau as Typ);
   else if (d.stufe) { const h = s.z.haeuser.filter((x) => x.typ === d.stufe).reduce((a, x) => (x.st < a.st ? x : a)); werteAuf(h, 1); }
@@ -122,8 +133,14 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'segen') segen();
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }
-  else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); sichere(); } }
-  else if (d.tu === 'neu') Ui.neuanfang(s, (st, auf) => { if (nein(s.neuanfang(st, undefined, auf))) return; neuesSpiel(s); geraeusch('neu'); l.reiter = 'grenze'; Ui.melde('Eine neue Insel! Gib zuerst deine Grenzsteine aus'); });
+  else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
+  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'grenze'; if (insel) Ui.ankunft(s); Ui.melde('Eine neue Insel! Gib zuerst deine Grenzsteine aus'); }, d.ziel);
+  else if (d.insel) { waehleInsel(d.insel); geraeusch('klick'); }
+  else if (d.liefer) { if (!nein(s.erfuelle(+d.liefer))) { geraeusch('siegel'); sichere(); } }
+  else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
+  else if (d.kontor) { if (!nein(s.kaufeKontor(d.kontor))) { geraeusch('kauf'); sichere(); } }
+  else if (d.fall) nein(s.waehle(d.fall === '1'));
+  else if (d.tu === 'schreiber') { s.z.schreiber = !s.z.schreiber; geraeusch('klick'); }
   else if (d.tu === 'baumeister') { s.z.baumeister = !s.z.baumeister; geraeusch('klick'); }
   else if (d.tu === 'stumm') stumm();
   else if (d.tu === 'nacht') { l.nacht = welt.nachtAn = !l.nacht; merke(); geraeusch('klick'); }
@@ -140,10 +157,10 @@ const willkommen = (): void => Ui.willkommen(s.z.stamm, (st) => { s.z.stamm = st
 let arbeit = 0;
 /** Was man gerade sieht, das hört man: Meer, Regen, Feuer und die Häuser im Bild */
 function horche(dt: number): void {
-  const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1, dunkel = l.nacht && nacht(s.z.zeit) > 0.6, nahe = Math.min(1, welt.zoom / (3.5 * d)); let wasser = 0;
+  const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1, dunkel = s.dunkel() || (l.nacht && nacht(s.z.zeit) > 0.6), lava = s.z.insel === 'feuer', nahe = Math.min(1, welt.zoom / (3.5 * d)); let wasser = 0;
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const m = welt.welt(((i + 0.5) / 6) * w, ((j + 0.5) / 4) * h), x = Math.floor(m.x / F), y = Math.floor(m.y / F); if (x < 0 || y < 0 || x >= B || y >= B || s.karte.boden[y * B + x]! <= 1) wasser++; }
   const fm = welt.schirm(48 * F, 45 * F), fern = Math.hypot(fm.x / d - w / 2, fm.y / d - h / 2) / Math.max(w, h);
-  umgebung({ winter: s.winter(), nacht: dunkel, regen: s.regen(), meer: Math.min(1, (wasser / 24) * 1.6), feuer: s.z.feuer ? Math.max(0, 1 - fern * 1.6) * nahe : 0 });
+  umgebung({ winter: s.winter(), nacht: dunkel, regen: s.regen(), meer: lava ? 0 : Math.min(1, (wasser / 24) * 1.6), feuer: lava ? Math.min(1, wasser / 10) : s.z.feuer ? Math.max(0, 1 - fern * 1.6) * nahe : 0 });
   Object.assign(musikLage, { saat: s.z.saat, winter: s.winter(), nacht: dunkel, schicht: schichtVon(s.z.haeuser.length, !s.malPreis()) });
   arbeit -= dt; if (arbeit > 0 || !s.z.haeuser.length) return; arbeit = 0.3;
   for (let i = 0; i < 5; i++) { // ein paar Häuser losen; je mehr im Bild stehen, desto mehr ist zu hören
@@ -153,13 +170,13 @@ function horche(dt: number): void {
 }
 
 // ---------- Lauf ----------
-let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, winter = s.winter();
+let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
 function hilf(): void {
   let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25;
   const h = !Ui.offenerDialog() && (s.z.ziel < 6 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
-  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
+  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
 }
 function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
@@ -168,7 +185,7 @@ function bild(jetzt: number): void {
   const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = 0.16; const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null);
-  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); }
+  welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); }
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }
@@ -177,4 +194,4 @@ addEventListener('pagehide', sichere); document.addEventListener('visibilitychan
 addEventListener('pointerdown', wecke); addEventListener('keydown', wecke);
 if (geladen) { const weg = (Date.now() - s.z.gesehen) / 1000; if (weg > 20) nachholen(weg); } else willkommen();
 if (pruefen) Object.assign(window as unknown as Record<string, unknown>, { spiel: s, welt, lage: l, malen: male });
-void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);
+tapeziere(); void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);

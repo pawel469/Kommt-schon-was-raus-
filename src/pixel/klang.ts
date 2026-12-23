@@ -6,7 +6,7 @@ export const laut = { musik: 60, ton: 70, natur: 60, stumm: false }; // 0 bis 10
 export type Laut = 'musik' | 'ton' | 'natur';
 export interface Umgebung { winter: boolean; nacht: boolean; regen: boolean; meer: number; feuer: number }
 export const musikLage: Lage = { saat: 1, stueck: 0, winter: false, nacht: false, schicht: 0 };
-const FANFARE = new Set(['ziel', 'erfolg', 'land', 'wachsen', 'wissen', 'fund', 'hirsch', 'heimkehr', 'mal', 'feuer', 'sieg', 'segen', 'neu', 'frost', 'tau']);
+const FANFARE = new Set(['ziel', 'erfolg', 'land', 'wachsen', 'wissen', 'fund', 'hirsch', 'heimkehr', 'mal', 'feuer', 'sieg', 'segen', 'neu', 'frost', 'tau', 'stern', 'fall']);
 
 /** Regler 0 bis 100 in Lautstärke; die drei Gruppen sind so abgestimmt, dass sie bei gleichem Regler zueinander passen */
 export const pegel = (k: Laut): number => (laut.stumm ? 0 : (laut[k] / 100) ** 1.6 * { musik: 1.9, ton: 1.7, natur: 3.4 }[k]);
@@ -130,6 +130,11 @@ export class Klangwerk {
       case 'mal': for (let i = 0; i < 3; i++) { this.zisch(140, 1, 0.3, 0.7, t + i * 0.28, z, 'lowpass'); this.piep(100, 48, 0.25, 0.3, t + i * 0.28, z); } s([0, 7, 11, 14], 0.1, 0.34, 0.85); gl([14, 18, 21], 0.12, 0.07, 1.2); break;
       case 'sieg': case 'neu': { const m = art === 'sieg' ? [7, 7, 11, 14, 13, 14, 18] : [7, 9, 11, 14], a = art === 'sieg' ? 0.2 : 0.16; m.forEach((q, i) => { this.weich(this.hz(q), t + i * a, a * (i === m.length - 1 ? 5 : 0.8), 0.16, z, true); this.zupf(this.hz(q - 7), t + i * a, 0.28, z); }); gl([14, 16, 18, 21], 0.1, 0.06, m.length * a); break; }
       case 'frost': gl([18, 16, 14, 11], 0.17, 0.07); this.zisch(900, 0.6, 1.6, 0.06, t, z, 'bandpass', 0.6); break;
+      case 'stern': gl([14, 16, 18, 21, 25], 0.09, 0.07); s([7, 11, 14], 0.09, 0.26); break;
+      case 'fall': this.glocke(784, t, 0.08, z); this.glocke(988, t + 0.16, 0.07, z); s([7, 9], 0.12, 0.2, 0.3); break;
+      case 'folge': s([9, 11, 14], 0.08, 0.26); break;
+      case 'siegel': klopf(300, 0.5); this.zisch(200, 1, 0.12, 0.5, t, z, 'lowpass'); s([7, 11, 14], 0.07, 0.24, 0.12); break;
+      case 'beben': for (let i = 0; i < 9; i++) { this.zisch(90 + Math.random() * 60, 0.8, 0.45, 0.8, t + i * 0.2, z, 'lowpass', 0.05); this.piep(48 + Math.random() * 14, 34, 0.4, 0.3, t + i * 0.2, z); } break;
       case 'tau': gl([11, 14, 16, 18], 0.14, 0.07); for (let i = 0; i < 4; i++) this.piep(900 + i * 130, 1500 + i * 130, 0.05, 0.06, t + 0.2 + i * 0.17, z); break;
       // Arbeit in den Häusern
       case 'holzfaeller': for (let i = 0; i < 2; i++) klopf(800 * p, 0.13, i * 0.42); break;
@@ -141,12 +146,24 @@ export class Klangwerk {
       case 'backhaus': this.zisch(1500, 0.6, 0.4, 0.05 * g, t, z, 'bandpass', 0.15); klopf(420 * p, 0.1, 0.4); break;
       case 'fischer': this.zisch(650, 0.8, 0.35, 0.16 * g, t, z, 'lowpass'); this.piep(420, 900, 0.09, 0.03 * g, t + 0.16, z); break;
       case 'markt': for (let i = 0; i < 3; i++) this.piep((2400 + i * 260) * p, (2380 + i * 260) * p, 0.12, 0.018 * g, t + i * 0.08, z); break;
+      case 'schaeferei': for (let i = 0; i < 9; i++) this.piep((560 + (i % 2) * 50) * p, (530 + (i % 2) * 50) * p, 0.06, 0.022 * g, t + i * 0.055, z, 'sawtooth'); break;
+      case 'weberei': for (let i = 0; i < 4; i++) { klopf((i % 2 ? 620 : 780) * p, 0.08, i * 0.24); this.zisch(3200, 1.5, 0.1, 0.03 * g, t + i * 0.24 + 0.08, z, 'bandpass', 0.03); } break;
+      case 'koehler': for (let i = 0; i < 6; i++) this.zisch(1500 + Math.random() * 2200, 2, 0.02, 0.07 * g, t + Math.random() * 0.8, z); this.zisch(260, 0.7, 0.7, 0.1 * g, t, z, 'lowpass', 0.3); break;
+      case 'lehmgrube': for (let i = 0; i < 2; i++) { this.zisch(480 * p, 1, 0.16, 0.13 * g, t + i * 0.5, z, 'lowpass', 0.04); this.piep(170, 90, 0.1, 0.04 * g, t + i * 0.5 + 0.1, z); } break;
+      case 'ziegelei': for (let i = 0; i < 3; i++) { klopf(480 * p, 0.12, i * 0.28); this.zisch(1100, 1, 0.05, 0.05 * g, t + i * 0.28, z); } break;
+      case 'glashuette': this.zisch(900, 0.7, 0.6, 0.06 * g, t, z, 'bandpass', 0.25); this.glocke(1568 * p, t + 0.65, 0.02 * g, z); break;
+      case 'goldmine': for (let i = 0; i < 2; i++) { this.zisch(1900 * p, 4, 0.05, 0.09 * g, t + i * 0.4, z); this.piep(2600 * p, 2560 * p, 0.12, 0.014 * g, t + i * 0.4 + 0.03, z); } break;
+      case 'goldschmied': for (let i = 0; i < 5; i++) this.piep((2900 + (i % 2) * 140) * p, 2800 * p, 0.07, 0.015 * g, t + i * 0.13, z); break;
+      case 'stahlwerk': for (let i = 0; i < 2; i++) { this.zisch(150, 1, 0.22, 0.25 * g, t + i * 0.7, z, 'lowpass'); this.piep(640 * p, 610 * p, 0.5, 0.035 * g, t + i * 0.7, z); this.zisch(2600, 1, 0.3, 0.04 * g, t + i * 0.7 + 0.2, z, 'bandpass', 0.1); } break;
+      case 'kristallhuette': for (let i = 0; i < 3; i++) this.glocke(this.hz(14 + LEITER[(i * 2) % 5]!) , t + i * 0.2, 0.016 * g, z); break;
+      case 'badehaus': for (let i = 0; i < 4; i++) this.piep((300 + i * 60) * p, 700, 0.07, 0.025 * g, t + i * 0.12, z); break;
+      case 'taucher': this.zisch(600, 0.8, 0.35, 0.16 * g, t, z, 'lowpass'); for (let i = 0; i < 4; i++) this.piep(380 + i * 90, 760 + i * 90, 0.06, 0.02 * g, t + 0.3 + i * 0.08, z); break;
       case 'traeger': for (let i = 0; i < 4; i++) this.zisch(320, 1, 0.05, 0.08 * g, t + i * 0.19, z, 'lowpass'); break;
     }
   }
 }
 const LEITER = [0, 1, 2, 4, 5, 7, 5, 4, 2, 1]; // steigt beim schnellen Sammeln an und fällt wieder
-export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmelze', 'kaserne', 'kohlemine', 'erzmine', 'hof', 'backhaus', 'fischer', 'markt', 'traeger']);
+export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmelze', 'kaserne', 'kohlemine', 'erzmine', 'hof', 'backhaus', 'fischer', 'markt', 'traeger', 'schaeferei', 'weberei', 'koehler', 'lehmgrube', 'ziegelei', 'glashuette', 'goldmine', 'goldschmied', 'stahlwerk', 'kristallhuette', 'badehaus', 'taucher']);
 
 // ---------- Das eine Klangwerk des Spiels ----------
 let werk: Klangwerk | null = null, live: AudioContext | null = null;

@@ -18,24 +18,33 @@ export const stueckVon = (x: number, y: number): number => ((y / STK) | 0) * REI
 export const ringVon = (p: number): number => Math.max(Math.abs((p % REIHE) - 4), Math.abs(((p / REIHE) | 0) - 4));
 export const nachbarn = (p: number): number[] => { const x = p % REIHE, y = (p / REIHE) | 0, l: number[] = []; if (x) l.push(p - 1); if (x < REIHE - 1) l.push(p + 1); if (y) l.push(p - REIHE); if (y < REIHE - 1) l.push(p + REIHE); return l; };
 
-export function baueKarte(saat: number): Karte {
+/** Womit sich die Landschaften fremder Inseln unterscheiden: Grenzen für Wasser und Berg, Dichte von Wald, Fels und Sand */
+interface Landschaft { nass: number; berg: number; wald: number; fels: number; sand: number; keinBerg?: boolean; ring?: boolean }
+const HEIM: Landschaft = { nass: 0, berg: 0, wald: 0, fels: 0, sand: 0 };
+export const LANDSCHAFT: Record<string, Landschaft> = {
+  bluete: { nass: 0, berg: -0.05, wald: -0.06, fels: 0.02, sand: 0 }, wald: { nass: -0.02, berg: 0, wald: 0.2, fels: 0.05, sand: 0, keinBerg: true }, moor: { nass: 0.13, berg: -0.04, wald: 0, fels: 0.03, sand: 0 },
+  duenen: { nass: -0.06, berg: 0, wald: -0.05, fels: 0.02, sand: 0.52 }, nord: { nass: 0.02, berg: 0.04, wald: 0.04, fels: 0, sand: 0 }, ring: { nass: 0.15, berg: -0.02, wald: 0.02, fels: 0.02, sand: 0.36, ring: true },
+  stein: { nass: -0.02, berg: 0.17, wald: 0, fels: 0.04, sand: 0 }, feuer: { nass: 0.04, berg: 0.08, wald: -0.02, fels: 0.04, sand: 0 }, grotte: { nass: 0.02, berg: 0.03, wald: 0, fels: 0.12, sand: 0 }, herz: { nass: 0.02, berg: 0.02, wald: 0.04, fels: 0.03, sand: 0.2 },
+};
+export function baueKarte(saat: number, art = ''): Karte {
+  const L = LANDSCHAFT[art] ?? HEIM;
   const boden = new Uint8Array(B * B), natur = new Uint8Array(B * B), fund = new Uint8Array(REIHE * REIHE);
   // Rings um die Mitte liegt immer alles Nötige: Wald, Berg, Wasser und Wiese, nur die Richtung wechselt
   const dreh = (zufall(saat, 1) * 4) | 0, kern = (x: number, y: number, r: number): number => { const w = (r + dreh) * Math.PI / 2, mx = 44.5 + Math.cos(w) * 11, my = 44.5 + Math.sin(w) * 11; return Math.max(0, 1 - Math.hypot(x - mx, y - my) / 7.5); };
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
     const k = y * B + x, m = Math.hypot(x - 44.5, y - 44.5);
     const rand = m / 45 + (rausch(x / 11, y / 11, saat + 5) - 0.5) * 0.42;
-    const nass = rausch(x / 10, y / 10, saat + 11) * 0.7 + rausch(x / 4, y / 4, saat + 12) * 0.3 + kern(x, y, 0) * 0.75 - (m < 8 ? 1 : 0) - kern(x, y, 1) - kern(x, y, 2);
-    const berg = rausch(x / 11, y / 11, saat + 21) * 0.7 + rausch(x / 4, y / 4, saat + 22) * 0.3 + kern(x, y, 1) * 0.7 - (m < 8 ? 1 : 0) - kern(x, y, 0);
+    const nass = rausch(x / 10, y / 10, saat + 11) * 0.7 + rausch(x / 4, y / 4, saat + 12) * 0.3 + kern(x, y, 0) * 0.75 - (m < 8 ? 1 : 0) - kern(x, y, 1) - kern(x, y, 2) + L.nass * (L.ring ? 0.6 + m / 40 : 1);
+    const berg = rausch(x / 11, y / 11, saat + 21) * 0.7 + rausch(x / 4, y / 4, saat + 22) * 0.3 + kern(x, y, 1) * 0.7 - (m < 8 ? 1 : 0) - kern(x, y, 0) + L.berg;
     let b = GRAS;
     if (rand > 0.98) b = TIEF; else if (rand > 0.91) b = FLACH; else if (rand > 0.86) b = SAND;
     else if (nass > 0.8) b = TIEF; else if (nass > 0.73) b = FLACH; else if (nass > 0.695) b = SAND;
-    else if (berg > 0.665) b = BERG;
+    else if (berg > 0.665 && !L.keinBerg) b = BERG; else if (L.sand && m > 6 && rausch(x / 8, y / 8, saat + 71) < L.sand) b = SAND;
     boden[k] = b;
-    const z = zufall(x, y, saat + 31), wald = rausch(x / 7, y / 7, saat + 41) + kern(x, y, 2) * 0.6;
-    if (b === GRAS && m > 4.5) {
+    const z = zufall(x, y, saat + 31), wald = rausch(x / 7, y / 7, saat + 41) + kern(x, y, 2) * 0.6 + L.wald;
+    if ((b === GRAS || (b === SAND && L.sand && rand < 0.84)) && m > 4.5) {
       if (wald > 0.6 ? z < 0.62 : wald > 0.48 ? z < 0.18 : z < 0.035) natur[k] = rausch(x / 9, y / 9, saat + 51) > 0.52 ? TANNE : EICHE;
-      else if (z > 0.975) natur[k] = FELS; else if (z > 0.95) natur[k] = BUSCH; else if (z > 0.9) natur[k] = BLUME;
+      else if (z > 0.975 - L.fels) natur[k] = FELS; else if (z > 0.95 - L.fels) natur[k] = BUSCH; else if (z > 0.9 - L.fels) natur[k] = BLUME;
       else if (z > 0.8 && rausch(x / 6, y / 6, saat + 61) > 0.7) natur[k] = FELS;
     } else if (b === BERG) { if (z < 0.13) natur[k] = ADER; else if (z < 0.24) natur[k] = FELS; }
   }

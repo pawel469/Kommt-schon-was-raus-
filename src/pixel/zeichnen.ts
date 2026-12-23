@@ -3,7 +3,8 @@ import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BLUME, BUSCH, EICHE, FELS, FLACH, GRAS, REIHE, SAND, STK, TANNE, TIEF, rausch, stueckVon, zufall } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
-import { kurz } from './regeln.ts';
+import { OHNE_WINTER, kurz } from './regeln.ts';
+import { FARBEN, gewaechs, wahrzeichen } from './fernbilder.ts';
 import * as Bi from './bilder.ts';
 import type { Zeit } from './bilder.ts';
 
@@ -35,7 +36,7 @@ export class Bildwelt {
   /** Rauschen, das an den Rändern eines Landstücks nahtlos weitergeht */
   private ringrausch(x: number, y: number, w: number): number { const n = Math.round(CP / w), u = (x / CP) * n, v = (y / CP) * n, a = Math.floor(u), b = Math.floor(v), s = u - a, t = v - b, q = s * s * (3 - 2 * s), r = t * t * (3 - 2 * t), z = (i: number, j: number): number => zufall(((i % n) + n) % n, ((j % n) + n) % n, n); return (z(a, b) * (1 - q) + z(a + 1, b) * q) * (1 - r) + (z(a, b + 1) * (1 - q) + z(a + 1, b + 1) * q) * r; }
   wechsle(s: Spiel): void { this.s = s; this.grund.clear(); this.wege.clear(); this.leute = []; this.boote = []; this.vieh = []; this.stand = ''; this.funken = []; this.schrift = []; this.x = this.y = 45 * F; this.wahl = null; this.neu.clear(); }
-  zeit(): Zeit { const q = this.s.z.zeit % JAHR; return this.s.winter() ? 3 : (Math.min(2, Math.floor(q / (WINTER / 3))) as Zeit); }
+  zeit(): Zeit { if (OHNE_WINTER.includes(this.s.z.insel)) return this.s.z.insel === 'bluete' ? 0 : 1; const q = this.s.z.zeit % JAHR; return this.s.winter() ? 3 : (Math.min(2, Math.floor(q / (WINTER / 3))) as Zeit); }
   /** Bildschirmpunkt (CSS) → Weltpixel und umgekehrt */
   welt(px: number, py: number): { x: number; y: number } { const d = devicePixelRatio || 1; return { x: this.x + ((px - this.c.clientWidth / 2) * d) / this.zoom, y: this.y + ((py - this.c.clientHeight / 2) * d) / this.zoom }; }
   schirm(x: number, y: number): { x: number; y: number } { return { x: (Math.round(x) - Math.round(this.x)) * this.zoom + this.o.width / 2, y: (Math.round(y) - Math.round(this.y)) * this.zoom + this.o.height / 2 }; }
@@ -49,20 +50,20 @@ export class Bildwelt {
       const wx = ox + x - R, wy = oy + y - R, jx = wx + (rausch(wx / 9, wy / 9, sa + 1) - 0.5) * 15 + (rausch(wx / 3, wy / 3, sa + 3) - 0.5) * 4, jy = wy + (rausch(wx / 9, wy / 9, sa + 2) - 0.5) * 15 + (rausch(wx / 3, wy / 3, sa + 4) - 0.5) * 4;
       const tx = Math.floor(jx / F), ty = Math.floor(jy / F); a[y * M + x] = tx < 0 || ty < 0 || tx >= B || ty >= B ? TIEF : bo[ty * B + tx]!;
     }
-    const at = (x: number, y: number): number => a[(y + R) * M + x + R]!, P = BODEN[zeit], winter = zeit === 3;
+    const at = (x: number, y: number): number => a[(y + R) * M + x + R]!, winter = zeit === 3, Fa = winter ? undefined : FARBEN[this.s.z.insel], P = Fa ?? BODEN[zeit], Wa = Fa?.wasser ?? ['#e6fbff', '#2f78b4', '#7fd8e6', '#6fd0e2', '#56bfdc', '#3c92cc', '#3484c0'], Sa = Fa?.sand ?? ['#c9a566', '#f2dc9c', '#e8cd88'], Be = Fa?.berg ?? ['#4c4150', '#6f6270', '#5f5362', '#7b6d78', '#e0d8c8', '#d0c7b8', '#b4aaa2', '#a0969a', '#857a86'];
     for (let y = 0; y < CP; y++) for (let x = 0; x < CP; x++) {
       const wx = ox + x, wy = oy + y, b = at(x, y), z = zufall(wx, wy, 5); let f: string;
       if (b <= FLACH) {
         const nah = at(x, y - 5) > FLACH ? 2 : at(x, y - 2) > FLACH || at(x - 3, y) > FLACH || at(x + 3, y) > FLACH || at(x, y + 3) > FLACH ? 1 : 0;
-        if (at(x, y - 1) > FLACH || at(x - 1, y) > FLACH || at(x + 1, y) > FLACH || at(x, y + 1) > FLACH) f = winter ? '#ffffff' : '#e6fbff';
+        if (at(x, y - 1) > FLACH || at(x - 1, y) > FLACH || at(x + 1, y) > FLACH || at(x, y + 1) > FLACH) f = winter ? '#ffffff' : Wa[0]!;
         else if (winter) { const r = rausch(wx / 14, wy / 14, sa + 7); f = b === FLACH || r > 0.45 ? (Math.abs(rausch(wx / 11, wy / 11, sa + 8) - 0.5) < 0.018 ? '#ffffff' : r > 0.62 ? '#c4e4f2' : '#acd6ea') : '#4f94c4'; }
-        else f = nah === 2 ? '#2f78b4' : nah ? '#7fd8e6' : b === FLACH ? (rausch(wx / 6, wy / 4, sa + 7) > 0.62 ? '#6fd0e2' : '#56bfdc') : rausch(wx / 13, wy / 7, sa + 7) > 0.6 ? '#3c92cc' : '#3484c0';
-      } else if (b === SAND) f = winter ? (z > 0.5 ? '#eef3f6' : '#e2eaf0') : z > 0.93 ? '#c9a566' : rausch(wx / 6, wy / 6, sa + 9) > 0.55 ? '#f2dc9c' : '#e8cd88';
+        else f = nah === 2 ? Wa[1]! : nah ? Wa[2]! : b === FLACH ? (rausch(wx / 6, wy / 4, sa + 7) > 0.62 ? Wa[3]! : Wa[4]!) : rausch(wx / 13, wy / 7, sa + 7) > 0.6 ? Wa[5]! : Wa[6]!;
+      } else if (b === SAND) f = winter ? (z > 0.5 ? '#eef3f6' : '#e2eaf0') : z > 0.95 ? Sa[0]! : rausch(wx / 6, wy / 6, sa + 9) > 0.55 ? Sa[1]! : Sa[2]!;
       else if (b === BERG) {
         const h = (u: number, v: number): number => rausch(u / 13, v / 13, sa + 13) * 0.65 + rausch(u / 5, v / 5, sa + 14) * 0.35, l = h(wx, wy) - h(wx - 2, wy - 3);
         const tief = at(x, y + 6) !== BERG ? 2 : at(x, y + 3) !== BERG ? 1 : 0; const o = at(x, y - 1) !== BERG || at(x - 1, y) !== BERG;
-        if (at(x, y + 1) !== BERG || at(x + 1, y) !== BERG) f = '#4c4150'; else if (tief) f = z > 0.75 ? '#6f6270' : (wx + (z * 2 | 0)) % 6 < 2 ? '#5f5362' : '#7b6d78';
-        else if (o) f = winter ? '#ffffff' : '#e0d8c8'; else f = winter ? (l > 0.03 ? '#ffffff' : l > -0.045 ? '#e2ebf4' : l > -0.1 ? '#b8c6d8' : '#978f9c') : l > 0.07 ? '#d0c7b8' : l > -0.02 ? '#b4aaa2' : l > -0.09 ? '#a0969a' : '#857a86';
+        if (at(x, y + 1) !== BERG || at(x + 1, y) !== BERG) f = Be[0]!; else if (tief) f = z > 0.75 ? Be[1]! : (wx + (z * 2 | 0)) % 6 < 2 ? Be[2]! : Be[3]!;
+        else if (o) f = winter ? '#ffffff' : Be[4]!; else f = winter ? (l > 0.03 ? '#ffffff' : l > -0.045 ? '#e2ebf4' : l > -0.1 ? '#b8c6d8' : '#978f9c') : l > 0.07 ? Be[5]! : l > -0.02 ? Be[6]! : l > -0.09 ? Be[7]! : Be[8]!;
       } else {
         const r = rausch(wx / 19, wy / 19, sa + 15) * 0.6 + rausch(wx / 7, wy / 7, sa + 16) * 0.4 + (z - 0.5) * 0.06; f = r > 0.6 ? P.gras[1]! : r < 0.38 ? P.gras[2]! : P.gras[0]!;
         const tu = zufall((wx / 5) | 0, (wy / 4) | 0, 6); if (tu > 0.86) { const u = wx % 5, v = wy % 4; if ((v === 0 && (u === 1 || u === 3)) || (v === 1 && u === 2)) f = P.tupf[0]!; if (v === 2 && u === 2) f = P.tupf[1]!; }
@@ -113,7 +114,7 @@ export class Bildwelt {
     const da = new Map<number, Figur[]>(); for (const f of this.leute) { const l = da.get(f.haus.id); if (l) l.push(f); else da.set(f.haus.id, [f]); }
     const alle: Figur[] = [], zahl = this.s.z.haeuser.length;
     for (const h of this.s.z.haeuser) {
-      const n = h.typ === 'steinkreis' ? 0 : zahl > 110 ? (h.id % 2) : zahl > 24 || h.typ === 'haus' ? 1 : 2, l = da.get(h.id) ?? [];
+      const n = h.typ === 'steinkreis' ? 0 : zahl > 40 ? (h.id % 2) : zahl > 24 || h.typ === 'haus' ? 1 : 2, l = da.get(h.id) ?? [];
       while (l.length < n) { const q = Math.random(); l.push({ x: (h.x + 1) * F, y: (h.y + 2) * F + 2, zx: (h.x + 1) * F, zy: (h.y + 2) * F + 2, haus: h, stufe: l.length % 2, ruhe: Math.random() * 3, was: null, ph: q * 9, frau: Math.random() < 0.5, hut: BERUFE[h.typ][(Math.random() * BERUFE[h.typ].length) | 0]!, links: false }); }
       alle.push(...l.slice(0, n));
     }
@@ -123,10 +124,10 @@ export class Bildwelt {
   private belebe(meins: Set<number>): void {
     const bo = this.s.karte.boden, sicht = (p: number): boolean => meins.has(p) || this.s.kaufbar(p); this.see.clear();
     for (let y = 1; y < B - 2; y++) for (let x = 1; x < B - 1; x++) { if (!sicht(stueckVon(x, y))) continue; let n = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (bo[(y + v) * B + x + u]! <= FLACH) n++; if (n === 9) this.see.add(y * B + x); }
-    const felder = [...this.see], n = Math.min(6, Math.ceil(felder.length / 30), 1 + this.s.zahl('fischer') + this.s.zahl('markt')); this.boote = this.boote.filter((b) => this.see.has(b.k)).slice(0, n);
+    if (this.s.z.insel === 'feuer') this.see.clear(); const felder = [...this.see], n = Math.min(6, Math.ceil(felder.length / 30), 1 + this.s.zahl('fischer') + this.s.zahl('markt')); this.boote = this.boote.filter((b) => this.see.has(b.k)).slice(0, n);
     while (this.boote.length < n && felder.length) { const k = felder[(Math.random() * felder.length) | 0]!; this.boote.push({ x: (k % B) * F + 8, y: ((k / B) | 0) * F + 8, k, w: Math.random() * 6.3, links: false }); }
-    const hoefe = this.s.z.haeuser.filter((h) => h.typ === 'hof').slice(0, 10); this.vieh = this.vieh.filter((v) => hoefe.includes(v.hof));
-    for (const h of hoefe) if (!this.vieh.some((v) => v.hof === h)) for (let i = 0; i < (h.id % 3 === 2 ? 4 : 3); i++) this.vieh.push({ x: (h.x + 1) * F, y: (h.y + 2) * F + 4, zx: (h.x + 1) * F, zy: (h.y + 2) * F + 4, ruhe: i, art: h.id % 3, hof: h, links: false, ph: i });
+    const hoefe = this.s.z.haeuser.filter((h) => h.typ === 'hof' || h.typ === 'schaeferei').slice(0, 14); this.vieh = this.vieh.filter((v) => hoefe.includes(v.hof));
+    for (const h of hoefe) if (!this.vieh.some((v) => v.hof === h)) for (let i = 0; i < (h.id % 3 === 2 ? 4 : 3); i++) this.vieh.push({ x: (h.x + 1) * F, y: (h.y + 2) * F + 4, zx: (h.x + 1) * F, zy: (h.y + 2) * F + 4, ruhe: i, art: h.typ === 'schaeferei' ? 0 : h.id % 3, hof: h, links: false, ph: i });
   }
   /** Ein großes Schiff läuft aus oder kommt heim, möglichst im Blick */
   segel(heim: boolean): void {
@@ -143,7 +144,7 @@ export class Bildwelt {
     f.was = null; // hinaus: zum Rohstoff, zur Burg oder zu einem Nachbarn
     if (d.lage && Math.random() < 0.7) {
       for (let v = 0; v < 24; v++) { const x = h.x - 4 + ((Math.random() * 10) | 0), y = h.y - 4 + ((Math.random() * 10) | 0); if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1) continue; const n = this.s.karte.natur[y * B + x]!, b = this.s.karte.boden[y * B + x]!;
-        const ok = d.lage === 'wald' ? n === EICHE || n === TANNE : d.lage === 'fels' ? n === FELS : d.lage === 'ader' ? n === ADER : d.lage === 'wasser' ? b === SAND || (b === GRAS && this.s.karte.boden[(y + 1) * B + x]! <= FLACH) : b === GRAS && !n && !this.s.hausAuf(x, y);
+        const ok = d.lage === 'wald' ? n === EICHE || n === TANNE : d.lage === 'fels' ? n === FELS : d.lage === 'ader' ? n === ADER : d.lage === 'sand' ? b === SAND : d.lage === 'wasser' ? b === SAND || (b === GRAS && this.s.karte.boden[(y + 1) * B + x]! <= FLACH) : b === GRAS && !n && !this.s.hausAuf(x, y);
         if (ok && !this.s.hausAuf(x, y) && this.s.mein(x, y) && this.trocken(f.x, f.y, x * F + 13, y * F + 15)) { f.zx = x * F + 13; f.zy = y * F + 15; return; } }
     }
     if (d.raus) f.was = Object.keys(d.raus)[0] as Ware;
@@ -161,7 +162,7 @@ export class Bildwelt {
     const rand = 20; this.x = Math.max(-rand, Math.min(B * F + rand, this.x)); this.y = Math.max(-rand, Math.min(B * F + rand, this.y));
     const zeit = this.zeit(), winter = zeit === 3, farbe = STAEMME[z.stamm]!.farbe, neu = z.haeuser.length + ':' + z.nr + ':' + z.land.length + ':' + winter;
     if (neu !== this.stand) { this.stand = neu; this.pfad = []; this.legeWege(); this.besetze(); this.belebe(new Set(z.land)); }
-    const g = this.klein.getContext('2d')!, x0 = Math.round(this.x) - lb / 2, y0 = Math.round(this.y) - lh / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = winter ? '#4f94c4' : '#3484c0'; g.fillRect(0, 0, lb, lh); g.translate(-x0, -y0);
+    const g = this.klein.getContext('2d')!, x0 = Math.round(this.x) - lb / 2, y0 = Math.round(this.y) - lh / 2; g.setTransform(1, 0, 0, 1, 0, 0); const insel = z.insel, fa = winter ? undefined : FARBEN[insel], bebt = s.beben() === 1; g.fillStyle = winter ? '#4f94c4' : fa?.wasser[6] ?? '#3484c0'; g.fillRect(0, 0, lb, lh); if (bebt) g.translate(Math.round(Math.sin(this.t * 47) * 1.6), Math.round(Math.cos(this.t * 39) * 1.6)); g.translate(-x0, -y0);
     const pa = Math.floor(x0 / CP), pe = Math.floor((x0 + lb) / CP), qa = Math.floor(y0 / CP), qe = Math.floor((y0 + lh) / CP);
     const meins = new Set(z.land), rand1 = new Set<number>(); for (let p = 0; p < REIHE * REIHE; p++) if (s.kaufbar(p)) rand1.add(p);
     const drinnen = (p: number, q: number): boolean => p >= 0 && q >= 0 && p < REIHE && q < REIHE, bekannt = (p: number, q: number): boolean => drinnen(p, q) && (meins.has(q * REIHE + p) || rand1.has(q * REIHE + p));
@@ -170,20 +171,20 @@ export class Bildwelt {
     for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) { const n = q * REIHE + p, drin = drinnen(p, q); if (!klar(p, q)) continue; g.drawImage(this.boden(p, q, zeit), p * CP, q * CP); const w = drin ? this.weg(n, winter) : null; if (w) g.drawImage(w, p * CP, q * CP); }
     const ax = Math.max(0, Math.floor(x0 / F) - 1), ex = Math.min(B - 1, Math.floor((x0 + lb) / F) + 1), ay = Math.max(0, Math.floor(y0 / F) - 1), ey = Math.min(B - 1, Math.floor((y0 + lh) / F) + 3);
     // Glitzern auf dem Wasser
-    if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = zufall(x, y, 70), t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } }
+    if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = zufall(x, y, 70), t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = fa ? fa.glanz : s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } }
     // alles Aufrechte nach Reihen ordnen
     const reihen: (() => void)[][] = Array.from({ length: ey - ay + 4 }, () => []), leg = (y: number, f: () => void): void => { reihen[Math.max(0, Math.min(reihen.length - 1, Math.floor(y) - ay))]!.push(f); };
     const bild = Math.floor(this.t * 3) % 2;
     for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) {
       const k = y * B + x, n = s.karte.natur[k]!; if (!n || n === BLUME || s.hausAuf(x, y) || s.inBurg(x, y)) continue; const p = stueckVon(x, y); if (!meins.has(p) && !rand1.has(p)) continue;
       const art = (zufall(x, y, 80) * 3) | 0, leerer = s.leerBis(x, y), w = this.wackel.get(k), dx = w !== undefined && this.t - w < 0.25 ? Math.round(Math.sin((this.t - w) * 50) * 2) : 0, jx = Math.round((zufall(x, y, 81) - 0.5) * 5), jy = Math.round((zufall(x, y, 82) - 0.5) * 4);
-      const b = leerer ? Bi.stumpf(zeit) : n === EICHE ? Bi.eiche(zeit, art) : n === TANNE ? Bi.tanne(zeit, art) : n === BUSCH ? Bi.busch(zeit, art) : Bi.fels(zeit, art, n === ADER);
+      const b = leerer ? Bi.stumpf(zeit) : this.fremd(insel, n, art, winter) ?? (n === EICHE ? Bi.eiche(zeit, art) : n === TANNE ? Bi.tanne(zeit, art) : n === BUSCH ? Bi.busch(zeit, art) : Bi.fels(zeit, art, n === ADER));
       if (leerer && (n === FELS || n === ADER)) continue;
       leg(y, () => { this.schatten(g, x * F + 8 + jx, y * F + 14 + jy, b.width * 0.42); g.drawImage(b, x * F + 8 - (b.width >> 1) + dx + jx, y * F + 16 - b.height + jy); });
     }
     leg(45, () => { g.fillStyle = '#1a203040'; g.fillRect(43 * F + 4, 46 * F - 4, 66, 7); g.drawImage(Bi.burgbild(farbe, winter, bild), 43 * F - 2, 46 * F - 74); });
-    leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(47 * F + 4, 48 * F - 3, 34, 5); g.drawImage(Bi.malbild(z.mal, farbe, winter), 47 * F - 2, 48 * F - 62);
-      if (z.feuer) { const h = 9 + Math.min(12, z.feuer) * 1.3; for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.78], ['#ffd048', 0.52], ['#fffbe0', 0.26]] as const) { g.fillStyle = f; for (let y = 0; y < h * k; y++) { const q = y / (h * k), b = Math.max(1, Math.round((1 - q) * (4 + Math.min(12, z.feuer) * 0.35) * k * (0.8 + Math.sin(q * 3.1) * 0.6))), o = Math.round(Math.sin(this.t * 7 + y * 0.6) * q * 2); g.fillRect(48 * F - b + o, 48 * F - 51 - y, b * 2, 1); } } }
+    leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(47 * F + 4, 48 * F - 3, 34, 5); if (insel) g.drawImage(wahrzeichen(insel, z.mal, s.malStufen(), farbe), 48 * F - 22, 48 * F - 75); else g.drawImage(Bi.malbild(z.mal, farbe, winter), 47 * F - 2, 48 * F - 62); const fy = insel ? 73 : 51;
+      if (z.feuer) { const h = 9 + Math.min(12, z.feuer) * 1.3; for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.78], ['#ffd048', 0.52], ['#fffbe0', 0.26]] as const) { g.fillStyle = f; for (let y = 0; y < h * k; y++) { const q = y / (h * k), b = Math.max(1, Math.round((1 - q) * (4 + Math.min(12, z.feuer) * 0.35) * k * (0.8 + Math.sin(q * 3.1) * 0.6))), o = Math.round(Math.sin(this.t * 7 + y * 0.6) * q * 2); g.fillRect(48 * F - b + o, 48 * F - fy - y, b * 2, 1); } } }
     });
     for (const h of z.haeuser) {
       if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0, wuchs(h.st)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
@@ -219,9 +220,9 @@ export class Bildwelt {
     for (const p of z.land) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n)) continue; for (let i = 0; i <= 4; i++) { const gx = X + ux * CP + lx * i * 40, gy = Y + uy * CP + ly * i * 40, k = Math.floor(Math.max(0, Math.min(B * F - 1, gy - 1)) / F) * B + Math.floor(Math.max(0, Math.min(B * F - 1, gx - 1)) / F); if (s.karte.boden[k]! > FLACH) leg((gy - 1) / F, () => g.drawImage(Bi.grenzbild(farbe, winter), gx - 4, gy - 12)); } } }
     for (const r of reihen) for (const f of r) f();
     // Rauch
-    for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]! - (h.st >= 100 ? 18 : h.st >= 25 ? 9 : 0), vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' ? '#8a8096' : '#e8e4ec', schwer: false }); }
+    for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : h.typ === 'koehler' ? [24, 22] : h.typ === 'ziegelei' ? [26, 8] : h.typ === 'stahlwerk' ? [29, 4] : h.typ === 'goldschmied' ? [7, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' || h.typ === 'stahlwerk' || h.typ === 'koehler' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]! - (h.st >= 100 ? 18 : h.st >= 25 ? 9 : 0), vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' || h.typ === 'stahlwerk' || h.typ === 'koehler' ? '#8a8096' : '#e8e4ec', schwer: false }); }
     for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
-    const finster = this.nachtAn ? nacht(z.zeit) : 0; if (!winter && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
+    const finster = s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0; if (!winter && !['duenen', 'feuer'].includes(insel) && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
       const p = z.land[i % z.land.length]!, x = (p % REIHE) * CP + 20 + zufall(i, 3, 5) * 120 + Math.sin(this.t * 0.5 + i) * 18, y = ((p / REIHE) | 0) * CP + 20 + zufall(i, 4, 5) * 120 + Math.sin(this.t * 0.8 + i * 2) * 12; g.fillStyle = ['#fff6da', '#ffd048', '#ff9fc4', '#9fd0ff'][i % 4]!; const o = Math.floor(this.t * 9 + i) % 2; g.fillRect(Math.round(x) - 1 - o, Math.round(y), 1 + o, 2); g.fillRect(Math.round(x) + 1, Math.round(y), 1 + o, 2); g.fillStyle = '#2a1b26'; g.fillRect(Math.round(x), Math.round(y), 1, 2);
     }
     // Vogelschwarm mit Schatten am Boden
@@ -238,7 +239,7 @@ export class Bildwelt {
       if (klar(p + u0, q + v0)) continue;
       for (let i = 0; i < 12; i++) { const r = 6 + zufall(p + 20, i, q * 4 + u0 + v0 * 2 + 90) * 8 + Math.sin(this.t + i) * 1.5, u = (p + ux) * CP + lx * (i * 14 + 3), w = (q + uy) * CP + ly * (i * 14 + 3); g.fillStyle = i % 3 ? '#7887b0' : '#8fa0c4'; g.beginPath(); g.ellipse(Math.round(u), Math.round(w), Math.round(r), Math.round(r * 0.8), 0, 0, 7); g.fill(); }
     }
-    if (finster) this.nachts(g, finster, x0, y0, lb, lh, zeit);
+    if (finster) this.nachts(g, finster, x0, y0, lb, lh, zeit); this.stimmung(g, insel, dt, x0, y0, lb, lh, bebt, s.beben() === 2);
     if (winter) { g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { const q = zufall(i, 1, 90), w = zufall(i, 2, 90), u = ((q * 997 + this.t * (6 + q * 8) + Math.sin(this.t + i) * 5) % lb + lb) % lb, y = (w * 991 + this.t * (18 + w * 16)) % lh; g.fillRect(x0 + (u | 0), y0 + (y | 0), i % 4 ? 1 : 2, i % 4 ? 1 : 2); } }
     this.nass += ((s.regen() ? 1 : 0) - this.nass) * Math.min(1, dt * 0.8); if (this.nass > 0.03) { // Regen zieht langsam auf und ab
       g.globalAlpha = this.nass; g.fillStyle = '#28407030'; g.fillRect(x0, y0, lb, lh); g.fillStyle = '#d4ecff'; const n = Math.round((lb * lh) / 900);
@@ -264,8 +265,11 @@ export class Bildwelt {
     d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.fillStyle = `rgb(${f.join()})`; d.fillRect(0, 0, lb, lh); d.globalCompositeOperation = 'lighter';
     const an = Math.max(0, (k - 0.35) / 0.65), licht = (x: number, y: number, r: number, farbe: string, hell = 1): void => { if (x < x0 - r || y < y0 - r || x > x0 + lb + r || y > y0 + lh + r) return; d.globalAlpha = Math.min(1, an * hell * (0.93 + Math.sin(this.t * 5 + x) * 0.07)); d.drawImage(Bi.schein(r, farbe), Math.round(x - x0 - r), Math.round(y - y0 - r)); };
     if (an) {
-      for (const h of s.z.haeuser) { const w = wuchs(h.st), x = (h.x + 1) * F, y = (h.y + 2) * F; if (h.typ === 'steinkreis') licht(x, y - 14, 34, '#5fd4f0'); else if (h.typ === 'schmelze') licht(x + 8, y - 8, 36, '#ff9a4a'); else licht(x, y - 11, 24 + w * 3, '#ffc46a', h.typ === 'haus' || h.typ === 'backhaus' ? 1 : 0.8); if (w >= 2) licht(x, y - 26 - (w > 3 ? 8 : 0), 18, '#ffc46a', 0.8); }
-      licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= 5) licht(48 * F, 45 * F - 6, 46 + Math.min(12, s.z.feuer) * 6, '#ffe08a'); for (const q of this.segler) licht(q.x, q.y, 34, '#ffc46a', Math.min(1, q.t / 2, (9 - q.t) / 2));
+      for (const h of s.z.haeuser) { const w = wuchs(h.st), x = (h.x + 1) * F, y = (h.y + 2) * F; if (h.typ === 'steinkreis') licht(x, y - 14, 34, '#5fd4f0'); else if (h.typ === 'kristallhuette') licht(x, y - 14, 32, '#b07aff'); else if (h.typ === 'schmelze' || h.typ === 'stahlwerk') licht(x + 8, y - 8, 36, '#ff9a4a'); else licht(x, y - 11, 24 + w * 3, '#ffc46a', h.typ === 'haus' || h.typ === 'backhaus' ? 1 : 0.8); if (w >= 2) licht(x, y - 26 - (w > 3 ? 8 : 0), 18, '#ffc46a', 0.8); }
+      if (s.z.insel === 'grotte' || s.z.insel === 'feuer') { // Kristalle und Lava leuchten von selbst
+        const lava = s.z.insel === 'feuer', mein = new Set(s.z.land); for (let y = Math.max(0, Math.floor(y0 / F) - 1); y < Math.min(B, (y0 + lh) / F + 1); y++) for (let x = Math.max(0, Math.floor(x0 / F) - 1); x < Math.min(B, (x0 + lb) / F + 1); x++) { const i = y * B + x, n = s.karte.natur[i]!, p = stueckVon(x, y); if (zufall(x, y, 33) > (lava ? 0.25 : 0.7) || !(mein.has(p) || s.kaufbar(p))) continue; if (lava ? s.karte.boden[i]! <= FLACH : n && n !== BLUME && !s.hausAuf(x, y) && !s.leerBis(x, y)) licht(x * F + 8, y * F + 4, lava ? 30 : 17, lava ? '#ff8a3a' : n === EICHE ? '#a87af0' : n === TANNE ? '#4fd0e0' : '#e080d0', 0.75); }
+      }
+      licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= s.malStufen()) licht(48 * F, 45 * F - 6, 46 + Math.min(12, s.z.feuer) * 6, '#ffe08a'); for (const q of this.segler) licht(q.x, q.y, 34, '#ffc46a', Math.min(1, q.t / 2, (9 - q.t) / 2));
       this.leute.forEach((p, i) => { if (i % 2 && !(p.ruhe > 0 && !p.stufe)) licht(p.x, p.y - 7, 13, '#ffb85a', 0.8); }); for (const b of this.boote) licht(b.x, b.y - 2, 20, '#ffc46a', 0.9); if (s.z.hirsch) licht(s.z.hirsch.x * F + 8, s.z.hirsch.y * F + 6, 30, '#ffe27a');
     }
     g.globalCompositeOperation = 'multiply'; g.drawImage(c, x0, y0);
@@ -277,6 +281,24 @@ export class Bildwelt {
     }
     g.globalAlpha = 1;
   }
+  private schnee = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  /** Gewächse fremder Inseln, im Winter mit Schnee obenauf */
+  private fremd(insel: string, n: number, art: number, winter: boolean): HTMLCanvasElement | null {
+    const b = insel ? gewaechs(insel, n, art) : null; if (!b || !winter) return b; let c = this.schnee.get(b); if (c) return c;
+    c = Bi.leinwand(b.width, b.height); const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+    for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height * 0.7; y++) if (d[(y * c.width + x) * 4 + 3]! > 100) { g.fillStyle = '#ffffff'; g.fillRect(x, y + 1, 1, 3 + (zufall(x, art) * 3 | 0)); g.fillStyle = '#c9dbec'; g.fillRect(x, y + 4 + (zufall(x, art) * 3 | 0), 1, 1); break; }
+    this.schnee.set(b, c); return c;
+  }
+  private wehe: { x: number; y: number; vx: number; vy: number; t: number; f: string; b: number; h: number }[] = [];
+  /** Was auf fremden Inseln durch die Luft zieht: Blütenblätter, Nebel, Sand, Glut, Nordlicht */
+  private stimmung(g: CanvasRenderingContext2D, insel: string, dt: number, x0: number, y0: number, lb: number, lh: number, bebt: boolean, glut: boolean): void {
+    const A: Record<string, [number, string[], number, number, number, number]> = { bluete: [9, ['#ffc4dc', '#ffe4ef', '#ff9fc4'], 16, 12, 2, 1], wald: [3, ['#c8ff8a', '#f4ffb0'], 3, -4, 1, 1], duenen: [16, ['#ffeab8', '#f0c878'], 95, 5, 5, 1], feuer: [bebt || glut ? 50 : 12, ['#ff942e', '#ffd048', '#ff641f'], 5, -22, 1, 1], grotte: [7, ['#a8fff0', '#d9b0ff', '#ffffff'], 1, -7, 1, 1], herz: [9, ['#fff2a8', '#ffd048', '#ffffff'], 4, -8, 1, 1] }, a = A[insel];
+    if (a && Math.random() < dt * a[0] * (lb * lh) / 130000 && this.wehe.length < 160) this.wehe.push({ x: x0 + (Math.random() * 1.3 - 0.3) * lb, y: y0 + Math.random() * lh, vx: a[2] * (0.6 + Math.random() * 0.8), vy: a[3] * (0.6 + Math.random() * 0.8), t: 4 + Math.random() * 3, f: a[1][(Math.random() * a[1].length) | 0]!, b: a[4], h: a[5] });
+    if (!a) this.wehe = []; for (const q of this.wehe) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; g.globalAlpha = Math.min(1, q.t) * (insel === 'duenen' ? 0.6 : 0.95); g.fillStyle = q.f; g.fillRect(Math.round(q.x + Math.sin(this.t * 2 + q.y * 0.1) * 2), Math.round(q.y), q.b, q.h); } g.globalAlpha = 1; this.wehe = this.wehe.filter((q) => q.t > 0);
+    if (insel === 'moor') for (let i = 0; i < 16; i++) { const w = CP * 9, r = 34 + zufall(i, 1, 44) * 44, x = ((zufall(i, 2, 44) * w + this.t * (3 + zufall(i, 3, 44) * 5)) % (lb + r * 4)) + x0 - r * 2, y = y0 + zufall(i, 4, 44) * lh; g.fillStyle = '#e4ecd80f'; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(Math.round(x), Math.round(y + Math.sin(this.t * 0.4 + i) * 3), r - k * 8, (r - k * 8) * 0.32, 0, 0, 7); g.fill(); } }
+    if (insel === 'nord' && this.nachtAn) { const k = nacht(this.s.z.zeit); if (k > 0.4) for (let x = 0; x < lb; x += 3) { const q = Math.sin(x * 0.018 + this.t * 0.25) * 12 + Math.sin(x * 0.041 - this.t * 0.4) * 7, h = 40 + Math.sin(x * 0.06 + this.t) * 14; g.globalAlpha = k * 0.13; g.fillStyle = '#7fffc4'; g.fillRect(x0 + x, y0 + 16 + q, 3, h); g.fillStyle = '#b08aff'; g.fillRect(x0 + x, y0 + q, 3, h * 0.6); } g.globalAlpha = 1; }
+    if (bebt) { g.fillStyle = '#ff40201c'; g.fillRect(x0, y0, lb, lh); } else if (glut) { g.fillStyle = '#ffb04012'; g.fillRect(x0, y0, lb, lh); }
+  }
   private nass = 0;
   /** Fährt gerade ein Boot im Bild? */
   bootNah(): boolean { return this.boote.some((b) => Math.abs(b.x - this.x) < 220 && Math.abs(b.y - this.y) < 130); }
@@ -287,9 +309,9 @@ export class Bildwelt {
     const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
     for (const p of rand1) {
       const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
-      const pr = Object.entries(s.landPreis(p)) as [Ware, number][], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; const nah = this.land === p; g.globalAlpha = nah ? 1 : 0.86;
+      const nah = this.land === p, alle = Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
       g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
-      g.textAlign = 'center'; this.text(s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, s.karte.fund[p] === 3 ? '#ff9a8a' : '#ffe9a8', gr); y += h * 1.05; g.textAlign = 'left';
+      g.textAlign = 'center'; this.text(s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, s.karte.fund[p] === 3 ? '#ff9a8a' : pr.length || !kann ? '#ffe9a8' : '#c8ff9a', gr); y += h * 1.05; g.textAlign = 'left';
       for (const [w, n] of pr) { g.drawImage(Bi.zeichen(w), m.x - gr * 2.9, y - gr * 0.7, gr * 1.4, gr * 1.4); this.text(kurz(n), m.x - gr * 1.2, y, s.z.w[w] >= n ? '#c8ff9a' : '#ff9a8a', gr); y += h; }
     }
     if (this.bau && this.maus.da) { const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), q = this.schirm((bx + 1) * F, by * F - 16); g.textAlign = 'center'; const k = s.lage(this.bau, bx, by) * (1 + s.traegerBei(bx, by)); this.text(nein ?? (DEF[this.bau].raus ? `${Math.round(k * 100)} %` : 'Hier bauen'), q.x, q.y, nein ? '#ff9a8a' : k >= 1.2 ? '#c8ff9a' : k >= 0.8 ? '#fff2a8' : '#ffc07a', gr * 1.25); }
@@ -301,6 +323,6 @@ export class Bildwelt {
     for (const q of this.schrift) { q.t += dt; const m = this.schirm(q.x, q.y - q.t * 22), gg = gr * (q.gross ? 1.6 : 1.1) * (q.t < 0.1 ? 0.7 + q.t * 4 : 1); g.globalAlpha = Math.min(1, (q.gross ? 2.2 : 1.1) - q.t) ; if (g.globalAlpha <= 0) continue; g.font = `${gg}px Pixel, monospace`; const b = g.measureText(q.text).width + (q.bild ? gg * 1.3 : 0); this.text(q.text, m.x - b / 2, m.y, q.f, gg); if (q.bild) g.drawImage(q.bild, m.x + b / 2 - gg * 1.1, m.y - gg * 0.65, gg * 1.25, gg * 1.25); }
     g.globalAlpha = 1; this.schrift = this.schrift.filter((q) => q.t < (q.gross ? 2.2 : 1.1));
     // Zwischendurch zeigen Häuser, was sie schaffen
-    this.uhr -= dt; if (this.uhr < 0 && s.z.haeuser.length) { this.uhr = Math.max(0.12, 1.6 / Math.sqrt(s.z.haeuser.length)); const h = s.z.haeuser[(Math.random() * s.z.haeuser.length) | 0]!, r = DEF[h.typ].raus; if (r && this.zoom >= 2 * d) { const w = WAREN.find((q) => r[q])!, n = r[w]! * s.kraft(h) * (s.last.get(h.id) ?? 1) * 2; if (n > 0.05) this.sage((h.x + 1) * F, h.y * F - 8, '+' + kurz(n), Bi.zeichen(w)); } }
+    this.uhr -= dt; if (this.uhr < 0 && s.z.haeuser.length) { this.uhr = Math.max(0.6, 1.8 / Math.sqrt(s.z.haeuser.length)); const h = s.z.haeuser[(Math.random() * s.z.haeuser.length) | 0]!, r = DEF[h.typ].raus; if (r && this.zoom >= 2 * d) { const w = WAREN.find((q) => r[q])!, n = r[w]! * s.kraft(h) * (s.last.get(h.id) ?? 1) * 2; if (n > 0.05) this.sage((h.x + 1) * F, h.y * F - 8, '+' + kurz(n), Bi.zeichen(w)); } }
   }
 }

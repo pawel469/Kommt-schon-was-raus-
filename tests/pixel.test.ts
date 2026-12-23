@@ -8,11 +8,12 @@ import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { anfang } from './pixel-anfang.ts';
-import { zug } from './pixel-tempo.ts';
+import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { sprueche } from '../src/pixel/szenen.ts';
 
-const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
+const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
 const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
-function pflanze(s: Spiel): void { for (const t of TYPEN) { if (s.arbeiter() + DEF[t].leute > s.leute()) { const o = s.besterPlatz('haus')!; s.baue('haus', o.x, o.y); } for (let v = 0; v < 30 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e12; } const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
+function mehrLand(s: Spiel, t: Typ): void { for (let v = 0; v < 40 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e15; } }
+function pflanze(s: Spiel): void { for (const w of WAREN) s.z.w[w] = 1e15; for (const t of TYPEN) { while (t !== 'haus' && s.arbeiter() + DEF[t].leute > s.leute()) { mehrLand(s, 'haus'); const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); } mehrLand(s, t); const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
 
 test('jede Insel beginnt mit Bäumen und Felsen und liegt ganz im Meer', () => {
   for (let saat = 1; saat <= 40; saat++) {
@@ -128,3 +129,30 @@ test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.eq
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {
   for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 2700; t++) { zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 240 && erster < 1500, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
 });
+
+// ---------- Inselreich ----------
+test('Häuser halten Abstand, Burghof und alte Spielstände bleiben heil', () => {
+  const s = reich(3); pflanze(s); const l = s.z.haeuser; for (const a of l) { assert.ok(!s.imHof(a.x, a.y)); for (const b of l) if (a !== b) assert.ok(Math.abs(a.x - b.x) > 2 || Math.abs(a.y - b.y) > 2, `${a.typ} klebt an ${b.typ}`); }
+  const q = lade(JSON.stringify({ ...s.z, haeuser: [{ id: 1, typ: 'haus', x: 40, y: 44, st: 1 }, { id: 2, typ: 'haus', x: 42, y: 44, st: 1 }], nr: 2 }))!; assert.equal(q.z.haeuser.length, 2); q.schritt(1);
+});
+test('Inselreich: jede Insel ist erreichbar, baubar und hat drei erfüllbare Wünsche', () => {
+  assert.equal(INSELN.length, 10); const s = reich(4); s.z.reich = []; const offen = new Set(INSELN.map((q) => q.id)); s.z.siege = 1;
+  for (let i = 0; i < 12 && offen.size; i++) for (const q of INSELN) if (offen.has(q.id) && s.erreichbar(q)) {
+    s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 7, '', q.id), null, q.id); assert.equal(s.z.insel, q.id); assert.equal(q.wuensche.length, 3);
+    const alt = s.global(); for (let k = 0; s.malPreis(); k++) { assert.ok(k < 9); for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(s.baueMal(), null); } assert.ok(s.angeschlossen(q.id)); assert.ok(s.global() > alt); offen.delete(q.id);
+    assert.equal(s.z.reich.length, INSELN.length - offen.size);
+  }
+  assert.equal(offen.size, 0); assert.ok(s.z.krone);
+});
+test('ohne fremde Insel bleibt die Karte, wie sie war', () => { const a = baueKarte(11), b = baueKarte(11, ''), c = baueKarte(11, 'duenen'); assert.deepEqual(a.boden, b.boden); assert.deepEqual(a.natur, b.natur); assert.notDeepEqual(a.boden, c.boden); });
+test('Kontor: Aufträge kommen, werden bezahlt und bringen Siegel, jeder Vorteil ist kaufbar', () => {
+  const s = reich(6); pflanze(s); for (let i = 0; i < 400 && !s.z.auftraege.length; i++) { s.schritt(1); s.sekunde(); } const a = s.z.auftraege[0]!; assert.ok(a); for (const w of WAREN) s.z.w[w] = 1e15; const vor = s.z.siegel; assert.equal(s.erfuelle(0), null); assert.equal(s.z.siegel, vor + a.siegel);
+  for (const w in a.will) assert.ok(s.z.w[w as Ware] < 1e15 || a.lohn[w as Ware]); for (const k of KONTOR) { s.z.siegel = 1e9; assert.equal(s.kaufeKontor(k.id), null, k.id); assert.equal(s.kontor(k.id), 1); } s.z.siegel = 0; assert.ok(s.kaufeKontor('zunft'));
+});
+test('Begebenheiten: beide Antworten gehen immer gut aus oder kosten ehrlich', () => {
+  assert.equal(new Set(FAELLE.map((f) => f.id)).size, FAELLE.length); for (const f of FAELLE) for (const b of [false, true]) { const s = reich(8); pflanze(s); for (const w of WAREN) s.z.w[w] = 1e15; s.schritt(1); s.z.fall = { id: f.id, bis: s.z.zeit + 60 }; assert.equal(s.waehle(b), null, f.id); assert.equal(s.z.fall, null, f.id); for (const w of WAREN) assert.ok(s.z.w[w] >= 0 && Number.isFinite(s.z.w[w])); }
+});
+test('alte Spielstände ohne Inselreich laden weiter', () => {
+  const z = JSON.parse(JSON.stringify(neuerStand(3))) as Record<string, unknown>; for (const k of ['reich', 'insel', 'sterne', 'krone', 'auftraege', 'auftragAb', 'siegel', 'siegelJe', 'kontor', 'schreiber', 'fall', 'schub']) delete z[k]; const s = lade(JSON.stringify(z))!; assert.ok(s); spiele(s, 5); s.sekunde(); assert.equal(s.z.insel, ''); assert.deepEqual(s.z.reich, []);
+});
+test('in jedem Reiter hat jemand etwas zu sagen, und es passt in die Sprechblase', () => { const s = reich(5); for (const r of reiterDa(s)) { const l = sprueche(s, r); assert.ok(l.length >= 3, r); for (const t of l) assert.ok(t.length < 52, t); } });
