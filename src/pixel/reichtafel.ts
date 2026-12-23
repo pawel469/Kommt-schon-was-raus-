@@ -11,6 +11,7 @@ import type { Spiel } from './regeln.ts';
 import { balken, bild, dauer, perle, preis, siegel, stern, uhr } from './teile.ts';
 import { kundenbild, sinnbild } from './szenen.ts';
 import { url } from './bilder.ts';
+import { GEGNER, wesenVon } from './gegner.ts';
 
 const HEIM = { x: 50, y: 92 }, pz = (n: number): string => Math.round(n * 100) + ' %', liste = (l: string[]): string => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 const sterne = (s: Spiel, q: Insel): number => q.wuensche.filter((_, i) => s.z.sterne.includes(q.id + ':' + i)).length;
@@ -32,7 +33,7 @@ export function reich(s: Spiel): string {
 function karte(s: Spiel, q: Insel): string {
   const z = s.z, dort = z.insel === q.id, da = s.angeschlossen(q.id);
   if (!s.erreichbar(q)) { const fehlt = q.nach.filter((id) => !s.angeschlossen(id)); return `<div class="karte schmal zu"><h3>Unbekannte Insel</h3><p>${q.id === 'herz' ? `Diese Stelle ist auf allen Karten verschmiert. Es fehlen noch ${fehlt.length} Inseln in deinem Reich.` : `Den Weg kennt man auf: ${liste(fehlt.map((id) => (s.erreichbar(inselVon(id)!) ? inselVon(id)!.name : 'einer anderen unbekannten Insel')))}`}</p></div>`; }
-  return `<div class="karte schmal${da ? ' fertig' : ''}"><h3>${q.name}<span>${dort ? 'Hier bist du' : da ? 'Im Reich' : 'Neu'}</span></h3><p>${q.regel}.</p><p><b>${da ? 'Brachte' : 'Bringt'}:</b> ${q.gabe}${da ? '' : `, ${q.steine} Grenzsteine`}</p><p><b>Aufgabe:</b> ${q.zeichen}</p>`
+  return `<div class="karte schmal${da ? ' fertig' : ''}"><h3>${q.name}<span>${dort ? 'Hier bist du' : da ? 'Im Reich' : 'Neu'}</span></h3><p>${q.regel}.</p><p><b>${da ? 'Brachte' : 'Bringt'}:</b> ${q.gabe}${da ? '' : `, ${q.steine} Grenzsteine`}</p><p><b>Aufgabe:</b> ${q.zeichen}</p>${wesenVon(q.id).map((i) => `<p><b>Naturwesen:</b> ${z.wesen.includes(GEGNER[i]!.id) ? GEGNER[i]!.name + ', bezwungen' : dort && z.kampf ? GEGNER[i]!.name + ', lauert' : 'noch unbekannt'}</p>`).join('')}`
     + `<ul class="wuensche">${q.wuensche.map((w, i) => `<li>${stern(z.sterne.includes(q.id + ':' + i))}<span>${w.text}</span></li>`).join('')}</ul>${dort ? '' : `<div class="knopfe"><button class="knopf ${da ? 'zwei ' : ''}breit" data-tu="fahr" data-ziel="${q.id}">${da ? 'Noch einmal besuchen' : 'Dorthin aufbrechen'}</button></div>`}</div>`;
 }
 /** Auf einer fremden Insel ersetzt diese Tafel das nächste Ziel */

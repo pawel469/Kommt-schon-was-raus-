@@ -100,9 +100,9 @@ export const GRENZMAL: Menge[] = [
 export const FEUER_ANTEIL = 0.4, FEUER_WACHS = 5, FEUER_PLUS = 0.25, FEUER_STEIN = 0.1;
 export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number }
 export const ERBE: Erbe[] = [
-  { id: 'klinge', name: 'Scharfe Klingen', text: 'Jeder deiner Schläge trifft Naturwesen je Stufe um 60 % härter', preis: 1, wachs: 1.6, max: 12 },
-  { id: 'turm', name: 'Bogenschützen', text: 'Schießen von allein auf Naturwesen, je Stufe mehr und besser', preis: 2, wachs: 1.6, max: 12 },
-  { id: 'wall', name: 'Dicke Mauern', text: 'Die Burg hält je Stufe um 40 % mehr aus', preis: 1, wachs: 1.6, max: 12 },
+  { id: 'klinge', name: 'Scharfe Klingen', text: 'Jeder deiner Schläge trifft Naturwesen je Stufe um 60 % härter', preis: 1, wachs: 1.6, max: 40 },
+  { id: 'turm', name: 'Bogenschützen', text: 'Schießen von allein auf Naturwesen, je Stufe mehr und besser', preis: 2, wachs: 1.6, max: 40 },
+  { id: 'wall', name: 'Dicke Mauern', text: 'Die Burg hält je Stufe um 40 % mehr aus', preis: 1, wachs: 1.6, max: 40 },
   { id: 'segen', name: 'Alter Segen', text: 'Alles arbeitet je Stufe 30 % schneller', preis: 1, wachs: 1.45, max: 99 },
   { id: 'vorrat', name: 'Volle Karren', text: 'Du startest mit Holz und Stein, jede Stufe viermal so viel', preis: 1, wachs: 2, max: 6 },
   { id: 'hand', name: 'Goldene Hände', text: 'Von Hand sammelst du je Stufe das Dreifache', preis: 2, wachs: 2.2, max: 8 },

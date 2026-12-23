@@ -17,7 +17,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
-  wehre(s); if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
+  if (!s.z.kampf?.tobt) wehre(s); s.wehreAb(8); if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
   if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
   if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
   // was braucht das Wahrzeichen am längsten? Auf dem Festland: die nächste Festung oder der König
@@ -39,17 +39,20 @@ export function zug(s: Spiel, klicks: number): void {
 }
 /** Kämpft mit 20 Schlägen je Zug, das sind vier je Sekunde bei einem Zug alle fünf Sekunden. Wartet lieber kurz, wenn es aussichtslos ist */
 export const kaempfe: string[] = [];
-export function wehre(s: Spiel): void {
+/** Schreibt jeden Sieg mit, auch die der Bogenschützen */
+export const merkeSiege = (s: Spiel): void => { s.ereignis = (a, d) => { if (a === 'kampfsieg' || a === 'wegfrei' || a === 'freundin') kaempfe.push(`${Math.round((s.z.dauer + s.z.zeit) / 60)}: besiegt ${GEGNER.find((g) => d?.text?.startsWith(g.sieg))?.id ?? 'rabea3'}`); if (a === 'rabeasieg') kaempfe.push('Rabeas Zug gelingt'); }; };
+export function wehre(s: Spiel, klicks = 20): void {
   const k = s.z.kampf; if (!k) return; const uhr = Math.round((s.z.dauer + s.z.zeit) / 60);
-  if (k.aus) { kaempfe.push(`${uhr}: verliert gegen ${k.nr + 1} (${Math.round((1 - k.leben / GEGNER[k.nr]!.leben) * 100)} %)`); s.nochmal(); for (let i = 0; i < 40; i++) { const l = ['klinge', 'turm', 'wall', 'segen'].filter((id) => s.erbePreis(id) <= s.z.steine).sort((a, b) => s.erbePreis(a) - s.erbePreis(b)); if (!l.length || s.kaufeErbe(l[0]!)) break; } return; }
-  if (!k.tobt) { s.stelleDich(); return; } const n = k.nr; s.schlage(20); if (!s.z.kampf) kaempfe.push(`${uhr}: besiegt ${n + 1}`);
+  if (k.aus) { kaempfe.push(`${uhr}: verliert gegen ${GEGNER[k.nr]!.id} (${Math.round((1 - k.leben / s.wesenLeben(k.nr)) * 100)} %)`); s.nochmal(); for (let i = 0; i < 40; i++) { const l = ['klinge', 'turm', 'wall', 'segen'].filter((id) => s.erbePreis(id) <= s.z.steine).sort((a, b) => s.erbePreis(a) - s.erbePreis(b)); if (!l.length || s.kaufeErbe(l[0]!)) break; } return; }
+  if (k.tobt) for (let i = 0; i < 20 && k.dinge.length; i++, klicks--) s.triff(k.dinge[0]!);
+  if (!k.tobt) { s.stelleDich(); return; } s.schlage(Math.max(0, klicks));
 }
 if (process.argv[1]?.endsWith('pixel-tempo.ts')) {
   const saat = +(process.argv[2] ?? 1), minuten = +(process.argv[3] ?? 60), laeufe = +(process.argv[4] ?? 1), s = new Spiel(neuerStand(saat)); let gesamt = 0;
   for (let l = 0; l < laeufe; l++) {
     let ziel = -1, mal = 0, steine = 0; console.log(`--- Lauf ${l + 1}, Erbe ${JSON.stringify(s.z.erbe)}`);
     for (let t = 0; t < minuten * 60; t++) {
-      zug(s, t < 600 ? 3 : 0.5 > Math.random() ? 1 : 0); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); gesamt++;
+      if (s.z.kampf?.tobt) wehre(s, 4); zug(s, t < 600 ? 3 : 0.5 > Math.random() ? 1 : 0); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); gesamt++;
       if (s.z.ziel !== ziel) { ziel = s.z.ziel; console.log(`${(t / 60).toFixed(1).padStart(6)} min  Ziel ${ziel}: ${ZIELE[ziel]?.text ?? 'alle fertig'}`); }
       if (s.z.mal !== mal) { mal = s.z.mal; console.log(`${(t / 60).toFixed(1).padStart(6)} min  Grenzmal ${mal}, brächte ${s.ertrag()} Grenzsteine`); }
       if (t % 600 === 599) console.log(`${((t + 1) / 60).toFixed(0).padStart(6)} min  Ruhm ${kurz(s.z.ruhm)} → ${s.ertrag()} Steine | Land ${s.z.land.length} Häuser ${s.z.haeuser.length} Leute ${s.arbeiter()}/${s.leute()} Forschung ${s.z.forsch.length} | ${Object.entries(s.z.w).map(([w, n]) => w + ' ' + kurz(n) + ' (' + kurz(s.rate[w as Ware]) + ')').join(' ')}`);

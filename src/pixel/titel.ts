@@ -3,6 +3,7 @@ import { STAEMME, TYPEN, WAREN } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { burgbild, url } from './bilder.ts';
 import { GAESTE } from './gast.ts';
+import { neueRivalin } from './gegner.ts';
 import { inselVon } from './reich.ts';
 import { Spiel, lade, neuerStand } from './regeln.ts';
 import { dauer } from './teile.ts';
@@ -16,14 +17,14 @@ export function schau(platz: number, text: string | null): Eintrag | null {
 }
 /** Ein Dorf zum Anschauen, solange es noch kein eigenes gibt */
 export function schaudorf(): Spiel {
-  const s = new Spiel(neuerStand(6)), z = s.z; z.land = [30, 31, 32, 39, 40, 41, 48, 49, 50]; z.siege = 1; z.mal = 4; z.zeit = 20; z.lauf = 2; s.ordne();
+  const s = new Spiel(neuerStand(6)), z = s.z; z.land = [30, 31, 32, 39, 40, 41, 48, 49, 50]; z.siege = 1; z.wacht = 99; z.mal = 4; z.zeit = 20; z.lauf = 2; s.ordne();
   const plan: Typ[] = ['holzfaeller', 'steinbruch', 'haus', 'haus', 'haus', 'hof', 'backhaus', 'saegewerk', 'haus', 'traeger', 'markt', 'fischer', 'haus', 'mine', 'schmelze', 'hof', 'holzfaeller', 'haus', 'haus', 'markt', 'saegewerk', 'steinkreis', 'haus', 'fischer', 'haus'].filter((t): t is Typ => (TYPEN as readonly string[]).includes(t));
   for (const t of plan) { for (const w of WAREN) z.w[w] = 1e9; const o = s.besterPlatz(t); if (o && !s.baue(t, o.x, o.y)) z.haeuser[z.haeuser.length - 1]!.st = 12 + ((z.haeuser.length * 7) % 40); }
   return friede(s);
 }
 /** Abbild eines Spielstands als Hintergrund. Es wird nie gespeichert */
 export const abbild = (text: string): Spiel | null => { const s = lade(text); return s && s.z.haeuser.length > 5 ? friede(s) : null; };
-function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.gast = null; z.gaeste = GAESTE.map((q) => q.id); z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; } return s; }
+function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.kampf = null; z.wacht = 99; z.gast = null; z.gaeste = GAESTE.map((q) => q.id); z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; z.feld.rabea = { ...neueRivalin(0), freund: true }; } return s; }
 
 const knopf = (was: string, text: string, unten = '', art = ''): string => `<button class="knopf ${art}" data-m="${was}"><span>${text}</span>${unten ? `<small>${unten}</small>` : ''}</button>`;
 const zurueck = knopf('seite:start', 'Zurück', '', 'zwei');

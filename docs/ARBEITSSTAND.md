@@ -7,12 +7,13 @@ Stand: 23.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
-- 60 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
+- 64 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
 - Startmenü mit drei Plätzen für Spielstände (`src/pixel/titel.ts`)
 - Lehrzeit auf der ersten Insel mit Marthe, sechs Kapiteln und Zwischenrufen (`src/pixel/lehre.ts`)
 - Vier Naturwesen auf der ersten Insel mit Niederlage, Neubeginn und Wehr (`src/pixel/gegner.ts`, `src/pixel/gegnerbild.ts`)
+- Eigene Angriffe für jeden Gegner, je ein Naturwesen auf allen zehn Inseln, auf dem Festland der Donnervogel und Rabea als Gegenspielerin, dazu das Wesenbuch (`src/pixel/wesenbild.ts`). In drei gerechneten Reisen sind alle zu bezwingen, zusammen 6,3 bis 6,6 Stunden
 - Zwölf Gäste am Burgtor mit Bitten und Gästebuch gegen Leerlauf (`src/pixel/gast.ts`)
 - Geführter Anfang mit Pfeil, leuchtendem Knopf und umrandetem bestem Bauplatz (`src/pixel/hilfe.ts`); `node tests/pixel-anfang.ts Saat Minuten` misst Ziele und Wartezeiten
 - Inselreich mit zehn Inseln, Kontor und Begebenheiten (`src/pixel/reich.ts`, Bilder in `fernbilder.ts`, Tafeln in `reichtafel.ts`)
@@ -27,7 +28,7 @@ Stand: 23.12.2026
 
 ## Geprüft
 
-- 52 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- 56 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
 - Lehrzeit mit einem gemütlichen Testspieler (vier Saaten): fünftes Ziel nach 3, zehntes nach 9 bis 13, zwanzigstes nach 19 bis 29 Minuten. Die erste Insel dauert mit einem Zug alle fünf Sekunden und vier Schlägen je Sekunde im Kampf 62 bis 72 Minuten bei vier bis fünf Niederlagen, die ganze Reise mit Festland 6,8 bis 7,1 Stunden (drei Saaten)
 - Vor der Lehrzeit gemessen: Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert

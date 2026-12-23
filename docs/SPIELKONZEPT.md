@@ -24,7 +24,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 57 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 64 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
@@ -35,7 +35,26 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Naturwesen auf der ersten Insel:** Dornenmaul (ab Ziel 10), Frostwölfe (ab Ziel 16), Steinriese (ab Ziel 21) und der Alte Hain (nach dem ersten Abschnitt des Grenzmals) versperren nacheinander neues Land und das Grenzmal. Sie lauern nur und greifen nie von allein an: Der Kampf beginnt mit „Stell dich!“, und die Tafel nennt vorher ehrlich die Aussichten. Wer das Spiel schließt, verliert dadurch nichts.
   - Kampf: draufklicken oder die Maus halten, Leute und Bogenschützen helfen. Das Wesen läuft zum Tor und zerstört die Burg. Der Riese hat harte Haut, die Wunden des Hains wachsen zu.
   - Fällt die Burg, ist die Insel verloren. Es geht auf derselben Insel von vorn los, mit Grenzsteinen, die umso mehr werden, je weiter man kam. Dafür gibt es die **Wehr**: Klingen, Bogenschützen, Mauern. Sie bleibt für immer, und jede Stufe macht alles 5 % schneller.
-  - Geplant sind vier bis fünf Niederlagen. Erst wenn der Alte Hain bezwungen ist, öffnen sich Reich und besondere Inseln, danach kommen die Naturwesen nie wieder. Spielstände, die schon weiter waren, behalten ihren Weg.
+  - Geplant sind vier bis fünf Niederlagen. Erst wenn der Alte Hain bezwungen ist, öffnen sich Reich und besondere Inseln, danach kommen diese vier nie wieder. Spielstände, die schon weiter waren, behalten ihren Weg.
+- **Angriffe:** Jeder Gegner greift anders an. Seine Ziele erscheinen auf der Karte mit einem Ring, und wer sie anklickt, bevor die Zeit um ist, bleibt verschont. Der erste Angriff kommt nach sechs Sekunden. Klicks auf Ziele fehlen beim Zuschlagen, darum muss man abwägen.
+  - Erste Insel: Ranken würgen die Burg (Dornenmaul), ein Wolf springt sie an (Frostwölfe), Felswurf mit drei Schlägen zum Zerlegen (Steinriese), Setzlinge heilen (Der Alte Hain).
+- **Naturwesen der fremden Inseln:** Auf jeder der zehn Inseln lebt eines. Es kommt nach dem zweiten Abschnitt des Wahrzeichens, auf dem Herz der See nach dem dritten, und versperrt Land und Wahrzeichen. Jedes kommt nur einmal im ganzen Spiel.
+
+| Insel | Naturwesen | Angriff | passt zu Wehr |
+|---|---|---|---|
+| Blütental | Hummelkönigin | Drohnen fangen je 30 % der Schläge ab | 6 |
+| Riesenwald | Rindenkeiler | Ansturm, sechs Schläge halten ihn auf | 7 |
+| Nebelmoor | Moorkrake | Fangarme legen die Bogenschützen lahm | 8 |
+| Goldene Dünen | Dünenwurm | taucht ab, bis alle Sandhügel zerklopft sind | 9 |
+| Nordkap | Gletscherbär | vier Eiszapfen fallen auf die Burg | 10 |
+| Korallenring | Korallenkrabbe | eine Welle, fünf Schläge brechen sie | 11 |
+| Steinmeer | Geröllschlange | Steinhagel, je Brocken zwei Schläge | 12 |
+| Feuerberg | Glutmolch | Glut, die immer heißer brennt | 13 |
+| Kristallgrotte | Kristallspinne | Netze lähmen Hände und Bogenschützen | 14 |
+| Herz der See | Uralter der Tiefe | Strudel, Wellen und Fangarme im Wechsel | 15 |
+
+  - Verliert man hier, bleibt die Insel. Ein Viertel der Vorräte ist weg, es gibt Grenzsteine als Trost, und nach 30 Sekunden lauert das Wesen wieder.
+  - Jeder bezwungene Gegner macht für immer alles 3 % schneller und steht im Wesenbuch unter „Erfolge“.
 - **Besuch am Tor:** Passiert 75 Sekunden lang nichts Neues, klopft eine von zwölf Personen an und hat eine kleine Bitte: von Hand sammeln, aufwerten, bauen, Waren schenken oder etwas Verlorenes auf der Karte suchen. Niemand drängt, die Bitte läuft nicht ab. Danach gibt es ein kleines Geschenk und einen Eintrag im Gästebuch, der für immer alles 2 % schneller macht. Jede Person kommt nur einmal, auf dem Festland kommt niemand.
 - **Anfang:** Pfeil und leuchtender Knopf führen durch die Lehrzeit: bei den ersten neun Zielen sofort, danach erst nach zehn Sekunden Stillstand, und nur auf der ersten Insel. Verdeckt eine Tafel das Ziel des Pfeils, rückt die Karte nach. Land kostet erst Münzen, wenn es einen Markt gibt. Beim Bauen ist der beste Platz umrandet. Reiter erscheinen erst, wenn sie nützen. Der erste Winter bremst noch nicht.
 - **Klang:** Alles entsteht im Browser. Jede Insel hat vier eigene Stücke aus ihrer Saat. Mit der Siedlung kommen Instrumente dazu: erst nur Laute und Bass, ab 6 Häusern Flöte und Streicher, ab 20 Trommel, ab 60 oder mit fertigem Grenzmal Glocken und zweite Stimme. Im Winter klingt es in Moll, nachts spielen Glöckchen. Man hört, was im Bild ist: Arbeit, Vieh, Meer, Regen, Leuchtfeuer. Fanfaren liegen in der Tonart der Musik, die dabei leiser wird.
@@ -87,6 +106,17 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 - Die Wehrmauern gegen Räuber helfen mit: Je Stufe wehren sie in den 12 Sekunden 24 % des Ausfalls ab. Auf Stufe V schaffen sie es allein. Während der Abwesenheit wehren die Leute jeden Ausfall selbst ab.
 - Eine Belagerung geht nie verloren, sie dauert nur länger.
 - **Lohn je Festung:** alle neun Stücke der Provinz, Waren und Grenzsteine: 500 für die erste, 1000 für die zweite, bis 4000 für die achte.
+
+**Rabea von Krähenfels, die Gegenspielerin:** Sie ist die Feldherrin des Nebelkönigs und handelt auf dem Festland selbst, während man baut.
+
+- Ihr erster Zug kommt nach zweieinhalb Minuten, danach alle drei bis fünf. Jeder ist 40 Sekunden vorher zu sehen. Während einer Belagerung, eines Kampfes oder eines Unheils beginnt sie keinen neuen.
+- **Überfall:** Gelingt er, ist eine eroberte Provinz besetzt. Alles dort schafft nur die Hälfte, bis man ihre Leute vertreibt.
+- **Schanzen:** Gelingt der Bau, läuft die Belagerung dieser Festung nur mit 60 % Tempo.
+- **Korbinian, der Rabe:** Gelingt es ihm, sind 12 % der Vorräte weg.
+- Jeder Klick wirft einen Zug um 5 % zurück, geübte Kasernen helfen je Rang 0,2 % je Sekunde. Eine Abwehr bringt Waren. Wer nicht da ist, wird verschont.
+- Dreimal fordert sie zum Kampf, nach der dritten, sechsten und achten Festung, jedes Mal mit einem Angriff mehr: Raben, Brandpfeile, Sturmangriff. Nach der fünften kommt der **Donnervogel**, das Naturwesen des Festlands, mit Blitzen. Solange einer lauert, ruht der Feldzug.
+- Nach dem dritten Sieg wechselt sie die Seite: Belagerungen und der Kampf gegen den Nebelkönig gehen anderthalbmal so schnell, ihre Schanzen verschwinden, und sie steht vor der Burg.
+- Mit jedem Weltreich haben alle vier dreimal so viel Leben. Dann kommt sie auch wieder als Gegnerin.
 
 **Der letzte Grenzstein:** Er hat neun Abschnitte und lässt sich nicht kaufen. Jede Festung bringt einen, der Sieg über den Nebelkönig den neunten. Jeder Abschnitt macht alles anderthalbmal so schnell.
 

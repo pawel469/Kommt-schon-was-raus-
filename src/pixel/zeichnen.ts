@@ -2,7 +2,7 @@
 import { festlichter, legeFeldzug, maleKoenig } from './festbild.ts';
 import { HEIMAT, PROVINZEN, festung, provinzBei, stuecke } from './festland.ts';
 import { legeSchutz, maleDeiche, schutzlichter } from './schutzbild.ts';
-import { maleWesen } from './gegnerbild.ts';
+import { maleRabea, maleWesen } from './gegnerbild.ts';
 import { kaputtbild, maleUnheil } from './unheilbild.ts';
 import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
@@ -262,7 +262,7 @@ export class Bildwelt {
       for (let i = 0; i < n; i++) { const q = zufall(i, 5, 90), w = zufall(i, 6, 90), f = 190 + w * 90, y = (w * 991 + this.t * f) % (lh + 20), x = (((q * 997 - this.t * f * 0.25) % lb) + lb) % lb; g.globalAlpha = this.nass * (0.35 + q * 0.4); g.fillRect(x0 + (x | 0), y0 + (y | 0) - 10, 1, 4); g.fillRect(x0 + (x | 0) - 1, y0 + (y | 0) - 6, 1, 3); if (i % 3 === 0) { const t = (this.t * 2.5 + q * 7) % 1, r = Math.round(t * 3), u = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 91) * lb), v = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 92) * lh); g.fillRect(x0 + u - r, y0 + v, 1, 1); g.fillRect(x0 + u + r, y0 + v, 1, 1); } } g.globalAlpha = 1;
     }
     if (z.zeit < z.segenBis) { g.fillStyle = '#ffe07a18'; g.fillRect(x0, y0, lb, lh); if (Math.random() < dt * 30) this.funken.push({ x: x0 + Math.random() * lb, y: y0 + Math.random() * lh, vx: 0, vy: -14, t: 1, f: '#a8f4ff', schwer: false }); }
-    maleWesen(g, s, this.t, this.treffer -= dt); maleKoenig(g, s, this.t, x0, y0, lb, lh); maleUnheil(g, s, this.t, x0, y0, lb, lh);
+    maleRabea(g, s, this.t); maleWesen(g, s, this.t, this.treffer -= dt); maleKoenig(g, s, this.t, x0, y0, lb, lh); maleUnheil(g, s, this.t, x0, y0, lb, lh);
     // Bauvorschau
     if (this.bau) { // der beste freie Platz ist umrandet
       const k = this.bau + z.haeuser.length + '.' + z.land.length; if (this.platz.k !== k) this.platz = { k, o: s.besterPlatz(this.bau) }; const o = this.platz.o;

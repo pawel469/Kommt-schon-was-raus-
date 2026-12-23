@@ -1,10 +1,12 @@
 // Erfolge: Jeder macht für immer alles ein wenig schneller
+import { GEGNER } from './gegner.ts';
 import type { Spiel } from './regeln.ts';
 import type { Ware } from './daten.ts';
 
 export const ERFOLG_PLUS = 0.03;
 export interface Erfolg { id: string; name: string; text: string; bild: Ware | 'leute' | 'grenzstein' | 'land'; n: number; wert: (s: Spiel) => number }
 const zaehl = (k: string) => (s: Spiel): number => s.z.zaehl[k] ?? 0, ware = (w: Ware) => (s: Spiel): number => s.z.w[w], stufe = (s: Spiel): number => s.z.haeuser.reduce((m, h) => Math.max(m, h.st), 0), haeuser = (s: Spiel): number => s.z.haeuser.length, land = (s: Spiel): number => s.z.land.length;
+const fremde = (s: Spiel): number => GEGNER.filter((g) => g.ort && g.ort !== 'fest' && s.z.wesen.includes(g.id)).length;
 export const ERFOLGE: Erfolg[] = [
   { id: 'hand1', name: 'Schwielen', text: 'Sammle 100-mal von Hand', bild: 'holz', n: 100, wert: zaehl('hand') },
   { id: 'hand2', name: 'Fleißige Finger', text: 'Sammle 1000-mal von Hand', bild: 'holz', n: 1000, wert: zaehl('hand') },
@@ -61,6 +63,10 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'fest3', name: 'Ohne Grenzen', text: 'Besiege den Nebelkönig', bild: 'gold', n: 1, wert: zaehl('weltreich') },
   { id: 'gast', name: 'Offenes Tor', text: 'Hilf allen zwölf Gästen am Burgtor', bild: 'brot', n: 12, wert: (s) => s.z.gaeste.length },
   { id: 'wesen', name: 'Freund des Waldes', text: 'Bezwinge den Alten Hain', bild: 'holz', n: 1, wert: (s) => (s.wegFrei() ? 1 : 0) },
+  { id: 'wesen2', name: 'Wesenkunde', text: 'Bezwinge die Naturwesen von fünf fremden Inseln', bild: 'tuch', n: 5, wert: fremde },
+  { id: 'wesen3', name: 'Mit allen befreundet', text: 'Bezwinge die Naturwesen aller zehn Inseln', bild: 'kristall', n: 10, wert: fremde },
+  { id: 'rabea1', name: 'Nicht mit mir', text: 'Wehre 10 Züge von Rabea ab', bild: 'staerke', n: 10, wert: zaehl('rabea') },
+  { id: 'rabea2', name: 'Seitenwechsel', text: 'Gewinne Rabea für deine Seite', bild: 'leute', n: 1, wert: (s) => (s.z.wesen.includes('rabea3') ? 1 : 0) },
   { id: 'verloren', name: 'Aufgestanden', text: 'Verliere eine Insel und fang wieder an', bild: 'stein', n: 1, wert: zaehl('verloren') },
   { id: 'stahl', name: 'Hart wie Stahl', text: 'Besitze 1 Mio. Stahl', bild: 'stahl', n: 1e6, wert: ware('stahl') },
   { id: 'schmuck', name: 'Schatzkammer', text: 'Besitze 1 Mio. Schmuck', bild: 'schmuck', n: 1e6, wert: ware('schmuck') },

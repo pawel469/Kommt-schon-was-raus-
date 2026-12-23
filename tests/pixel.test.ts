@@ -1,4 +1,6 @@
 // Regeln des Pixelspiels
+import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
+import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
@@ -10,7 +12,7 @@ import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../sr
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
-import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
+import { wehre, zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
 import { BESTEN, FESTLAND, HEIMAT, PROVINZEN, festung, provinzVon, stuecke } from '../src/pixel/festland.ts'; import type { Feldzug } from '../src/pixel/festland.ts';
 
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
@@ -130,7 +132,7 @@ test('Saiten sind gestimmt und jedes Geräusch im Spiel gibt es auch', () => {
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {
-  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 3600; t++) { zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 600 && erster < 2100, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
+  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 3600; t++) { if (s.z.kampf?.tobt) wehre(s, 4); zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 600 && erster < 2100, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
 });
 
 // ---------- Inselreich ----------
@@ -197,7 +199,7 @@ test('Schutzbauten verstellen nichts: Mauern lassen Tore, Deiche liegen am Wasse
 // ---------- Festland ----------
 const reichlich = (s: Spiel): void => { for (const w of WAREN) s.z.w[w] = 1e40; };
 /** Frisch gelandet, alle Taschen voll, und von allein kommt kein Unheil dazwischen */
-const landung = (saat = 7): Spiel => { const s = reich(saat); s.z.siege = 1; assert.equal(s.neuanfang(0, saat, '', 'fest'), null); s.z.unheilAb = 1e9; reichlich(s); return s; };
+const landung = (saat = 7): Spiel => { const s = reich(saat); s.z.siege = 1; assert.equal(s.neuanfang(0, saat, '', 'fest'), null); s.z.unheilAb = 1e9; s.z.wacht = 99; s.rivalin()!.ab = 1e9; reichlich(s); return s; };
 /** Besteht alle acht Prüfungen so, wie man es im Spiel tut */
 function bestehe(s: Spiel): void {
   for (let i = 0; i < 8; i++) { reichlich(s); assert.equal(s.kaufeLand(stuecke(HEIMAT).find((p) => s.kaufbar(p))!), null); } pflanze(s); reichlich(s); s.z.steine = 1e9; for (const t of TYPEN.slice(0, 5)) s.z.meister[t] = MEISTER_STUFEN * 64; for (const id of ['eis', 'brand']) while (s.schutz(id) < 5) assert.equal(s.kaufeSchutz(id), null);
@@ -294,6 +296,33 @@ test('Naturwesen: versperren den Weg, ohne Wehr verliert man die Insel, mit Wehr
   const t = lade(s.speichere())!; assert.ok(t.z.kampf!.aus); assert.equal(t.nochmal(), null); assert.equal(t.z.kampf, null); assert.equal(t.z.wacht, 0); assert.equal(t.z.saat, 2); assert.equal(t.z.steine, 1 + trost); assert.equal(t.z.land.length, 1); assert.equal(t.wegFrei(), false); assert.equal(t.reichOffen(), false);
   t.z.steine = 1e6; const k = t.global(); for (const id of ['klinge', 'turm', 'wall']) for (let i = 0; i < 7; i++) assert.equal(t.kaufeErbe(id), null); assert.ok(t.global() > k * 2); t.z.ziel = 30; t.z.mal = 1; for (let i = 0; i < 4; i++) { t.sekunde(); assert.equal(t.z.kampf!.nr, i); assert.ok(t.aussicht() > 1); t.stelleDich(); for (let j = 0; j < 400 && t.z.kampf; j++) { t.schritt(1); t.schlage(4); } assert.equal(t.z.kampf, null); }
   assert.ok(t.wegFrei()); assert.ok(t.reichOffen()); t.sekunde(); assert.equal(t.z.kampf, null); const alt = JSON.parse(t.speichere()); for (const f of ['kampf', 'wacht', 'wegfrei']) delete alt[f]; assert.ok(lade(JSON.stringify(alt))!.wegFrei(), 'alte Spielstände behalten ihren Fortschritt');
+});
+/** Spielt einen Kampf mit vier Klicks je Sekunde. abwehr: klickt Angriffe weg; gibt zurück, ob die Burg steht */
+const kampf = (s: Spiel, abwehr = true): boolean => { for (let t = 0; t < 400; t++) { for (let i = 0; i < 4; i++) { s.schritt(0.25); const k = s.z.kampf; if (!k) return true; if (k.aus) return false; if (abwehr && k.dinge.length) s.triff(k.dinge[0]!); else s.schlage(); } } return false; };
+const stark = (s: Spiel, st: number): void => { s.z.erbe = { ...s.z.erbe, klinge: st, turm: st, wall: st }; };
+test('Jede Insel hat ihr eigenes Naturwesen, jeder Angriff ist eigen und lässt sich abwehren', () => {
+  const eigen = GEGNER.filter((g) => !g.id.startsWith('rabea') && g.id !== 'wal').map((g) => g.angriffe[0]!.bild); assert.equal(new Set(eigen).size, eigen.length); for (const q of INSELN) assert.equal(wesenVon(q.id).length, 1, q.id); assert.equal(ERSTE, 4); assert.equal(wesenVon('fest').length, 4);
+  for (const g of GEGNER) for (const a of g.angriffe) { assert.ok(a.schlag || a.zehrt || a.heilt || a.schirm || a.laehmt, g.id); assert.ok(a.zahl * a.schlaege < 4 * a.dauer, `${g.id}: ${a.bild} ist zu schaffen`); }
+  for (const [nr, g] of GEGNER.entries()) for (const a of [0, 1, 2]) { const w = g.angriffe[a]; if (!w) continue; const s = new Spiel(neuerStand(2)); stark(s, 30); s.z.kampf = { nr, tobt: true, leben: 1e30, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 0.1, a }; s.schritt(0.2); const k = s.z.kampf; assert.equal(k.dinge.length, w.zahl, g.id); for (let i = 0; i < w.zahl * w.schlaege; i++) assert.ok(s.triff(k.dinge[0]!)); assert.equal(k.dinge.length, 0); assert.equal(s.durch(), 1); }
+});
+test('Fremde Insel: ohne Wehr fällt die Burg und kostet Vorräte, mit Wehr und Abwehr gewinnt man', () => {
+  for (const q of INSELN) { const s = reich(); s.z.wegfrei = true; s.z.siege = 1; assert.equal(s.neuanfang(0, 7, '', q.id), null); s.z.unheilAb = 1e9; s.z.wesen = []; for (const w of WAREN) s.z.w[w] = 1000; s.sekunde(); assert.equal(s.z.kampf, null); s.z.mal = 3; s.sekunde(); const g = GEGNER[s.z.kampf!.nr]!; assert.equal(g.ort, q.id); assert.match(s.baueMal()!, /versperrt/);
+    stark(s, 2); s.stelleDich(); assert.equal(kampf(s), false, g.id); const vor = s.z.w.schmuck, steine = s.z.steine, trost = s.trost(); assert.equal(s.nochmal(), null); assert.equal(s.z.insel, q.id); assert.ok(Math.abs(s.z.w.schmuck - vor * 0.75) < 1); assert.equal(s.z.steine, steine + trost); s.sekunde(); assert.equal(s.z.kampf, null, 'erst eine Pause');
+    s.z.zeit += 40; s.sekunde(); stark(s, 17); assert.ok(s.aussicht() > 1, g.id); s.stelleDich(); assert.equal(kampf(s), true, g.id); assert.ok(s.z.wesen.includes(g.id)); s.sekunde(); assert.equal(s.z.kampf, null, 'jedes kommt nur einmal'); }
+});
+test('Angriffe tun weh, wenn man sie nicht beachtet', () => {
+  const bild = (nr: number, abwehr: boolean): Spiel => { const s = new Spiel(neuerStand(2)); s.z.kampf = { nr, tobt: true, leben: GEGNER[nr]!.leben * 0.5, weg: 0, burg: 60, aus: false, dinge: [], naechst: 0.1, a: 0 }; for (let i = 0; i < 24; i++) { s.schritt(0.25); if (abwehr) for (let j = 0; j < 9 && s.z.kampf.dinge.length; j++) s.triff(s.z.kampf.dinge[0]!); } return s; };
+  for (const nr of [0, 2]) assert.ok(bild(nr, false).z.kampf!.burg < bild(nr, true).z.kampf!.burg, GEGNER[nr]!.id); assert.ok(bild(3, false).z.kampf!.leben > bild(3, true).z.kampf!.leben); const w = bild(7, false); w.z.kampf!.dinge = [{ a: 0, x: 0, y: 0, n: 1, ab: 0, bis: 1e9 }]; const l = w.z.kampf!.leben; w.schlage(5); assert.equal(w.z.kampf!.leben, l, 'der Wurm ist abgetaucht');
+});
+test('Rabea zieht gegen dich, lässt sich abwehren und wechselt am Ende die Seite', () => {
+  const s = landung(), r = s.rivalin()!, rief: string[] = []; bestehe(s); s.ereignis = (a) => rief.push(a); erobere(s, 1); erobere(s, 3); const arten = new Set<string>();
+  for (let i = 0; i < 60; i++) { r.ab = 0; r.zug = null; r.besetzt = null; r.schanzen = []; s.sekunde(); assert.ok(r.zug); arten.add((r.zug as Zug).art); } assert.deepEqual([...arten].sort(), ['rabe', 'schanze', 'ueberfall']);
+  delete s.z.meister.kaserne; const zug = (art: Zug['art'], p: number): void => { r.zug = { art, p, bis: s.z.zeit + 40, kraft: 1, x: 45, y: 45 }; }; zug('ueberfall', 1); s.wehreAb(20); assert.equal(r.zug, null); assert.equal(r.besetzt, null); assert.equal(s.z.zaehl.rabea, 1);
+  const o = festung(1), voll = s.lage('holzfaeller', o.x, o.y + 6); zug('ueberfall', 1); spiele(s, 42); s.sekunde(); assert.equal((r.besetzt as Rivalin['besetzt'])!.p, 1); assert.ok(s.lage('holzfaeller', o.x, o.y + 6) < voll); s.wehreAb(20); assert.equal(r.besetzt, null); assert.equal(s.lage('holzfaeller', o.x, o.y + 6), voll);
+  zug('schanze', 0); spiele(s, 42); s.sekunde(); assert.ok(s.schanzKraft(0) < 1); s.holeNach(1800); assert.equal(s.z.feld!.rabea!.zug, null, 'wer nicht da ist, wird verschont'); s.z.unheilAb = 1e9; r.ab = 1e9;
+  s.z.wacht = 0; s.z.kampfAb = 0; stark(s, 24); for (const p of [0, 2, 5, 6, 7, 8]) if (!s.frei(p)) s.z.feld!.frei.push(p); const wer: string[] = []; const wucht = (s.z.segenBis = 0, s.wucht()); for (let i = 0; i < 4; i++) { s.sekunde(); wer.push(GEGNER[s.z.kampf!.nr]!.id); assert.match(s.ruesteKoenig()!, /versperrt/); s.stelleDich(); assert.equal(kampf(s), true); } assert.deepEqual(wer, ['rabea1', 'vogel', 'rabea2', 'rabea3']);
+  assert.ok(rief.includes('freundin')); assert.ok(r.freund); assert.equal(s.schanzKraft(0), 1); assert.ok(s.wucht() > wucht * 1.4); r.ab = 0; s.sekunde(); assert.equal(r.zug, null); const t = lade(s.speichere())!; assert.ok(t.z.feld!.rabea!.freund);
+  const alt = JSON.parse(s.speichere()); delete alt.feld.rabea; delete alt.wesen; delete alt.kampfAb; delete alt.wegfrei; const q = lade(JSON.stringify(alt))!; q.sekunde(); assert.ok(q.rivalin()); assert.equal(q.z.wesen.length, 4);
 });
 test('Naturwesen: wer das Spiel schließt, verliert dadurch nichts', () => {
   const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); s.stelleDich(); s.schritt(5); s.holeNach(4000); assert.equal(s.z.kampf!.tobt, false); assert.equal(s.z.kampf!.aus, false); s.stelleDich(); assert.equal(s.z.kampf!.weg, 0);
