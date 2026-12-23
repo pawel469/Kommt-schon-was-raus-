@@ -22,6 +22,9 @@ import type { Seite } from './titel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
+import { erhoere, weiseZu } from './gefaehrten.ts';
+import { freundBei } from './gefaehrtenbild.ts';
+import { buchText, einzugText, kapitelText } from './gefaehrtentafel.ts';
 import { hinweis } from './hilfe.ts';
 import { gabeDa, gabeVon, rufeGabe } from './volksgabe.ts';
 import * as Ui from './oberflaeche.ts';
@@ -101,6 +104,9 @@ function verbinde(): void {
     else if (art === 'verloren') { geraeusch('getroffen'); schlagen = false; sichere(); }
     else if (art === 'gast') { geraeusch('fall'); Ui.melde('Besuch am Tor: ' + d!.text); }
     else if (art === 'gastweg') { geraeusch('erfolg'); Ui.melde(d!.text!); welt.spritz(45.5 * F, 47 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 26, 1.2); }
+    else if (art === 'freundda') { geraeusch('fall'); Ui.melde(d!.text!); }
+    else if (art === 'freundneu') { geraeusch('erfolg'); welt.spritz(44.4 * F, 47.5 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 30, 1.3); Ui.dialog(einzugText(d!.text!), () => Ui.dialog(null)); }
+    else if (art === 'freundkapitel') { geraeusch('erfolg'); Ui.dialog(kapitelText(s, d!.text!), () => Ui.dialog(null)); }
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
     else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
@@ -214,6 +220,7 @@ const los = (e: PointerEvent): void => { schlagen = false;
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
   const [x, y] = ort(e), m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
   if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
+  if (!s.z.kampf?.tobt && !s.tobt() && freundBei(s, m.x, m.y)) { l.reiter = 'erfolge'; geraeusch('klick'); waehle(null); document.getElementById('inhalt')!.scrollTop = 0; return; }
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(e.clientX, e.clientY, 2); return; } waehleProvinz(q); l.reiter = 'reich'; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); male(); return; } }
@@ -299,6 +306,9 @@ document.addEventListener('click', (e) => {
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
   else if (d.stell) { if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
   else if (d.ab) { if (!nein(nimmAb(s, d.ab))) { geraeusch('klick'); sichere(); } }
+  else if (d.freund) { if (!nein(erhoere(s, d.freund))) { geraeusch('kauf'); sichere(); } }
+  else if (d.freundort) { const [id, o] = d.freundort.split(':'); if (!nein(weiseZu(s, id!, o!))) { geraeusch('kauf'); sichere(); } }
+  else if (d.freundbuch) { geraeusch('klick'); Ui.dialog(buchText(s, d.freundbuch), () => Ui.dialog(null)); }
   else if (d.fordere) nein(s.fordere(d.fordere));
   else if (d.fall) nein(s.waehle(d.fall === '1'));
   else if (d.tu === 'schreiber') { s.z.schreiber = !s.z.schreiber; geraeusch('klick'); }

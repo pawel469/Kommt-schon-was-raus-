@@ -30,7 +30,8 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 72 Stück, jeder macht für immer alles 3 % schneller.
+- **Gefährten:** acht Leute, die unterwegs auftauchen, im Burghof warten und nach einer kleinen Bitte für immer bleiben: Alwin (nach dem ersten Winter, etwa ab Minute 25), Brida (Räuberlager), Hinnerk (erste Schiffsfahrt), Mechthild (Nebelmoor), Jorinde (Goldene Dünen), Eira (Nordkap), Ingrun (Feuerberg), Lorenz (Festland). Jeder hilft nur dort, wo er steht: in einem Haus, in der Burg oder auf dem Schiff, am Lieblingsort doppelt. Ein Platz nimmt immer nur einen auf. Drei Kapitel mit je einer Bitte machen die Hilfe stärker, das dritte bringt eine Gabe, die überall gilt. Bitten nutzen nur Zähler, die auf jeder Insel laufen, und Waren, die gerade entstehen; eine Anzahlung ist immer möglich. Abschnitt oben unter „Erfolge“, Zuweisen im Hausfenster. Nach dem Neuanfang suchen sie sich selbst ein passendes Haus. Vergleichsmessung ohne sie: `OHNE_FREUNDE=1 node tests/pixel-reich.ts 1 5`.
+- **Erfolge:** 76 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit (einzige Ausnahme: die Trophäe Singendes Muschelhorn). Lässt sich unter „Mehr“ abschalten.

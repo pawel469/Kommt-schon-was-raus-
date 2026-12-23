@@ -25,7 +25,7 @@ export function schaudorf(): Spiel {
 }
 /** Abbild eines Spielstands als Hintergrund. Es wird nie gespeichert */
 export const abbild = (text: string): Spiel | null => { const s = lade(text); return s && s.z.haeuser.length > 5 ? friede(s) : null; };
-function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.kampf = null; z.wacht = 99; z.gast = null; z.gaeste = GAESTE.map((q) => q.id); z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; z.feld.rabea = { ...neueRivalin(0), freund: true }; } return s; }
+function friede(s: Spiel): Spiel { const z = s.z; z.unheil = null; z.kampf = null; z.wacht = 99; z.gast = null; z.freunde.neu = null; z.freunde.ab = 1e15; z.gaeste = GAESTE.map((q) => q.id); z.kaputt = {}; z.unheilAb = z.hirschAb = z.fallAb = 1e15; z.hirsch = null; z.fall = null; z.schreiber = z.baumeister = false; if (z.feld) { z.feld.krieg = null; z.feld.phase = -1; z.feld.rabea = { ...neueRivalin(0), freund: true }; } return s; }
 
 const knopf = (was: string, text: string, unten = '', art = ''): string => `<button class="knopf ${art}" data-m="${was}"><span>${text}</span>${unten ? `<small>${unten}</small>` : ''}</button>`;
 /** Die vier Sprachen als Knöpfe, sie heißen überall gleich */

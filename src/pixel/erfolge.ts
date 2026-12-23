@@ -1,6 +1,7 @@
 // Erfolge: Jeder macht für immer alles ein wenig schneller
 import { GEGNER } from './gegner.ts';
 import { PRUEFUNGEN, raenge, rang } from './pruefungen.ts';
+import { GEFAEHRTEN } from './gefaehrten.ts';
 import type { Spiel } from './regeln.ts';
 import type { Ware } from './daten.ts';
 
@@ -72,6 +73,10 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'schatz2', name: 'Kein Sockel leer', text: 'Stelle fünf Trophäen zugleich auf', bild: 'gold', n: 5, wert: (s) => s.z.schatz.auf.length },
   { id: 'schatz3', name: 'Die mögen sich', text: 'Entdecke ein Paar in der Schatzkammer', bild: 'schmuck', n: 1, wert: (s) => s.z.schatz.paare.length },
   { id: 'schatz4', name: 'Kuppler', text: 'Entdecke alle sechs Paare', bild: 'kristall', n: 6, wert: (s) => s.z.schatz.paare.length },
+  { id: 'freund1', name: 'Gute Gesellschaft', text: 'Nimm einen Gefährten bei dir auf', bild: 'leute', n: 1, wert: (s) => s.z.freunde.da.length },
+  { id: 'freund2', name: 'Ein voller Tisch', text: 'Nimm alle acht Gefährten bei dir auf', bild: 'brot', n: GEFAEHRTEN.length, wert: (s) => s.z.freunde.da.length },
+  { id: 'freund3', name: 'Beste Freunde', text: 'Höre die ganze Geschichte eines Gefährten', bild: 'wolle', n: 3, wert: (s) => s.z.freunde.da.reduce((m, f) => Math.max(m, f.kap), 0) },
+  { id: 'freund4', name: 'Alle Geschichten', text: 'Höre alle 24 Kapitel deiner Gefährten', bild: 'gold', n: GEFAEHRTEN.length * 3, wert: (s) => s.z.freunde.da.reduce((n, f) => n + f.kap, 0) },
   { id: 'verloren', name: 'Aufgestanden', text: 'Verliere eine Insel und fang wieder an', bild: 'stein', n: 1, wert: zaehl('verloren') },
   { id: 'stahl', name: 'Hart wie Stahl', text: 'Besitze 1 Mio. Stahl', bild: 'stahl', n: 1e6, wert: ware('stahl') },
   { id: 'schmuck', name: 'Alles glitzert', text: 'Besitze 1 Mio. Schmuck', bild: 'schmuck', n: 1e6, wert: ware('schmuck') },

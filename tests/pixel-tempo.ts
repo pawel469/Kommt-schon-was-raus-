@@ -6,6 +6,7 @@ import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
 import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
 import { OHNE_WINTER, Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
 import { nimmAb, sockel, stelleAuf } from '../src/pixel/trophaeen.ts';
+import { erhoere, wunschWeit } from '../src/pixel/gefaehrten.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
@@ -20,9 +21,11 @@ export function schmuecke(s: Spiel): void {
 }
 /** Was der Spieler nicht bauen soll, etwa bei der Prüfung Drei Dächer */
 export const meide = new Set<Typ>();
+/** Erfüllt Bitten der Gefährten. OHNE_FREUNDE=1 lässt sie fort, zum Vergleichen */
+export function befreunde(s: Spiel): void { if (process.env.OHNE_FREUNDE) { s.z.freunde.ab = Infinity; return; } const v = s.z.freunde; for (const f of [...(v.neu ? [v.neu] : []), ...v.da]) if (f.bitte && wunschWeit(s, f.id) >= 1) erhoere(s, f.id); }
 /** Ein Zug; klicks: Handgriffe je Sekunde */
 export function zug(s: Spiel, klicks: number): void {
-  schmuecke(s);
+  schmuecke(s); befreunde(s);
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
   for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(f.kosten)) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();

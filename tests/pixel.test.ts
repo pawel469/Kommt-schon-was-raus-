@@ -12,6 +12,7 @@ import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { GAESTE, richtung } from '../src/pixel/gast.ts'; import type { Besuch } from '../src/pixel/gast.ts'; import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
 import { FEST_DAUER, GABEN, GABE_PAUSE, eigenbau, gabeDa, gabeWarten, lotsenlicht, rufeGabe } from '../src/pixel/volksgabe.ts';
+import { GEFAEHRTEN, erhoere, freundIn, gabeVonFreund, hilfe, weiseZu, wunschVon } from '../src/pixel/gefaehrten.ts'; import type { Freund } from '../src/pixel/gefaehrten.ts';
 import { PAARE, TROPHAEEN, nimmAb, schatzZahl, sockel, stelleAuf } from '../src/pixel/trophaeen.ts'; import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { PRUEFUNGEN, kehreZurueck, traegerWeit, trittAn, verbot } from '../src/pixel/pruefungen.ts'; import { pruefe } from './pixel-pruefungen.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
@@ -446,4 +447,35 @@ test('Marthes Pfeil führt vor den Minen zu einem Berg', () => {
   let n = 0; for (let saat = 1; saat <= 6; saat++) { const s = new Spiel(neuerStand(saat)); s.z.lehre = true; s.z.wegfrei = true; s.ordne(); for (const w of WAREN) s.z.w[w] = 1e6; const feld = (z: number): number => { s.z.ziel = z; const f = hinweis(s, null, null)?.feld; return f ? Math.floor(f[1] / 10) * 9 + Math.floor(f[0] / 10) : -1; }, berge = (p: number): number => { let b = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * 90 + (p % 9) * 10 + (k % 10)] === 4) b++; return b; };
     const da = [...Array(81).keys()].filter((p) => s.kaufbar(p) && s.karte.fund[p] !== 3 && berge(p) > 12); if (da.length) { n++; assert.ok(berge(feld(16)) > 12); } assert.ok(feld(11) >= 0); }
   assert.ok(n > 0);
+});
+const freund = (id: string, kap = 0, ort = ''): Freund => ({ id, kap, ort, selbst: !!ort, bitte: null, ab: 1e15 });
+test('Gefährten: acht eigene Leute, jede Bitte ist überall zu erfüllen, alle drei Kapitel', () => {
+  assert.equal(GEFAEHRTEN.length, 8); assert.equal(new Set(GEFAEHRTEN.map((q) => q.name)).size, 8); assert.equal(new Set(GEFAEHRTEN.flatMap((q) => q.kapitel.map((k) => k.titel))).size, 24);
+  for (const q of GEFAEHRTEN) { assert.ok(q.gern.some((t) => !DEF[t].insel), q.id + ' findet auch auf der ersten Insel einen Platz'); for (const t of q.gern) { assert.ok(DEF[t].raus && DEF[t].volk === undefined, t); } for (const w of [q.wunsch, ...q.kapitel.map((k) => k.wunsch)]) if (w.a === 'gib') assert.ok(w.w.includes('holz') || w.w.includes('stein'), q.id); for (const x of [q.hallo, q.dank, q.gabeText, ...q.kapitel.flatMap((k) => [k.bitte, k.text])]) assert.doesNotMatch(x, /[–—]/); }
+  const s = reich(); pflanze(s); s.z.lauf = 9; s.z.siege = 1; s.z.zaehl.fahrt = 1; s.z.dauer = 9000; const rief: string[] = []; s.ereignis = (a) => rief.push(a); s.z.weltreich = 1; const g = s.global();
+  for (let i = 0; i < 40000 && s.z.freunde.da.filter((f) => f.kap === 3).length < 8; i++) {
+    s.z.gast = s.z.fall = s.z.unheil = s.z.kampf = null; s.z.gaeste = GAESTE.map((q) => q.id); s.z.wesen = GEGNER.map((q) => q.id); s.z.unheilAb = s.z.fallAb = 1e9; s.z.zeit = 20 + (i % 30); s.z.dauer += 1; s.sekunde();
+    for (const f of [s.z.freunde.neu, ...s.z.freunde.da]) { const q = f && wunschVon(s, f.id); if (!q) continue; const a = q.w.a; if (a === 'gib') s.z.w[q.b.w!] = Math.max(10, q.b.n * 0.3); else if (a === 'aus') s.z.meister.hof = (s.z.meister.hof ?? 0) + 5; else if (a !== 'dienst') s.z.zaehl[a] = (s.z.zaehl[a] ?? 0) + 1; erhoere(s, f!.id); }
+  }
+  assert.deepEqual(s.z.freunde.da.map((f) => f.kap), Array(8).fill(3)); assert.equal(rief.filter((a) => a === 'freundda').length, 8); assert.equal(rief.filter((a) => a === 'freundkapitel').length, 24); assert.equal(new Set(s.z.freunde.da.map((f) => f.ort)).size, 8, 'jeder hat einen eigenen Platz'); assert.ok(s.global() > g); assert.match(erhoere(s, 'alwin')!, /keine Bitte/);
+});
+test('Gefährten: helfen nur an ihrem Platz, Umsetzen ist frei, Lieblingsorte zählen doppelt', () => {
+  const s = reich(); pflanze(s); s.z.siege = 1; s.z.freunde.ab = 1e15; const h = s.z.haeuser.find((q) => q.typ === 'holzfaeller')!, m = s.z.haeuser.find((q) => q.typ === 'markt')!, w = s.z.haeuser.find((q) => q.typ === 'haus')!, k = s.kraft(h), km = s.kraft(m), dauer = s.reiseDauer(0), g = s.global();
+  assert.ok(weiseZu(s, 'alwin', String(h.id))); s.z.freunde.da = [freund('alwin'), freund('hinnerk')]; assert.equal(weiseZu(s, 'alwin', String(h.id)), null); const a = s.z.freunde.da[0]!; assert.ok(Math.abs(s.kraft(h) / k - 1 - hilfe(s, a)) < 1e-9 && hilfe(s, a) > 0.1); assert.equal(s.kraft(m), km); assert.equal(s.z.freunde.da[1]!.ort, 'schiff'); assert.ok(s.reiseDauer(0) < dauer);
+  assert.equal(weiseZu(s, 'alwin', String(m.id)), null); assert.equal(s.kraft(h), k); assert.ok(s.kraft(m) > km && s.kraft(m) / km < 1 + hilfe(s, a, String(h.id))); assert.match(weiseZu(s, 'alwin', String(w.id))!, /nichts zu helfen/); const vorher = s.kraft(m); a.kap = 2; s.ordne(); assert.ok(s.kraft(m) > vorher);
+  assert.equal(weiseZu(s, 'alwin', 'burg'), null); assert.ok(s.global() > g); assert.equal(weiseZu(s, 'hinnerk', 'burg'), null); assert.equal(freundIn(s, 'burg')!.id, 'hinnerk'); assert.ok(a.ort && a.ort !== 'burg', 'wer weichen muss, findet selbst etwas');
+  const o = a.ort, alt = s.z.haeuser.find((q) => q.id === +o)!; s.z.haeuser = s.z.haeuser.filter((q) => q !== alt); s.ordne(); s.sekunde(); assert.notEqual(a.ort, o); assert.ok(a.ort);
+});
+test('Gefährten: die Gaben nach dem dritten Kapitel wirken', () => {
+  const s = reich(); pflanze(s); s.z.siege = 1; const p = s.z.land.length && Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; s.z.zeit = 200;
+  const mass: Record<string, [() => number, number]> = { brida: [() => s.burgPreis()!.holz!, 0.75], jorinde: [() => s.landPreis(p).holz!, 0.9], eira: [() => s.global(), 1.05], ingrun: [() => s.hieb(), 1.1], lorenz: [() => s.burgMax(), 1.2] }; s.z.erbe.klinge = 20;
+  for (const [id, [f, k]] of Object.entries(mass)) { s.z.freunde.da = []; const vor = f(); s.z.freunde.da = [freund(id, 2)]; assert.equal(f(), vor, id); s.z.freunde.da = [freund(id, 3)]; assert.ok(gabeVonFreund(s.z, id)); assert.ok(Math.abs(f() / vor - k) < 0.02, `${id}: ${f() / vor}`); }
+  const hirsch = (): number => { s.z.hirsch = null; while (!s.z.hirsch) { s.z.hirschAb = 0; s.z.unheilAb = s.z.fallAb = 1e9; s.sekunde(); } return (s.z.hirsch as { bis: number }).bis - s.z.zeit; }; s.z.wesen = GEGNER.map((q) => q.id); s.z.wegfrei = true; s.z.freunde.ab = 1e15; s.z.freunde.da = []; assert.equal(hirsch(), 16); s.z.freunde.da = [freund('alwin', 3, 'burg')]; assert.equal(hirsch(), 32);
+  s.z.freunde.da = []; const n = s.reisePreis(0).brot!; s.z.freunde.da = [freund('hinnerk', 3)]; assert.ok(Math.abs(s.reisePreis(0).brot! / n - 0.5) < 0.02);
+});
+test('Gefährten bleiben beim Neuanfang und beim Laden, alte und kaputte Stände gehen', () => {
+  const s = reich(); pflanze(s); s.z.freunde.ab = 1e15; s.z.freunde.da = [freund('alwin', 2), freund('lorenz', 3, 'burg')]; s.sekunde(); assert.ok(s.z.freunde.da[0]!.ort); const t = lade(s.speichere())!; assert.deepEqual(t.z.freunde.da.map((f) => [f.id, f.kap, f.ort]), s.z.freunde.da.map((f) => [f.id, f.kap, f.ort])); assert.ok(reiterDa(t).includes('erfolge'));
+  s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 3), null); assert.deepEqual(s.z.freunde.da.map((f) => [f.id, f.kap, f.ort]), [['alwin', 2, ''], ['lorenz', 3, 'burg']]); for (const w of WAREN) s.z.w[w] = 1e9; const o = s.besterPlatz('holzfaeller')!; s.baue('holzfaeller', o.x, o.y); s.sekunde(); assert.equal(s.z.freunde.da[0]!.ort, String(s.z.haeuser[0]!.id), 'geht von selbst ins passende Haus');
+  const alt = JSON.parse(s.speichere()); delete alt.freunde; assert.deepEqual(lade(JSON.stringify(alt))!.z.freunde, { da: [], neu: null, ab: 0 });
+  for (const q of [null, 7, { da: 'x' }, { da: [null, { id: 'nix' }, { id: 'alwin', kap: 99, ort: '777', bitte: 3 }, { id: 'alwin' }, { id: 'eira', kap: 'x', ort: 'burg' }, { id: 'ingrun', ort: 'burg' }], neu: { id: 'jorinde', bitte: { w: 'quatsch', n: 5 } }, ab: 'x' }]) { const u = lade(JSON.stringify({ ...alt, freunde: q }))!; assert.ok(u.global() > 0); for (let i = 0; i < 5; i++) { u.schritt(1); u.sekunde(); } assert.ok(u.z.freunde.da.every((f) => f.kap >= 0 && f.kap <= 3)); assert.ok(Number.isFinite(u.global())); }
 });
