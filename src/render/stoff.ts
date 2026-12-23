@@ -245,7 +245,15 @@ if (vArt > 9.5 && vArt < 10.5) { // Laub: bereift, oben eine weiche Schneehaube 
   haube = smoothstep(-0.35, 0.75, vAuf + (rr(vWelt.xz * 0.8 + vWelt.y * 0.6) - 0.5) * 0.5) * 0.9;
 }
 #endif
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * haube);
+vec3 schneeton = vec3(0.83, 0.88, 0.95);
+#if defined(S_BAU) && defined(OBER)
+if (vDach > -0.5) { // Dach: geschlossene Decke mit weichen Verwehungen, an manchen Stellen schauen die Ziegel durch
+  float weh = rr(vWelt.xz * 0.9 + 5.0) * 0.6 + rr(vWelt.xz * 2.3) * 0.4;
+  haube = 0.96 - 0.75 * smoothstep(0.56, 0.74, weh);
+  schneeton *= mix(vec3(0.86, 0.92, 1.0), vec3(1.03, 1.02, 1.0), smoothstep(0.2, 0.6, weh));
+}
+#endif
+diffuseColor.rgb = mix(diffuseColor.rgb, schneeton, uSchnee * haube);
 #endif
 `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if defined(OBER) && defined(FARBIG) && !defined(SCHLICHT)
@@ -253,7 +261,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.88, 0.95), uSchnee * haube
 if (vArt > 9.5 && vArt < 10.5) normal = normalize(vNormal); else
 #endif
 { float nah = 1.0 - smoothstep(22.0, 60.0, vViewPosition.z); // in der Ferne flimmert es sonst
-  if (nah > 0.01 && vArt > 0.5) normal = beule(normal, -vViewPosition, gHoehe * nah * 1.3); }
+  if (nah > 0.01 && vArt > 0.5) normal = beule(normal, -vViewPosition, gHoehe * nah * 1.3 * (1.0 - 0.92 * uSchnee * haube)); } // Schnee deckt Fugen zu
 #endif
 `);
   };
