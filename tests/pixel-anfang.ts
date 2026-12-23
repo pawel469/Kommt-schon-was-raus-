@@ -16,7 +16,7 @@ export function anfang(saat: number, minuten: number): { ziele: number[]; pausen
       if (!ok) { const guenstig = (m: Menge): boolean => Object.entries(m).every(([w, n]) => s.z.w[w as Ware] * 0.5 >= n), l = TYPEN.filter((x) => s.offen(x) && x !== 'steinkreis' && x !== 'traeger' && s.arbeiter() + DEF[x].leute <= s.leute() && guenstig(s.preis(x))); const h = [...s.z.haeuser].filter((x) => x.typ !== 'steinkreis').sort((a, b) => a.st - b.st)[0]; const alt = spar; if (h && guenstig(s.stufenPreis(h))) ok = stufe(); else if (l.length) ok = bau(l[l.length - 1]!); if (!ok) spar = alt; }
       if (ok) { if (t - kauf > 20) pausen.push({ von: kauf, dauer: t - kauf, ziel: s.z.ziel }); kauf = t; }
     }
-    if (t - kauf >= 4 || t < 60) for (let i = 0; i < 4; i++) { const stein = (spar.stein ?? 0) > s.z.w.stein && s.z.w.holz >= (spar.holz ?? 0); a: for (let y = 40; y < 50; y++) for (let x = 40; x < 50; x++) { const n = s.karte.natur[y * B + x]!; if ((stein ? n === 3 : n === 1 || n === 2) && s.sammle(x, y)) break a; } }
+    if (t - kauf >= 4 || t < 60) for (let i = 0; i < 2; i++) { const stein = (spar.stein ?? 0) > s.z.w.stein && s.z.w.holz >= (spar.holz ?? 0); a: for (let y = 40; y < 50; y++) for (let x = 40; x < 50; x++) { const n = s.karte.natur[y * B + x]!; if ((stein ? n === 3 : n === 1 || n === 2) && s.sammle(x, y)) break a; } }
     for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); while (ziele.length < s.z.ziel) ziele.push(t + 1);
   }
   return { ziele, pausen, s };

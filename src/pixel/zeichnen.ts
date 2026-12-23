@@ -28,7 +28,7 @@ export class Bildwelt {
   bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; wahl: Haus | null = null; land = -1;
   private g: CanvasRenderingContext2D; private go: CanvasRenderingContext2D; private klein = Bi.leinwand(8, 8); private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; private t = 0; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
-  nachtAn = true; pfeil: [number, number] | null = null; private platz = { k: '', o: null as { x: number; y: number; g: number } | null }; private dunkel = Bi.leinwand(8, 8);
+  schau = false; nachtAn = true; pfeil: [number, number] | null = null; private platz = { k: '', o: null as { x: number; y: number; g: number } | null }; private dunkel = Bi.leinwand(8, 8);
   private segler: { x: number; y: number; vx: number; t: number; heim: boolean }[] = [];
   private boote: Boot[] = []; private see = new Set<number>(); private vieh: Vieh[] = []; private schwarm: { x: number; y: number; vx: number; vy: number; n: number } | null = null; private schwarmUhr = 6;
   private dunst: HTMLCanvasElement;
@@ -318,7 +318,7 @@ export class Bildwelt {
   /** Schrift in voller Auflösung über dem Pixelbild */
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
-    for (const p of rand1) {
+    if (!this.schau) for (const p of rand1) {
       const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
       const nah = this.land === p, alle = Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
       g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;

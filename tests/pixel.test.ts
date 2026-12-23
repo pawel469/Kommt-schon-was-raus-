@@ -5,6 +5,7 @@ import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from 
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
+import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
@@ -96,15 +97,15 @@ test('Lotse fährt weiter, jeder Ausbau wirkt, jedes Fundstück ist zu finden', 
 test('Hilfe zeigt vom ersten Klick bis zum fünften Ziel den richtigen nächsten Schritt', () => {
   const s = new Spiel(neuerStand(6)); let bau = null as Typ | null, haus = null as Haus | null, n = 0;
   while (s.z.ziel < 5 && n++ < 3000) { // tut nur, was die Hilfe sagt
-    const h = hinweis(s, bau, haus); assert.ok(h, 'kein Hinweis bei Ziel ' + s.z.ziel);
+    const h = hinweis(s, bau, haus); if (!h && Object.values(s.z.ernte).some((e) => e[1] > s.z.zeit)) { s.schritt(0.2); continue; } assert.ok(h, 'kein Hinweis bei Ziel ' + s.z.ziel); // Abgeerntetes wächst erst nach
     if (h.knopf?.startsWith('[data-bau=')) bau = h.knopf.slice(10, -1) as Typ; else if (h.knopf) s.werteAuf(haus!); else if (bau) { const [x, y] = h.feld!; if (h.feld![1] % 1 && s.baue(bau, x - 1, y - 1.25) === null) bau = null; else if (bau) assert.fail('Bauplatz falsch'); }
     else { const [x, y] = h.feld!, a = s.z.haeuser.find((q) => q.x + 1 === x && q.y - 1 === y); if (a) haus = a; else { const e = s.sammle(x - 0.5, Math.round(y + 1)) ?? s.sammle(x - 0.5, Math.round(y + 0.2)); assert.ok(e, `nichts zu holen bei ${x}, ${y}`); } }
     s.schritt(0.2);
   }
   assert.equal(s.z.ziel, 5); s.z.lauf = 2; assert.equal(hinweis(s, null, null), null);
 });
-test('Anfang: zügig, aber nicht hastig, und nie lange ohne etwas zu tun', () => {
-  for (const saat of [1, 2, 3, 6]) { const r = anfang(saat, 10); assert.ok(r.ziele[4]! >= 25 && r.ziele[4]! <= 120, `Saat ${saat}: fünftes Ziel nach ${r.ziele[4]} s`); assert.ok(r.ziele[9]! <= 330, `Saat ${saat}: zehntes Ziel nach ${r.ziele[9]} s`); assert.ok(r.pausen.every((p) => p.dauer <= 60), `Saat ${saat}: Pause ${JSON.stringify(r.pausen)}`); }
+test('Anfang: langsam, aber nie lange ohne etwas zu tun', () => {
+  for (const saat of [1, 2, 3, 6]) { const r = anfang(saat, 25); assert.ok(r.ziele[0]! <= 20 && r.ziele[4]! >= 120 && r.ziele[4]! <= 300, `Saat ${saat}: fünftes Ziel nach ${r.ziele[4]} s`); assert.ok(r.ziele[9]! >= 480 && r.ziele[9]! <= 1200, `Saat ${saat}: zehntes Ziel nach ${r.ziele[9]} s`); assert.ok(r.pausen.every((p) => p.dauer <= 300), `Saat ${saat}: Pause ${JSON.stringify(r.pausen)}`); }
 });
 test('Reiter kommen nach und nach, der erste Winter ist mild', () => {
   const s = new Spiel(neuerStand(2)); assert.deepEqual(reiterDa(s), ['bauen', 'menue']); s.z.siege = 1; assert.deepEqual(reiterDa(s).includes('see'), true);
@@ -129,7 +130,7 @@ test('Saiten sind gestimmt und jedes Geräusch im Spiel gibt es auch', () => {
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {
-  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 2700; t++) { zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 240 && erster < 1500, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
+  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 3600; t++) { zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 600 && erster < 2100, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
 });
 
 // ---------- Inselreich ----------
@@ -257,4 +258,20 @@ test('Festland: jede Festung steht frei auf Gras, und jede Provinz hat Bauplätz
     PROVINZEN.forEach((q, i) => { const f = festung(i), wo = `Saat ${saat}, ${q.name}`; if (i !== HEIMAT) for (let y = f.y - 2; y < f.y + 1; y++) for (let x = f.x - 2; x < f.x + 2; x++) { assert.equal(k.boden[y * B + x], GRAS, wo); assert.equal(k.natur[y * B + x], 0, wo); assert.ok(s.inBurg(x, y)); assert.ok(s.baubar('haus', x, y)); }
       for (const t of ['haus', ...Object.keys(q.mal)] as Typ[]) { let n = 0; for (const p of stuecke(i)) for (let j = 0; j < 100; j++) if (!s.baubar(t, (p % 9) * 10 + (j % 10), ((p / 9) | 0) * 10 + ((j / 10) | 0))) n++; assert.ok(n >= 8, `${wo}: ${n} Plätze für ${t}`); } });
   }
+});
+
+// ---------- Lehrzeit und Startmenü ----------
+test('Lehrzeit: jedes Ziel macht schneller und günstiger, ab der zweiten Insel gilt sie nicht mehr', () => {
+  const s = new Spiel(neuerStand(1)); let k = 0, g = Infinity; assert.equal(LEHREN.length, LEHRZIELE);
+  for (let i = 0; i <= LEHRZIELE; i++) { s.z.ziel = i; assert.ok(s.lehrzeit() > k && s.lehrgeld() <= g); k = s.lehrzeit(); g = s.lehrgeld(); } assert.equal(k, 1); assert.equal(g, 1); assert.equal(s.preis('holzfaeller').holz, DEF.holzfaeller.kosten.holz);
+  s.z.ziel = 0; assert.ok(s.preis('holzfaeller').holz! > DEF.holzfaeller.kosten.holz!); s.z.lauf = 2; assert.equal(s.lehrzeit(), 1); assert.equal(s.lehrgeld(), 1);
+});
+test('Neues Land geht auch ohne Markt: kein Festfahren in der Lehrzeit', () => { const s = new Spiel(neuerStand(3)); s.z.land = [40, 31, 39, 41, 49]; s.ordne(); const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.landPreis(p).muenze, undefined); s.z.w.muenze = 5; assert.ok(s.landPreis(p).muenze! > 0); });
+test('Zwischenrufe kommen einmal, ohne Einführung nie, und alte Stände werden nicht belehrt', () => {
+  const s = new Spiel(neuerStand(1)); assert.equal(ruf(s), null); s.z.hirsch = { x: 45, y: 50 } as never; const r = ruf(s)!; assert.equal(r.id, 'hirsch'); s.z.lehre = false; assert.equal(ruf(s), null); s.z.lehre = true; s.z.gelernt.push('hirsch'); assert.equal(ruf(s), null); assert.equal(new Set(RUFE.map((q) => q.id)).size, RUFE.length);
+  const alt = JSON.parse(s.speichere()); delete alt.gelernt; delete alt.lehre; alt.lauf = 3; const q = lade(JSON.stringify(alt))!; assert.ok(q.z.gelernt.includes('gesell') && q.z.gelernt.includes('erbe')); assert.equal(ruf(q), null);
+});
+test('Startmenü: Kurzfassung der Spielstände, Kulisse und Texte', () => {
+  const s = schaudorf(); assert.ok(s.z.haeuser.length >= 20); const e = schau(2, s.speichere())!; assert.equal(e.haeuser, s.z.haeuser.length); assert.equal(e.platz, 2); for (const t of [null, '', 'Unsinn', '{}']) assert.equal(schau(1, t), null);
+  assert.equal(abbild(new Spiel(neuerStand(1)).speichere()), null); assert.ok(abbild(s.speichere())); assert.match(titelText('start', [null, e, null], 1, '', ''), /data-m="weiter"/); assert.doesNotMatch(titelText('start', [null, null, null], 1, '', ''), /weiter|staende/);
 });

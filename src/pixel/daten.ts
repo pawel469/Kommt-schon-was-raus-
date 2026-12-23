@@ -121,14 +121,14 @@ export const STAEMME: Stamm[] = [
 export type Bedingung = { a: 'ware'; w: Ware; n: number } | { a: 'bau'; t: Typ; n: number } | { a: 'land'; n: number } | { a: 'stufe'; n: number } | { a: 'forsch'; n: number } | { a: 'mal'; n: number } | { a: 'feuer'; n: number } | { a: 'fahrt'; n: number } | { a: 'fund'; n: number } | { a: 'leute' | 'haeuser' | 'auftrag' | 'beben' | 'segen' | 'reich'; n: number } | { a: 'hoch' | 'platz'; t: Typ; n: number };
 export interface Ziel { text: string; wenn: Bedingung; lohn: Menge }
 export const ZIELE: Ziel[] = [
-  { text: 'Klicke auf Bäume oder halte die Maus gedrückt: 12 Holz', wenn: { a: 'ware', w: 'holz', n: 12 }, lohn: { holz: 4 } },
+  { text: 'Klicke auf Bäume oder halte die Maus gedrückt: 24 Holz', wenn: { a: 'ware', w: 'holz', n: 24 }, lohn: { holz: 4 } },
   { text: 'Baue einen Holzfäller nah an die Bäume', wenn: { a: 'bau', t: 'holzfaeller', n: 1 }, lohn: { holz: 6 } },
   { text: 'Baue einen Steinbruch neben Felsen', wenn: { a: 'bau', t: 'steinbruch', n: 1 }, lohn: { holz: 8, stein: 4 } },
   { text: 'Baue ein Wohnhaus, damit neue Leute kommen', wenn: { a: 'bau', t: 'haus', n: 1 }, lohn: { holz: 12, stein: 6 } },
   { text: 'Klicke ein Gebäude an und bringe es auf Stufe 5', wenn: { a: 'stufe', n: 5 }, lohn: { holz: 25, stein: 12 } },
   { text: 'Kaufe neues Land am Rand', wenn: { a: 'land', n: 2 }, lohn: { holz: 30, stein: 15 } },
   { text: 'Erforsche etwas', wenn: { a: 'forsch', n: 1 }, lohn: { holz: 40, stein: 20 } },
-  { text: 'Baue einen Bauernhof auf freier Wiese', wenn: { a: 'bau', t: 'hof', n: 1 }, lohn: { korn: 40 } },
+  { text: 'Baue einen Bauernhof auf freier Wiese', wenn: { a: 'bau', t: 'hof', n: 1 }, lohn: { korn: 40, holz: 80, stein: 60 } },
   { text: 'Baue ein Backhaus: Satte Leute arbeiten schneller', wenn: { a: 'bau', t: 'backhaus', n: 1 }, lohn: { brot: 60 } },
   { text: 'Baue ein Sägewerk', wenn: { a: 'bau', t: 'saegewerk', n: 1 }, lohn: { brett: 40 } },
   { text: 'Bringe ein Gebäude auf Stufe 10, dann verdoppelt es sich', wenn: { a: 'stufe', n: 10 }, lohn: { holz: 400, stein: 200 } },

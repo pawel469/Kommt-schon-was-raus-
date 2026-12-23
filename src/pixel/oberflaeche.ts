@@ -1,5 +1,8 @@
 // Leisten, Reiter und Dialoge. Alles wird als Text beschrieben und nur dort geändert, wo sich etwas tut
 import { erobertText, feldzugZahl, kriegTafel, weltreichText } from './festtafel.ts';
+import { KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf } from './lehre.ts';
+import { titelText } from './titel.ts';
+import type { Eintrag, Seite } from './titel.ts';
 import { AUFGABEN, AUFGABE_MAL, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
 import { OHNE_WINTER } from './regeln.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
@@ -15,7 +18,7 @@ import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
 import { schutz, schutzZahl, unheilTafel } from './unheiltafel.ts';
 import { ankunftText, endeText, fallTafel, finaleText, inselTafel, kontor, kontorZahl, neueInseln, reich, zeichenTafel } from './reichtafel.ts';
-import { boden, ideenbild, reiterbild, sinnbild } from './szenen.ts';
+import { boden, ideenbild, marthe, reiterbild, sinnbild } from './szenen.ts';
 import { bild, dauer, perle, preis, siegel, uhr } from './teile.ts';
 
 export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; nacht: boolean; gesehen: Set<string> }
@@ -65,7 +68,7 @@ export function male(s: Spiel, l: Lage): void {
   const z = s.z, farbe = STAEMME[z.stamm]!.farbe, winter = s.winter();
   setze('oben', vorrat(s));
 
-  const q = ZIELE[z.ziel]; if (z.insel) setze('ziel', inselTafel(s)); else setze('ziel', (q ? `<div class="tafel"><small><span>Ziel ${z.ziel + 1} von ${ZIELE.length}</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s));
+  const q = ZIELE[z.ziel]; if (z.insel) setze('ziel', inselTafel(s) + rufTafel(s)); else setze('ziel', (q && z.lehre && z.lauf === 1 && z.ziel < LEHRZIELE ? lehrtafel(s) : q ? `<div class="tafel"><small><span>Ziel ${z.ziel + 1} von ${ZIELE.length}</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s) + rufTafel(s));
 
   const fest = OHNE_WINTER.includes(z.insel) || z.insel === 'nord', t = fest ? 0 : z.zeit % JAHR, name = z.insel === 'bluete' ? 'Ewiger Frühling' : z.insel === 'grotte' ? 'Ewige Nacht' : z.insel === 'nord' ? 'Ewiger Winter' : fest ? 'Sommer' : winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!, kreis = `conic-gradient(#fff 0 ${(t / JAHR) * 100}%, transparent 0), conic-gradient(#8ad45a 0 25%, #f6be35 0 50%, #d9682f 0 75%, #a8cbe8 0)`;
   let bl = `<div class="tafel" title="${fest ? 'Hier wechseln die Jahreszeiten nicht' : s.mild() && winter ? 'Der erste Winter ist mild, alle arbeiten weiter' : winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}">${fest ? '' : `<div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div>`}<div>${name}${!s.dunkel() && l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : s.zahl('backhaus') + s.zahl('fischer') ? 'Hungrig: es fehlt Nahrung' : 'Mit Nahrung geht es schneller'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
@@ -119,6 +122,13 @@ function hafen(s: Spiel, farbe: string): string {
   t += `<h2 class="kopf">Fundstücke: ${h.funde.length} von ${FUNDE.length}</h2><p class="klein">Jedes macht alles ${Math.round(FUND_PLUS * 100)} % schneller. Hast du alle, arbeitet alles noch einmal doppelt so schnell.</p>` + FUNDE.map((f) => { const da = h.funde.includes(f.id); return `<div class="karte klein-bild${da ? ' fertig' : ' zu'}"><img src="${url(fundbild(f.id))}" alt=""><h3>${da ? f.name : 'Noch nicht gefunden'}</h3>${da ? `<p>${f.text}</p>` : ''}</div>`; }).join('');
   return t;
 }
+/** In der Lehrzeit erklärt Marthe das Ziel */
+function lehrtafel(s: Spiel): string {
+  const z = s.z, q = ZIELE[z.ziel]!, k = kapitel(z.ziel), bis = KAPITEL[k + 1]?.ab ?? LEHRZIELE;
+  return `<div class="tafel lehre"><small><span>Kapitel ${k + 1}: ${KAPITEL[k]!.name}</span><span>${z.ziel - KAPITEL[k]!.ab + 1} von ${bis - KAPITEL[k]!.ab}</span></small><div class="rede">${marthe()}<p>${LEHREN[z.ziel]!}</p></div><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div><small class="lohn"><span title="In der Lehrzeit arbeiten deine Leute langsamer. Jedes Ziel macht sie schneller">Lehrzeit: Tempo ${Math.round(s.lehrzeit() * 100)} %</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small></div>`;
+}
+function rufTafel(s: Spiel): string { const r = ruf(s); return r ? `<div class="tafel lehre ruf"><div class="rede">${marthe()}<p>${r.text}</p></div><button class="knopf" data-ruf="${r.id}">Verstanden</button></div>` : ''; }
+export function gesellenbrief(): void { dialog(`<h1>Der Gesellenbrief</h1><div class="brief">${marthe()}<p>„Der Grundstein liegt, und du brauchst mich nicht mehr bei jedem Schritt. Ab jetzt arbeiten deine Leute mit voller Kraft.“</p></div><p><b>So geht es weiter:</b> Baue das Grenzmal, Abschnitt für Abschnitt. Irgendwann geht es nur noch zäh voran. Das ist kein Fehler, sondern der Moment für einen <b>Neuanfang</b>: Du lässt die Insel zurück und bekommst dafür Grenzsteine. Damit kaufst du Vorteile, die für immer bleiben.</p><p>Jede neue Insel geht schneller als die letzte. Und hinter dem ersten Grenzmal wartet noch viel mehr: ein Hafen, zehn fremde Inseln, Unheil und ein König aus Nebel.</p><div class="mitte"><button class="knopf" data-w="ok">Danke, Marthe!</button></div>`, () => dialog(null)); }
 /** Die besondere Insel steht unter dem Ziel */
 function aufgabeTafel(s: Spiel): string {
   const a = AUFGABEN.find((q) => q.id === s.z.aufgabe); if (!a) return ''; const da = s.z.geschafft.includes(a.id);
@@ -128,9 +138,12 @@ function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
   return `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${bild(e.bild)}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('');
 }
+const steuerung = `<p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen, dann Startmenü<br>M: Ton aus und an</p>`;
+const regler = (l: Lage): string => `${([['musik', 'Musik'], ['ton', 'Geräusche'], ['natur', 'Natur und Arbeit']] as const).map(([k, n]) => `<label class="regler${laut.stumm ? ' stumm' : ''}"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${laut[k]}" data-laut="${k}"><b>${laut.stumm || !laut[k] ? 'aus' : laut[k] + ' %'}</b></label>`).join('')}<div class="knopfe" style="margin:8px 0 12px"><button class="knopf breit ${laut.stumm ? 'zwei' : ''}" data-tu="stumm">Ton ${laut.stumm ? 'aus' : 'an'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`;
 function menue(s: Spiel, l: Lage): string {
-  const z = s.z; return `<h2 class="kopf">Steuerung</h2><p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen<br>M: Ton aus und an</p>`
-    + `<h2 class="kopf">Ton und Bild</h2>${([['musik', 'Musik'], ['ton', 'Geräusche'], ['natur', 'Natur und Arbeit']] as const).map(([k, n]) => `<label class="regler${laut.stumm ? ' stumm' : ''}"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${laut[k]}" data-laut="${k}"><b>${laut.stumm || !laut[k] ? 'aus' : laut[k] + ' %'}</b></label>`).join('')}<div class="knopfe" style="margin:8px 0 12px"><button class="knopf breit ${laut.stumm ? 'zwei' : ''}" data-tu="stumm">Ton ${laut.stumm ? 'aus' : 'an'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`
+  const z = s.z; return `<div class="knopfe" style="margin-bottom:12px"><button class="knopf breit" data-tu="titel">Zum Startmenü</button></div><h2 class="kopf">Steuerung</h2>${steuerung}`
+    + `<h2 class="kopf">Ton und Bild</h2>${regler(l)}`
+    + `<div class="knopfe" style="margin:0 0 12px"><button class="knopf breit ${z.lehre ? '' : 'zwei'}" data-tu="lehre">Marthes Hinweise ${z.lehre ? 'an' : 'aus'}</button></div>`
     + `<h2 class="kopf">Dein Volk</h2><p class="klein">${STAEMME[z.stamm]!.name}: ${STAEMME[z.stamm]!.text}<br>Insel Nummer ${z.lauf}, seit ${dauer(z.zeit)}<br>Ruhm ${kurz(z.ruhm)}, alles arbeitet ${kurz(s.global() / 0.35)}-fach<br>Vollendete Grenzmale: ${z.siege}</p>`
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }
@@ -143,15 +156,17 @@ function haustafel(s: Spiel, h: Haus): string {
     + `<div class="knopfe"><button class="knopf weg" data-tu="weg">Abreißen</button></div></div>`;
 }
 
+export const stille = (): void => { $('meldungen').innerHTML = ''; };
 export function melde(text: string, nein = false): void { const m = $('meldungen'), d = document.createElement('div'); if (nein) d.className = 'nein'; d.textContent = text; for (const q of [...m.children]) if (q.textContent === text) q.remove(); m.append(d); while (m.children.length > 3) m.firstChild!.remove(); setTimeout(() => d.remove(), nein ? 1800 : 3000 + text.length * 35); }
 
 let aufWahl = 0, inselWahl = '';
 export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'); d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus(); }
 export const offenerDialog = (): boolean => $('dialog').className === 'auf';
 const staemme = (): string => `<div class="staemme">${STAEMME.map((v, i) => `<button data-w="stamm${i}" class="${aufWahl === i ? 'an' : ''}"><img src="${url(burgbild(v.farbe, false, 0))}" alt=""><b>${v.name}</b>${v.text}</button>`).join('')}</div>`;
-export function willkommen(start: number, fertig: (stamm: number) => void): void {
-  aufWahl = start; const zeig = (): void => dialog(`<h1>Grenzstein</h1><p style="text-align:center">Aus einem Beil und ein paar Bäumen wird ein ganzes Land. Welches Volk führst du?</p>${staemme()}<div class="mitte"><button class="knopf" data-w="los">Los geht’s</button></div>`, (w) => { if (w === 'los') { dialog(null); fertig(aufWahl); } else { aufWahl = +w.slice(5); zeig(); } }); zeig();
+export function willkommen(start: number, fertig: (stamm: number, lehre: boolean) => void, zurueck: () => void): void {
+  aufWahl = start; let lehre = true; const zeig = (): void => dialog(`<h2 class="mittig">Ein neuer Anfang</h2><p style="text-align:center">Eine leere Insel, ein Beil und ein paar Bäume. Welches Volk führst du?</p>${staemme()}<div class="einfuehrung"><button data-w="mit" class="${lehre ? 'an' : ''}">${marthe()}<span><b>Mit Einführung</b>Marthe erklärt die erste Insel Schritt für Schritt</span></button><button data-w="ohne" class="${lehre ? '' : 'an'}"><span><b>Ohne Einführung</b>Du kennst dich aus und findest alles selbst</span></button></div><div class="mitte"><button class="knopf" data-w="los">Los geht’s</button><button class="knopf zwei" data-w="nein">Zurück</button></div>`, (w) => { if (w === 'los') { dialog(null); fertig(aufWahl, lehre); return; } if (w === 'nein') { dialog(null); zurueck(); return; } if (w === 'mit' || w === 'ohne') lehre = w === 'mit'; else aufWahl = +w.slice(5); zeig(); }); zeig();
 }
+export function titel(seite: Seite | null, staende: (Eintrag | null)[] = [], letzter = 1, l?: Lage): void { document.body.classList.toggle('titel', !!seite); const h = seite ? titelText(seite, staende, letzter, regler(l!), steuerung) : ''; setze('titel', h); }
 /** Aufbruch: mit welchem Volk, auf welche Insel? wohin: vorgewählte fremde Insel */
 export function neuanfang(s: Spiel, fertig: (stamm: number, aufgabe: string, insel: string) => void, wohin = ''): void {
   const e = s.ertrag(), fern = neueInseln(s).filter((q) => s.reichOffen() && q.id !== s.z.insel), vor = inselVon(wohin); if (vor && !fern.includes(vor)) fern.unshift(vor); aufWahl = s.z.stamm; inselWahl = wohin ? '+' + wohin : '';

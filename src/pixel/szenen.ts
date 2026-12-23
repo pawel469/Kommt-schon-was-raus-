@@ -47,6 +47,8 @@ const LEUTE: Record<Reiter, Kopf> = {
   erfolge: { haut: '#e0a878', haar: '#5a3420', kleid: '#c9962c', hut: 'kappe', hutfarbe: '#b8392f' }, menue: { haut: '#f0b888', haar: '#c98a3c', kleid: '#5f9e3a', hut: 'krempe', hutfarbe: '#4a6a3a', bart: true },
 };
 
+/** Marthe führt durch die Lehrzeit */
+export const marthe = (): string => `<img class="marthe" src="${url(gesicht({ haut: '#f4c79a', haar: '#a5563a', kleid: '#3a7a5a', hut: 'krempe', hutfarbe: '#c98a3c', lang: true, brille: true }))}" alt="Marthe">`;
 // ---------- Was sie sagen ----------
 /** Zuerst das, was gerade zählt, danach ein wenig Geplauder */
 export function sprueche(s: Spiel, r: Reiter): string[] {

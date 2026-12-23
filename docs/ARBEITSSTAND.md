@@ -10,6 +10,8 @@ Stand: 23.12.2026
 - 57 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
+- Startmenü mit drei Plätzen für Spielstände (`src/pixel/titel.ts`)
+- Lehrzeit auf der ersten Insel mit Marthe, sechs Kapiteln und Zwischenrufen (`src/pixel/lehre.ts`)
 - Geführter Anfang mit Pfeil, leuchtendem Knopf und umrandetem bestem Bauplatz (`src/pixel/hilfe.ts`); `node tests/pixel-anfang.ts Saat Minuten` misst Ziele und Wartezeiten
 - Inselreich mit zehn Inseln, Kontor und Begebenheiten (`src/pixel/reich.ts`, Bilder in `fernbilder.ts`, Tafeln in `reichtafel.ts`)
 - Mindestabstand zwischen Gebäuden, freier Burghof, weniger Schilder und Leute auf der Karte
@@ -23,8 +25,9 @@ Stand: 23.12.2026
 
 ## Geprüft
 
-- 45 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
-- Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
+- 49 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- Lehrzeit mit einem gemütlichen Testspieler (vier Saaten): fünftes Ziel nach 3, zehntes nach 10 bis 14, zwanzigstes nach 24 bis 33 Minuten. Die erste Insel dauert mit einem Zug alle fünf Sekunden 65 bis 79 Minuten, die ganze Reise mit Festland 7,6 bis 8,4 Stunden (drei Saaten)
+- Vor der Lehrzeit gemessen: Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert
 - Ganze Reise bis zur Krone der See (`npm run reise -- Saat Sekunden`, Testspieler mit einem Zug alle fünf Sekunden, drei Saaten): 6,4 bis 7,4 Stunden, 23 bis 27 von 28 Stufen Unheil bezwungen, die ersten auf der dritten Insel, längste Strecke ohne Kauf unter fünf Minuten
 - Festland mit dem Testspieler: etwa 65 bis 90 Minuten, die ganze Reise bis dahin etwa 6 bis 7 Stunden
@@ -32,6 +35,7 @@ Stand: 23.12.2026
 
 ## Offen
 
+- Gegen Ende der Lehrzeit vergehen beim Testspieler bis zu elf Minuten ohne neues Ziel, Land oder neue Idee. Aufwerten geht dabei immer weiter
 - Noch von keinem Menschen durchgespielt, das Tempo ist nur am Testspieler gemessen
 - Die Tempozahlen für den ersten Grenzstein, die besonderen Inseln und die Zeit nach dem Grenzmal stammen von vor dem Mindestabstand
 - Nach dem Weltreich, wenn alle Wünsche erfüllt sind, bleiben nur noch endlose Stufen und die Wiederholung des Festlands
