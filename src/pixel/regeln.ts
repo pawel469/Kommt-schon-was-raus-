@@ -39,6 +39,7 @@ export interface Stand {
 /** Vorschlag, den ein Aufruf zurückgibt: null heißt gelungen, sonst steht da der Grund */
 export type Antwort = string | null;
 
+const STUFENKRAFT: number[] = []; // einmal ausgerechnet, gilt für immer
 export const OHNE_WINTER = ['bluete', 'duenen', 'ring', 'feuer', 'grotte', 'herz'];
 export class Spiel {
   z: Stand; karte: Karte; rate: Record<Ware, number> = leer(); // Änderung je Sekunde, fürs Anzeigen
@@ -416,7 +417,7 @@ export class Spiel {
     for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = this.brutto(w) * sek * 0.6; if (q > 0) m[w] = q; }
     return m;
   }
-  brutto(w: Ware): number { let s = 0; for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (r) s += r * this.kraft(h); } return s; }
+  brutto(w: Ware): number { let s = 0, g = -1; const tk = new Map<Typ, number>(); for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (!r || this.z.kaputt[h.id]) continue; if (g < 0) g = this.global(); let k = tk.get(h.typ); if (k === undefined) tk.set(h.typ, (k = this.typKraft(h.typ))); s += r * (this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * k * g); } return s; } // wie kraft, aber Gemeinsames nur einmal
   forschbar(id: string): boolean { const f = FORSCHUNG.find((q) => q.id === id)!; return this.forschDa(id) && !this.z.forsch.includes(id) && (!f.nach || this.z.forsch.includes(f.nach)) && (!f.ab || this.zahl(f.ab) > 0); }
   erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return 'Noch nicht möglich'; if (!this.reicht(f.kosten)) return 'Das reicht noch nicht'; this.zahle(f.kosten); this.z.forsch.push(id); return null; }
   malStufen(): number { return this.insel()?.stufen ?? GRENZMAL.length; }
@@ -494,7 +495,7 @@ export class Spiel {
     if (!this.warm()) k /= 2; const b = this.beben(); if (b) k *= b === 1 ? 0 : 3;
     for (const f of FORSCHUNG) if (f.alles && this.z.forsch.includes(f.id)) k *= f.alles; return k;
   }
-  stufenKraft(st: number): number { let k = st; for (const m of MARKEN) if (st >= m) k *= 2; return k; }
+  stufenKraft(st: number): number { const da = STUFENKRAFT[st]; if (da !== undefined) return da; let k = st; for (const m of MARKEN) if (st >= m) k *= 2; if (st < 5000 && Number.isInteger(st)) STUFENKRAFT[st] = k; return k; }
   typKraft(t: Typ): number {
     const w = DEF[t].wie ?? t; let k = (STAEMME[this.z.stamm]!.mal[w] ?? 1) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
     if (t === 'hof' && this.regen()) k *= 1.5; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w);
@@ -512,10 +513,10 @@ export class Spiel {
   schritt(dt: number): void { if (this.z.kampf?.aus) return;
     const z = this.z, vor = { ...z.w }, bebt = this.beben(); z.zeit += dt; if (bebt !== 1 && this.beben() === 1) { this.hier1('beben'); this.ereignis('beben'); } this.heize(dt);
     const isst = this.arbeiter() * 0.015 * dt; this.satt = z.w.brot > isst && !this.hier('hunger'); if (this.satt) z.w.brot -= isst; // vor der Arbeit wird gegessen
-    const g = this.global(), tk = new Map<Typ, number>(); for (const t of TYPEN) tk.set(t, this.typKraft(t));
+    const g = this.global(), nach = new Map<Typ, Haus[]>(); for (const h of z.haeuser) { const l = nach.get(h.typ); if (l) l.push(h); else nach.set(h.typ, [h]); }
     for (const t of TYPEN) { // die Reihenfolge der Liste ist die der Verarbeitung
-      const d = DEF[t]; if (!d.raus) continue; const hs = z.haeuser.filter((h) => h.typ === t); if (!hs.length) continue;
-      let summe = 0; const ks = hs.map((h) => { if (z.kaputt[h.id]) return 0; const k = this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * tk.get(t)! * g * dt; summe += k; return k; });
+      const d = DEF[t]; if (!d.raus) continue; const hs = nach.get(t); if (!hs) continue; const tk = this.typKraft(t);
+      let summe = 0; const ks = hs.map((h) => { if (z.kaputt[h.id]) return 0; const k = this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * tk * g * dt; summe += k; return k; });
       let a = 1; if (d.rein) for (const w in d.rein) { const will = d.rein[w as Ware]! * summe; if (will > 0) a = Math.min(a, z.w[w as Ware] * this.anteil(w as Ware, t) / will); }
       if (d.rein) for (const w in d.rein) z.w[w as Ware] -= d.rein[w as Ware]! * summe * a;
       for (const w in d.raus) { const m = d.raus[w as Ware]! * summe * a; z.w[w as Ware] += m; z.ruhm += m * WERT[w as Ware]; }
