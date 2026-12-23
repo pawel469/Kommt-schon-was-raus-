@@ -208,7 +208,16 @@ export function kahn(): THREE.BufferGeometry {
 }
 
 const BAUE: Record<Ware, (m: Modell) => void> = {
-  stamm: (m) => m.balken([-0.36, 0.08, 0], [0.36, 0.08, 0], 0.13, 0x7d5633).quader(0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72).quader(-0.365, 0.02, 0, 0.012, 0.12, 0.12, 0xd8ae72),
+  // runder Stamm mit hellen Schnittflächen, Jahresring und Aststumpf
+  stamm: (m) => {
+    const alt = m.dreh; m.dreh += 1.57;
+    m.form(0, 0.085, 0, [[-0.36, 0.078, 0.078], [-0.2, 0.083, 0.08], [0.05, 0.079, 0.082], [0.36, 0.07, 0.07]], 0xa67a50, { achse: 'z', n: 14 });
+    for (const [e, r] of [[-1, 0.076], [1, 0.068]] as const) {
+      m.form(0, 0.085, 0, e < 0 ? [[-0.363, 0, 0], [-0.362, r, r], [-0.355, r, r]] : [[0.355, r, r], [0.362, r, r], [0.363, 0, 0]], 0xe6c48a, { achse: 'z', n: 14, streu: 0 });
+      m.form(0, 0.085, 0, e < 0 ? [[-0.366, 0, 0], [-0.365, r * 0.5, r * 0.5], [-0.362, r * 0.5, r * 0.5]] : [[0.362, r * 0.5, r * 0.5], [0.365, r * 0.5, r * 0.5], [0.366, 0, 0]], 0xcfa263, { achse: 'z', n: 12, streu: 0 });
+    }
+    m.dreh = alt; m.balken([0.12, 0.13, 0], [0.16, 0.2, 0.02], 0.035, 0xa67a50);
+  },
   brett: (m) => m.quader(0, 0, 0, 0.62, 0.045, 0.17, 0xdcb47a).quader(0, 0.05, 0.01, 0.6, 0.045, 0.16, 0xcfa468),
   stein: (m) => m.brocken(0, 0.09, 0, 0.13, 0xbab4a8, 0.8).brocken(0.15, 0.05, 0.05, 0.075, 0xaca698, 0.8),
   fisch: (m) => { for (const [x, z, d, f] of [[0, -0.03, 1.5, 0x8fb0c4], [0.03, 0.07, 1.75, 0x9fbccd]] as const) { const alt = [m.ox, m.oz, m.dreh] as const; m.ox += x; m.oz += z; m.dreh += d; m.form(0, 0.05, 0, [[-0.2, 0.05, 0.006], [-0.15, 0.012, 0.018], [-0.05, 0.03, 0.045], [0.06, 0.036, 0.05], [0.14, 0.022, 0.03], [0.17, 0, 0]], f, { achse: 'z', n: 10 }).kugel(0.02, 0.07, 0.12, 0.009, 0x20262a, { streu: 0 }); [m.ox, m.oz, m.dreh] = alt; } },
