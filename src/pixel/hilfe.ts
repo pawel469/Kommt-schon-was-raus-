@@ -1,7 +1,7 @@
 // Führt durch die ersten Ziele: Wohin zeigt der Pfeil, welcher Knopf leuchtet?
 import { DEF, ZIELE } from './daten.ts';
 import type { Menge, Typ } from './daten.ts';
-import { LEHRZIELE } from './lehre.ts';
+import { LEHRZIELE, tippsAn } from './lehre.ts';
 import { B, BERG, EICHE, FELS, TANNE } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
 
@@ -25,7 +25,7 @@ function bau(s: Spiel, t: Typ, gewaehlt: Typ | null): Hinweis | null {
   return gewaehlt === t ? { feld: [o.x + 1, o.y + 1.25] } : { knopf: `[data-bau=${t}]`, reiter: 'bauen' };
 }
 export function hinweis(s: Spiel, gewaehlt: Typ | null, haus: Haus | null): Hinweis | null {
-  if (!s.z.lehre || s.z.lauf > 1 || s.z.ziel >= HILFE_BIS) return null; const w = ZIELE[s.z.ziel]!.wenn;
+  if (!tippsAn(s) || s.z.lauf > 1 || s.z.ziel >= HILFE_BIS) return null; const w = ZIELE[s.z.ziel]!.wenn;
   if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, gewaehlt); if (w.a === 'land') return land(s);
   if (w.a === 'forsch') return { knopf: '[data-forsch]:not(:disabled)', reiter: 'forschung' };
   if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (q.typ !== 'steinkreis' && (!h || q.st > h.st)) h = q; if (!h) return null; const p = s.stufenPreis(h); return !s.reicht(p) ? fehlt(s, p) : haus === h ? { knopf: '#haus [data-auf="1"]' } : { feld: [h.x + 1, h.y - 1] }; }

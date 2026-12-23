@@ -11,7 +11,7 @@ const KURZ = ['Tsd.', 'Mio.', 'Mrd.', 'Bio.', 'Brd.', 'Trio.', 'Trd.', 'Quad.', 
 const EINHEIT: Record<Exclude<Sprache, 'de'>, string[]> = {
   en: ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No'], es: [' mil', ' M', ' mil M', ' B', ' mil B', ' T', ' mil T', ' C', ' mil C', ' Q'], fr: [' k', ' M', ' Md', ' Bn', ' Bd', ' Tn', ' Td', ' Qn', ' Qd', ' Qt'],
 };
-const ZAHL = /\d{1,3}(?: \d{3})+(?!\d)|\d+(?:,\d+)?(?: (?:Tsd|Mio|Mrd|Bio|Brd|Trio|Trd|Quadrd|Quad|Quint)\.)?/g, MARKE = 0xe000;
+const ZAHL = /\d{1,3}(?:\.\d{3})+(?!\d)|\d{1,3}(?: \d{3})+(?!\d)|\d+(?:,\d+)?(?: (?:Tsd|Mio|Mrd|Bio|Brd|Trio|Trd|Quadrd|Quad|Quint)\.)?/g, MARKE = 0xe000;
 /** Satzgrenzen: nach . ! ? … vor einem neuen Satz */
 export const saetze = (t: string): string[] => t.split(/(?<=[.!?…][“"]?) +(?=[A-ZÄÖÜ„{\ue000-\ue0ff])/);
 
@@ -32,6 +32,7 @@ export const wunschSprache = (l = typeof navigator === 'undefined' ? 'de' : navi
 
 /** Zahl im Schreibstil der Sprache */
 function zahl(t: string): string {
+  if (/^\d+\.\d/.test(t)) return jetzt === 'en' ? t.replace(/\./g, ',') : jetzt === 'fr' ? t.replace(/\./g, '\u00a0') : t;
   const [n, e] = [t.replace(/ \D.*$/, ''), / (\D+)$/.exec(t)?.[1]], q = jetzt === 'de' ? n : jetzt === 'en' ? n.replace(/ /g, ',').replace(/(,)(\d+)$/, (g, _, z: string) => (n.includes(',') ? '.' + z : g)) : n; if (!e) return q;
   return q + (jetzt === 'de' ? ' ' + e : EINHEIT[jetzt][KURZ.indexOf(e)]!);
 }

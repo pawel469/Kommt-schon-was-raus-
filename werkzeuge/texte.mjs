@@ -37,10 +37,12 @@ export function sammle() {
   for (const f of readdirSync('src/pixel').filter((q) => q.endsWith('.ts') && !['sprache.ts', 'musik.ts', 'baustil.ts'].includes(q)).sort()) {
     for (const [text, html] of ketten(readFileSync('src/pixel/' + f, 'utf8'))) zerlege(text, f, html);
   }
+  // Sätze, die erst im Spiel aus Teilen entstehen
+  for (const k of Object.values(JSON.parse(readFileSync('src/pixel/texte/zusatz.json', 'utf8'))).flat()) if (!alle.has(k)) alle.set(k, 'zusatz');
   return alle;
 }
 if (process.argv[1]?.endsWith('texte.mjs')) {
-  const alle = sammle(); let zusatz = {}; try { zusatz = JSON.parse(readFileSync('src/pixel/texte/zusatz.json', 'utf8')); } catch { /* keine */ } for (const k of Object.values(zusatz).flat()) if (!alle.has(k)) alle.set(k, 'zusatz');
+  const alle = sammle();
   console.log(`${alle.size} Texte, ${[...alle.keys()].join('').length} Zeichen`); const fehlt = {};
   for (const l of ['en', 'es', 'fr']) { const t = (await import(`../src/pixel/texte/${l}.ts`))[l.toUpperCase()], o = [...alle.keys()].filter((k) => !(k in t)); console.log(`${l}: ${o.length} fehlen, ${Object.keys(t).filter((k) => !alle.has(k)).length} überflüssig`); for (const k of o) fehlt[k] = alle.get(k); }
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(fehlt, null, 1));

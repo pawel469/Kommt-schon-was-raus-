@@ -1,4 +1,5 @@
 // Die Spielregeln ohne Bild und Ton. Zustand ist reines JSON, die Karte entsteht aus der Saat neu.
+import { opt } from './optionen.ts';
 import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
 import type { Feldzug } from './festland.ts';
 import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WEHR_PLUS, WESEN_PLUS, ZUG_ZEIT, klingeKraft, neueRivalin, turmKraft, wallKraft, wesenVon } from './gegner.ts';
@@ -594,6 +595,6 @@ export function neuerStand(saat: number): Stand {
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];
 export function kurz(n: number): string {
-  if (!isFinite(n)) return '∞'; const a = Math.abs(n); if (a < 10 && a % 1 > 0.05) return n.toFixed(1).replace('.', ','); if (a < 10000) return String(Math.floor(n));
+  if (!isFinite(n)) return '∞'; const a = Math.abs(n); if (a < 10 && a % 1 > 0.05) return n.toFixed(1).replace('.', ','); if (a < 10000) return String(Math.floor(n)); if (opt.lang && a < 1e12) return Math.floor(n).toLocaleString('de-DE');
   const e = Math.min(NAMEN.length - 1, Math.floor(Math.log10(a) / 3)), q = n / 1000 ** e; return (Math.abs(q) < 10 ? q.toFixed(2) : Math.abs(q) < 100 ? q.toFixed(1) : q.toFixed(0)).replace('.', ',') + NAMEN[e];
 }

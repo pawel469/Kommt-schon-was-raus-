@@ -1,4 +1,5 @@
 // Regeln des Pixelspiels
+import { Wache } from '../src/pixel/fenster.ts'; import { plane } from '../src/pixel/komfort.ts'; import { opt } from '../src/pixel/optionen.ts';
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
@@ -130,7 +131,7 @@ test('Musik: jede Insel hat eigene Stücke, alle Töne passen zueinander', () =>
 test('Saiten sind gestimmt und jedes Geräusch im Spiel gibt es auch', () => {
   const k = Object.create(Klangwerk.prototype) as { saite(hz: number, dumpf: boolean): { b: { d: Float32Array }; rate: number } }; Object.assign(k, { saiten: new Map(), c: { sampleRate: 44100, createBuffer: (_: number, n: number) => { const d = new Float32Array(n); return { d, getChannelData: () => d }; } } });
   for (const hz of [82.4, 146.83, 220, 440, 880]) { const { b, rate } = k.saite(hz, hz < 100), d = b.d, um = (44100 / hz) * rate * 10; let best = 0, q = -Infinity; for (let v = um * 0.97; v < um * 1.03; v += 0.1) { let z = 0; const g = Math.floor(v), f = v - g; for (let i = 4000; i < 8000; i++) z += d[i]! * (d[i + g]! * (1 - f) + d[i + g + 1]! * f); if (z > q) { q = z; best = v; } } const cent = 1200 * Math.log2(um / best); assert.ok(Math.abs(cent) < 5, `${hz} Hz liegt ${cent.toFixed(1)} Cent daneben`); }
-  const lies = (p: string): string => readFileSync(new URL('../src/pixel/' + p, import.meta.url), 'utf8'), klang = lies('klang.ts'), start = lies('start.ts'); for (const [zeile] of start.matchAll(/geraeusch\([^)]*\)/g)) for (const [, art] of zeile.matchAll(/'([a-z]+)'/g)) if (!['ton', 'natur', 'sieg'].includes(art!) || art === 'sieg') assert.ok(klang.includes(`case '${art}'`), 'Geräusch fehlt: ' + art);
+  const lies = (p: string): string => readFileSync(new URL('../src/pixel/' + p, import.meta.url), 'utf8'), klang = lies('klang.ts'), start = lies('start.ts'); for (const [zeile] of start.matchAll(/geraeusch\([^)]*\)/g)) for (const [, art] of zeile.matchAll(/'([a-z]+)'/g)) if (!['ton', 'natur', 'musik'].includes(art!)) assert.ok(klang.includes(`case '${art}'`), 'Geräusch fehlt: ' + art);
   for (const t of TYPEN) if (DEF[t].raus || t === 'traeger') assert.ok(ARBEIT.has(t) && klang.includes(`case '${t}'`), 'stumm: ' + t);
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
@@ -278,7 +279,7 @@ test('Zwischenrufe kommen einmal, ohne Einführung nie, und alte Stände werden 
 });
 test('Startmenü: Kurzfassung der Spielstände, Kulisse und Texte', () => {
   const s = schaudorf(); assert.ok(s.z.haeuser.length >= 20); const e = schau(2, s.speichere())!; assert.equal(e.haeuser, s.z.haeuser.length); assert.equal(e.platz, 2); for (const t of [null, '', 'Unsinn', '{}']) assert.equal(schau(1, t), null);
-  assert.equal(abbild(new Spiel(neuerStand(1)).speichere()), null); assert.ok(abbild(s.speichere())); assert.match(titelText('start', [null, e, null], 1, '', ''), /data-m="weiter"/); assert.doesNotMatch(titelText('start', [null, null, null], 1, '', ''), /weiter|staende/);
+  assert.equal(abbild(new Spiel(neuerStand(1)).speichere()), null); assert.ok(abbild(s.speichere())); assert.match(titelText('start', [null, e, null], 1, ''), /data-m="weiter"/); assert.doesNotMatch(titelText('start', [null, null, null], 1, ''), /weiter|staende/);
 });
 
 test('Besuch am Tor: kommt bei Leerlauf, jede Bitte ist erfüllbar, das Gästebuch bleibt für immer', () => {
@@ -397,3 +398,17 @@ test('Sprachen: jeder Text aus dem Code steht in allen Tafeln, mit denselben Lü
   const { sammle } = await import('../werkzeuge/texte.mjs' as string) as { sammle: () => Map<string, string> }, alle = [...sammle().keys()], luecken = (t: string): string => [...new Set(t.match(/\{\d+\}/g) ?? [])].sort().join();
   for (const t of [EN, ES, FR]) { assert.deepEqual(alle.filter((k) => !(k in t)), []); for (const k in t) { assert.equal(luecken(t[k]!), luecken(k), k); assert.ok(t[k]!.trim(), k); } }
 });
+test('Zwei Fenster: das jüngere übernimmt, das ältere sichert vorher', () => {
+  const m = new Map<string, string>(), ab = { lies: (k: string) => m.get(k) ?? null, schreib: (k: string, v: string | null) => { if (v === null) m.delete(k); else m.set(k, v); return true; } }, a = new Wache(ab, 'a'), b = new Wache(ab, 'b');
+  assert.equal(a.lage(1), 'frei'); assert.equal(a.bitte(1), false); a.nimm(1); assert.equal(a.lage(1), 'mein'); assert.equal(b.lage(2), 'frei');
+  assert.equal(b.bitte(1), true); assert.equal(a.lage(1), 'bittet'); assert.equal(b.bereit(1), false); a.gibAb(1); assert.equal(b.bereit(1), true); assert.equal(a.lage(1), 'fremd'); a.geh(1); assert.equal(b.lage(1), 'mein'); b.geh(1); assert.equal(a.lage(1), 'frei');
+  const c = new Wache({ lies: () => null, schreib: () => false }); assert.equal(c.bitte(1), false); assert.equal(c.lage(1), 'mein'); assert.ok(c.bereit(1)); // ohne Speicher spielt jedes Fenster für sich
+});
+test('Mengenwahl: verteilt Stufen auf die niedrigsten Häuser und zahlt genau den gezeigten Preis', () => {
+  const s = new Spiel(neuerStand(1)); s.z.lauf = 2; s.z.haeuser = [5, 1, 3].map((st, i) => ({ id: i + 1, typ: 'saegewerk' as const, x: 40 + i * 2, y: 50, st })); s.ordne();
+  for (const w of WAREN) s.z.w[w] = 1e6; const p = plane(s, 'saegewerk', 10)!; assert.deepEqual(p.teile.map(([h, n]) => h.st + n).sort(), [6, 6, 7]);
+  const holz = s.z.w.holz; for (const [h, n] of p.teile) assert.equal(s.werteAuf(h, n), null); assert.ok(Math.abs(holz - s.z.w.holz - p.preis.holz!) < 1e-6);
+  const q = plane(s, 'saegewerk', 0)!; assert.ok(q.geht && q.zahl > 10); for (const [h, n] of q.teile) assert.equal(s.werteAuf(h, n), null); assert.equal(plane(s, 'saegewerk', 1)!.geht, false); assert.equal(plane(s, 'markt', 1), null);
+  s.z.insel = 'moor'; for (const h of s.z.haeuser) h.st = 24; assert.equal(plane(s, 'saegewerk', 10)!.zahl, 3); for (const h of s.z.haeuser) h.st = 25; assert.equal(plane(s, 'saegewerk', 0), null);
+});
+test('Große Zahlen lassen sich ausschreiben', () => { assert.equal(kurz(1234567), '1,23 Mio.'); opt.lang = true; assert.equal(kurz(1234567), '1.234.567'); opt.lang = false; });

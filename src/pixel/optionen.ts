@@ -1,0 +1,8 @@
+// Optionen gelten für alle Spielstände und bleiben im Browser. Hier stehen nur die Werte, damit Regeln und Bild sie ohne Seite lesen können
+export const VORGABE = { gross: false, ruhig: false, wetter: true, zahlen: true, lang: false, frage: true, tipps: true, still: true };
+export type Schalter = keyof typeof VORGABE;
+/** menge: wie viele Stufen ein Klick im Reiter Bauen bringt, 0 heißt alles */
+export const opt: Record<Schalter, boolean> & { menge: number } = { ...VORGABE, menge: 1 };
+export function liesOptionen(text: string | null): void {
+  try { const w = JSON.parse(text ?? '{}') as Record<string, unknown>; for (const k of Object.keys(VORGABE) as Schalter[]) if (typeof w[k] === 'boolean') opt[k] = w[k]; if ([0, 1, 10].includes(w.menge as number)) opt.menge = w.menge as number; } catch { /* dann eben die Vorgaben */ }
+}

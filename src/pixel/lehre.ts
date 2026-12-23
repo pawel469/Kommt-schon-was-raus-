@@ -1,6 +1,7 @@
 // Die erste Insel ist die Lehrzeit: Marthe erklärt jeden Schritt, und mit jedem Ziel arbeiten die Leute schneller
 import { gabeDa } from './volksgabe.ts';
 import type { Spiel } from './regeln.ts';
+import { opt } from './optionen.ts';
 
 /** So viele Ziele lang dauert die Lehrzeit: bis zum Grundstein des Grenzmals */
 export const LEHRZIELE = 21;
@@ -60,5 +61,7 @@ export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] =
   { id: 'kontor', wenn: (s) => s.kontorOffen(), text: 'Im Kontor hängen Aufträge aus. Wer liefert, bekommt Siegel, und die kaufen dauerhafte Hilfen.' },
   { id: 'feld', wenn: (s) => !!s.z.feld, text: 'Hier kommt alles zusammen, was du gelernt hast. Auf der Feldzugkarte unter „Reich“ steht, welche Prüfung vor jeder Festung liegt.' },
 ];
+/** Spricht Marthe? Der Spielstand und die Optionen müssen es wollen */
+export const tippsAn = (s: Spiel): boolean => opt.tipps && s.z.lehre;
 /** Welcher Zwischenruf ist gerade dran? */
-export const ruf = (s: Spiel): (typeof RUFE)[number] | null => (s.z.lehre ? RUFE.find((q) => !s.z.gelernt.includes(q.id) && q.wenn(s)) ?? null : null);
+export const ruf = (s: Spiel): (typeof RUFE)[number] | null => (tippsAn(s) ? RUFE.find((q) => !s.z.gelernt.includes(q.id) && q.wenn(s)) ?? null : null);

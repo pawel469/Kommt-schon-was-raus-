@@ -1,15 +1,16 @@
 // Alle Klänge entstehen im Browser, es gibt keine Tondateien. Die Noten kommen aus musik.ts
 import { FORM, STUECKE, noten, tonhoehe, weise } from './musik.ts';
 import type { Lage, Note } from './musik.ts';
+import { opt } from './optionen.ts';
 
-export const laut = { musik: 60, ton: 70, natur: 60, stumm: false }; // 0 bis 100
+export const laut = { gesamt: 100, musik: 60, ton: 70, natur: 60, stumm: false }; // 0 bis 100
 export type Laut = 'musik' | 'ton' | 'natur';
 export interface Umgebung { winter: boolean; nacht: boolean; regen: boolean; meer: number; feuer: number }
 export const musikLage: Lage = { saat: 1, stueck: 0, winter: false, nacht: false, schicht: 0 };
 const FANFARE = new Set(['ziel', 'erfolg', 'land', 'wachsen', 'wissen', 'fund', 'hirsch', 'heimkehr', 'mal', 'feuer', 'sieg', 'segen', 'neu', 'frost', 'tau', 'stern', 'fall']);
 
 /** Regler 0 bis 100 in Lautstärke; die drei Gruppen sind so abgestimmt, dass sie bei gleichem Regler zueinander passen */
-export const pegel = (k: Laut): number => (laut.stumm ? 0 : (laut[k] / 100) ** 1.6 * { musik: 1.9, ton: 1.7, natur: 3.4 }[k]);
+export const pegel = (k: Laut): number => (laut.stumm ? 0 : ((laut[k] * laut.gesamt) / 1e4) ** 1.6 * { musik: 1.9, ton: 1.7, natur: 3.4 }[k]);
 
 export class Klangwerk {
   readonly c: BaseAudioContext; readonly busse: Record<Laut, GainNode>; private duck: GainNode; private hall: GainNode; private rausch: AudioBuffer; private saiten = new Map<string, AudioBuffer>();
@@ -177,7 +178,7 @@ export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmel
 let werk: Klangwerk | null = null, live: AudioContext | null = null;
 /** Browser erlauben Ton erst nach einem Klick oder Tastendruck */
 export function wecke(): void {
-  if (live) { if (live.state === 'suspended' && !document.hidden) void live.resume(); return; }
+  if (live) { if (live.state === 'suspended' && !(opt.still && document.hidden)) void live.resume(); return; }
   try { live = new AudioContext(); werk = new Klangwerk(live); werk.stelle(); setInterval(() => { if (live!.state === 'running' && !laut.stumm && laut.musik) werk!.spiele(live!.currentTime + 1.4); }, 300); } catch { live = null; werk = null; }
 }
 export const stelle = (): void => werk?.stelle();
