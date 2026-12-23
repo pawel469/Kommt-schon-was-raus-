@@ -12,6 +12,7 @@ import { laut } from './klang.ts';
 import { burgbild, fundbild, hausbild, malbild, schiffbild, url } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
+import { schutz, schutzZahl, unheilTafel } from './unheiltafel.ts';
 import { ankunftText, endeText, fallTafel, finaleText, inselTafel, kontor, kontorZahl, neueInseln, reich, zeichenTafel } from './reichtafel.ts';
 import { boden, ideenbild, reiterbild, sinnbild } from './szenen.ts';
 import { bild, dauer, perle, preis, uhr } from './teile.ts';
@@ -59,13 +60,13 @@ export function male(s: Spiel, l: Lage): void {
   if (!s.warm()) bl += '<div class="tafel rot">Zu kalt! Holz fehlt zum Heizen, alles halb so schnell</div>';
   for (const b of z.schub) if (b.bis > z.zeit) bl += `<div class="tafel ${b.k < 1 ? 'rot' : 'glut'}">${b.was === 'alles' ? 'Alles' : DEF[b.was].name}: ×${String(b.k).replace('.', ',')}, noch ${Math.ceil(b.bis - z.zeit)} s</div>`;
   if (s.zahl('steinkreis')) { const an = z.zeit < z.segenBis, w = Math.ceil(z.segenAb - z.zeit); bl += `<button class="knopf" data-tu="segen" ${w > 0 ? 'disabled' : ''}>${an ? `Segen: ${Math.ceil(z.segenBis - z.zeit)} s` : w > 0 ? `Segen in ${w} s` : `Segen rufen (×${s.segenKraft()})`}</button>`; }
-  setze('lage', bl); setze('fall', fallTafel(s));
+  setze('lage', bl); setze('fall', fallTafel(s)); setze('unheil', unheilTafel(s));
 
   // Reiter mit der Zahl der Dinge, die gerade gehen
   const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && s.arbeiter() + DEF[y].leute <= s.leute()).length, kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = (s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
-  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['erfolge', 'Erfolge', 0], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}">${reiterbild(id)}<span>${n}</span>${zahl(k)}</button>`).join('')); $('reiter').className = da.length > 6 ? 'viele' : '';
-  setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s, l));
+  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['erfolge', 'Erfolge', 0], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}">${reiterbild(id)}<span>${n}</span>${zahl(k)}</button>`).join('')); $('reiter').className = da.length > 8 ? 'viele neun' : da.length > 6 ? 'viele' : '';
+  setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s, l));
   $('inhalt').className = 'r-' + l.reiter; setze('haus', l.wahl ? haustafel(s, l.wahl) : '');
 }
 

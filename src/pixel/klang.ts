@@ -134,6 +134,10 @@ export class Klangwerk {
       case 'fall': this.glocke(784, t, 0.08, z); this.glocke(988, t + 0.16, 0.07, z); s([7, 9], 0.12, 0.2, 0.3); break;
       case 'folge': s([9, 11, 14], 0.08, 0.26); break;
       case 'siegel': klopf(300, 0.5); this.zisch(200, 1, 0.12, 0.5, t, z, 'lowpass'); s([7, 11, 14], 0.07, 0.24, 0.12); break;
+      case 'warnung': for (let i = 0; i < 3; i++) { this.glocke(262, t + i * 0.55, 0.16, z); this.glocke(196, t + i * 0.55 + 0.02, 0.12, z); } break;
+      case 'unheil': for (let i = 0; i < 6; i++) this.piep(70 - i * 4, 38, 0.35, 0.3, t + i * 0.16, z); this.zisch(220, 0.6, 0.35, 1.4, t, z, 'lowpass', 0.2); break;
+      case 'getroffen': this.zisch(300, 0.7, 0.4, 0.9, t, z, 'lowpass'); this.glocke(196, t + 0.1, 0.12, z); this.glocke(156, t + 0.45, 0.12, z); break;
+      case 'helfen': this.zisch(1500, 1.4, 0.16, 0.12, t, z); this.piep(180, 120, 0.12, 0.08, t, z); break;
       case 'beben': for (let i = 0; i < 9; i++) { this.zisch(90 + Math.random() * 60, 0.8, 0.45, 0.8, t + i * 0.2, z, 'lowpass', 0.05); this.piep(48 + Math.random() * 14, 34, 0.4, 0.3, t + i * 0.2, z); } break;
       case 'tau': gl([11, 14, 16, 18], 0.14, 0.07); for (let i = 0; i < 4; i++) this.piep(900 + i * 130, 1500 + i * 130, 0.05, 0.06, t + 0.2 + i * 0.17, z); break;
       // Arbeit in den Häusern

@@ -1,4 +1,5 @@
 // Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
+import { kaputtbild, maleUnheil } from './unheilbild.ts';
 import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BLUME, BUSCH, EICHE, FELS, FLACH, GRAS, REIHE, SAND, STK, TANNE, TIEF, rausch, stueckVon, zufall } from './karte.ts';
@@ -190,7 +191,7 @@ export class Bildwelt {
       if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0, wuchs(h.st)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
       leg(h.y + 1, () => {
         const X = h.x * F - 1, Y = (h.y + 2) * F + 1 - hb; g.fillStyle = '#1a203040'; g.fillRect(X + 4, Y + hb - 4, 32, 5);
-        if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + hb - hb * k, 34 * (2 - k), hb * k); } else g.drawImage(b, X, Y);
+        if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + hb - hb * k, 34 * (2 - k), hb * k); } else g.drawImage(z.kaputt[h.id] ? kaputtbild(b) : b, X, Y);
         if (h.typ !== 'steinkreis') { const n = wuchs(h.st); for (let i = 0; i < n; i++) { g.fillStyle = '#7a4a14'; g.fillRect(X + 12 + i * 5 - n * 2 + 2, Y + hb - 3, 5, 4); g.fillStyle = '#ffd048'; g.fillRect(X + 13 + i * 5 - n * 2 + 2, Y + hb - 2, 3, 2); } }
         if (this.wahl === h) { g.strokeStyle = bild ? '#ffffff' : '#ffe07a'; g.strokeRect(h.x * F - 0.5, h.y * F - 0.5, 33, 33); }
       });
@@ -220,6 +221,7 @@ export class Bildwelt {
     for (const p of z.land) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n)) continue; for (let i = 0; i <= 4; i++) { const gx = X + ux * CP + lx * i * 40, gy = Y + uy * CP + ly * i * 40, k = Math.floor(Math.max(0, Math.min(B * F - 1, gy - 1)) / F) * B + Math.floor(Math.max(0, Math.min(B * F - 1, gx - 1)) / F); if (s.karte.boden[k]! > FLACH) leg((gy - 1) / F, () => g.drawImage(Bi.grenzbild(farbe, winter), gx - 4, gy - 12)); } } }
     for (const r of reihen) for (const f of r) f();
     // Rauch
+    for (const h of z.haeuser) if (z.kaputt[h.id] && Math.random() < dt * 2.5) this.funken.push({ x: h.x * F + 8 + Math.random() * 16, y: h.y * F + 6, vx: 4, vy: -11, t: 2, f: Math.random() < 0.5 ? '#4a4250' : '#7a7282', schwer: false });
     for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : h.typ === 'koehler' ? [24, 22] : h.typ === 'ziegelei' ? [26, 8] : h.typ === 'stahlwerk' ? [29, 4] : h.typ === 'goldschmied' ? [7, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' || h.typ === 'stahlwerk' || h.typ === 'koehler' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]! - (h.st >= 100 ? 18 : h.st >= 25 ? 9 : 0), vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' || h.typ === 'stahlwerk' || h.typ === 'koehler' ? '#8a8096' : '#e8e4ec', schwer: false }); }
     for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
     const finster = s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0; if (!winter && !['duenen', 'feuer'].includes(insel) && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
@@ -246,6 +248,7 @@ export class Bildwelt {
       for (let i = 0; i < n; i++) { const q = zufall(i, 5, 90), w = zufall(i, 6, 90), f = 190 + w * 90, y = (w * 991 + this.t * f) % (lh + 20), x = (((q * 997 - this.t * f * 0.25) % lb) + lb) % lb; g.globalAlpha = this.nass * (0.35 + q * 0.4); g.fillRect(x0 + (x | 0), y0 + (y | 0) - 10, 1, 4); g.fillRect(x0 + (x | 0) - 1, y0 + (y | 0) - 6, 1, 3); if (i % 3 === 0) { const t = (this.t * 2.5 + q * 7) % 1, r = Math.round(t * 3), u = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 91) * lb), v = Math.floor(zufall(i, Math.floor(this.t * 2.5 + q * 7), 92) * lh); g.fillRect(x0 + u - r, y0 + v, 1, 1); g.fillRect(x0 + u + r, y0 + v, 1, 1); } } g.globalAlpha = 1;
     }
     if (z.zeit < z.segenBis) { g.fillStyle = '#ffe07a18'; g.fillRect(x0, y0, lb, lh); if (Math.random() < dt * 30) this.funken.push({ x: x0 + Math.random() * lb, y: y0 + Math.random() * lh, vx: 0, vy: -14, t: 1, f: '#a8f4ff', schwer: false }); }
+    maleUnheil(g, s, this.t, x0, y0, lb, lh);
     // Bauvorschau
     if (this.bau) { // der beste freie Platz ist umrandet
       const k = this.bau + z.haeuser.length + '.' + z.land.length; if (this.platz.k !== k) this.platz = { k, o: s.besterPlatz(this.bau) }; const o = this.platz.o;

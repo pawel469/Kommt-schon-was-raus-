@@ -8,7 +8,7 @@ import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { anfang } from './pixel-anfang.ts';
-import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { sprueche } from '../src/pixel/szenen.ts';
+import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
 
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
 const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
@@ -156,3 +156,25 @@ test('alte Spielstände ohne Inselreich laden weiter', () => {
   const z = JSON.parse(JSON.stringify(neuerStand(3))) as Record<string, unknown>; for (const k of ['reich', 'insel', 'sterne', 'krone', 'auftraege', 'auftragAb', 'siegel', 'siegelJe', 'kontor', 'schreiber', 'fall', 'schub']) delete z[k]; const s = lade(JSON.stringify(z))!; assert.ok(s); spiele(s, 5); s.sekunde(); assert.equal(s.z.insel, ''); assert.deepEqual(s.z.reich, []);
 });
 test('in jedem Reiter hat jemand etwas zu sagen, und es passt in die Sprechblase', () => { const s = reich(5); for (const r of reiterDa(s)) { const l = sprueche(s, r); assert.ok(l.length >= 3, r); for (const t of l) assert.ok(t.length < 52, t); } });
+
+// ---------- Unheil ----------
+const rufe = (s: Spiel, id: string): void => { s.z.unheil = null; s.z.kaputt = {}; s.z.unheil = { id, stufe: s.unheilStufe(id), ab: s.z.zeit + 1, bis: s.z.zeit + 46, kraft: 1, hilf: 0, ziele: s.z.haeuser.filter((h) => DEF[h.typ].raus).slice(0, 10).map((h) => h.id) }; };
+test('Unheil ist ohne gekauften Schutz nicht zu bezwingen, auch nicht mit noch so viel Klicken', () => {
+  for (const u of UNHEIL) { const s = reich(4); pflanze(s); rufe(s, u.id); for (let i = 0; i < 200; i++) { s.schritt(0.25); for (let k = 0; k < 20; k++) s.helfe(); } assert.equal(s.z.unheil, null); assert.equal(s.besiegt(u.id), 0, u.id); assert.ok(s.schaeden() > 0, u.id); }
+});
+test('mit genug Schutz hält jede Stufe, auch ohne Klicken; danach wird es schwerer', () => {
+  const s = reich(4); pflanze(s); s.z.steine = 1e9; assert.ok(s.kaufeSchutz('drache')); for (const u of UNHEIL) for (let st = 1; st <= u.stufen; st++) { assert.equal(s.unheilStufe(u.id), st); assert.equal(s.kaufeSchutz(u.id), null); const g = s.global() / (1 + 0.08 * s.siegeAlle()); rufe(s, u.id); spiele(s, 50); assert.equal(s.besiegt(u.id), st, u.id); assert.equal(s.schaeden(), 0); assert.ok(g > 0); }
+  assert.equal(s.siegeAlle(), STUFEN_ALLE); assert.equal(STUFEN_ALLE, 28); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id));
+});
+test('Klicken und halber Schutz mildern den Schaden, nichts geht für immer verloren', () => {
+  const s = reich(4); pflanze(s); s.z.lauf = 2; rufe(s, 'brand'); s.schritt(0.5); s.schritt(0.6); const voll = s.schaden(); for (let i = 0; i < 100; i++) s.helfe(); assert.ok(s.schaden() < voll * 0.6); const n = s.z.haeuser.length, holz = s.z.w.holz; spiele(s, 50); assert.equal(s.z.haeuser.length, n); assert.ok(s.z.w.holz > holz * 0.7);
+  const weh = s.z.haeuser.find((h) => s.z.kaputt[h.id])!; assert.equal(s.kraft(weh), 0); for (let i = 0; i < 160; i++) { s.schritt(1); s.sekunde(); if (s.z.unheil) s.z.unheil = null; } assert.equal(s.z.kaputt[weh.id], undefined); assert.ok(s.kraft(weh) > 0); rufe(s, 'flut'); spiele(s, 50); assert.ok(s.schaeden()); assert.equal(s.flicke(), null); assert.equal(s.schaeden(), 0);
+});
+test('Schutz und Siege überstehen Neuanfang und Speichern, Abwesende werden verschont', () => {
+  const s = reich(4); pflanze(s); s.z.steine = 1e6; s.kaufeSchutz('brand'); s.kaufeSchutz('brand'); rufe(s, 'brand'); spiele(s, 50); s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 9), null); assert.equal(s.schutz('brand'), 2); assert.equal(s.besiegt('brand'), 1); assert.equal(lade(s.speichere())!.schutz('brand'), 2);
+  const q = reich(5); pflanze(q); rufe(q, 'flut'); q.holeNach(3600); assert.equal(q.z.unheil, null); assert.equal(q.schaeden(), 0); assert.ok(q.z.unheilAb >= q.z.zeit + 119);
+  const alt = JSON.parse(q.speichere()) as Record<string, unknown>; for (const k of ['unheil', 'unheilAb', 'unheilWar', 'kaputt', 'schutz', 'besiegt']) delete alt[k]; const w = lade(JSON.stringify(alt))!; assert.ok(w.z.unheilAb >= w.z.zeit + 299); spiele(w, 5); w.sekunde();
+});
+test('auf der ersten Insel kommt Unheil spät und lässt sich dort nie bezwingen', () => {
+  const s = reich(4); pflanze(s); assert.equal(s.z.steine, 0); for (let i = 0; i < 1190; i++) { s.schritt(1); s.sekunde(); } assert.equal(s.z.unheil, null); for (let i = 0; i < 4000; i++) { s.schritt(1); s.sekunde(); s.helfe(20); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id)); } assert.ok(s.z.zaehl.unheil! > 2); assert.equal(s.siegeAlle(), 0); assert.ok(reiterDa(s).includes('schutz'));
+});

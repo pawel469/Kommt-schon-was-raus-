@@ -1,5 +1,6 @@
 // Ein einfacher Spieler, der immer das kauft, was sich am schnellsten lohnt. Misst, wie schnell das Spiel vorangeht.
 // node tests/pixel-tempo.ts [Saat] [Minuten] [Läufe]
+import { UNHEIL } from '../src/pixel/unheil.ts';
 import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
 import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
 import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
@@ -14,6 +15,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
+  if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
   if (s.fall() && s.waehle(false)) s.waehle(true);
   // was braucht das Wahrzeichen am längsten?
   const preis = s.malPreis(), fehlt = new Set<Ware>(); if (preis) { let w: Ware | null = null, q = 0; for (const [k, n] of Object.entries(preis) as [Ware, number][]) { const z = (n - s.z.w[k]) / Math.max(0.01, s.rate[k]); if (n > s.z.w[k] && z > q) { q = z; w = k; } } if (w) { fehlt.add(w); for (const t of TYPEN) if (s.offen(t) && DEF[t].raus?.[w]) for (const k in DEF[t].rein ?? {}) if (s.rate[k as Ware] < 0 || s.z.w[k as Ware] < 60 * s.rate[k as Ware]) fehlt.add(k as Ware); } }

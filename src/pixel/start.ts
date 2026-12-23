@@ -44,6 +44,10 @@ function verbinde(): void {
     else if (art === 'fall') geraeusch('fall');
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
+    else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
+    else if (art === 'tobt') geraeusch('unheil');
+    else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }
+    else if (art === 'getroffen') { Ui.melde(d!.text!); geraeusch('getroffen'); sichere(); }
     else if (art === 'geliefert') geraeusch('kauf', 0.4);
     else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
     else if (art === 'krone') { geraeusch('sieg'); waehleInsel(''); Ui.finale(s); }
@@ -95,7 +99,7 @@ const los = (e: PointerEvent): void => {
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
   const [x, y] = ort(e), m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
   if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
-  const h = hausBei(x, y); if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
+  const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   waehle(null);
 };
@@ -115,6 +119,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */
 function spruehe(x: number, y: number): void { for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
+/** Mit anpacken, solange Unheil tobt */
+function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein('Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Knöpfe ----------
@@ -139,6 +145,10 @@ document.addEventListener('click', (e) => {
   else if (d.liefer) { if (!nein(s.erfuelle(+d.liefer))) { geraeusch('siegel'); sichere(); } }
   else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
   else if (d.kontor) { if (!nein(s.kaufeKontor(d.kontor))) { geraeusch('kauf'); sichere(); } }
+  else if (d.tu === 'helfe') helfe(e.clientX, e.clientY);
+  else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
+  else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
+  else if (d.fordere) nein(s.fordere(d.fordere));
   else if (d.fall) nein(s.waehle(d.fall === '1'));
   else if (d.tu === 'schreiber') { s.z.schreiber = !s.z.schreiber; geraeusch('klick'); }
   else if (d.tu === 'baumeister') { s.z.baumeister = !s.z.baumeister; geraeusch('klick'); }
@@ -176,7 +186,7 @@ let tat = '', ruhe = 0;
 function hilf(): void {
   let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25;
   const h = !Ui.offenerDialog() && (s.z.ziel < 6 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
-  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
+  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
 }
 function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {

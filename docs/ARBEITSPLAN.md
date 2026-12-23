@@ -6,5 +6,6 @@
 4. **Mehr Leben auf der Karte** (fertig): Boote, Vieh, Vögel, Schmetterlinge, Regen, Nacht, wachsende Gebäude.
 5. **Inselreich** (fertig): zehn fremde Inseln, Kontor, Begebenheiten, Abschluss mit der Krone der See.
 6. **Luft und Leben** (fertig): Abstand zwischen Häusern, bewohnte Menüs.
+7. **Unheil und Schutz** (fertig): Katastrophen, die erst mit dauerhaften Käufen zu bezwingen sind.
 
 Die 3D-Fassung bleibt spielbar (`dist/3d.html`), wird aber nicht weiter ausgebaut.

@@ -24,7 +24,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 48 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 52 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
@@ -36,6 +36,11 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Inselreich:** Nach dem ersten Grenzmal öffnet sich eine Seekarte mit zehn fremden Inseln. Jede hat eigene Landschaft, eine eigene Regel, neue Gebäude oder Waren, ein Wahrzeichen als Aufgabe und drei Wünsche. Eine fertige Insel gehört für immer zum Reich (alles 25 % schneller), jeder Wunsch gibt einen Stern. Am Ende steht die Krone der See im Herz der See.
 - **Kontor:** Kunden wollen Waren und zahlen mit anderen Waren und Siegeln. Siegel kaufen sechs dauerhafte Vorteile.
 - **Begebenheiten:** 26 kleine Vorfälle mit je zwei Antworten. Wer nicht antwortet, verliert nichts.
+- **Unheil:** Großbrand, Sturmflut, Räuberheer, Heuschrecken und Eissturm mit je fünf Stufen, der Drache mit drei. Er kommt erst, wenn alles andere einmal bezwungen ist.
+  - Bezwingen kann es nur, wer im Reiter „Schutz“ genug dauerhaften Schutz gekauft hat, bezahlt mit Grenzsteinen. Stufe des Schutzes mindestens gleich Stufe des Unheils: Der Sieg ist sicher, Klicken macht ihn schneller.
+  - Reicht der Schutz nicht, ist der Kampf nicht zu gewinnen. Klicken und halber Schutz mildern nur den Schaden: Häuser stehen 2,5 Minuten still, höchstens ein Viertel einiger Vorräte geht verloren. Reparieren geht sofort gegen Holz und Stein. Kein Haus geht je verloren.
+  - Jeder Sieg weckt die nächste Stufe und macht alles für immer 8 % schneller. Wer bereit ist, kann das Unheil selbst herausfordern.
+  - Auf der ersten Insel kommt es frühestens nach 20 Minuten und ist dort nie zu bezwingen. Wer nicht da ist, wird verschont.
 - **Umfang:** Bis zur Krone sind es mindestens vier Stunden aktives Spiel. Nie soll länger als fünf Minuten nichts zu entscheiden sein.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 

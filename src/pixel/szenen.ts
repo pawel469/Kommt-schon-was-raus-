@@ -6,6 +6,7 @@ import { ERFOLGE } from './erfolge.ts';
 import { zufall } from './karte.ts';
 import { Maler, eiche, grenzbild, hausbild, leinwand, leutebild, schein, schiffbild, tanne, ton, url, zeichen } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
+import { drachenbild } from './unheilbild.ts';
 import type { Reiter } from './reiter.ts';
 import type { Spiel } from './regeln.ts';
 
@@ -42,6 +43,7 @@ const LEUTE: Record<Reiter, Kopf> = {
   bauen: { haut: '#f0b888', haar: '#a5442c', kleid: '#4a7ab8', hut: 'tuch', hutfarbe: '#d8483a', lang: true }, forschung: { haut: '#e8bc94', haar: '#e4ddd4', kleid: '#6a4a9a', hut: '', hutfarbe: '#6a4a9a', bart: true, brille: true },
   grenze: { haut: '#c08458', haar: '#3a2828', kleid: '#8a3a34', hut: 'helm', hutfarbe: '#a8b4c0', bart: true }, see: { haut: '#d89c6c', haar: '#e0b050', kleid: '#2f5a8a', hut: 'schiffer', hutfarbe: '#2a3a5a', lang: true },
   reich: { haut: '#8a5638', haar: '#2f2430', kleid: '#3a8a88', hut: 'feder', hutfarbe: '#7a3a5a' }, kontor: { haut: '#f4c79a', haar: '#c98a3c', kleid: '#5f7a3a', hut: 'haube', hutfarbe: '#ffffff', lang: true },
+  schutz: { haut: '#d89c6c', haar: '#7a4a2a', kleid: '#4a5a7a', hut: 'helm', hutfarbe: '#c9962c', lang: true },
   erfolge: { haut: '#e0a878', haar: '#5a3420', kleid: '#c9962c', hut: 'kappe', hutfarbe: '#b8392f' }, menue: { haut: '#f0b888', haar: '#c98a3c', kleid: '#5f9e3a', hut: 'krempe', hutfarbe: '#4a6a3a', bart: true },
 };
 
@@ -55,6 +57,7 @@ export function sprueche(s: Spiel, r: Reiter): string[] {
   if (r === 'see') { if (z.hafen.fahrten.length < s.schiffe()) l.push('Ein Schiff liegt faul am Kai!'); l.push('Die Möwe da klaut mir jedes Brot.', 'Perlen findet, wer weit genug fährt.', 'Riechst du das? Freiheit. Und Fisch.', 'Ablegen bei Ebbe? Nur einmal gemacht.'); }
   if (r === 'reich') l.push(`${z.reich.length} von ${INSELN.length} Inseln. Weiter so!`, 'Da vorn! Nein, doch nur eine Wolke.', 'Alle Karten lügen, meine am wenigsten.', 'Immer der Nase nach, dann links.');
   if (r === 'kontor') { if (z.auftraege.some((a) => s.reicht(a.will))) l.push('Da kannst du liefern. Los, los!'); l.push('Ein Siegel ist mehr wert als ein Wort.', 'Die Waage lügt nie. Ich auch nicht.', 'Anschreiben? Bei mir nicht!', 'Wer gut liefert, wird weiterempfohlen.'); }
+  if (r === 'schutz') { if (z.unheil) l.push(s.haelt() ? 'Die Wehr steht. Komm nur her!' : 'Oh. Oh nein. Alle Mann in Deckung!'); if (s.schaeden()) l.push('Hast du mal einen Hammer?'); l.push('Ich sehe was, was du nicht siehst.', 'Ruhig heute. Zu ruhig.', 'Grenzsteine machen die beste Mauer.', s.besiegt('drache') ? 'Der Drache schreibt uns jetzt Karten.' : 'Drachen? Gibt es nicht. Hoffe ich.'); }
   if (r === 'erfolge') l.push(`${z.erfolge.length} von ${ERFOLGE.length}! Ich putze gern noch mehr.`, 'Hört, hört! Also, gleich. Moment.', 'Im Regal ist noch Platz für dich.', 'Jeder Pokal macht alle etwas flinker.');
   if (r === 'menue') l.push('Setz dich ans Feuer, die Arbeit läuft weiter.', 'Dein Dorf wird von allein gesichert.', 'Ich kenne sieben Lieder. Eins davon gut.', 'Mit M wird es still. Schade eigentlich.');
   return l;
@@ -112,6 +115,13 @@ const BUEHNE: Record<Reiter, (g: G, s: Spiel, t: number, farbe: string, d: numbe
     holz(g, 34, 10, '#94603f'); const a = Math.sin(t * 1.5) * 2; r(g, 68, 22, 2, 15, '#c9962c'); r(g, 64, 36, 10, 2, '#a5742c'); for (let x = -10; x <= 10; x++) r(g, 69 + x, 22 + (x / 10) * a, 1, 1, '#ffe38a'); for (const k of [-1, 1]) { const y = 23 + k * a; r(g, 69 + k * 10, y, 1, 5, '#c9962c'); r(g, 65 + k * 10, y + 5, 9, 2, '#f0bc3c'); r(g, 67 + k * 10, y + 2, 5, 3, k > 0 ? '#ffd048' : '#c8c0b8'); }
     const q = (t % 4) / 0.6; for (let i = 0; i < 4; i++) r(g, 98, 35 - i * 2, 7, 2, i % 2 ? '#ffd048' : '#e0a030'); if (q < 1) r(g, 98, 8 + q * 19, 7, 2, '#fff2a8'); kerze(g, 88, 36, t);
   },
+  schutz(g, s, t, farbe, d) { // auf dem Wehrgang: Wache, Fackeln, fernes Wetterleuchten
+    himmel(g, s, t, Math.max(d, 0.45)); for (let i = 0; i < 5; i++) wolke(g, ((i * 31 + t * 2.5) % (B + 30)) - 22, 2 + (i % 3) * 4, '#4a4a6a'); const w = t % 5.3; if (w < 0.12 || (w > 0.2 && w < 0.28)) { r(g, 0, 0, B, 26, '#ffffff30'); let x = 78 + Math.floor(t / 5.3) % 4 * 7; for (let y = 6; y < 26; y += 2) { r(g, x, y, 2, 2, '#fffbe0'); x += zufall(y, Math.floor(t / 5.3)) > 0.5 ? 1 : -1; } }
+    if (s.besiegt('eis') && s.unheilOffen('drache')) { const c = drachenbild([0, 1, 2, 1][Math.floor(t * 5) % 4]!, false); g.globalAlpha = 0.55; g.drawImage(c, ((t * 9) % 190) - 45, 5 + Math.sin(t) * 3, 28, 21); g.globalAlpha = 1; }
+    for (let x = 0; x < B; x++) r(g, x, 25 - Math.sin(x / 13) * 3, 1, 9, '#3a4a5a'); r(g, 0, 30, B, 14, '#8a8494'); for (let x = 0; x < B; x += 10) { r(g, x, 26, 6, 5, '#a8a2b0'); r(g, x, 26, 6, 1, '#d0ccd4'); } for (let y = 32; y < H; y += 4) for (let x = (y % 8) * 1.2; x < B; x += 10) { r(g, x, y, 9, 1, '#a8a2b0'); r(g, x + 9, y, 1, 4, '#6a6478'); }
+    const gx = 58 + Math.abs(((t * 6) % 72) - 36); g.drawImage(leutebild(farbe, '#c9962c', false, 1 + (Math.floor(t * 5) % 2), (t * 6) % 72 < 36, false), gx, 14); r(g, gx + 11, 10, 1, 18, '#c98a4a'); r(g, gx + 10, 8, 3, 3, '#d0d8e0'); r(g, 0, 30, B, 1, '#d0ccd4');
+    for (const x of [44, 106]) { r(g, x, 22, 2, 9, '#5f3626'); g.globalAlpha = 0.5; g.drawImage(schein(14, '#ff9a3c'), x - 13, 6); g.globalAlpha = 1; for (const [f, k] of [['#ff8a2f', 1], ['#ffe07a', 0.55]] as const) for (let y = 0; y < 7 * k; y++) { const q = 1 - y / (7 * k); r(g, x + 1 - q * 2.5 * k + Math.sin(t * 9 + y + x) * (1 - q), 21 - y, Math.max(1, q * 5 * k), 1, f); } } niederschlag(g, s, t);
+  },
   erfolge(g, s, t) { // das Regal füllt sich mit jedem Erfolg
     r(g, 0, 0, B, H, '#5a2f3a'); for (let x = 0; x < B; x += 8) r(g, x, 0, 4, H, '#643642'); const n = s.z.erfolge.length;
     for (const [k, y] of [20, 34].entries()) { r(g, 32, y, B, 2, '#a5703f'); r(g, 32, y + 2, B, 1, '#2a1b26'); for (let i = 0; i < 8; i++) { const voll = (i + (1 - k) * 8) * 3 < n, x = 34 + i * 10, f = voll ? (['#ffd048', '#d8e0e8', '#e0985a'] as const)[(i + k) % 3]! : '#46262f'; r(g, x, y - 8, 7, 4, f); r(g, x + 1, y - 4, 5, 1, f); r(g, x + 3, y - 3, 1, 2, f); r(g, x + 1, y - 1, 5, 1, f); if (voll) { r(g, x + 1, y - 7, 1, 2, '#ffffff'); r(g, x + 5, y - 8, 2, 4, ton(f, 0.75)); if (Math.floor(t * 1.5 + i * 5 + k * 3) % 11 === 0) { r(g, x + 3, y - 11, 1, 5, '#ffffff'); r(g, x + 1, y - 9, 5, 1, '#ffffff'); } } } }
@@ -159,6 +169,7 @@ export const reiterbild = (id: Reiter): string => { const k = 'reiter' + id; let
   if (id === 'see') m.r(6, 2, 2, 10, '#c8d0d8').r(4, 4, 6, 1, '#c8d0d8').r(2, 8, 2, 2, '#c8d0d8').r(10, 8, 2, 2, '#c8d0d8').r(3, 10, 8, 2, '#a0aab4').r(6, 1, 2, 2, '#ffffff');
   if (id === 'reich') m.ball(7, 7, 5, 5, ['#6cc8e8', '#3a94c8', '#2f78b4']).r(4, 4, 4, 3, '#6ab04a').r(8, 8, 3, 2, '#6ab04a').r(5, 7, 2, 2, '#84c860');
   if (id === 'kontor') m.r(3, 2, 8, 10, '#fff6e4').r(4, 4, 6, 1, '#a58a70').r(4, 6, 6, 1, '#a58a70').ball(9, 10, 2.5, 2.5, ['#ff7a5a', '#d8382f', '#8a2a2a']);
+  if (id === 'schutz') m.r(2, 2, 10, 5, '#4a7ab8').r(3, 7, 8, 3, '#4a7ab8').r(5, 10, 4, 2, '#4a7ab8').r(2, 2, 10, 1, '#9cc4ec').r(6, 3, 2, 8, '#ffd048').r(4, 5, 6, 2, '#ffd048');
   if (id === 'erfolge') m.r(4, 2, 6, 5, '#ffd048').r(4, 2, 1, 5, '#fff2a8').r(2, 3, 2, 2, '#e0a030').r(10, 3, 2, 2, '#e0a030').r(6, 7, 2, 3, '#e0a030').r(4, 10, 6, 2, '#c9822c');
   if (id === 'menue') m.r(3, 11, 8, 1, '#7a4c36').ball(7, 8, 3.5, 3.5, ['#ffb03c', '#ff7a2f', '#d8432f']).r(6, 3, 2, 4, '#ff8a2f').r(6, 7, 2, 3, '#fff2a8');
   c = m.rand().c; gemerkt.set(k, c); } return `<img src="${url(c)}" alt="">`; };
