@@ -29,6 +29,9 @@ assert.equal(await p.locator('[data-reiter=see]').count(), 0); await z(() => { s
 await p.click('[data-reiter=see]'); await p.click('[data-fahrt="0"]'); await p.waitForSelector('.karte.fahrt'); await z(() => { spiel.z.hafen.fahrten[0].rest = 0.5; spiel.z.hafen.perlen = 4; }); await p.waitForFunction(() => spiel.z.hafen.perlen === 6); await p.click('[data-werft=glanz]'); assert.equal(await z(() => spiel.z.hafen.ausbau.glanz), 1); ok('Schiff heimgekehrt, Perlen ausgegeben');
 await p.click('[data-reiter=menue]'); await p.click('[data-tu=sichern]'); const text = await p.inputValue('#text'); assert.equal(JSON.parse(text).lauf, 2); await p.waitForTimeout(600); assert.equal(await p.inputValue('#text'), text); ok('Spielstand als Text');
 
+// Ton: Regler, Taste M und ein laufendes Klangwerk
+await p.click('[data-reiter=menue]'); await p.locator('[data-laut=musik]').fill('25'); await p.waitForFunction(() => /25 %/.test(document.querySelector('.regler b').textContent)); assert.equal(await z(() => JSON.parse(localStorage.getItem('grenzstein-klang')).musik), 25);
+await p.locator('[data-laut=musik]').blur(); await p.keyboard.press('m'); await p.waitForSelector('.regler.stumm'); await p.keyboard.press('m'); await p.waitForSelector('.regler:not(.stumm)'); ok('Ton: Regler und Taste M');
 // Ohne Prüfmodus: speichert von allein, kommt nach dem Neuladen wieder und rechnet die Pause nach
 await p.goto(seite); await p.click('[data-w=los]'); await z(() => localStorage.length); await p.click('[data-reiter=menue]'); await p.fill('#text', JSON.stringify({ ...JSON.parse(text), haeuser: [{ id: 1, typ: 'holzfaeller', x: 47, y: 47, st: 5 }], nr: 1 })); await p.click('[data-tu=laden]');
 await z(() => { const jetzt = Date.now; Date.now = () => jetzt() - 3600e3; }); // die Uhr geht eine Stunde nach, so liegt der letzte Besuch beim Neuladen zurück

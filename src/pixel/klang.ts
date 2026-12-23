@@ -1,0 +1,161 @@
+// Alle Klänge entstehen im Browser, es gibt keine Tondateien. Die Noten kommen aus musik.ts
+import { FORM, STUECKE, noten, tonhoehe, weise } from './musik.ts';
+import type { Lage, Note } from './musik.ts';
+
+export const laut = { musik: 60, ton: 70, natur: 60, stumm: false }; // 0 bis 100
+export type Laut = 'musik' | 'ton' | 'natur';
+export interface Umgebung { winter: boolean; nacht: boolean; regen: boolean; meer: number; feuer: number }
+export const musikLage: Lage = { saat: 1, stueck: 0, winter: false, nacht: false, schicht: 0 };
+const FANFARE = new Set(['ziel', 'erfolg', 'land', 'wachsen', 'wissen', 'fund', 'hirsch', 'heimkehr', 'mal', 'feuer', 'sieg', 'segen', 'neu', 'frost', 'tau']);
+
+/** Regler 0 bis 100 in Lautstärke; die drei Gruppen sind so abgestimmt, dass sie bei gleichem Regler zueinander passen */
+export const pegel = (k: Laut): number => (laut.stumm ? 0 : (laut[k] / 100) ** 1.6 * { musik: 1.9, ton: 1.7, natur: 3.4 }[k]);
+
+export class Klangwerk {
+  readonly c: BaseAudioContext; readonly busse: Record<Laut, GainNode>; private duck: GainNode; private hall: GainNode; private rausch: AudioBuffer; private saiten = new Map<string, AudioBuffer>();
+  private wind: [BiquadFilterNode, GainNode]; private regen: GainNode; private meer: GainNode; private glut: GainNode; private zuletzt = new Map<string, number>(); private vogel = 3; private tier = 5; private knack = 0;
+  constructor(c: BaseAudioContext) {
+    this.c = c; const g = (v: number, z: AudioNode): GainNode => { const q = c.createGain(); q.gain.value = v; q.connect(z); return q; };
+    const presse = c.createDynamicsCompressor(); presse.threshold.value = -14; presse.ratio.value = 5; presse.attack.value = 0.004; presse.release.value = 0.2; presse.connect(c.destination);
+    this.busse = { musik: g(0, presse), ton: g(0, presse), natur: g(0, presse) }; this.duck = g(1, this.busse.musik);
+    const sr = c.sampleRate; this.rausch = c.createBuffer(1, sr * 2, sr); { const d = this.rausch.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    // Kleiner Raum: Rauschen, das in zwei Sekunden verklingt
+    const raum = c.createBuffer(2, Math.floor(sr * 1.8), sr); for (let k = 0; k < 2; k++) { const d = raum.getChannelData(k); let v = 0; for (let i = 0; i < d.length; i++) { v += (Math.random() * 2 - 1 - v) * 0.35; d[i] = v * (1 - i / d.length) ** 3.2; } }
+    const f = c.createConvolver(); f.buffer = raum; this.hall = g(1, f); f.connect(g(0.5, this.duck));
+    const dauer = (art: BiquadFilterType, hz: number, q: number, tempo: number): [BiquadFilterNode, GainNode] => { const s = c.createBufferSource(), b = c.createBiquadFilter(), v = g(0, this.busse.natur); s.buffer = this.rausch; s.loop = true; s.playbackRate.value = tempo; b.type = art; b.frequency.value = hz; b.Q.value = q; s.connect(b).connect(v); s.start(); return [b, v]; };
+    this.wind = dauer('lowpass', 320, 0.7, 0.5); this.regen = dauer('bandpass', 2600, 0.35, 1)[1]; this.glut = dauer('lowpass', 210, 0.7, 0.8)[1];
+    const [, m] = dauer('lowpass', 480, 0.5, 0.6); this.meer = m; const lfo = c.createOscillator(), hub = c.createGain(); lfo.frequency.value = 0.13; hub.gain.value = 0; lfo.connect(hub); hub.connect(m.gain); lfo.start(); this.hub = hub;
+  }
+  private hub: GainNode;
+  stelle(): void { const t = this.c.currentTime; for (const k of ['musik', 'ton', 'natur'] as const) this.busse[k].gain.setTargetAtTime(pegel(k), t, 0.08); }
+
+  // ---------- Bausteine ----------
+  private seite(z: AudioNode, pan: number): AudioNode { if (Math.abs(pan) < 0.03) return z; const p = this.c.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); p.connect(z); return p; }
+  private piep(f1: number, f2: number, lang: number, g: number, t: number, z: AudioNode, art: OscillatorType = 'sine'): void {
+    const o = this.c.createOscillator(), v = this.c.createGain(); o.type = art; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + lang);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + Math.min(0.012, lang * 0.2)); v.gain.exponentialRampToValueAtTime(0.0001, t + lang); o.connect(v).connect(z); o.start(t); o.stop(t + lang + 0.02);
+  }
+  private zisch(hz: number, q: number, lang: number, g: number, t: number, z: AudioNode, art: BiquadFilterType = 'bandpass', an = 0.002): void {
+    const s = this.c.createBufferSource(), b = this.c.createBiquadFilter(), v = this.c.createGain(); s.buffer = this.rausch; b.type = art; b.frequency.value = hz; b.Q.value = q;
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + an); v.gain.exponentialRampToValueAtTime(0.0001, t + an + lang); s.connect(b).connect(v).connect(z); s.start(t, Math.random() * 1.2, lang + an + 0.05);
+  }
+  /** Gezupfte Saite: ein Rauschstoß, der in einer Schleife immer weicher wird */
+  private saite(hz: number, dumpf: boolean): { b: AudioBuffer; rate: number } {
+    const sr = this.c.sampleRate, n = Math.max(8, Math.round(sr / hz + 0.5)), k = n + (dumpf ? 'd' : 'h'); let b = this.saiten.get(k);
+    if (!b) {
+      b = this.c.createBuffer(1, Math.floor(sr * (dumpf ? 2.4 : 2)), sr); const d = b.getChannelData(0), r = new Float32Array(n); let v = 0, m = 0; for (let i = 0; i < n; i++) { v += (Math.random() * 2 - 1 - v) * (dumpf ? 0.18 : 0.42); r[i] = v; m += v; } let sp = 0; for (let i = 0; i < n; i++) { r[i]! -= m / n; sp = Math.max(sp, Math.abs(r[i]!)); }
+      const halt = 0.001 ** (1 / (hz * (dumpf ? 2.6 : 2.2))); for (let i = 0, p = 0; i < d.length; i++) { d[i] = (r[p]! / sp) * Math.min(1, (d.length - i) / 2000); const w = p + 1 === n ? 0 : p + 1; r[p] = (r[p]! + r[w]!) * 0.5 * halt; p = w; }
+      this.saiten.set(k, b);
+    }
+    return { b, rate: (hz * (n - 0.5)) / sr };
+  }
+  private zupf(hz: number, t: number, g: number, z: AudioNode, dumpf = false, hall = 0.35): void { const { b, rate } = this.saite(hz, dumpf), s = this.c.createBufferSource(), v = this.c.createGain(); s.buffer = b; s.playbackRate.value = rate; v.gain.value = g; s.connect(v).connect(z); if (hall && z === this.duck) { const h = this.c.createGain(); h.gain.value = hall; v.connect(h).connect(this.hall); } s.start(t); }
+  private glocke(hz: number, t: number, g: number, z: AudioNode): void { for (const [m, a, l] of [[1, 1, 1.8], [2.76, 0.35, 0.9], [5.4, 0.14, 0.4]] as const) if (hz * m < 9000) this.piep(hz * m, hz * m, l, g * a, t, z); }
+  private weich(hz: number, t: number, lang: number, g: number, z: AudioNode, floete: boolean): void {
+    const c = this.c, v = c.createGain(), f = c.createBiquadFilter(), an = floete ? 0.06 : Math.min(0.9, lang * 0.4), aus = floete ? 0.14 : 0.9; f.type = 'lowpass'; f.frequency.value = floete ? 2400 : 750;
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + an); v.gain.setValueAtTime(g, t + Math.max(an, lang - 0.02)); v.gain.linearRampToValueAtTime(0, t + Math.max(an, lang) + aus); f.connect(v).connect(z); const h = c.createGain(); h.gain.value = floete ? 0.5 : 0.3; v.connect(h).connect(this.hall); const ende = t + Math.max(an, lang) + aus + 0.05;
+    for (const [m, a, dt] of (floete ? [[1, 1, 0], [2, 0.22, 3], [3, 0.07, 0]] : [[1, 0.5, -6], [1, 0.5, 6]]) as [number, number, number][]) { const o = c.createOscillator(), q = c.createGain(); o.type = floete ? 'sine' : 'triangle'; o.frequency.value = hz * m; o.detune.value = dt; q.gain.value = a; o.connect(q).connect(f); if (floete && lang > 0.45) { const l = c.createOscillator(), x = c.createGain(); l.frequency.value = 5.1; x.gain.setValueAtTime(0, t); x.gain.linearRampToValueAtTime(9, t + 0.5); l.connect(x).connect(o.detune); l.start(t); l.stop(ende); } o.start(t); o.stop(ende); }
+    if (floete) this.zisch(hz * 2, 3, 0.09, g * 0.25, t, z);
+  }
+  note(n: Note, t: number, achtel: number): void {
+    const z = this.duck, l = n.lang * achtel;
+    if (n.stimme === 'zupf') this.zupf(n.hz, t, n.g * 0.42, z); else if (n.stimme === 'bass') this.zupf(n.hz, t, n.g * 0.55, z, true, 0.15); else if (n.stimme === 'glocke') { this.glocke(n.hz * 2, t, n.g * 0.13, z); this.glocke(n.hz * 2, t, n.g * 0.06, this.hall); }
+    else if (n.stimme === 'floete') this.weich(n.hz, t, l * 0.92, n.g * 0.26, z, true); else if (n.stimme === 'flaeche') this.weich(n.hz, t, l, n.g * 0.15, z, false);
+    else if (n.stimme === 'trommel') { this.piep(120, 58, 0.22, n.g * 0.5, t, z); this.zisch(420, 0.8, 0.05, n.g * 0.14, t, z, 'lowpass'); } else this.zisch(6500, 1.2, 0.07, n.g * 0.09, t, z);
+  }
+
+  // ---------- Musik ----------
+  private naechste = 0; private takt = 0; private jetzt: Lage | null = null;
+  /** Plant voraus, Takt für Takt. Neue Instrumente und Jahreszeiten setzen erst am Anfang einer Zeile ein */
+  spiele(bis: number): void {
+    const c = this.c.currentTime; if (this.naechste < c) this.naechste = c + 0.15;
+    while (this.naechste < bis) {
+      const i = this.takt % FORM; if (!this.jetzt || this.jetzt.saat !== musikLage.saat) { this.jetzt = { ...musikLage, stueck: 0 }; this.takt = 0; } else if (i === 0 && this.takt) this.jetzt = { ...musikLage, stueck: (this.jetzt.stueck + 1) % STUECKE }; else if ((i - 2) % 4 === 0) this.jetzt = { ...musikLage, stueck: this.jetzt.stueck };
+      const w = weise(this.jetzt.saat, this.jetzt.stueck, this.jetzt.winter); for (const n of noten(this.jetzt, this.takt)) this.note(n, this.naechste + n.t * w.dauer + Math.random() * 0.008, w.dauer); this.naechste += w.achtel * w.dauer; this.takt++;
+    }
+  }
+  /** Ton aus der Leiter, die gerade erklingt: So passt jede Fanfare zur Musik */
+  private hz(s: number): number { const l = this.jetzt ?? musikLage, w = weise(l.saat, l.stueck, l.winter); return tonhoehe(w.leiter, w.grund, s); }
+
+  // ---------- Natur ----------
+  umgebung(u: Umgebung): void {
+    const t = this.c.currentTime, n = this.busse.natur, sanft = (g: AudioParam, v: number, s = 1.2): void => { g.setTargetAtTime(v, t, s); };
+    sanft(this.wind[1].gain, u.winter ? 0.13 : u.nacht ? 0.035 : 0.05); sanft(this.wind[0].frequency, (u.winter ? 560 : 300) + Math.sin(t * 0.31) * 110 + Math.sin(t * 0.83) * 60); sanft(this.regen.gain, u.regen ? 0.075 : 0); sanft(this.meer.gain, u.meer * 0.15); sanft(this.hub.gain, u.meer * 0.09); sanft(this.glut.gain, u.feuer * 0.16);
+    if (laut.stumm || !laut.natur) return; const seite = (): AudioNode => this.seite(n, Math.random() * 1.4 - 0.7);
+    if (u.feuer > 0.1 && t > this.knack) { this.knack = t + 0.08 + Math.random() * 0.5; this.zisch(1800 + Math.random() * 2500, 2, 0.02, 0.09 * u.feuer, t, n); }
+    if (!u.winter && !u.nacht && !u.regen && t > this.vogel) { // vier Vögel mit eigenem Lied
+      this.vogel = t + 2 + Math.random() * 6; const z = seite(), a = (Math.random() * 4) | 0, f = 2200 + Math.random() * 1300;
+      if (a === 0) for (let i = 0; i < 3 + Math.random() * 3; i++) this.piep(f * (1 + i * 0.04), f * 0.85, 0.08, 0.025, t + i * 0.12, z); else if (a === 1) for (let i = 0; i < 9; i++) this.piep(f * 1.3, f * 1.15, 0.03, 0.018, t + i * 0.045, z); else if (a === 2) { this.piep(f, f * 1.4, 0.16, 0.022, t, z); this.piep(f * 1.25, f * 0.9, 0.22, 0.022, t + 0.2, z); } else { this.piep(660, 650, 0.16, 0.03, t, z); this.piep(525, 515, 0.26, 0.03, t + 0.26, z); }
+    }
+    if (t > this.tier) {
+      this.tier = t + (u.nacht ? 0.9 : 5) + Math.random() * (u.nacht ? 1.6 : 9); const z = seite(), r = Math.random();
+      if (u.winter) { if (r < 0.4) for (let i = 0; i < 2; i++) { this.piep(610, 460, 0.2, 0.016, t + i * 0.32, z, 'sawtooth'); this.zisch(1100, 2, 0.18, 0.04, t + i * 0.32, z); } }
+      else if (u.nacht && !u.regen) { if (r < 0.86) for (let i = 0; i < 5; i++) this.piep(4300, 4200, 0.035, 0.014, t + i * 0.06 + (i > 2 ? 0.12 : 0), z); else { this.piep(400, 370, 0.35, 0.05, t, z); this.piep(390, 370, 0.12, 0.04, t + 0.6, z); this.piep(410, 340, 0.6, 0.05, t + 0.78, z); } }
+      else if (!u.nacht && u.meer > 0.25 && r < 0.5) for (let i = 0; i < 3; i++) this.piep(1500, 950, 0.24, 0.022, t + i * 0.3, z, 'triangle');
+    }
+  }
+
+  // ---------- Geräusche ----------
+  /** g: Lautstärke 0..1, pan: links -1 bis rechts 1, n: Stufe für steigende Töne */
+  geraeusch(art: string, g = 1, pan = 0, n = 0): void {
+    const t = this.c.currentTime + 0.005; if (t - (this.zuletzt.get(art) ?? -9) < 0.05) return; this.zuletzt.set(art, t);
+    const z = this.seite(ARBEIT.has(art) ? this.busse.natur : this.busse.ton, pan), p = 0.93 + Math.random() * 0.14, s = (folge: number[], abst: number, k: number, von = 0): void => folge.forEach((q, i) => this.zupf(this.hz(q), t + von + i * abst, k * g, z)), gl = (folge: number[], abst: number, k: number, von = 0): void => folge.forEach((q, i) => this.glocke(this.hz(q), t + von + i * abst, k * g, z));
+    if (FANFARE.has(art)) { const d = this.duck.gain; d.cancelScheduledValues(t); d.setTargetAtTime(0.3, t, 0.05); d.setTargetAtTime(1, t + (art === 'sieg' || art === 'mal' || art === 'neu' ? 3 : 1.3), 0.6); }
+    const klopf = (f: number, w: number, von = 0): void => { this.zisch(f, 2.5, 0.05, w * g, t + von, z); this.piep(f * 0.3, f * 0.18, 0.07, w * 0.5 * g, t + von, z, 'triangle'); };
+    switch (art) {
+      // Bedienung
+      case 'klick': klopf(900 * p, 0.4); break;
+      case 'reiter': this.zisch(1900 * p, 0.8, 0.09, 0.2, t, z, 'bandpass', 0.03); klopf(700, 0.25, 0.05); break;
+      case 'nein': this.zupf(98, t, 0.4, z, true); this.zupf(92.5, t + 0.09, 0.35, z, true); break;
+      case 'holz': klopf(820 * p, 0.45); this.zupf(this.hz(7 + LEITER[n % LEITER.length]!), t, 0.09, z); break;
+      case 'baumfall': for (let i = 0; i < 5; i++) this.zisch(1300 - i * 120, 3, 0.03, 0.14, t + i * i * 0.035, z); this.zisch(900, 0.7, 0.5, 0.12, t + 0.25, z, 'bandpass', 0.25); this.zisch(150, 1, 0.35, 0.8, t + 0.75, z, 'lowpass'); this.piep(90, 42, 0.25, 0.3, t + 0.75, z); break;
+      case 'stein': this.zisch(2700 * p, 5, 0.05, 0.4 * g, t, z); this.piep(1650 * p, 1500 * p, 0.09, 0.05 * g, t, z); this.zupf(this.hz(7 + LEITER[n % LEITER.length]!), t, 0.09, z); break;
+      case 'beere': this.piep(500 * p, 900 * p, 0.07, 0.09 * g, t, z); this.zupf(this.hz(7 + LEITER[n % LEITER.length]!), t, 0.09, z); break;
+      case 'bauen': this.zisch(170, 1, 0.16, 0.7, t, z, 'lowpass'); this.piep(110, 60, 0.14, 0.25, t, z); klopf(760, 0.3, 0.13); klopf(860, 0.3, 0.25); klopf(980, 0.34, 0.37); s([7, 11], 0.09, 0.2, 0.42); break;
+      case 'stufe': klopf(850 * p, 0.2); s([7 + (n % 10), 9 + (n % 10)], 0.07, 0.24); break;
+      case 'wachsen': for (let i = 0; i < 4; i++) klopf(700 + i * 90, 0.24, i * 0.09); s([7, 9, 11, 14], 0.08, 0.3, 0.3); gl([14, 18], 0.12, 0.06, 0.62); break;
+      case 'abriss': this.zisch(420, 0.8, 0.6, 0.5, t, z, 'lowpass'); for (let i = 0; i < 6; i++) klopf(400 + Math.random() * 700, 0.16, i * 0.07 + Math.random() * 0.04); break;
+      // Freude, immer in der Tonart der Musik
+      case 'ziel': s([7, 9, 11, 14], 0.09, 0.32); gl([14], 0, 0.06, 0.3); break;
+      case 'land': this.zisch(500, 0.5, 0.7, 0.12, t, z, 'bandpass', 0.3); s([4, 7, 11, 14, 16], 0.085, 0.3); break;
+      case 'wissen': gl([11, 13, 14, 18], 0.13, 0.08); break;
+      case 'erfolg': s([7, 11, 14], 0.1, 0.32); gl([14, 16, 18, 21], 0.1, 0.07, 0.3); break;
+      case 'kauf': for (let i = 0; i < 3; i++) this.piep((2300 + i * 350) * p, (2280 + i * 350) * p, 0.16, 0.05, t + i * 0.06, z); s([7, 11], 0.08, 0.22, 0.1); break;
+      case 'hirsch': gl([14, 18, 16, 21], 0.14, 0.09); break;
+      case 'segen': for (let i = 0; i < 9; i++) this.glocke(this.hz(7 + LEITER[i % 5]! + 7 * ((i / 5) | 0)), t + i * 0.075, 0.05, z); this.weich(this.hz(0), t, 1.4, 0.1, z, false); this.weich(this.hz(4), t, 1.4, 0.1, z, false); break;
+      case 'fund': gl([7, 11, 14, 16, 18], 0.12, 0.08); this.zisch(5000, 1, 0.6, 0.03, t + 0.4, z, 'bandpass', 0.3); break;
+      case 'ablegen': this.zisch(500, 0.5, 1.4, 0.2, t, z, 'lowpass', 0.4); this.glocke(587, t, 0.09, z); this.glocke(587, t + 0.35, 0.09, z); break;
+      case 'heimkehr': this.glocke(587, t, 0.09, z); this.glocke(587, t + 0.3, 0.09, z); s([7, 11, 14], 0.1, 0.28, 0.5); break;
+      case 'feuer': this.zisch(700, 0.5, 1.1, 0.5, t, z, 'lowpass', 0.35); s([0, 7, 11, 14, 18], 0.1, 0.3, 0.3); break;
+      case 'mal': for (let i = 0; i < 3; i++) { this.zisch(140, 1, 0.3, 0.7, t + i * 0.28, z, 'lowpass'); this.piep(100, 48, 0.25, 0.3, t + i * 0.28, z); } s([0, 7, 11, 14], 0.1, 0.34, 0.85); gl([14, 18, 21], 0.12, 0.07, 1.2); break;
+      case 'sieg': case 'neu': { const m = art === 'sieg' ? [7, 7, 11, 14, 13, 14, 18] : [7, 9, 11, 14], a = art === 'sieg' ? 0.2 : 0.16; m.forEach((q, i) => { this.weich(this.hz(q), t + i * a, a * (i === m.length - 1 ? 5 : 0.8), 0.16, z, true); this.zupf(this.hz(q - 7), t + i * a, 0.28, z); }); gl([14, 16, 18, 21], 0.1, 0.06, m.length * a); break; }
+      case 'frost': gl([18, 16, 14, 11], 0.17, 0.07); this.zisch(900, 0.6, 1.6, 0.06, t, z, 'bandpass', 0.6); break;
+      case 'tau': gl([11, 14, 16, 18], 0.14, 0.07); for (let i = 0; i < 4; i++) this.piep(900 + i * 130, 1500 + i * 130, 0.05, 0.06, t + 0.2 + i * 0.17, z); break;
+      // Arbeit in den Häusern
+      case 'holzfaeller': for (let i = 0; i < 2; i++) klopf(800 * p, 0.13, i * 0.42); break;
+      case 'steinbruch': for (let i = 0; i < 3; i++) this.zisch(2600 * p, 5, 0.04, 0.1 * g, t + i * 0.3, z); break;
+      case 'saegewerk': for (let i = 0; i < 4; i++) this.zisch((i % 2 ? 1500 : 2000) * p, 2.4, 0.16, 0.06 * g, t + i * 0.21, z, 'bandpass', 0.05); break;
+      case 'schmelze': case 'kaserne': for (let i = 0; i < 2; i++) { this.piep(1180 * p, 1165 * p, 0.35, 0.03 * g, t + i * 0.45, z); this.piep(2730 * p, 2700 * p, 0.2, 0.016 * g, t + i * 0.45, z); this.zisch(3000, 3, 0.03, 0.08 * g, t + i * 0.45, z); } break;
+      case 'kohlemine': case 'erzmine': for (let i = 0; i < 2; i++) { this.zisch(1700 * p, 4, 0.05, 0.09 * g, t + i * 0.36, z); this.zisch(1700 * p, 4, 0.05, 0.03 * g, t + i * 0.36 + 0.13, z); } break;
+      case 'hof': if (Math.random() < 0.5) { this.piep(155 * p, 118 * p, 0.8, 0.05 * g, t, z, 'sawtooth'); this.zisch(480, 3, 0.6, 0.05 * g, t + 0.05, z, 'bandpass', 0.15); } else for (let i = 0; i < 3; i++) this.piep(720 * p, 520 * p, 0.07, 0.03 * g, t + i * 0.17, z, 'triangle'); break;
+      case 'backhaus': this.zisch(1500, 0.6, 0.4, 0.05 * g, t, z, 'bandpass', 0.15); klopf(420 * p, 0.1, 0.4); break;
+      case 'fischer': this.zisch(650, 0.8, 0.35, 0.16 * g, t, z, 'lowpass'); this.piep(420, 900, 0.09, 0.03 * g, t + 0.16, z); break;
+      case 'markt': for (let i = 0; i < 3; i++) this.piep((2400 + i * 260) * p, (2380 + i * 260) * p, 0.12, 0.018 * g, t + i * 0.08, z); break;
+      case 'traeger': for (let i = 0; i < 4; i++) this.zisch(320, 1, 0.05, 0.08 * g, t + i * 0.19, z, 'lowpass'); break;
+    }
+  }
+}
+const LEITER = [0, 1, 2, 4, 5, 7, 5, 4, 2, 1]; // steigt beim schnellen Sammeln an und fällt wieder
+export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmelze', 'kaserne', 'kohlemine', 'erzmine', 'hof', 'backhaus', 'fischer', 'markt', 'traeger']);
+
+// ---------- Das eine Klangwerk des Spiels ----------
+let werk: Klangwerk | null = null, live: AudioContext | null = null;
+/** Browser erlauben Ton erst nach einem Klick oder Tastendruck */
+export function wecke(): void {
+  if (live) { if (live.state === 'suspended' && !document.hidden) void live.resume(); return; }
+  try { live = new AudioContext(); werk = new Klangwerk(live); werk.stelle(); setInterval(() => { if (live!.state === 'running' && !laut.stumm && laut.musik) werk!.spiele(live!.currentTime + 1.4); }, 300); } catch { live = null; werk = null; }
+}
+export const stelle = (): void => werk?.stelle();
+export const pausiere = (p: boolean): void => { if (live) void (p ? live.suspend() : live.resume()); };
+export function geraeusch(art: string, g = 1, pan = 0, n = 0): void { if (werk && live!.state === 'running' && !laut.stumm && laut[ARBEIT.has(art) ? 'natur' : 'ton'] && g > 0.04) werk.geraeusch(art, g, pan, n); }
+export function umgebung(u: Umgebung): void { if (werk && live!.state === 'running') werk.umgebung(u); }

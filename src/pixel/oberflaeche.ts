@@ -7,9 +7,10 @@ import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { kurz } from './regeln.ts';
+import { laut } from './klang.ts';
 import { burgbild, fundbild, hausbild, malbild, perlbild, schiffbild, url, zeichen } from './bilder.ts';
 
-export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; an: boolean; musik: boolean; nacht: boolean; gesehen: Set<string> }
+export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; nacht: boolean; gesehen: Set<string> }
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const bild = (w: Parameters<typeof zeichen>[0]): string => `<img src="${url(zeichen(w))}" alt="${w in WNAME ? WNAME[w as Ware] : ''}">`;
 
@@ -107,8 +108,8 @@ function erfolge(s: Spiel): string {
   return `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${bild(e.bild)}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('');
 }
 function menue(s: Spiel, l: Lage): string {
-  const z = s.z; return `<h2 class="kopf">Steuerung</h2><p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen</p>`
-    + `<h2 class="kopf">Ton und Bild</h2><div class="knopfe" style="margin-bottom:12px"><button class="knopf breit ${l.an ? '' : 'zwei'}" data-tu="ton">Töne ${l.an ? 'an' : 'aus'}</button><button class="knopf breit ${l.musik ? '' : 'zwei'}" data-tu="musik">Musik ${l.musik ? 'an' : 'aus'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`
+  const z = s.z; return `<h2 class="kopf">Steuerung</h2><p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen<br>M: Ton aus und an</p>`
+    + `<h2 class="kopf">Ton und Bild</h2>${([['musik', 'Musik'], ['ton', 'Geräusche'], ['natur', 'Natur und Arbeit']] as const).map(([k, n]) => `<label class="regler${laut.stumm ? ' stumm' : ''}"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${laut[k]}" data-laut="${k}"><b>${laut.stumm || !laut[k] ? 'aus' : laut[k] + ' %'}</b></label>`).join('')}<div class="knopfe" style="margin:8px 0 12px"><button class="knopf breit ${laut.stumm ? 'zwei' : ''}" data-tu="stumm">Ton ${laut.stumm ? 'aus' : 'an'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`
     + `<h2 class="kopf">Dein Volk</h2><p class="klein">${STAEMME[z.stamm]!.name}: ${STAEMME[z.stamm]!.text}<br>Insel Nummer ${z.lauf}, seit ${dauer(z.zeit)}<br>Ruhm ${kurz(z.ruhm)}, alles arbeitet ${kurz(s.global() / 0.35)}-fach<br>Vollendete Grenzmale: ${z.siege}</p>`
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }

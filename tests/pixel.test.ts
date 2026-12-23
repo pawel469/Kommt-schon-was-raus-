@@ -6,6 +6,7 @@ import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import ty
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
+import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { anfang } from './pixel-anfang.ts';
 import { zug } from './pixel-tempo.ts';
 
@@ -105,6 +106,23 @@ test('Anfang: zügig, aber nicht hastig, und nie lange ohne etwas zu tun', () =>
 test('Reiter kommen nach und nach, der erste Winter ist mild', () => {
   const s = new Spiel(neuerStand(2)); assert.deepEqual(reiterDa(s), ['bauen', 'menue']); s.z.siege = 1; assert.deepEqual(reiterDa(s).includes('see'), true);
   s.z.zeit = 200; assert.equal(s.winter(), true); const k = s.typKraft('hof'); s.z.zeit = 440; assert.equal(s.winter(), true); assert.ok(s.typKraft('hof') < k);
+});
+test('Musik: jede Insel hat eigene Stücke, alle Töne passen zueinander', () => {
+  const lage = { saat: 5, stueck: 0, winter: false, nacht: false, schicht: 3 }; assert.deepEqual(noten(lage, 12), noten({ ...lage }, 12)); assert.notDeepEqual(weise(5, 0, false).a, weise(6, 0, false).a);
+  for (const saat of [1, 2, 3, 77, 4711]) for (let stueck = 0; stueck < STUECKE; stueck++) for (const winter of [false, true]) {
+    const w = weise(saat, stueck, winter), dabei = (hz: number): boolean => { const h = (((Math.log2(hz / w.grund) * 12) % 12) + 12) % 12; return w.leiter.some((q) => Math.abs(q - h) < 0.01 || Math.abs(q + 12 - h) < 0.01); };
+    assert.equal(w.a.length, 8); assert.equal(w.a[7]![0]!.s % 7, 0, 'A endet auf dem Grundton');
+    for (const [m, akk] of [[w.a, w.akkA], [w.b, w.akkB]] as const) m.forEach((takt, i) => { assert.equal(takt.at(-1)!.t + takt.at(-1)!.lang <= w.achtel, true); for (const q of takt) { assert.ok(q.s >= 4 && q.s <= 15); if (q.t === 0 && !(i === 7 && m === w.a)) assert.ok([0, 2, 4].includes((((q.s - akk[i]!) % 7) + 7) % 7), 'betonter Ton neben dem Akkord'); } });
+    for (let t = 0; t < FORM; t++) for (const n of noten({ saat, stueck, winter, nacht: false, schicht: 3 }, t)) { assert.ok(n.t >= 0 && n.t < w.achtel && n.lang > 0 && n.g > 0); if (n.hz) assert.ok(dabei(n.hz) && n.hz > 50 && n.hz < 2000, `${n.stimme} ${n.hz}`); }
+  }
+  const stimmen = (schicht: number, nacht = false): Set<string> => new Set(Array.from({ length: FORM }, (_, t) => noten({ ...lage, schicht, nacht }, t)).flat().map((n) => n.stimme));
+  assert.deepEqual([0, 1, 2, 3].map((k) => stimmen(k).size), [2, 4, 6, 7]); assert.ok(!stimmen(3, true).has('trommel')); assert.equal(schichtVon(3, false), 0); assert.equal(schichtVon(3, true), 3); assert.equal(noten(lage, 40).length, 0);
+});
+test('Saiten sind gestimmt und jedes Geräusch im Spiel gibt es auch', () => {
+  const k = Object.create(Klangwerk.prototype) as { saite(hz: number, dumpf: boolean): { b: { d: Float32Array }; rate: number } }; Object.assign(k, { saiten: new Map(), c: { sampleRate: 44100, createBuffer: (_: number, n: number) => { const d = new Float32Array(n); return { d, getChannelData: () => d }; } } });
+  for (const hz of [82.4, 146.83, 220, 440, 880]) { const { b, rate } = k.saite(hz, hz < 100), d = b.d, um = (44100 / hz) * rate * 10; let best = 0, q = -Infinity; for (let v = um * 0.97; v < um * 1.03; v += 0.1) { let z = 0; const g = Math.floor(v), f = v - g; for (let i = 4000; i < 8000; i++) z += d[i]! * (d[i + g]! * (1 - f) + d[i + g + 1]! * f); if (z > q) { q = z; best = v; } } const cent = 1200 * Math.log2(um / best); assert.ok(Math.abs(cent) < 5, `${hz} Hz liegt ${cent.toFixed(1)} Cent daneben`); }
+  const lies = (p: string): string => readFileSync(new URL('../src/pixel/' + p, import.meta.url), 'utf8'), klang = lies('klang.ts'), start = lies('start.ts'); for (const [zeile] of start.matchAll(/geraeusch\([^)]*\)/g)) for (const [, art] of zeile.matchAll(/'([a-z]+)'/g)) if (!['ton', 'natur', 'sieg'].includes(art!) || art === 'sieg') assert.ok(klang.includes(`case '${art}'`), 'Geräusch fehlt: ' + art);
+  for (const t of TYPEN) if (DEF[t].raus || t === 'traeger') assert.ok(ARBEIT.has(t) && klang.includes(`case '${t}'`), 'stumm: ' + t);
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {

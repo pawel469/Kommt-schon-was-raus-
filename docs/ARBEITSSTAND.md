@@ -12,11 +12,11 @@ Stand: 23.12.2026
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
 - Geführter Anfang mit Pfeil, leuchtendem Knopf und umrandetem bestem Bauplatz (`src/pixel/hilfe.ts`); `node tests/pixel-anfang.ts Saat Minuten` misst Ziele und Wartezeiten
 - Bedienung mit Maus und Tastatur, Ziele, Dialoge, Spielstand auch als Text zum Mitnehmen
-- Klänge und Musik aus der 3D-Fassung übernommen
+- Eigene Musik (`src/pixel/musik.ts`, nur Noten) und eigenes Klangwerk (`src/pixel/klang.ts`), drei Regler und Taste M; die 3D-Fassung behält `src/audio/klang.ts`
 
 ## Geprüft
 
-- 21 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- 23 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
 - Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert
 - Nach dem Grenzmal (Testspieler, zwei Saaten, zwei Stunden): sieben bis acht Feuerstufen, 14 Perlen nach 20 Minuten, rund 140 nach zwei Stunden, fünf Fundstücke
