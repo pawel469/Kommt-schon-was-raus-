@@ -24,6 +24,7 @@ import { hinweis } from './hilfe.ts';
 import { gabeDa, gabeVon, rufeGabe } from './volksgabe.ts';
 import * as Ui from './oberflaeche.ts';
 import { waehleInsel } from './reichtafel.ts';
+import { nimmAb, stelleAuf } from './trophaeen.ts';
 
 const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* ohne Speicher spielt man eben so */ } };
@@ -61,6 +62,8 @@ function verbinde(): void {
     else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …', true); }
     else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
     else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!, true); sichere(); }
+    else if (art === 'trophaee') Ui.melde(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
+    else if (art === 'paar') { geraeusch('fund'); Ui.melde(d!.text!); }
     else if (art === 'angriff') geraeusch('warnung', 0.5);
     else if (art === 'treffer') { geraeusch('getroffen', 0.7); welt.spritz(d!.x! * F, d!.y! * F, ['#ff6a4a', '#ffd048', '#8f8790'], 26, 1.4); }
     else if (art === 'freundin') { geraeusch('sieg'); Ui.freundin(); sichere(); }
@@ -224,6 +227,8 @@ document.addEventListener('click', (e) => {
   else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
   else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
+  else if (d.stell) { if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
+  else if (d.ab) { if (!nein(nimmAb(s, d.ab))) { geraeusch('klick'); sichere(); } }
   else if (d.fordere) nein(s.fordere(d.fordere));
   else if (d.fall) nein(s.waehle(d.fall === '1'));
   else if (d.tu === 'schreiber') { s.z.schreiber = !s.z.schreiber; geraeusch('klick'); }
@@ -293,7 +298,7 @@ function rueckNach(dt: number): void {
 function hilf(): void {
   let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25;
   const h = !Ui.offenerDialog() && (s.z.ziel < 9 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
-  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
+  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && r !== 'schatz' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
 }
 function nachholen(weg: number): void { const r = s.holeNach(weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {

@@ -4,14 +4,22 @@ import { GEGNER } from '../src/pixel/gegner.ts';
 import { UNHEIL } from '../src/pixel/unheil.ts';
 import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
 import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
-import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
+import { OHNE_WINTER, Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
+import { nimmAb, sockel, stelleAuf } from '../src/pixel/trophaeen.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
 
 const wert = (m: Menge): number => { let s = 0; for (const w in m) s += m[w as Ware]! * WERT[w as Ware]; return s; };
+/** Stellt auf, was hier am meisten bringt. OHNE_SCHATZ=1 lässt die Sockel leer, zum Vergleichen */
+export function schmuecke(s: Spiel): void {
+  const z = s.z; if (!z.wesen.length || z.kampf?.tobt || process.env.OHNE_SCHATZ) return; const kalt = !OHNE_WINTER.includes(z.insel);
+  const will = [...(z.feld ? ['rabea1'] : []), 'rabea3', ...(kalt && z.wesen.includes('baer') ? ['baer', 'woelfe'] : []), 'hummel', ...(s.zahl('steinkreis') ? ['vogel'] : []), 'wal', 'molch', 'spinne', 'riese', 'schlange', 'hain', 'dornen', 'woelfe', 'keiler'].filter((id, i, l) => z.wesen.includes(id) && l.indexOf(id) === i).slice(0, sockel(z.wesen.length));
+  for (const id of [...z.schatz.auf]) if (!will.includes(id)) nimmAb(s, id); for (const id of will) if (!z.schatz.auf.includes(id)) stelleAuf(s, id);
+}
 /** Ein Zug; klicks: Handgriffe je Sekunde */
 export function zug(s: Spiel, klicks: number): void {
+  schmuecke(s);
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
   for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(f.kosten)) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();

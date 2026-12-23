@@ -30,10 +30,10 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 64 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 68 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
-- **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
+- **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit (einzige Ausnahme: die Trophäe Singendes Muschelhorn). Lässt sich unter „Mehr“ abschalten.
 - **Nach dem Grenzmal:** Auf dem fertigen Grenzmal brennt das Leuchtfeuer. Seine Stufen enden nie: je Stufe 25 % schnellere Arbeit und 10 % mehr Grenzsteine, gilt nur auf dieser Insel.
 - **Hafen:** öffnet sich mit dem ersten vollendeten Grenzmal und bleibt für immer. Schiffe fahren zu fünf Zielen (2 Minuten bis 4 Stunden), auch wenn das Spiel zu ist und über einen Neuanfang hinweg. Sie bringen Waren, Perlen und Fundstücke. Perlen kaufen acht Vorteile, die für immer gelten; zwölf Fundstücke machen je 10 % schneller, alle zusammen noch einmal doppelt.
 - **Startmenü:** Vor dem Spiel steht ein Titelbild über dem eigenen Dorf, beim ersten Mal über einem Schaudorf. Es bietet Weiterspielen, Neues Spiel, drei Plätze für Spielstände, Einstellungen und Steuerung. Zurück geht es über „Mehr“ oder Esc. Im Menü ruht das Spiel, die Zeit wird beim Weiterspielen nachgeholt.
@@ -44,6 +44,10 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
   - Geplant sind vier bis fünf Niederlagen. Erst wenn der Alte Hain bezwungen ist, öffnen sich Reich und besondere Inseln, danach kommen diese vier nie wieder. Spielstände, die schon weiter waren, behalten ihren Weg.
 - **Angriffe:** Jeder Gegner greift anders an. Seine Ziele erscheinen auf der Karte mit einem Ring, und wer sie anklickt, bevor die Zeit um ist, bleibt verschont. Der erste Angriff kommt nach sechs Sekunden. Klicks auf Ziele fehlen beim Zuschlagen, darum muss man abwägen.
   - Erste Insel: Ranken würgen die Burg (Dornenmaul), ein Wolf springt sie an (Frostwölfe), Felswurf mit drei Schlägen zum Zerlegen (Steinriese), Setzlinge heilen (Der Alte Hain).
+- **Schatzkammer:** Jeder der 18 Gegner lässt beim ersten Sieg eine Trophäe da, die für immer bleibt. Mit der ersten erscheint der Reiter „Schatz“. Es wirkt nur, was auf einem Sockel steht: drei Sockel sind von Anfang an offen, der vierte kommt mit 8, der fünfte mit 14 Trophäen. Tauschen ist frei, nur nicht mitten im Kampf. Alte Spielstände bekommen die Trophäen der Gegner, die schon bezwungen sind.
+  - Jede Trophäe wirkt anders und passt zum Wesen: Handsammeln doppelt (Dornenmaul), Winter bremst Höfe und Fischer nicht (Frostwölfe), Steinbrüche mal 1,5 (Steinriese), Schwung bei Regen (Alter Hain), im Winter (Gletscherbär) oder nachts (Uralter der Tiefe), mehr Perlen (Korallenkrabbe), längerer Segen (Donnervogel), schnellere Belagerung (Rabea). Die ganze Liste steht in `trophaeen.ts`. Welche die beste ist, hängt von der Insel ab.
+  - Sechs Paare geben zusammen einen Zusatzbonus. Bis man sie selbst findet, steht dort „???“ mit einem Tipp.
+  - Balance: Auf der ersten Insel stärkt keine Trophäe den Kampf, es bleibt bei vier bis fünf Niederlagen. Die ganze Reise darf durch die Schatzkammer höchstens 6 % kürzer werden. Zum Vergleich ohne Trophäen: `OHNE_SCHATZ=1 node tests/pixel-reich.ts`.
 - **Naturwesen der fremden Inseln:** Auf jeder der zehn Inseln lebt eines. Es kommt nach dem zweiten Abschnitt des Wahrzeichens, auf dem Herz der See nach dem dritten, und versperrt Land und Wahrzeichen. Jedes kommt nur einmal im ganzen Spiel.
 
 | Insel | Naturwesen | Angriff | passt zu Wehr |

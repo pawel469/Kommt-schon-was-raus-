@@ -7,7 +7,7 @@ Stand: 23.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
-- 64 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
+- 68 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
 - Startmenü mit drei Plätzen für Spielstände (`src/pixel/titel.ts`)
