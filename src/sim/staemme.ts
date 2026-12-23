@@ -21,7 +21,7 @@ export const STAEMME: Stamm[] = [
   {
     name: VOLKSNAMEN[1]!, farbe: FARBEN[1]!, bau: 'teich', eisfest: true,
     gut: 'Schnelle Fischer, auch im Winter. Zähe Bogenschützen. Brechendes Eis schadet den Soldaten nicht.', schlecht: 'Langsame Bauern.',
-    tempo: { fischer: 1.35, wasserholer: 1.3, bauer: 0.9 }, leben: { schwert: 1.03, bogen: 1.09 }, schaden: {},
+    tempo: { fischer: 1.35, wasserholer: 1.3, bauer: 0.9 }, leben: { schwert: 1.03, bogen: 1.13 }, schaden: {},
     truppe: { name: 'Harpuniere', beruf: 'schwert', text: 'treffen mit dem langen Speer auch aus der zweiten Reihe' },
   },
   {

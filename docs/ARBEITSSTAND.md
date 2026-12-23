@@ -29,7 +29,7 @@ Stand: 22.12.2026
 
 - Regeln, Spielstand und ganze Partien durch Tests, darunter: Die ersten Schritte führen auf allen Karten in rund fünf Minuten zu neuen Soldaten
 - Echte Klicks und Fingertipps im Browser, Bilder in drei Bildschirmgrößen
-- Gleichgewicht der Völker mit Wildnis, Dörfern und Boden, 202 Partien „Fordernd“ auf drei Karten: Rotbuchen 46 %, Blauwasser 59 %, Goldähren 50 %, Heidekraut 45 % Siege (Messung vorzeitig beendet, geplant waren 288)
+- Gleichgewicht der Völker, Stufe „Fordernd“, drei Kartenarten, zwei Kartensätze: Saat 1–8 (202 Partien, vorzeitig beendet) Rotbuchen 46 %, Blauwasser 59 %, Goldähren 50 %, Heidekraut 45 %; Saat 21–26 (216 Partien) 59 %, 36 %, 46 %, 58 %. Zusammen liegen alle Völker nahe 50 %. Die einzelne Karte entscheidet weit mehr als kleine Werte: Blauwassers Bogen mit 1,09 statt 1,13 änderte nichts (beide 36 %). Künftig nur auf gleichen Karten vergleichen
 - Straßen und Markt machen Computergegner weder stärker noch schwächer: 96 Partien, 46 Siege mit und 50 ohne
 - Jedes Feldzugkapitel gewinnt der Computer an Stelle des Spielers mit mittlerer Stärke
 - Computerpartien enden meist nach 10 bis 35 Minuten; zwei gleich starke harte Gegner können sich auch über 40 Minuten festbeißen
