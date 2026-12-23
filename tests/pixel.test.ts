@@ -3,6 +3,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';
+import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { zug } from './pixel-tempo.ts';
 
@@ -69,6 +70,22 @@ test('Regen kommt vor, hilft den Höfen und fällt nie im Winter; alte Spielstä
 test('Nacht kommt und geht weich, Häuser wachsen an vier Stufen', () => {
   let dunkel = 0; for (let t = 0; t < 960; t++) { const n = nacht(t); assert.ok(n >= 0 && n <= 1); assert.ok(Math.abs(nacht(t + 1) - n) < 0.11, 'Sprung bei ' + t); if (n > 0) dunkel++; }
   assert.ok(dunkel > 240 && dunkel < 400, 'dunkel ' + dunkel); assert.equal(nacht(0), 0); assert.deepEqual([1, 9, 10, 25, 50, 99, 100, 500].map(wuchs), [0, 0, 1, 2, 3, 3, 4, 4]);
+});
+test('Leuchtfeuer erst nach dem Grenzmal, ohne Ende, und es bleibt auf der Insel', () => {
+  const s = reich(); assert.notEqual(s.schuereFeuer(), null); while (s.malPreis()) assert.equal(s.baueMal(), null); s.z.ruhm = 1e12; const g = s.global(), e = s.ertrag();
+  for (let i = 1; i <= 9; i++) { for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(s.schuereFeuer(), null); assert.equal(s.z.feuer, i); } assert.ok(Math.abs(s.global() / g - 1.25 ** 9) < 1e-6); assert.ok(s.ertrag() > e * 1.8); s.neuanfang(0, 4); assert.equal(s.z.feuer, 0); assert.equal(s.hafenOffen(), true);
+});
+test('Hafen: Schiffe fahren, kehren heim, auch über Neuanfang und Pause hinweg', () => {
+  const s = reich(); assert.notEqual(s.schicke(0), null); s.z.siege = 1; assert.equal(s.schicke(0), null); assert.notEqual(s.schicke(0), null, 'nur ein Schiff'); spiele(s, 60); assert.equal(s.z.hafen.fahrten.length, 1);
+  s.z.ruhm = 1e9; s.neuanfang(1, 8); assert.equal(s.z.hafen.fahrten.length, 1); spiele(s, 61); assert.equal(s.z.hafen.fahrten.length, 0); assert.equal(s.z.hafen.perlen, 2); assert.equal(s.z.zaehl.fahrt, 1); assert.notEqual(s.schicke(1), null, 'noch zu weit');
+  s.z.zaehl.fahrt = 25; for (const w of WAREN) s.z.w[w] = 1e12; assert.equal(s.schicke(4), null); const r = s.holeNach(5 * 3600); assert.equal(r.perlen, 100); assert.equal(r.funde, 1); assert.equal(s.z.hafen.fahrten.length, 0); // länger als die zwei Stunden der Leute
+  const t = lade(s.speichere())!; assert.deepEqual(t.z.hafen, s.z.hafen); const alt = JSON.parse(s.speichere()); delete alt.hafen; delete alt.feuer; assert.equal(lade(JSON.stringify(alt))!.z.hafen.perlen, 0);
+});
+test('Lotse fährt weiter, jeder Ausbau wirkt, jedes Fundstück ist zu finden', () => {
+  const s = reich(); s.z.siege = 1; s.z.hafen.perlen = 1e6; const k = s.global(), d = s.reiseDauer(0); for (const a of AUSBAU) assert.equal(s.kaufeAusbau(a.id), null, a.id); assert.notEqual(s.kaufeAusbau('lotse'), null);
+  assert.ok(Math.abs(s.global() / k - 1.5) < 1e-9); assert.ok(s.reiseDauer(0) < d); assert.equal(s.schiffe(), 2); assert.ok(s.malPreis()!.stein! < GRENZMAL[0]!.stein!);
+  s.z.zaehl.fahrt = 25; s.schicke(4); s.schicke(4); for (let i = 0; i < 20; i++) { for (const w of WAREN) s.z.w[w] = 1e12; s.holeNach(4 * 3600); } assert.equal(s.z.hafen.fahrten.length, 2); assert.equal(s.z.hafen.funde.length, FUNDE.length); assert.equal(new Set(s.z.hafen.funde).size, FUNDE.length);
+  s.z.hafen.lotse = false; for (const w of WAREN) s.z.w[w] = 1e12; s.holeNach(4 * 3600); assert.equal(s.z.hafen.fahrten.length, 0); s.z.forsch = FORSCHUNG.map((f) => f.id); s.z.ruhm = 1e9; s.neuanfang(0, 3); assert.equal(s.z.forsch.length, 3); assert.ok(REISEN.every((_, i) => s.reiseOffen(i)));
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {

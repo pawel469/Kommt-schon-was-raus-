@@ -33,3 +33,6 @@ textarea { width: 100%; height: 64px; font: 13px monospace; background: #fff3d8;
 .karte.klein-bild { grid-template-columns: 34px 1fr; } .karte.klein-bild > img { width: 34px; height: 34px; } .karte.klein-bild > .balken { margin-top: 4px; }
 .inseln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; } .inseln button { background: #fff3d8; border: 3px solid var(--rand); padding: 7px 9px; font-size: 16px; line-height: 1.1; } .inseln button.an { background: #ffe9a0; box-shadow: 0 0 0 3px var(--gold); } .inseln b { display: block; font-size: 19px; margin-bottom: 2px; } .inseln i { display: block; font-style: normal; color: var(--gruen3); margin-top: 3px; }
 #reiter button { position: relative; } #reiter i { position: absolute; right: -4px; top: -8px; margin: 0; padding: 0 3px; border: 2px solid var(--rand); z-index: 1; }
+.karte p img { width: 18px; height: 18px; vertical-align: -3px; margin-right: 2px; } .karte.fahrt { background: #dcecf4; } .karte.fahrt > img { object-fit: contain; grid-row: span 2; }
+#oben.eng { gap: 4px; padding: 8px 6px; } #oben.eng .ware { gap: 4px; padding: 4px 5px 4px 3px; min-width: 0; border-width: 2px; flex: 0 1 auto; } #oben.eng .ware img { width: 22px; height: 22px; } #oben.eng .ware b { font-size: 19px; } #oben.eng .ware small { font-size: 14px; }
+#inhalt .karte p img { display: inline-block; }

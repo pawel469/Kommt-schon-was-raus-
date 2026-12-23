@@ -26,6 +26,9 @@ function verbinde(): void {
     else if (art === 'ziel') { Ui.melde('Geschafft: ' + d!.text); geraeusch('fertig'); }
     else if (art === 'erfolg') { Ui.melde('Erfolg: ' + d!.text + ' (+3 %)'); geraeusch('gewinn'); }
     else if (art === 'aufgabe') { const a = AUFGABEN.find((q) => q.id === s.z.aufgabe)!; Ui.melde(`${a.name} geschafft! Für immer: ${a.lohn}`); geraeusch('sieg'); }
+    else if (art === 'heimkehr') { Ui.melde(d!.text!); geraeusch('gewinn'); welt.segel(true); }
+    else if (art === 'ablegen') welt.segel(false);
+    else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('wunder'); }
     else if (art === 'gewonnen') { geraeusch('sieg'); Ui.gewonnen(s); }
     else { Ui.melde(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'gewinn'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
   };
@@ -100,6 +103,10 @@ document.addEventListener('click', (e) => {
   else if (d.auf && l.wahl) werteAuf(l.wahl, +d.auf);
   else if (d.forsch) { if (!nein(s.erforsche(d.forsch))) geraeusch('fertig'); }
   else if (d.erbe) { if (!nein(s.kaufeErbe(d.erbe))) { geraeusch('gewinn'); sichere(); } }
+  else if (d.fahrt) { if (!nein(s.schicke(+d.fahrt))) { geraeusch('welle'); welt.segel(false); sichere(); } }
+  else if (d.werft) { if (!nein(s.kaufeAusbau(d.werft))) { geraeusch('gewinn'); sichere(); } }
+  else if (d.tu === 'lotse') { s.z.hafen.lotse = !s.z.hafen.lotse; geraeusch('klick'); }
+  else if (d.tu === 'feuer') { if (!nein(s.schuereFeuer())) { geraeusch('wunder'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 44.5 * F, ['#ffd048', '#ff8a2f', '#fffbe0'], 40, 1.5); sichere(); } }
   else if (d.tu === 'segen') segen();
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }
@@ -116,7 +123,7 @@ const willkommen = (): void => Ui.willkommen(s.z.stamm, (st) => { s.z.stamm = st
 
 // ---------- Lauf ----------
 let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, winter = s.winter();
-function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus); male(); }
+function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; if (dt > 30) { nachholen(dt); dt = 0; }
   const ruht = Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }

@@ -212,3 +212,30 @@ export const schein = (r: number, f: string): HTMLCanvasElement => merke('licht'
   for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const q = Math.hypot(x + 0.5 - r, (y + 0.5 - r) * 1.15) / r + ((x + y) % 2) * 0.05, k = q >= 1 ? 0 : Math.ceil((1 - q) * 6) / 6, i = (y * r * 2 + x) * 4; d.data[i] = a; d.data[i + 1] = b; d.data[i + 2] = e; d.data[i + 3] = 255 * k * k; }
   g.putImageData(d, 0, 0); return c;
 });
+
+export const perlbild = (): HTMLCanvasElement => merke('perle', () => new Maler(14, 14).ball(7, 7, 4.6, 4.6, ['#ffffff', '#e4dcf4', '#a99ac8']).r(5, 4, 2, 2, '#ffffff').rand().c);
+/** Großes Schiff für weite Fahrten */
+export const schiffbild = (farbe: string, links: boolean, bild: number): HTMLCanvasElement => merke('schiff' + farbe + links + bild, () => {
+  const m = new Maler(46, 46); for (const [x, o, h, b] of [[15, 6, 24, 9], [29, 3, 27, 11]] as const) { m.r(x, o, 1, h + 4, '#7d4b2d'); for (const [y, k] of [[o + 2, 0.75], [o + 2 + (h >> 1), 1]] as const) for (let q = 0; q < (h >> 1) - 1; q++) { const w = Math.round((b + bild) * k * (0.75 + Math.sin((q / (h / 2)) * 3.1) * 0.25)); for (let p = -(w >> 1); p < w; p++) m.p(x + p, y + q, q === 4 ? farbe : p > w - 3 ? '#d8c8a8' : '#fff6e0'); } }
+  m.r(29, 0, 1, 4, '#7d4b2d').r(23, bild, 6, 4, farbe).r(23, bild, 6, 1, ton(farbe, 1.35));
+  for (let y = 0; y < 10; y++) { const e = Math.round(y * y * 0.07); m.r(3 + e, 33 + y, 40 - e * 2, 1, y === 0 ? '#e0a95c' : y === 4 ? farbe : y > 6 ? '#6f4229' : '#a5683a'); } m.r(3, 29, 9, 4, '#a5683a').r(3, 29, 9, 1, '#e0a95c').r(5, 31, 2, 1, '#ffd96a').r(9, 31, 2, 1, '#ffd96a').r(41, 31, 4, 1, '#7d4b2d'); for (let x = 12; x < 36; x += 6) m.r(x, 35, 2, 1, '#2a1b26');
+  m.rand(); return links ? spiegle(m.c) : m.c;
+});
+export const fundbild = (id: string): HTMLCanvasElement => merke('fund' + id, () => {
+  const m = new Maler(18, 18), G = '#f6be35', GL = '#fff1a0', GD = '#b8741f';
+  switch (id) {
+    case 'flasche': m.r(7, 2, 4, 3, '#b07a4a').r(7, 5, 4, 2, '#9fe0c8').r(5, 7, 8, 9, '#6fc4a8').r(5, 7, 2, 9, '#c4f4e4').r(8, 9, 3, 5, '#fff2d0').r(8, 10, 3, 1, '#c9a878'); break;
+    case 'kompass': m.ball(9, 9, 6.5, 6.5, [GL, G, GD]).ball(9, 9, 4.5, 4.5, ['#fffbe8', '#fff2d0', '#e6d6b8']).r(9, 5, 1, 4, '#d8432f').r(8, 9, 1, 4, '#3f5f8f'); break;
+    case 'muschel': for (let y = 0; y < 11; y++) { const b = Math.round(Math.sin(((y + 2) / 13) * 2.6) * 7); for (let x = -b; x < b; x++) m.p(9 + x, 3 + y, (x + 20) % 3 === 0 ? '#d8809a' : x < 0 ? '#ffd8e0' : '#f4a8bc'); } m.r(7, 14, 4, 2, '#d8809a'); break;
+    case 'krone': m.r(3, 8, 12, 6, G).r(3, 8, 12, 1, GL).r(3, 13, 12, 1, GD).r(3, 4, 2, 4, G).r(8, 3, 2, 5, G).r(13, 4, 2, 4, G).r(5, 10, 2, 2, '#3f9fd0').r(8, 10, 2, 2, '#d8432f').r(11, 10, 2, 2, '#3f9fd0'); break;
+    case 'anker': m.r(8, 5, 2, 10, '#8fa4bd').r(5, 6, 8, 2, '#8fa4bd').r(7, 2, 4, 3, '#cfe0ee').r(8, 3, 2, 1, '#566783').r(3, 11, 2, 3, '#8fa4bd').r(13, 11, 2, 3, '#566783').r(4, 13, 10, 2, '#566783').r(8, 5, 1, 9, '#cfe0ee'); break;
+    case 'glocke': m.r(8, 2, 2, 2, GD).r(6, 4, 6, 3, G).r(5, 7, 8, 5, G).r(3, 12, 12, 2, GD).r(6, 4, 2, 8, GL).r(8, 14, 2, 2, '#7d4b2d').r(11, 7, 2, 5, '#6fa890'); break;
+    case 'stern': for (const [y, a, b] of [[2, 8, 2], [3, 8, 2], [4, 7, 4], [5, 7, 4], [6, 2, 14], [7, 3, 12], [8, 4, 10], [9, 5, 8], [10, 5, 8], [11, 4, 10], [12, 4, 4], [12, 10, 4], [13, 3, 3], [13, 12, 3]] as const) m.r(a, y, b, 1, y < 7 ? '#ffffff' : y < 11 ? '#c4f0ff' : '#7fc4f0'); break;
+    case 'schluessel': m.ball(6, 6, 3.6, 3.6, ['#e0a070', '#b0683c', '#7a4428']).r(5, 5, 2, 2, '#2a1b26'); for (let i = 0; i < 7; i++) m.r(8 + i, 8 + i, 2, 2, '#b0683c'); m.r(13, 11, 3, 2, '#7a4428').r(10, 13, 2, 2, '#7a4428'); break;
+    case 'fernrohr': for (let i = 0; i < 12; i++) { const h = i < 4 ? 3 : i < 8 ? 4 : 6; m.r(3 + i, 12 - i * 0.6 - h / 2, 1, h, i === 4 || i === 8 || i === 11 ? G : i % 2 ? '#8a5230' : '#a5683a'); } break;
+    case 'ei': m.ball(9, 9.5, 5, 6.5, ['#ffffff', '#c8ecd8', '#7fb8a0']).r(7, 6, 2, 2, '#4f8a74').r(11, 9, 2, 2, '#4f8a74').r(6, 11, 2, 1, '#4f8a74').r(9, 13, 2, 1, '#4f8a74'); break;
+    case 'maske': m.ball(9, 9, 6, 7, ['#fffbe8', '#f0dcb8', '#b89878']).r(5, 6, 3, 2, '#2a1b26').r(10, 6, 3, 2, '#2a1b26').r(5, 11, 8, 1, '#d8432f').r(6, 12, 6, 2, '#8f2626').r(4, 10, 1, 1, '#d8432f').r(13, 10, 1, 1, '#d8432f'); break;
+    default: m.r(4, 2, 10, 2, '#a5683a').r(4, 14, 10, 2, '#a5683a'); for (let y = 0; y < 10; y++) { const b = 1 + Math.abs(y - 4.5) * 0.75; m.r(9 - b, 4 + y, b * 2, 1, y < 3 || y === 7 ? G : '#cfeef4'); } m.r(8, 6, 1, 5, GL);
+  }
+  return m.rand().c;
+});

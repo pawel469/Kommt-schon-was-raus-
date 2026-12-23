@@ -72,6 +72,8 @@ export const GRENZMAL: Menge[] = [
   { stein: 6e7, eisen: 1e6, muenze: 8e6, staerke: 40000 }, { stein: 8e8, eisen: 2e7, muenze: 1.5e8, staerke: 8e5 },
 ];
 
+/** Auf dem fertigen Grenzmal brennt das Leuchtfeuer, seine Stufen enden nie */
+export const FEUER_ANTEIL = 0.4, FEUER_WACHS = 5, FEUER_PLUS = 0.25, FEUER_STEIN = 0.1;
 export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number }
 export const ERBE: Erbe[] = [
   { id: 'segen', name: 'Alter Segen', text: 'Alles arbeitet je Stufe 30 % schneller', preis: 1, wachs: 1.45, max: 99 },
@@ -92,7 +94,7 @@ export const STAEMME: Stamm[] = [
   { id: 'heide', name: 'Heidekraut', text: 'Minen, Schmelzen und Kasernen doppelt', farbe: '#9a52b8', dunkel: '#5a2f7d', mal: { kohlemine: 2, erzmine: 2, schmelze: 2, kaserne: 2 } },
 ];
 
-export type Bedingung = { a: 'ware'; w: Ware; n: number } | { a: 'bau'; t: Typ; n: number } | { a: 'land'; n: number } | { a: 'stufe'; n: number } | { a: 'forsch'; n: number } | { a: 'mal'; n: number };
+export type Bedingung = { a: 'ware'; w: Ware; n: number } | { a: 'bau'; t: Typ; n: number } | { a: 'land'; n: number } | { a: 'stufe'; n: number } | { a: 'forsch'; n: number } | { a: 'mal'; n: number } | { a: 'feuer'; n: number } | { a: 'fahrt'; n: number } | { a: 'fund'; n: number };
 export interface Ziel { text: string; wenn: Bedingung; lohn: Menge }
 export const ZIELE: Ziel[] = [
   { text: 'Klicke auf Bäume und sammle 12 Holz', wenn: { a: 'ware', w: 'holz', n: 12 }, lohn: { holz: 10 } },
@@ -117,6 +119,12 @@ export const ZIELE: Ziel[] = [
   { text: 'Besitze 14 Stücke Land', wenn: { a: 'land', n: 14 }, lohn: { muenze: 3000 } },
   { text: 'Bringe ein Gebäude auf Stufe 50', wenn: { a: 'stufe', n: 50 }, lohn: { muenze: 6000 } },
   { text: 'Vollende das Grenzmal', wenn: { a: 'mal', n: 5 }, lohn: { muenze: 1e6 } },
+  { text: 'Entzünde das Leuchtfeuer auf dem Grenzmal', wenn: { a: 'feuer', n: 1 }, lohn: { muenze: 5e7 } },
+  { text: 'Lass ein Schiff von einer Fahrt heimkehren', wenn: { a: 'fahrt', n: 1 }, lohn: { muenze: 5e7 } },
+  { text: 'Bringe das Leuchtfeuer auf Stufe 3', wenn: { a: 'feuer', n: 3 }, lohn: { muenze: 1e9 } },
+  { text: 'Lass 10 Fahrten heimkehren', wenn: { a: 'fahrt', n: 10 }, lohn: { eisen: 1e9 } },
+  { text: 'Finde 5 Fundstücke auf See', wenn: { a: 'fund', n: 5 }, lohn: { muenze: 5e9 } },
+  { text: 'Bringe das Leuchtfeuer auf Stufe 6', wenn: { a: 'feuer', n: 6 }, lohn: { muenze: 5e10 } },
 ];
 
 /** Mützenfarben der Leute je Gebäude */
