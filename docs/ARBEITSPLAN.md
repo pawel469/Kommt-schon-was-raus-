@@ -13,5 +13,6 @@
 11. **Besuch am Tor** (fertig): kleine Bitten füllen ruhige Minuten, das Gästebuch bleibt für immer.
 12. **Naturwesen** (fertig): vier Gegner auf der ersten Insel, die ohne dauerhafte Wehr gewinnen.
 13. **Eigene Angriffe, Inselwesen und Rabea** (fertig): Jeder Gegner kämpft anders, jede Insel hat einen, das Festland eine Gegenspielerin.
+14. **Baustil der Völker, wachsende Häuser, Burgausbau** (fertig): Jedes Volk baut anders, sechs Wuchsstufen je Haus, sechs Burgstufen.
 
 Die 3D-Fassung bleibt spielbar (`dist/3d.html`), wird aber nicht weiter ausgebaut.

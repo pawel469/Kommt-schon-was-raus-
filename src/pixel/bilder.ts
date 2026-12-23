@@ -197,7 +197,12 @@ export const viehbild = (art: number, schritt: number, links: boolean): HTMLCanv
   else { m = new Maler(11, 11); m.ball(4.5, 6, 3, 2.6, ['#ffffff', '#f4e4c8', '#c9a878']).r(6, 3 + f, 2, 3, '#ffffff').p(7, 2 + f, '#e8402f').p(8, 4 + f, '#f6a52a').p(7, 3 + f, '#33222a').p(3 + u, 9, '#e08a2a').p(6 - u, 9, '#e08a2a').p(1, 4, '#ffffff'); }
   m.rand(); return links ? spiegle(m.c) : m.c;
 });
-export const grenzbild = (farbe: string, winter: boolean): HTMLCanvasElement => merke('g' + farbe + winter, () => { const m = new Maler(9, 14); m.r(2, 2, 5, 11, '#e6dcc4').r(2, 2, 1, 11, '#fffbe8').r(6, 2, 1, 11, '#a89a8c').r(3, 1, 3, 1, winter ? '#fff' : '#fffbe8').r(2, 5, 5, 3, farbe).r(2, 5, 1, 3, ton(farbe, 1.3)).r(6, 5, 1, 3, ton(farbe, 0.7)); return m.rand().c; });
+export const grenzbild = (farbe: string, winter: boolean): HTMLCanvasElement => merke('g' + farbe + winter, () => { const m = new Maler(9, 14), v = volk(farbe);
+  if (v === 0) return m.r(2, 3, 5, 10, '#9a6236').r(2, 3, 1, 10, '#d9a066').r(6, 3, 1, 10, '#5f3823').r(3, 1, 3, 2, winter ? '#ffffff' : '#eec98a').r(2, 6, 5, 3, farbe).r(2, 11, 5, 1, '#5f3823').rand().c;
+  if (v === 1) { for (let y = 2; y < 13; y++) m.r(2, y, 5, 1, ((y / 3) | 0) % 2 ? farbe : '#ffffff').p(6, y, '#7f9fb8'); return m.r(3, 1, 3, 2, winter ? '#ffffff' : '#ffe890').rand().c; }
+  if (v === 2) return m.r(3, 5, 3, 8, '#a8703c').r(3, 5, 1, 8, '#d9a45c').ball(4.5, 4, 3.4, 3.6, winter ? ['#ffffff', '#ffffff', '#cbdcec'] : ['#ffe9a0', '#e8bc58', '#a8752c']).r(2, 7, 5, 1, '#e8503a').rand().c;
+  if (v === 3) { for (let y = 1; y < 13; y++) { const b = y < 4 ? y : 3; m.r(4 - b + (y < 4 ? 1 : 0), y, b, 1, y < 9 ? '#d8b8ff' : '#8a849c').r(4 + (y < 4 ? 1 : 0), y, b, 1, y < 9 ? farbe : '#565068'); } return m.rand().c; }
+  m.r(2, 2, 5, 11, '#e6dcc4').r(2, 2, 1, 11, '#fffbe8').r(6, 2, 1, 11, '#a89a8c').r(3, 1, 3, 1, winter ? '#fff' : '#fffbe8').r(2, 5, 5, 3, farbe).r(2, 5, 1, 3, ton(farbe, 1.3)).r(6, 5, 1, 3, ton(farbe, 0.7)); return m.rand().c; });
 export const rolle = (): HTMLCanvasElement => merke('rolle', () => new Maler(15, 10).r(2, 3, 11, 5, '#f2e0b4').r(2, 3, 11, 1, '#fff6dc').r(2, 7, 11, 1, '#c8a870').r(1, 2, 2, 7, '#d8b880').r(12, 2, 2, 7, '#d8b880').r(7, 3, 2, 5, '#c8443a').rand().c);
 export const ring = (): HTMLCanvasElement => merke('ring', () => new Maler(11, 12).r(3, 5, 5, 1, '#ffd048').r(2, 6, 1, 3, '#ffd048').r(8, 6, 1, 3, '#d89a2c').r(3, 9, 5, 1, '#d89a2c').r(4, 2, 3, 3, '#8fe0f0').p(4, 2, '#ffffff').rand().c);
 export const truhe = (): HTMLCanvasElement => merke('truhe', () => { const m = new Maler(16, 14); m.r(2, 3, 12, 9, '#a5683a').r(2, 3, 12, 3, '#cf9257').r(2, 7, 12, 1, '#5f3626').r(7, 6, 2, 3, '#ffe07a').r(4, 3, 1, 9, '#eab12f').r(11, 3, 1, 9, '#eab12f'); return m.rand().c; });

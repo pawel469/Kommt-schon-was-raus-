@@ -68,6 +68,9 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
   - Jeder Sieg weckt die nächste Stufe und macht alles für immer 8 % schneller. Wer bereit ist, kann das Unheil selbst herausfordern.
   - Auf der ersten Insel kommt es frühestens nach 20 Minuten und ist dort nie zu bezwingen. Wer nicht da ist, wird verschont.
 - **Meisterschaft:** Jeder Bau und jede Stufe zählt für die Gebäudeart, über alle Inseln und für immer. Rang r braucht 20 × r × r Stufen, höchstens Rang 20. Je Rang schafft die Art 10 % mehr (Wohnhäuser 2 % mehr Leute), alle vier Ränge beginnen neue Gebäude eine Stufe höher.
+- **Völker sehen verschieden aus:** Rotbuchen bauen Blockhäuser mit spitzen Giebeln und Geweihen, Blauwasser weiße Häuser mit Bootsdächern, runden Fenstern und Leuchttürmen, Goldähren Lehmhäuser unter dickem Stroh, Heidekraut dunkle Steinhäuser mit Treppengiebeln und Kristallen. Auch Burg, Kleidung, Hüte und Grenzpfosten sind je Volk eigen (`src/pixel/baustil.ts`).
+- **Wachsende Häuser:** Auf Stufe 3, 8, 15, 25, 40 und 60 ändert ein Gebäude sein Bild: bunt mit Laterne, Dachgaube mit Firstschmuck, zweites Stockwerk, Türmchen, drittes Stockwerk mit Fahne, Gold.
+- **Burgausbau:** Sechs Stufen vom Wehrhof bis zur Königsburg, bezahlt mit Waren unter „Bauen“. Jede macht alles 5 % schneller und die Burg im Kampf 5 % zäher. Auf einer neuen Insel beginnt man wieder mit dem Wehrhof.
 - **Schutzbauten:** Gekaufter Schutz steht auf jeder Insel sichtbar da und wächst mit seiner Stufe: Brunnen, Deiche, Mauern mit Türmen, Vogelscheuchen und Speicher, Feuerschalen, Himmelsarmbrust. Sie belegen keinen Bauplatz und versperren keinen Weg.
 - **Umfang:** Bis zur Krone sind es mindestens vier Stunden aktives Spiel. Nie soll länger als fünf Minuten nichts zu entscheiden sein.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.

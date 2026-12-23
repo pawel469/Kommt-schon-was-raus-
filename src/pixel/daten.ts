@@ -96,6 +96,12 @@ export const GRENZMAL: Menge[] = [
   { stein: 6e7, eisen: 1e6, muenze: 8e6, staerke: 40000 }, { stein: 8e8, eisen: 2e7, muenze: 1.5e8, staerke: 8e5 },
 ];
 
+/** Ausbau der Burg: Jede Stufe zeigt ein neues Bild, macht alles schneller und die Burg im Kampf zäher */
+export const BURG_NAMEN = ['Wehrhof', 'Kleine Burg', 'Feste Burg', 'Ritterburg', 'Große Burg', 'Königsburg'], BURG_PLUS = 0.05;
+export const BURG: Menge[] = [
+  { holz: 600, stein: 400 }, { stein: 8000, brett: 1500 }, { stein: 1e5, brett: 20000, muenze: 5000 }, { stein: 2e6, brett: 3e5, muenze: 2e5 }, { stein: 8e7, brett: 8e6, muenze: 1e7 },
+];
+
 /** Auf dem fertigen Grenzmal brennt das Leuchtfeuer, seine Stufen enden nie */
 export const FEUER_ANTEIL = 0.4, FEUER_WACHS = 5, FEUER_PLUS = 0.25, FEUER_STEIN = 0.1;
 export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number }

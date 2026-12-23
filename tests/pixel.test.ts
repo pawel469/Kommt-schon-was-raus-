@@ -2,6 +2,7 @@
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, STAEMME, WUCHS } from '../src/pixel/daten.ts';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
@@ -76,9 +77,9 @@ test('Regen kommt vor, hilft den Höfen und fällt nie im Winter; alte Spielstä
   const s = reich(); let n = 0; for (s.z.zeit = 0; s.z.zeit < 4800; s.z.zeit += 5) if (s.regen()) { n++; assert.equal(s.winter(), false); assert.equal(s.typKraft('hof') % 1.5, 0); } assert.ok(n > 40 && n < 500, 'Regen ' + n);
   const alt = JSON.parse(s.speichere()); for (const q of ['zaehl', 'erfolge', 'aufgabe', 'geschafft']) delete alt[q]; const t = lade(JSON.stringify(alt))!; assert.ok(t.global() > 0); t.sekunde();
 });
-test('Nacht kommt und geht weich, Häuser wachsen an vier Stufen', () => {
+test('Nacht kommt und geht weich, Häuser wachsen an sechs Stufen', () => {
   let dunkel = 0; for (let t = 0; t < 960; t++) { const n = nacht(t); assert.ok(n >= 0 && n <= 1); assert.ok(Math.abs(nacht(t + 1) - n) < 0.11, 'Sprung bei ' + t); if (n > 0) dunkel++; }
-  assert.ok(dunkel > 240 && dunkel < 400, 'dunkel ' + dunkel); assert.equal(nacht(0), 0); assert.deepEqual([1, 9, 10, 25, 50, 99, 100, 500].map(wuchs), [0, 0, 1, 2, 3, 3, 4, 4]);
+  assert.ok(dunkel > 240 && dunkel < 400, 'dunkel ' + dunkel); assert.equal(nacht(0), 0); assert.deepEqual([1, 2, 3, 8, 15, 25, 40, 59, 60, 500].map(wuchs), [0, 0, 1, 2, 3, 4, 5, 5, 6, 6]);
 });
 test('Leuchtfeuer erst nach dem Grenzmal, ohne Ende, und es bleibt auf der Insel', () => {
   const s = reich(); assert.notEqual(s.schuereFeuer(), null); while (s.malPreis()) assert.equal(s.baueMal(), null); s.z.ruhm = 1e12; const g = s.global(), e = s.ertrag();
@@ -327,3 +328,10 @@ test('Rabea zieht gegen dich, lässt sich abwehren und wechselt am Ende die Seit
 test('Naturwesen: wer das Spiel schließt, verliert dadurch nichts', () => {
   const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); s.stelleDich(); s.schritt(5); s.holeNach(4000); assert.equal(s.z.kampf!.tobt, false); assert.equal(s.z.kampf!.aus, false); s.stelleDich(); assert.equal(s.z.kampf!.weg, 0);
 });
+
+test('Burg: sechs Ausbaustufen, jede macht schneller und zäher, neu mit jeder Insel', () => {
+  const s = new Spiel(neuerStand(4)); assert.equal(s.z.burg, 0); assert.match(s.baueBurg()!, /reicht/); s.z.kampf = { nr: 0, tobt: false, leben: 9, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 6, a: 0 };
+  for (let i = 1; i < BURG_NAMEN.length; i++) { for (const w of WAREN) s.z.w[w] = 1e12; const g = s.global(), b = s.burgMax(), st = s.z.w.stein; assert.equal(s.baueBurg(), null); assert.equal(s.z.burg, i); assert.ok(s.global() > g && s.burgMax() > b && s.z.w.stein < st); assert.equal(s.z.kampf.burg, s.burgMax()); } assert.equal(s.burgPreis(), null); assert.match(s.baueBurg()!, /Prächtiger/);
+  assert.equal(lade(s.speichere())!.z.burg, 5); const alt = JSON.parse(s.speichere()); delete alt.burg; alt.mal = 3; assert.equal(lade(JSON.stringify(alt))!.z.burg, 3); s.z.kampf = null; s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 5), null); assert.equal(s.z.burg, 0);
+});
+test('Häuser wachsen sechsmal sichtbar, die Bilder kennen alle Völker', () => { assert.deepEqual(WUCHS.map((n) => wuchs(n)), [1, 2, 3, 4, 5, 6]); assert.equal(wuchs(2), 0); assert.ok(WUCHS.at(-1)! <= 60); assert.deepEqual(STAEMME.map((v) => volk(v.farbe)), [0, 1, 2, 3]); assert.equal(volk('#123456'), -1); });

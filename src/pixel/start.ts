@@ -5,7 +5,7 @@ import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from '.
 import type { Laut } from './klang.ts';
 import { freue, spieleSzene, tapeziere } from './szenen.ts';
 import { schichtVon } from './musik.ts';
-import { AUFGABEN, DEF, STAEMME, nacht, wuchs } from './daten.ts';
+import { AUFGABEN, BURG_NAMEN, DEF, STAEMME, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
 import { Spiel, kurz, lade } from './regeln.ts';
@@ -146,6 +146,7 @@ const los = (e: PointerEvent): void => { schlagen = false;
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(e.clientX, e.clientY, 2); return; } waehleProvinz(q); l.reiter = 'reich'; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); male(); return; } }
+  if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { l.reiter = 'bauen'; geraeusch('klick'); waehle(null); document.getElementById('inhalt')!.scrollTop = 0; return; }
   waehle(null);
 };
 c.addEventListener('pointerup', los); c.addEventListener('pointercancel', () => { halten = false; zieh = null; }); c.addEventListener('pointerleave', () => { welt.maus.da = false; welt.land = -1; }); c.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -196,6 +197,7 @@ document.addEventListener('click', (e) => {
   else if (d.werft) { if (!nein(s.kaufeAusbau(d.werft))) { geraeusch('kauf'); sichere(); } }
   else if (d.tu === 'lotse') { s.z.hafen.lotse = !s.z.hafen.lotse; geraeusch('klick'); }
   else if (d.tu === 'feuer') { if (!nein(s.schuereFeuer())) { geraeusch('feuer'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 44.5 * F, ['#ffd048', '#ff8a2f', '#fffbe0'], 40, 1.5); sichere(); } }
+  else if (d.tu === 'burg') { if (!nein(s.baueBurg())) { geraeusch('wachsen', 1, 0, 40); Ui.melde(`Deine Burg ist jetzt eine ${BURG_NAMEN[s.z.burg]}!`); welt.x = 46 * F; welt.y = 43 * F; welt.burgAb = welt.t; for (const x of [43.5, 45, 46.5]) welt.spritz(x * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', STAEMME[s.z.stamm]!.farbe], 24, 1.7); male(); sichere(); } }
   else if (d.tu === 'segen') segen();
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }

@@ -3,7 +3,7 @@ import { erobertText, feldzugZahl, kriegTafel, weltreichText } from './festtafel
 import { KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf } from './lehre.ts';
 import { titelText } from './titel.ts';
 import type { Eintrag, Seite } from './titel.ts';
-import { AUFGABEN, AUFGABE_MAL, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
+import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
 import { OHNE_WINTER } from './regeln.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
@@ -83,7 +83,7 @@ export function male(s: Spiel, l: Lage): void {
   setze('lage', bl); setze('fall', gastTafel(s) + fallTafel(s)); setze('unheil', wesenTafel(s) + kriegTafel(s) + unheilTafel(s));
 
   // Reiter mit der Zahl der Dinge, die gerade gehen
-  const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && s.arbeiter() + DEF[y].leute <= s.leute()).length, kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
+  const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && s.arbeiter() + DEF[y].leute <= s.leute()).length + (s.burgPreis() && s.reicht(s.burgPreis()!) && !(s.lehrzeit() < 1 && z.ziel < 4) ? 1 : 0), kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
   const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['erfolge', 'Erfolge', 0], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}">${reiterbild(id)}<span>${n}</span>${zahl(k)}</button>`).join('')); $('reiter').className = da.length > 8 ? 'viele neun' : da.length > 6 ? 'viele' : '';
   setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s, l));
@@ -93,15 +93,20 @@ export function male(s: Spiel, l: Lage): void {
 /** Was die Meisterschaft dieser Gebäudeart bringt */
 const meisterText = (s: Spiel, t: Typ): string => { const m = s.meister(t), p = Math.round((s.meisterKraft(t) - 1) * 100), st = s.startStufe(t); return m ? `+${p} %${t === 'haus' ? ' Leute' : ''}${st > 1 ? `, neue ab Stufe ${st}` : ''}` : 'noch keine'; };
 const meisterZeile = (s: Spiel, t: Typ): string => t === 'steinkreis' || !s.z.meister[t] ? '' : `<div class="meister" title="Meisterschaft bleibt für immer, auch nach einem Neuanfang. Jeder Bau und jede Stufe zählt."><b>Meister ${s.meister(t)}</b><div class="balken"><i style="width:${Math.floor(s.meisterWeg(t) * 100)}%"></i></div><span>${meisterText(s, t)}</span></div>`;
+/** Die Burg ausbauen: Bild von jetzt und Umriss der nächsten Stufe */
+function burgkarte(s: Spiel, farbe: string, winter: boolean): string {
+  const n = s.z.burg, p = s.burgPreis(); if (s.lehrzeit() < 1 && s.z.ziel < 4 && !n) return ''; const plus = (k: number): number => Math.round(k * BURG_PLUS * 100);
+  return `<div class="karte burg"><div class="burgbild"><img src="${url(burgbild(farbe, winter, 0, n))}" alt="">${p ? `<i>›</i><img class="bald" src="${url(burgbild(farbe, winter, 0, n + 1))}" alt="">` : ''}</div><h3>${BURG_NAMEN[n]}<span>Burg ${n + 1} von ${BURG_NAMEN.length}</span></h3><p>${n ? `Alles arbeitet ${plus(n)} % schneller, und die Burg hält ${plus(n)} % mehr aus. ` : ''}${p ? `Ausgebaut zur ${BURG_NAMEN[n + 1]}: ${plus(n + 1)} %.` : 'Prächtiger geht es nicht.'}</p>${p ? `<div class="knopfe"><button class="knopf breit" data-tu="burg" ${s.reicht(p) ? '' : 'disabled'}>Ausbauen ${preis(s, p)}</button></div>` : ''}</div>`;
+}
 function bauen(s: Spiel, l: Lage, farbe: string, winter: boolean): string {
-  const da = sichtbar(s), naechste = TYPEN.find((t) => !s.offen(t) && s.bekannt(t)); let h = '';
+  const da = sichtbar(s), naechste = TYPEN.find((t) => !s.offen(t) && s.bekannt(t)); const burg = burgkarte(s, farbe, winter); let h = s.burgPreis() ? burg : '';
   da.forEach((t) => {
     const d = DEF[t], n = s.zahl(t), p = s.preis(t), voll = !!d.hoechstens && n >= d.hoechstens, leute = s.arbeiter() + d.leute <= s.leute(); const hs = s.z.haeuser.filter((x) => x.typ === t), min = hs.reduce<Haus | null>((a, x) => (!a || x.st < a.st ? x : a), null);
     h += `<div class="karte bau"><img style="background-image:url(${boden(winter, d.lage === 'wasser')})" src="${url(hausbild(t, farbe, winter))}" alt=""><h3>${d.name}<span>${n ? n + '×' : 'neu'}</span></h3><p>${d.text}</p>${meisterZeile(s, t)}<div>${voll ? '<span class="klein">Steht schon</span>' : leute ? preis(s, p) : '<span class="preis fehlt">Leute fehlen: Wohnhaus bauen</span>'}</div>`
       + `<div class="knopfe">${voll ? '' : `<button class="knopf breit" data-bau="${t}" ${s.reicht(p) && leute ? '' : 'disabled'}>${l.bau === t ? 'Platz wählen …' : 'Bauen'}</button>`}${min && t !== 'steinkreis' ? `<button class="knopf zwei breit" data-stufe="${t}" title="Wertet das niedrigste Gebäude dieser Art auf" ${min.st < s.hoechstStufe() && s.reicht(s.stufenPreis(min)) ? '' : 'disabled'}>${min.st < s.hoechstStufe() ? `Stufe ${min.st + 1} ${preis(s, s.stufenPreis(min))}` : 'Höchste Stufe'}</button>` : ''}</div></div>`;
   });
   if (naechste) h += `<div class="karte bau zu"><img src="${url(hausbild(naechste, farbe, false))}" alt=""><h3>Noch verborgen</h3><p>Baue zuerst: ${DEF[DEF[naechste].nach!].name}</p></div>`;
-  return h;
+  return s.burgPreis() ? h : h + burg;
 }
 function wissen(s: Spiel): string {
   const offen = FORSCHUNG.filter((f) => s.forschbar(f.id)).slice(0, 7), fertig = FORSCHUNG.filter((f) => s.z.forsch.includes(f.id)), alle = FORSCHUNG.filter((f) => s.forschDa(f.id)).length;
@@ -194,7 +199,7 @@ export function melde(text: string, nein = false): void { const m = $('meldungen
 let aufWahl = 0, inselWahl = '';
 export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'); d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus(); }
 export const offenerDialog = (): boolean => $('dialog').className === 'auf';
-const staemme = (): string => `<div class="staemme">${STAEMME.map((v, i) => `<button data-w="stamm${i}" class="${aufWahl === i ? 'an' : ''}"><img src="${url(burgbild(v.farbe, false, 0))}" alt=""><b>${v.name}</b>${v.text}</button>`).join('')}</div>`;
+const staemme = (): string => `<div class="staemme">${STAEMME.map((v, i) => `<button data-w="stamm${i}" class="${aufWahl === i ? 'an' : ''}"><img src="${url(burgbild(v.farbe, false, 0, 4))}" alt=""><b>${v.name}</b>${v.text}</button>`).join('')}</div>`;
 export function willkommen(start: number, fertig: (stamm: number, lehre: boolean) => void, zurueck: () => void): void {
   aufWahl = start; let lehre = true; const zeig = (): void => dialog(`<h2 class="mittig">Ein neuer Anfang</h2><p style="text-align:center">Eine leere Insel, ein Beil und ein paar Bäume. Welches Volk führst du?</p>${staemme()}<div class="einfuehrung"><button data-w="mit" class="${lehre ? 'an' : ''}">${marthe()}<span><b>Mit Einführung</b>Marthe erklärt die erste Insel Schritt für Schritt</span></button><button data-w="ohne" class="${lehre ? '' : 'an'}"><span><b>Ohne Einführung</b>Du kennst dich aus und findest alles selbst</span></button></div><div class="mitte"><button class="knopf" data-w="los">Los geht’s</button><button class="knopf zwei" data-w="nein">Zurück</button></div>`, (w) => { if (w === 'los') { dialog(null); fertig(aufWahl, lehre); return; } if (w === 'nein') { dialog(null); zurueck(); return; } if (w === 'mit' || w === 'ohne') lehre = w === 'mit'; else aufWahl = +w.slice(5); zeig(); }); zeig();
 }
