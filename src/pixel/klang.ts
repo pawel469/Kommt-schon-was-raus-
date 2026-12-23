@@ -162,12 +162,16 @@ export class Klangwerk {
       case 'kristallhuette': for (let i = 0; i < 3; i++) this.glocke(this.hz(14 + LEITER[(i * 2) % 5]!) , t + i * 0.2, 0.016 * g, z); break;
       case 'badehaus': for (let i = 0; i < 4; i++) this.piep((300 + i * 60) * p, 700, 0.07, 0.025 * g, t + i * 0.12, z); break;
       case 'taucher': this.zisch(600, 0.8, 0.35, 0.16 * g, t, z, 'lowpass'); for (let i = 0; i < 4; i++) this.piep(380 + i * 90, 760 + i * 90, 0.06, 0.02 * g, t + 0.3 + i * 0.08, z); break;
+      case 'jagdhuette': this.piep(330 * p, 240 * p, 0.1, 0.05 * g, t, z, 'triangle'); this.zisch(2200, 2, 0.12, 0.06 * g, t + 0.06, z, 'bandpass', 0.02); klopf(260 * p, 0.09, 0.42); break;
+      case 'leuchtturm': this.glocke(392 * p, t, 0.03 * g, z); this.zisch(500, 0.6, 0.9, 0.1 * g, t + 0.2, z, 'lowpass', 0.4); break;
+      case 'windmuehle': for (let i = 0; i < 3; i++) { this.zisch(420 * p, 0.8, 0.3, 0.1 * g, t + i * 0.42, z, 'bandpass', 0.14); klopf(300 * p, 0.06, i * 0.42 + 0.2); } break;
+      case 'runenschmiede': for (let i = 0; i < 2; i++) { this.piep(980 * p, 960 * p, 0.35, 0.03 * g, t + i * 0.5, z); this.zisch(3000, 3, 0.03, 0.08 * g, t + i * 0.5, z); } this.glocke(this.hz(16), t + 0.9, 0.018 * g, z); break;
       case 'traeger': for (let i = 0; i < 4; i++) this.zisch(320, 1, 0.05, 0.08 * g, t + i * 0.19, z, 'lowpass'); break;
     }
   }
 }
 const LEITER = [0, 1, 2, 4, 5, 7, 5, 4, 2, 1]; // steigt beim schnellen Sammeln an und fällt wieder
-export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmelze', 'kaserne', 'kohlemine', 'erzmine', 'hof', 'backhaus', 'fischer', 'markt', 'traeger', 'schaeferei', 'weberei', 'koehler', 'lehmgrube', 'ziegelei', 'glashuette', 'goldmine', 'goldschmied', 'stahlwerk', 'kristallhuette', 'badehaus', 'taucher']);
+export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmelze', 'kaserne', 'kohlemine', 'erzmine', 'hof', 'backhaus', 'fischer', 'markt', 'traeger', 'schaeferei', 'weberei', 'koehler', 'lehmgrube', 'ziegelei', 'glashuette', 'goldmine', 'goldschmied', 'stahlwerk', 'kristallhuette', 'badehaus', 'taucher', 'jagdhuette', 'leuchtturm', 'windmuehle', 'runenschmiede']);
 
 // ---------- Das eine Klangwerk des Spiels ----------
 let werk: Klangwerk | null = null, live: AudioContext | null = null;

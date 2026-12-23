@@ -148,7 +148,7 @@ export class Bildwelt {
   }
   private ziel(f: Figur): void {
     const h = f.haus, d = DEF[h.typ]; f.stufe = (f.stufe + 1) % 2; const tuer = (): void => { f.zx = (h.x + 0.5 + Math.random()) * F; f.zy = (h.y + 2) * F + 3; };
-    if (f.stufe === 0) { f.was = d.lage ? Object.keys(d.raus!)[0] as Ware : f.was && h.typ === 'traeger' ? null : d.rein ? Object.keys(d.rein)[0] as Ware : null; tuer(); return; }
+    if (f.stufe === 0) { f.was = d.lage && d.raus ? Object.keys(d.raus)[0] as Ware : f.was && h.typ === 'traeger' ? null : d.rein ? Object.keys(d.rein)[0] as Ware : null; tuer(); return; }
     f.was = null; // hinaus: zum Rohstoff, zur Burg oder zu einem Nachbarn
     if (d.lage && Math.random() < 0.7) {
       for (let v = 0; v < 24; v++) { const x = h.x - 4 + ((Math.random() * 10) | 0), y = h.y - 4 + ((Math.random() * 10) | 0); if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1) continue; const n = this.s.karte.natur[y * B + x]!, b = this.s.karte.boden[y * B + x]!;
@@ -196,7 +196,7 @@ export class Bildwelt {
       if (z.feuer) { const h = 9 + Math.min(12, z.feuer) * 1.3; for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.78], ['#ffd048', 0.52], ['#fffbe0', 0.26]] as const) { g.fillStyle = f; for (let y = 0; y < h * k; y++) { const q = y / (h * k), b = Math.max(1, Math.round((1 - q) * (4 + Math.min(12, z.feuer) * 0.35) * k * (0.8 + Math.sin(q * 3.1) * 0.6))), o = Math.round(Math.sin(this.t * 7 + y * 0.6) * q * 2); g.fillRect(48 * F - b + o, 48 * F - fy - y, b * 2, 1); } } }
     });
     for (const h of z.haeuser) {
-      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0, wuchs(h.st)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
+      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? h.typ === 'windmuehle' ? Math.floor(this.t * 6 + h.id) % 4 : Math.floor(this.t * 4 + h.id) % 2 : 0, wuchs(h.st)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
       leg(h.y + 1, () => {
         const X = h.x * F - 1, Y = (h.y + 2) * F + 1 - hb; g.fillStyle = '#1a203040'; g.fillRect(X + 4, Y + hb - 4, 32, 5);
         if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + hb - hb * k, 34 * (2 - k), hb * k); } else g.drawImage(z.kaputt[h.id] ? kaputtbild(b) : b, X, Y);
@@ -282,7 +282,7 @@ export class Bildwelt {
     d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.fillStyle = `rgb(${f.join()})`; d.fillRect(0, 0, lb, lh); d.globalCompositeOperation = 'lighter';
     const an = Math.max(0, (k - 0.35) / 0.65), licht = (x: number, y: number, r: number, farbe: string, hell = 1): void => { if (x < x0 - r || y < y0 - r || x > x0 + lb + r || y > y0 + lh + r) return; d.globalAlpha = Math.min(1, an * hell * (0.93 + Math.sin(this.t * 5 + x) * 0.07)); d.drawImage(Bi.schein(r, farbe), Math.round(x - x0 - r), Math.round(y - y0 - r)); };
     if (an) {
-      for (const h of s.z.haeuser) { const w = wuchs(h.st), x = (h.x + 1) * F, y = (h.y + 2) * F; if (h.typ === 'steinkreis') licht(x, y - 14, 34, '#5fd4f0'); else if (h.typ === 'kristallhuette') licht(x, y - 14, 32, '#b07aff'); else if (h.typ === 'schmelze' || h.typ === 'stahlwerk') licht(x + 8, y - 8, 36, '#ff9a4a'); else licht(x, y - 11, 24 + w * 3, '#ffc46a', h.typ === 'haus' || h.typ === 'backhaus' ? 1 : 0.8); if (w >= 2) licht(x, y - 26 - (w > 3 ? 8 : 0), 18, '#ffc46a', 0.8); }
+      for (const h of s.z.haeuser) { const w = wuchs(h.st), x = (h.x + 1) * F, y = (h.y + 2) * F; if (h.typ === 'steinkreis') licht(x, y - 14, 34, '#5fd4f0'); else if (h.typ === 'leuchtturm') licht(x + 6, y - 34 - w * 4, 54, '#ffe9a0'); else if (h.typ === 'kristallhuette' || h.typ === 'runenschmiede') licht(x, y - 14, 32, '#b07aff'); else if (h.typ === 'schmelze' || h.typ === 'stahlwerk') licht(x + 8, y - 8, 36, '#ff9a4a'); else licht(x, y - 11, 24 + w * 3, '#ffc46a', h.typ === 'haus' || h.typ === 'backhaus' ? 1 : 0.8); if (w >= 2) licht(x, y - 26 - (w > 3 ? 8 : 0), 18, '#ffc46a', 0.8); }
       if (s.z.insel === 'grotte' || s.z.insel === 'feuer' || s.z.feld) { // Kristalle und Lava leuchten von selbst
         const mein = new Set(s.z.land); for (let y = Math.max(0, Math.floor(y0 / F) - 1); y < Math.min(B, (y0 + lh) / F + 1); y++) for (let x = Math.max(0, Math.floor(x0 / F) - 1); x < Math.min(B, (x0 + lb) / F + 1); x++) { const lava = s.gegend('feuer', x, y); if (!lava && !s.gegend('grotte', x, y)) continue; const i = y * B + x, n = s.karte.natur[i]!, p = stueckVon(x, y); if (zufall(x, y, 33) > (lava ? 0.25 : 0.7) || !(mein.has(p) || s.kaufbar(p))) continue; if (lava ? s.karte.boden[i]! <= FLACH : n && n !== BLUME && !s.hausAuf(x, y) && !s.leerBis(x, y)) licht(x * F + 8, y * F + 4, lava ? 30 : 17, lava ? '#ff8a3a' : n === EICHE ? '#a87af0' : n === TANNE ? '#4fd0e0' : '#e080d0', 0.75); }
       }

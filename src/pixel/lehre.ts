@@ -1,4 +1,5 @@
 // Die erste Insel ist die Lehrzeit: Marthe erklärt jeden Schritt, und mit jedem Ziel arbeiten die Leute schneller
+import { gabeDa } from './volksgabe.ts';
 import type { Spiel } from './regeln.ts';
 
 /** So viele Ziele lang dauert die Lehrzeit: bis zum Grundstein des Grenzmals */
@@ -49,6 +50,7 @@ export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] =
   { id: 'hirsch', wenn: (s) => !!s.z.hirsch, text: 'Da läuft ein goldener Hirsch! Klick ihn an, bevor er weg ist. Er schenkt dir einen Korb voll Waren.' },
   { id: 'erfolg', wenn: (s) => s.z.erfolge.length > 0, text: 'Dein erster Erfolg! Jeder macht alles ein bisschen schneller, und zwar für immer.' },
   { id: 'segen', wenn: (s) => s.zahl('steinkreis') > 0, text: 'Am Steinkreis kannst du den Segen rufen, oben rechts oder mit der Leertaste. Eine Weile geht dann alles viel schneller.' },
+  { id: 'gabe', wenn: (s) => gabeDa(s), text: 'Dieses Gebäude kann nur dein Volk! Es weckt eine Gabe. Ruf sie oben rechts oder mit der Taste G, alle vier Minuten geht das wieder.' },
   { id: 'unheil', wenn: (s) => !!s.z.unheil, text: 'Unheil! Auf der ersten Insel lässt es sich noch nicht aufhalten, aber jeder Klick mildert den Schaden. Kein Haus geht je verloren. Echten Schutz gibt es später für Grenzsteine.' },
   { id: 'neu', wenn: (s) => s.z.lauf === 1 && s.ertrag() >= 5, text: 'Geht es nur noch zäh voran? Dann fang unter „Grenze“ neu an. Du lässt die Insel zurück, bekommst aber Grenzsteine, und deren Vorteile bleiben für immer. So wird jede Insel schneller als die letzte.' },
   { id: 'erbe', wenn: (s) => s.z.lauf > 1, text: 'Eine frische Insel! Gib zuerst deine Grenzsteine aus: „Alter Segen“ macht alle Arbeit schneller. Du wirst sehen, wie flott es diesmal geht.' },

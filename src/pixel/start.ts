@@ -5,7 +5,7 @@ import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from '.
 import type { Laut } from './klang.ts';
 import { freue, spieleSzene, tapeziere } from './szenen.ts';
 import { schichtVon } from './musik.ts';
-import { AUFGABEN, BURG_NAMEN, DEF, STAEMME, nacht, wuchs } from './daten.ts';
+import { AUFGABEN, BURG_NAMEN, DEF, STAEMME, WNAME, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
 import { Spiel, kurz, lade } from './regeln.ts';
@@ -21,6 +21,7 @@ import { dingBei, dingort, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
 import { hinweis } from './hilfe.ts';
+import { gabeDa, gabeVon, rufeGabe } from './volksgabe.ts';
 import * as Ui from './oberflaeche.ts';
 import { waehleInsel } from './reichtafel.ts';
 
@@ -102,6 +103,13 @@ let gesperrt = false; const sichere = (): void => { if (!seite && !gesperrt && !
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
 function waehle(h: Haus | null): void { l.wahl = welt.wahl = h; male(); }
 function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
+function gabe(): void {
+  if (nein(rufeGabe(s, (m, orte) => {
+    const farbe = STAEMME[s.z.stamm]!.farbe; for (const [x, y] of orte.slice(0, 60)) { welt.ruettle(y * B + x); welt.spritz(x * F + 8, y * F + 4, [farbe, '#ffd048', '#ffffff'], orte.length > 25 ? 5 : 12); }
+    const o = orte[(orte.length / 2) | 0] ?? [45, 44]; Object.entries(m).forEach(([w, n], i) => welt.sage(o[0] * F + 8, o[1] * F - 8 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a', true));
+    Ui.melde(gabeVon(s).sagt + (Object.keys(m).length ? ': ' + Object.entries(m).map(([w, n]) => `+${kurz(n)} ${WNAME[w as Ware]}`).join(', ') : ''));
+  }))) return; geraeusch('segen'); male(); sichere();
+}
 function segen(): void { if (nein(s.rufeSegen())) return; geraeusch('segen'); Ui.melde('Der Segen wirkt: dreifache Arbeit'); male(); }
 let folge = 0, zuletzt = 0; // wer schnell sammelt, hört die Töne steigen
 function sammle(x: number, y: number): boolean {
@@ -158,6 +166,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return; tasten.add(e.code);
   if (e.code === 'Escape') { if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
   else if (e.code === 'KeyM') stumm();
+  else if (e.code === 'KeyG' && gabeDa(s)) gabe();
   else if (e.code === 'KeyU' && l.wahl) werteAuf(l.wahl, 1);
   else if (e.code === 'Space' && !(e.target as Element).closest('button') && s.zahl('steinkreis')) { e.preventDefault(); segen(); }
   else if (/^Digit[1-9]$/.test(e.code)) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
@@ -173,7 +182,7 @@ function wehreAb(x: number, y: number): void { s.wehreAb(); geraeusch('helfen', 
 /** Mit anpacken, solange Unheil tobt */
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
-function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein('Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
+function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein(DEF[t].hoechstens! > 1 ? `Mehr als ${DEF[t].hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Knöpfe ----------
 document.addEventListener('click', (e) => {
@@ -199,6 +208,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'feuer') { if (!nein(s.schuereFeuer())) { geraeusch('feuer'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 44.5 * F, ['#ffd048', '#ff8a2f', '#fffbe0'], 40, 1.5); sichere(); } }
   else if (d.tu === 'burg') { if (!nein(s.baueBurg())) { geraeusch('wachsen', 1, 0, 40); Ui.melde(`Deine Burg ist jetzt eine ${BURG_NAMEN[s.z.burg]}!`); welt.x = 46 * F; welt.y = 43 * F; welt.burgAb = welt.t; for (const x of [43.5, 45, 46.5]) welt.spritz(x * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', STAEMME[s.z.stamm]!.farbe], 24, 1.7); male(); sichere(); } }
   else if (d.tu === 'segen') segen();
+  else if (d.tu === 'gabe') gabe();
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }

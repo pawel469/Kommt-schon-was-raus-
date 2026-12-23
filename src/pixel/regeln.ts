@@ -15,6 +15,7 @@ import type { Hafen } from './hafen.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import { FAELLE, FALL_DAUER, KONTOR, KRONE_MAL, KUNDEN, REICH_PLUS, STERN_PLUS, inselVon } from './reich.ts';
 import type { Auftrag, Fall, Folge, Insel } from './reich.ts';
+import { lotsenlicht, volkskraft } from './volksgabe.ts';
 import { DAUER, HEILT, HILFT, UNHEIL, UNHEIL_PLUS, VORWARNUNG, unheilVon } from './unheil.ts';
 
 export interface Haus { id: number; typ: Typ; x: number; y: number; st: number }
@@ -103,7 +104,7 @@ export class Spiel {
   angeschlossen(id: string): boolean { return this.z.reich.includes(id); }
   erreichbar(q: Insel): boolean { return q.nach.every((id) => this.angeschlossen(id)); }
   /** Neue Gebäude kennt man dort, wo sie herkommen, und überall, sobald die Insel zum Reich gehört */
-  bekannt(t: Typ): boolean { const i = DEF[t].insel; return !i || this.da(i) || this.angeschlossen(i); }
+  bekannt(t: Typ): boolean { const i = DEF[t].insel, v = DEF[t].volk; if (v !== undefined && v !== this.z.stamm) return false; return !i || this.da(i) || this.angeschlossen(i); }
   forschDa(id: string): boolean { const a = FORSCHUNG.find((q) => q.id === id)!.ab; return !a || this.bekannt(a); }
   hoechstStufe(): number { return this.da('moor') ? 25 : Infinity; }
   /** Auf dem Feuerberg: 0 ruhig, 1 es bebt, 2 danach glüht alles */
@@ -382,7 +383,7 @@ export class Spiel {
   // ---------- Handlungen ----------
   baue(t: Typ, x: number, y: number): Antwort {
     const d = DEF[t]; if (!this.offen(t)) return 'Noch nicht freigeschaltet';
-    if (d.hoechstens && this.zahl(t) >= d.hoechstens) return 'Davon gibt es nur eines';
+    if (d.hoechstens && this.zahl(t) >= d.hoechstens) return d.hoechstens > 1 ? `Mehr als ${d.hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines';
     const g = this.baubar(t, x, y); if (g) return g;
     if (this.arbeiter() + d.leute > this.leute()) return 'Dir fehlen Leute: Baue ein Wohnhaus';
     const p = this.preis(t); if (!this.reicht(p)) return 'Das reicht noch nicht';
@@ -410,7 +411,7 @@ export class Spiel {
     for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = this.brutto(w) * sek * 0.6; if (q > 0) m[w] = q; }
     return m;
   }
-  private brutto(w: Ware): number { let s = 0; for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (r) s += r * this.kraft(h); } return s; }
+  brutto(w: Ware): number { let s = 0; for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (r) s += r * this.kraft(h); } return s; }
   forschbar(id: string): boolean { const f = FORSCHUNG.find((q) => q.id === id)!; return this.forschDa(id) && !this.z.forsch.includes(id) && (!f.nach || this.z.forsch.includes(f.nach)) && (!f.ab || this.zahl(f.ab) > 0); }
   erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return 'Noch nicht möglich'; if (!this.reicht(f.kosten)) return 'Das reicht noch nicht'; this.zahle(f.kosten); this.z.forsch.push(id); return null; }
   malStufen(): number { return this.insel()?.stufen ?? GRENZMAL.length; }
@@ -431,7 +432,7 @@ export class Spiel {
   ausbau(id: string): number { return this.z.hafen.ausbau[id] ?? 0; }
   schiffe(): number { return 1 + this.ausbau('schiff'); }
   /** Dauer einer Fahrt in Sekunden */
-  reiseDauer(i: number): number { return REISEN[i]!.min * 60 * 0.85 ** this.ausbau('segel'); }
+  reiseDauer(i: number): number { return REISEN[i]!.min * 60 * 0.85 ** this.ausbau('segel') * lotsenlicht(this); }
   reiseOffen(i: number): boolean { return (this.z.zaehl.fahrt ?? 0) >= REISEN[i]!.ab; }
   /** Proviant: ein Teil dessen, was in der Zeit entsteht, wenigstens ein Grundstock */
   reisePreis(i: number): Menge { const q = REISEN[i]!, m: Menge = {}; for (const w of q.braucht) m[w] = Math.max((w === 'eisen' || w === 'staerke' ? 5 : 40) * q.min, this.brutto(w) * q.min * 60 * 0.1); return runde(m); }
@@ -489,7 +490,7 @@ export class Spiel {
   }
   stufenKraft(st: number): number { let k = st; for (const m of MARKEN) if (st >= m) k *= 2; return k; }
   typKraft(t: Typ): number {
-    let k = STAEMME[this.z.stamm]!.mal[t] ?? 1; for (const f of FORSCHUNG) if (f.mal?.[t] && this.z.forsch.includes(f.id)) k *= f.mal[t]!;
+    const w = DEF[t].wie ?? t; let k = (STAEMME[this.z.stamm]!.mal[w] ?? 1) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
     if (t === 'hof' && this.regen()) k *= 1.5; k *= this.schub(t) * this.meisterKraft(t);
     switch (this.z.insel) {
       case 'bluete': if (t === 'hof' || t === 'schaeferei') k *= 2; break; case 'wald': if (t === 'holzfaeller') k *= 2; break; case 'duenen': if (t === 'markt') k *= 3; else if (t === 'hof') k /= 2; break;
@@ -520,7 +521,7 @@ export class Spiel {
   }
   perlenJeMinute(h: Haus): number { return (0.2 + 0.06 * Math.sqrt(h.st)) * this.meisterKraft('taucher'); }
   /** Verarbeiter dürfen einen Vorrat nie ganz leeren, wenn du etwas ansparst: ein Teil bleibt je Schritt liegen */
-  private anteil(w: Ware, t: Typ): number { return w === 'brot' && t !== 'markt' ? 0.8 : w === 'holz' || w === 'brot' || w === 'brett' || (w === 'eisen' && t === 'stahlwerk') || (w === 'glas' && t === 'goldschmied') || (w === 'stein' && t === 'glashuette') || (w === 'kohle' && t !== 'schmelze') ? 0.35 : 1; }
+  private anteil(w: Ware, t: Typ): number { return w === 'brot' && t !== 'markt' ? 0.8 : w === 'holz' || w === 'brot' || w === 'brett' || (w === 'eisen' && (t === 'stahlwerk' || t === 'runenschmiede')) || (w === 'glas' && t === 'goldschmied') || (w === 'stein' && t === 'glashuette') || (w === 'kohle' && t !== 'schmelze') ? 0.35 : 1; }
   /** Läuft einmal je Sekunde: Hirsch und Baumeister */
   sekunde(): void {
     if (this.z.kampf?.aus) return;

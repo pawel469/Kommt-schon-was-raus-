@@ -3,6 +3,7 @@ import { FACH, HOLZW, STEINW, dach, fenster as fensterV, haube, maleBurg, mische
 import type { Wand } from './baustil.ts';
 import type { Typ, Ware } from './daten.ts';
 import { zufall } from './karte.ts';
+import { volkshaus } from './volksbild.ts';
 
 const RAND = '#2a1b26';
 export const leinwand = (b: number, h: number): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
@@ -98,8 +99,8 @@ const kamin = (m: Maler, x: number, y: number, winter: boolean): void => { m.r(x
 const staemme = (m: Maler, x: number, y: number, n = 3): void => { for (let i = 0; i < n; i++) { const a = x + (i % 2) * 2, b = y - i * 3; m.r(a, b, 9, 3, '#9a5f32').r(a, b, 9, 1, '#c08047').r(a, b + 2, 9, 1, '#6b3f22').r(a, b, 2, 3, '#eec98a').p(a, b + 1, '#c99350'); } };
 const fass = (m: Maler, x: number, y: number): void => { m.r(x, y, 6, 7, '#a5683a').r(x, y, 1, 7, '#cf9257').r(x + 5, y, 1, 7, '#6f4229').r(x, y + 1, 6, 1, '#5b6076').r(x, y + 5, 6, 1, '#5b6076').r(x + 1, y, 4, 1, '#6f4229'); };
 /** Ein Gebäude. gr ist die Wuchsstufe 0 bis 6: 0 schlicht, 1 bunt mit Laterne, 2 Gaube und Firstschmuck, 3 zweites Stockwerk, 4 Türmchen, 5 drittes Stockwerk und Fahne, 6 vergoldet */
-export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0, gr = 0): HTMLCanvasElement => merke('h' + t + farbe + winter + bild + '.' + gr, () => {
-  const v = volk(farbe), wand = (m: Maler, x: number, y: number, b: number, h: number, w: Wand): void => wandV(m, x, y, b, h, w, v), tuer = (m: Maler, x: number, y: number): void => tuerV(m, x, y, v), fenster = (m: Maler, x: number, y: number): void => fensterV(m, x, y, v, gr >= 6);
+export const hausbild = (t: Typ, farbe: string, winter: boolean, phase = 0, gr = 0): HTMLCanvasElement => merke('h' + t + farbe + winter + phase + '.' + gr, () => {
+  const v = volk(farbe), bild = phase & 1, wand = (m: Maler, x: number, y: number, b: number, h: number, w: Wand): void => wandV(m, x, y, b, h, w, v), tuer = (m: Maler, x: number, y: number): void => tuerV(m, x, y, v), fenster = (m: Maler, x: number, y: number): void => fensterV(m, x, y, v, gr >= 6);
   const OB = gr ? 38 : 8, e = gr >= 5 ? 18 : gr >= 3 ? 9 : 0, m = new Maler(34, 46 + OB); m.g.translate(0, OB); // e: so viel höher ist das Haus
   /** Dach samt neuem Stockwerk darunter */
   const oben = (m: Maler, x: number, y: number, b: number, h: number, f: string, wi: boolean, sch: number, saat: number, art: Wand): void => {
@@ -144,6 +145,7 @@ export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0, gr = 
     case 'kristallhuette': wand(m, 4, 28, 20, 13, STEINW); oben(m, 2, 16, 24, 13, '#6a4fb0', w, 3, 19, STEINW); tuer(m, 7, 32); fenster(m, 16, 31); for (const [x, y, h] of [[24, 26, 15], [28, 20, 21], [21, 34, 7]] as const) { m.r(x + 1, y, 2, 2, '#ffffff').r(x, y + 2, 4, h - 2, '#b07aff').r(x, y + 2, 1, h - 2, '#f0dcff').r(x + 3, y + 2, 1, h - 2, '#5a34a0'); if (bild) m.p(x + 1, y + 4, '#ffffff'); } break;
     case 'badehaus': wand(m, 3, 28, 28, 13, STEINW); oben(m, 1, 15, 32, 14, '#8fc4dc', w, 5, 20, STEINW); m.r(12, 31, 11, 10, '#2f6a8a').ball(17.5, 38, 6, 3, ['#d4f8ff', '#6fd0e2', '#3f98c0']).p(14 + bild * 2, 34, '#ffffff').p(19 - bild, 33, '#ffffff').p(17, 31 + bild, '#ffffff'); for (const x of [5, 26]) m.r(x, 32, 4, 8, '#ffffff').r(x, 34, 4, 1, '#e8503a').r(x, 37, 4, 1, '#e8503a'); m.r(14, 9 - e, 7, 7, '#e6dcc4').r(14, 9 - e, 7, 1, '#ffffff').r(16, 11 - e, 3, 3, '#6fd0e2'); break;
     case 'taucher': wand(m, 3, 26, 17, 13, HOLZW); oben(m, 1, 13, 21, 14, '#ff8a5a', w, 3, 21, HOLZW); tuer(m, 6, 30); m.r(2, 39, 30, 2, '#b98349').r(2, 41, 30, 1, '#6f4229').ball(26, 32, 5.5, 5.5, ['#ffe07a', '#d8a03f', '#8a5a24']).ball(26, 32, 3, 3, ['#d4f8ff', '#6fb8d0', '#3a6f90']).r(22, 37, 9, 2, '#b07a30').p(20 + bild, 24, '#c4f4fa').p(24, 22 - bild, '#c4f4fa'); m.ball(14, 38, 2, 1.6, ['#ffffff', '#e4dcf4', '#a99ac8']); break;
+    case 'jagdhuette': case 'leuchtturm': case 'windmuehle': case 'runenschmiede': volkshaus(m, t, { farbe, winter, phase, gr, e, v, wand, tuer, fenster, oben }); break;
     case 'steinkreis': m.ball(17, 32, 15, 9, w ? ['#ffffff', '#e4eef8', '#bcd0e4'] : ['#c4b088', '#a8936c', '#7f6b54'], 0.3, 2); for (const [x, y, h] of [[4, 18, 15], [12, 12, 15], [21, 12, 15], [27, 19, 14]] as const) { m.r(x, y, 5, h, '#a9a4a6').r(x, y, 1, h, '#e0dcd0').r(x + 4, y, 1, h, '#6e6876').r(x, y, 5, 1, w ? '#fff' : '#d6cfc4'); m.r(x + 2, y + 4, 1, 5, bild ? '#c8fbff' : '#5fd4e8').p(x + 1, y + 6, '#5fd4e8'); } m.ball(17, 29, 4.4, 5, bild ? ['#ffffff', '#a8f4ff', '#4ab8dc'] : ['#e4fdff', '#6fe0f2', '#2f94bc']); for (const x of [7, 23]) m.r(x, 33, 5, 8, '#b3aba0').r(x, 33, 1, 8, '#e8e4d8').r(x + 4, 33, 1, 8, '#6e6876'); break;
   }
   if (gr >= 1 && t !== 'steinkreis') { // Laterne und Blumen

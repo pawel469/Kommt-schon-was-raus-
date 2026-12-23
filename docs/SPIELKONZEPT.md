@@ -21,6 +21,12 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Jedes weitere Gebäude einer Art kostet 1,9-mal so viel, jede Stufe 1,27-mal so viel.
 - Satte Leute arbeiten anderthalbmal so schnell. Hunger bremst nur, er bestraft nicht.
 - Steinkreis: 30 Sekunden dreifache Arbeit, danach Pause. Goldener Hirsch: kurz da, Anklicken bringt viel.
+- **Volksgebäude und Volksgabe:** Jedes Volk hat ein Gebäude, das nur es selbst bauen kann, höchstens dreimal. Steht es, gibt es einen Knopf (Taste G) für die Gabe, danach vier Minuten Pause. Regeln in `src/pixel/volksgabe.ts`, Bilder in `src/pixel/volksbild.ts`.
+  - Rotbuchen: Jagdhütte (Nahrung und Wolle ohne Zutaten). Ruf des Waldes: alle Bäume auf eigenem Land geben sofort Holz.
+  - Blauwasser: Leuchtturm (Fischer und Märkte 1 % schneller je Stufe, Schiffe bis zu 25 % früher zurück). Großer Fang: sofort Nahrung und Münzen, mit Hafen eine Perle.
+  - Goldähren: Windmühle (viel Brot aus Korn). Erntefest: 60 Sekunden doppelte Arbeit für Höfe, Backhäuser und Windmühlen.
+  - Heidekraut: Runenschmiede (Stärke aus Eisen und Kohle, Minen 1 % schneller je Stufe). Tiefenschlag: sofort Kohle, Erz und Gold für eine Minute Arbeit.
+  - Ziele, Wünsche und Aufträge verlangen nie ein Volksgebäude.
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.

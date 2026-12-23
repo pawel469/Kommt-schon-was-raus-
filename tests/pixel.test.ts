@@ -2,14 +2,15 @@
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, STAEMME, WUCHS } from '../src/pixel/daten.ts';
-import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
+import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, WUCHS } from '../src/pixel/daten.ts';
+import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, STAEMME, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { GAESTE, richtung } from '../src/pixel/gast.ts'; import type { Besuch } from '../src/pixel/gast.ts'; import { LEHREN, LEHRZIELE, RUFE, ruf } from '../src/pixel/lehre.ts'; import { abbild, schau, schaudorf, titelText } from '../src/pixel/titel.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
+import { FEST_DAUER, GABEN, GABE_PAUSE, eigenbau, gabeDa, gabeWarten, lotsenlicht, rufeGabe } from '../src/pixel/volksgabe.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
@@ -19,7 +20,7 @@ import { BESTEN, FESTLAND, HEIMAT, PROVINZEN, festung, provinzVon, stuecke } fro
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
 const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
 function mehrLand(s: Spiel, t: Typ): void { for (let v = 0; v < 40 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e15; } }
-function pflanze(s: Spiel): void { for (const w of WAREN) s.z.w[w] = 1e15; for (const t of TYPEN) { while (t !== 'haus' && s.arbeiter() + DEF[t].leute > s.leute()) { mehrLand(s, 'haus'); const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); } mehrLand(s, t); const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
+function pflanze(s: Spiel): void { for (const w of WAREN) s.z.w[w] = 1e15; for (const t of TYPEN.filter((q) => s.bekannt(q))) { while (t !== 'haus' && s.arbeiter() + DEF[t].leute > s.leute()) { mehrLand(s, 'haus'); const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); } mehrLand(s, t); const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
 
 test('jede Insel beginnt mit Bäumen und Felsen und liegt ganz im Meer', () => {
   for (let saat = 1; saat <= 40; saat++) {
@@ -35,7 +36,7 @@ test('von Hand sammeln, Baum wird leer und wächst nach', () => {
 });
 test('alle Gebäude lassen sich bauen und jede Kette liefert', () => {
   const s = reich(); pflanze(s); const vor = { ...s.z.w }; for (const w of WAREN) s.z.w[w] = 1e6; void vor; const ruhm = s.z.ruhm; spiele(s, 5);
-  for (const t of TYPEN) { assert.equal(s.zahl(t) >= 1, true); if (DEF[t].raus) assert.equal(s.last.get(s.z.haeuser.find((h) => h.typ === t)!.id), 1, t); } assert.ok(s.z.ruhm > ruhm);
+  for (const t of TYPEN.filter((q) => s.bekannt(q))) { assert.equal(s.zahl(t) >= 1, true); if (DEF[t].raus) assert.equal(s.last.get(s.z.haeuser.find((h) => h.typ === t)!.id), 1, t); } assert.ok(s.z.ruhm > ruhm);
 });
 test('ohne Zutaten steht ein Verarbeiter still und nichts wird negativ', () => {
   const s = reich(); pflanze(s); s.z.haeuser = s.z.haeuser.filter((h) => h.typ === 'schmelze' || h.typ === 'haus'); s.ordne(); for (const w of WAREN) s.z.w[w] = 0; spiele(s, 3);
@@ -335,3 +336,34 @@ test('Burg: sechs Ausbaustufen, jede macht schneller und zäher, neu mit jeder I
   assert.equal(lade(s.speichere())!.z.burg, 5); const alt = JSON.parse(s.speichere()); delete alt.burg; alt.mal = 3; assert.equal(lade(JSON.stringify(alt))!.z.burg, 3); s.z.kampf = null; s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 5), null); assert.equal(s.z.burg, 0);
 });
 test('Häuser wachsen sechsmal sichtbar, die Bilder kennen alle Völker', () => { assert.deepEqual(WUCHS.map((n) => wuchs(n)), [1, 2, 3, 4, 5, 6]); assert.equal(wuchs(2), 0); assert.ok(WUCHS.at(-1)! <= 60); assert.deepEqual(STAEMME.map((v) => volk(v.farbe)), [0, 1, 2, 3]); assert.equal(volk('#123456'), -1); });
+const mitVolk = (v: number, saat = 5): Spiel => { const s = reich(saat); s.z.stamm = v; pflanze(s); for (const w of WAREN) s.z.w[w] = 1e9; return s; };
+test('jedes Volk hat ein eigenes Gebäude, und nur dieses Volk kann es bauen', () => {
+  assert.equal(GABEN.length, STAEMME.length); assert.equal(TYPEN.filter((t) => DEF[t].volk !== undefined).length, STAEMME.length);
+  for (let v = 0; v < STAEMME.length; v++) {
+    const s = mitVolk(v), t = eigenbau(v); assert.equal(s.zahl(t), 1, t); spiele(s, 3); if (DEF[t].raus) assert.equal(s.last.get(s.z.haeuser.find((h) => h.typ === t)!.id), 1, t);
+    for (const q of TYPEN) if (DEF[q].volk !== undefined && q !== t) { assert.equal(s.offen(q), false); assert.notEqual(s.baue(q, 1, 1), null); }
+    for (let i = 0; i < 2; i++) { while (s.arbeiter() + DEF[t].leute > s.leute()) { mehrLand(s, 'haus'); const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); } mehrLand(s, t); const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); } assert.match(s.baue(t, 1, 1)!, /Mehr als 3/);
+  }
+});
+test('kein Ziel, Wunsch oder Nachfolger verlangt ein Volksgebäude', () => {
+  const eigen = (t?: string): boolean => !!t && DEF[t as Typ]?.volk !== undefined; for (const q of [...ZIELE.map((z) => z.wenn), ...INSELN.flatMap((i) => i.wuensche.map((w) => w.wenn))]) assert.equal('t' in q && eigen(q.t), false);
+  for (const t of TYPEN) assert.equal(eigen(DEF[t].nach), false); for (const f of FORSCHUNG) assert.equal(eigen(f.ab), false); for (const f of FAELLE) assert.equal(eigen(f.braucht) || eigen(f.a.schub?.[0]) || eigen(f.b.schub?.[0]), false);
+});
+test('Volksgabe: erst mit dem Gebäude, dann mit Pause, bei jedem Volk anders', () => {
+  const leer = reich(); assert.equal(gabeDa(leer), false); assert.match(rufeGabe(leer)!, /Dafür brauchst du/); const bringt: string[] = [];
+  for (let v = 0; v < 4; v++) {
+    const s = mitVolk(v); s.z.siege = 1; const vor = { ...s.z.w }, hof = s.typKraft('hof'), perlen = s.z.hafen.perlen; let orte = 0; assert.equal(rufeGabe(s, (_, o) => { orte = o.length; }), null); assert.ok(orte > 0);
+    bringt.push(WAREN.filter((w) => s.z.w[w] > vor[w]).join()); assert.equal(s.z.hafen.perlen - perlen, v === 1 ? 1 : 0); assert.equal(s.typKraft('hof') / hof, v === 2 ? 2 : 1);
+    assert.notEqual(rufeGabe(s), null); s.z.zeit += FEST_DAUER + 1; assert.ok(gabeWarten(s) > 0); const h2 = s.typKraft('hof'); s.z.hier.festBis = 0; assert.equal(s.typKraft('hof'), h2); s.z.zeit += GABE_PAUSE; assert.equal(rufeGabe(s), null);
+    s.z.ruhm = 1e9; assert.equal(s.neuanfang((v + 1) % 4, 9), null); assert.equal(gabeWarten(s), 0); assert.equal(gabeDa(s), false);
+  }
+  assert.deepEqual(bringt, ['holz', 'brot,muenze', '', 'kohle,erz,gold']);
+});
+test('Leuchtturm und Runenschmiede helfen, das Lotsenlicht ist gedeckelt', () => {
+  const s = mitVolk(1), h = s.z.haeuser.find((q) => q.typ === 'leuchtturm')!; h.st = 1; const f = s.typKraft('fischer'), d = s.reiseDauer(0); h.st = 21; assert.ok(s.typKraft('fischer') > f * 1.15); assert.ok(s.reiseDauer(0) < d); h.st = 5000; assert.equal(lotsenlicht(s), 0.75);
+  const r = mitVolk(3), k = r.typKraft('erzmine'); r.z.haeuser.find((q) => q.typ === 'runenschmiede')!.st += 20; assert.ok(r.typKraft('erzmine') > k * 1.15); const b = r.typKraft('hof'); r.z.stamm = 0; assert.ok(r.typKraft('hof') <= b);
+});
+test('Volksgebäude in Spielständen: laden, fremde stören nicht, alte Stände ohne Gabe gehen', () => {
+  const s = mitVolk(3); rufeGabe(s); const t = lade(s.speichere())!; assert.equal(gabeWarten(t), gabeWarten(s)); t.z.stamm = 0; assert.equal(gabeDa(t), false); spiele(t, 5); t.sekunde(); const h = t.z.haeuser.find((q) => q.typ === 'runenschmiede')!; assert.equal(t.reisseAb(h), null);
+  const alt = JSON.parse(s.speichere()); delete alt.hier.gabeAb; assert.equal(gabeWarten(lade(JSON.stringify(alt))!), 0);
+});
