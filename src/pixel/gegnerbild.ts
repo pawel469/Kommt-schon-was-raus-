@@ -1,5 +1,6 @@
 // So sehen die Naturwesen aus: die vier der ersten Insel, dazu alle Kämpfe, Angriffe und Rabeas Züge auf der Karte
 import { Maler, leutebild } from './bilder.ts';
+import { BURG_H } from './bilder.ts';
 import { ERSTE, GEGNER } from './gegner.ts';
 import type { Ding } from './gegner.ts';
 import { HEIMAT, festung } from './festland.ts';
@@ -32,15 +33,19 @@ export const wesenbild = (nr: number, takt: number): HTMLCanvasElement => nr >= 
   for (const [x, y, a, b] of [[22, 30, 17, 13], [80, 30, 17, 13], [50, 20, 26, 18], [34, 38, 14, 8], [68, 38, 14, 8], [8, 42, 8, 6], [95, 47, 8, 6]] as const) m.ball(x, y, a, b, l, 0.55, x); for (let i = 0; i < 26; i++) m.r(10 + zufall(i, 1) * 84, 8 + zufall(i, 2) * 32, 2, 2, i % 3 ? '#c8ec7a' : '#ff9fb8');
   m.r(43, 56, 9, 6, '#2a1b26').r(59, 56, 9, 6, '#2a1b26').r(46, 57, 5, 4, '#ffd048').r(62, 57, 5, 4, '#ffd048').r(48, 58, 2, 2, '#fff6c8').r(64, 58, 2, 2, '#fff6c8').r(41, 52, 12, 3, '#472c26').r(58, 52, 12, 3, '#472c26').r(54, 62, 5, 7, '#a8784a').r(45, 73, 21, 4, '#2a1b26').r(48, 76, 15, 3, '#2a1b26'); for (let i = 0; i < 6; i++) m.r(42 + i * 5, 79 + (i % 2) * 2, 4, 9 + (i % 3) * 3, '#b8c89a'); return m.rand().c;
 });
-/** Wo das Wesen gerade steht, in Bildpunkten: erst am Westrand deines Landes, dann am Burgtor */
+/** Wo das Wesen gerade steht, in Bildpunkten: erst am Westrand deines Landes, dann am Burgtor. Im Kampf beginnt es höchstens neun Felder vor der Burg, damit alles ins Bild passt */
 export function wesenort(s: Spiel): { x: number; y: number } {
-  const k = s.z.kampf!; let x = 41; while (x > 1 && s.mein(x - 1, 48)) x--; while (x < 40 && s.karte.boden[48 * B + x]! < SAND) x++; const von = (x + 1.5) * F, bis = 42.6 * F - (GEGNER[k.nr]!.gross ? 16 : 0); return { x: von + (bis - von) * k.weg, y: 49.4 * F };
+  const k = s.z.kampf!; let x = 41; while (x > 1 && s.mein(x - 1, 48)) x--; while (x < 40 && s.karte.boden[48 * B + x]! < SAND) x++; const von = Math.max(k.tobt ? 33 * F : 0, (x + 1.5) * F), bis = 42.6 * F - (GEGNER[k.nr]!.gross ? 16 : 0); return { x: von + (bis - von) * k.weg, y: 49.4 * F };
 }
 /** Wo ein Ziel gerade ist, in Bildpunkten. Was fliegt, kommt vom Wesen zur Burg */
 export function dingort(s: Spiel, d: Ding): { x: number; y: number; weg: number } {
   const k = s.z.kampf!, a = GEGNER[k.nr]!.angriffe[d.a]!, o = wesenort(s), h = wesenbild(k.nr, 0).height, weg = Math.min(1, Math.max(0, (s.z.zeit - d.ab) / (d.bis - d.ab)));
   if (a.wo === 'wesen') return { x: o.x + d.x * F, y: o.y - h * 0.5 + d.y * F, weg }; if (a.wo !== 'flug') return { x: d.x * F, y: d.y * F, weg };
   const flach = a.bild === 'welle', y0 = o.y - (flach ? 8 : h * 0.7); return { x: o.x + (d.x * F - o.x) * weg, y: y0 + ((flach ? 48 : d.y) * F - y0) * weg - (flach ? 0 : Math.sin(weg * 3.14) * 52), weg };
+}
+/** Dieser Ausschnitt der Karte muss im Kampf frei bleiben: das Wesen, die Burg und jeder Ort, an dem ein Ziel auftauchen kann */
+export function kampffeld(s: Spiel): { l: number; o: number; r: number; u: number } {
+  const o = wesenort(s), w = GEGNER[s.z.kampf!.nr]!, c = wesenbild(s.z.kampf!.nr, 0); return { l: Math.min(o.x - Math.max(c.width / 2, w.angriffe.some((a) => a.wo === 'wesen') ? 60 : 0) - 8, 41 * F), o: Math.min(39.2 * F, 46 * F - 4 - BURG_H[s.z.burg]!, o.y - c.height - (w.fliegt ? 32 : 14)), r: 52.5 * F, u: 51.8 * F };
 }
 /** Das Ziel unter der Maus, das am dringendsten ist */
 export const dingBei = (s: Spiel, x: number, y: number): Ding | undefined => (s.z.kampf?.dinge ?? []).filter((d) => { const o = dingort(s, d), r = d.n > 4 ? 30 : 19; return Math.hypot(o.x - x, o.y - y) < r; }).sort((a, b) => a.bis - b.bis)[0];

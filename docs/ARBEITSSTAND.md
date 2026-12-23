@@ -28,7 +28,7 @@ Stand: 23.12.2026
 
 ## Geprüft
 
-- 56 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- 137 Regeltests (65 davon für die Pixelfassung), dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
 - Lehrzeit mit einem gemütlichen Testspieler (vier Saaten): fünftes Ziel nach 3, zehntes nach 9 bis 13, zwanzigstes nach 19 bis 29 Minuten. Die erste Insel dauert mit einem Zug alle fünf Sekunden und vier Schlägen je Sekunde im Kampf 62 bis 72 Minuten bei vier bis fünf Niederlagen, die ganze Reise mit Festland 6,8 bis 7,1 Stunden (drei Saaten)
 - Vor der Lehrzeit gemessen: Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert
@@ -38,6 +38,8 @@ Stand: 23.12.2026
 
 ## Offen
 
+- Mit Burgausbau, Volksgaben und Trophäen (drei Saaten): 5,5 bis 6,1 Stunden, vier Niederlagen gegen die ersten Naturwesen, höchstens 80 Sekunden Leerlauf am Stück auf dem Festland
+- Im Kampf liegen bei allen 18 Gegnern alle Ziele frei, gemessen bei drei Fenstergrößen, auch mit der höchsten Burg
 - Noch von keinem Menschen durchgespielt, das Tempo ist nur am Testspieler gemessen
 - Die Tempozahlen für den ersten Grenzstein, die besonderen Inseln und die Zeit nach dem Grenzmal stammen von vor dem Mindestabstand
 - Nach dem Weltreich, wenn alle Wünsche erfüllt sind, bleiben nur noch endlose Stufen und die Wiederholung des Festlands

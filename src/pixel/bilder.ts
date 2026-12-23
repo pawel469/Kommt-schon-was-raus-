@@ -209,6 +209,9 @@ export const rolle = (): HTMLCanvasElement => merke('rolle', () => new Maler(15,
 export const ring = (): HTMLCanvasElement => merke('ring', () => new Maler(11, 12).r(3, 5, 5, 1, '#ffd048').r(2, 6, 1, 3, '#ffd048').r(8, 6, 1, 3, '#d89a2c').r(3, 9, 5, 1, '#d89a2c').r(4, 2, 3, 3, '#8fe0f0').p(4, 2, '#ffffff').rand().c);
 export const truhe = (): HTMLCanvasElement => merke('truhe', () => { const m = new Maler(16, 14); m.r(2, 3, 12, 9, '#a5683a').r(2, 3, 12, 3, '#cf9257').r(2, 7, 12, 1, '#5f3626').r(7, 6, 2, 3, '#ffe07a').r(4, 3, 1, 9, '#eab12f').r(11, 3, 1, 9, '#eab12f'); return m.rand().c; });
 export const zelt = (): HTMLCanvasElement => merke('zelt', () => { const m = new Maler(26, 24); for (let y = 0; y < 17; y++) { const b = Math.round((y / 16) * 11) + 1; for (let x = -b; x < b; x++) m.p(13 + x, 4 + y, x < -b * 0.2 ? '#8a7f86' : x < b * 0.5 ? '#665b68' : '#463c4c'); } m.r(11, 12, 4, 9, '#2a1b26').r(12, 0, 1, 6, '#7d4b2d').r(13, 1, 6, 4, '#33222a').p(15, 2, '#fff').p(17, 2, '#fff'); return m.rand().c; });
+const deckung = new WeakMap<HTMLCanvasElement, Uint8ClampedArray>();
+/** Ist das Bild an dieser Stelle gemalt oder durchsichtig? */
+export function dicht(c: HTMLCanvasElement, x: number, y: number): boolean { if (x < 0 || y < 0 || x >= c.width || y >= c.height) return false; let d = deckung.get(c); if (!d) { d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; deckung.set(c, d); } return d[(Math.floor(y) * c.width + Math.floor(x)) * 4 + 3]! > 100; }
 export const dorfbild = (winter: boolean): HTMLCanvasElement => hausbild('haus', '#c24a34', winter);
 
 /** Lichtkreis in Stufen, wie alles in Pixeln */

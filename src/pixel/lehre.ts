@@ -37,9 +37,9 @@ export const LEHREN: string[] = [
 ];
 /** Zwischenrufe: Beim ersten Mal erklärt Marthe, was da gerade passiert. Jeder kommt nur einmal */
 export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] = [
-  { id: 'gegner', wenn: (s) => !!s.z.kampf, text: 'Siehst du das da drüben? Solange es dort lauert, kommen wir nicht weiter. Es greift erst an, wenn du dich stellst. Beim ersten reicht es, kräftig draufzuklicken.' },
+  { id: 'gegner', wenn: (s) => !!s.z.kampf && !s.z.kampf.tobt, text: 'Siehst du das da drüben? Solange es dort lauert, kommen wir nicht weiter. Es greift erst an, wenn du dich stellst. Beim ersten reicht es, kräftig draufzuklicken.' },
   { id: 'angriff', wenn: (s) => !!s.z.kampf?.dinge.length, text: 'Es greift an! Klick auf alles, was einen Ring hat, bevor der Ring sich zuzieht. Danach schlägst du weiter zu.' },
-  { id: 'fremd', wenn: (s) => !!s.z.kampf && !!s.z.insel && !s.z.feld, text: 'Auch hier wohnt etwas Großes. Jede Insel hat ihr eigenes Naturwesen, und jedes greift anders an. Lies oben, was es besonders gut kann.' },
+  { id: 'fremd', wenn: (s) => !!s.z.kampf && !s.z.kampf.tobt && !!s.z.insel && !s.z.feld, text: 'Auch hier wohnt etwas Großes. Jede Insel hat ihr eigenes Naturwesen, und jedes greift anders an. Lies oben, was es besonders gut kann.' },
   { id: 'rabea', wenn: (s) => !!s.z.feld?.rabea?.zug, text: 'Das ist Rabea, die Feldherrin des Nebelkönigs. Klick auf ihre Leute, bevor die Zeit um ist. Geübte Kasernen helfen dir dabei von allein.' },
   { id: 'verloren', wenn: (s) => (s.z.zaehl.verloren ?? 0) > 0 && !s.z.kampf?.aus, text: 'Kopf hoch! Die ersten Male verliert hier jeder. Unter „Grenze“ kaufst du mit Grenzsteinen Klingen, Bogenschützen und Mauern. Die bleiben dir für immer.' },
   { id: 'gesell', wenn: (s) => s.z.lauf > 1 || s.z.ziel >= LEHRZIELE, text: 'Deine Lehrzeit ist um! Ab jetzt arbeiten alle mit voller Kraft, und du entscheidest selbst. Ich melde mich nur noch, wenn etwas Neues kommt.' },

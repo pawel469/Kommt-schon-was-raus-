@@ -11,13 +11,13 @@ import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
 import { Spiel, kurz, lade } from './regeln.ts';
 import type { Haus } from './regeln.ts';
 import { Bildwelt } from './zeichnen.ts';
-import { zeichen } from './bilder.ts';
+import { dicht, hausbild, zeichen } from './bilder.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL } from './lehre.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
-import { dingBei, dingort, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
+import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
 import { hinweis } from './hilfe.ts';
@@ -27,9 +27,9 @@ import { waehleInsel } from './reichtafel.ts';
 import { nimmAb, stelleAuf } from './trophaeen.ts';
 
 const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
-const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* ohne Speicher spielt man eben so */ } };
+const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): boolean => { try { localStorage.setItem(k, v); return true; } catch { return false; /* ohne Speicher spielt man eben so */ } };
 const fach = (n: number): string => SCHLUESSEL + (n > 1 ? '-' + n : ''), ablage = new Map<string, string>(); // im Prüfmodus bleibt alles im Arbeitsspeicher
-const hol = (n: number): string | null => (pruefen ? ablage.get(fach(n)) ?? null : lies(fach(n))), leg = (n: number, t: string | null): void => { if (pruefen) { if (t) ablage.set(fach(n), t); else ablage.delete(fach(n)); } else if (t) schreib(fach(n), t); else try { localStorage.removeItem(fach(n)); } catch { /* ohne Speicher gibt es nichts zu löschen */ } };
+const hol = (n: number): string | null => (pruefen ? ablage.get(fach(n)) ?? null : lies(fach(n))), leg = (n: number, t: string | null): boolean => { if (pruefen) { if (t) ablage.set(fach(n), t); else ablage.delete(fach(n)); } else if (t) return schreib(fach(n), t); else try { localStorage.removeItem(fach(n)); } catch { /* ohne Speicher gibt es nichts zu löschen */ } return true; };
 const staende = (): ReturnType<typeof schau>[] => Array.from({ length: PLAETZE }, (_, i) => schau(i + 1, hol(i + 1)));
 /** Auf welchem Platz gespielt wird, und welche Seite des Startmenüs offen ist (null: es wird gespielt) */
 let platz = Math.max(1, Math.min(PLAETZE, +(lies('grenzstein-platz') ?? 1) || 1)), seite: Seite | null = 'start';
@@ -61,7 +61,7 @@ function verbinde(): void {
     else if (art === 'fall') geraeusch('fall');
     else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …', true); }
     else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
-    else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!, true); sichere(); }
+    else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!); sichere(); }
     else if (art === 'trophaee') Ui.melde(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
     else if (art === 'paar') { geraeusch('fund'); Ui.melde(d!.text!); }
     else if (art === 'angriff') geraeusch('warnung', 0.5);
@@ -100,7 +100,7 @@ function verbinde(): void {
 verbinde();
 let da = reiterDa(s), winter = s.winter();
 function neuesSpiel(q: Spiel): void { seite = null; welt.schau = false; Ui.titel(null); Ui.stille(); s = q; da = reiterDa(s); winter = s.winter(); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
-let gesperrt = false; const sichere = (): void => { if (!seite && !gesperrt && !pruefen) leg(platz, s.speichere()); };
+let gesperrt = false; let voll = false; const sichere = (): void => { if (seite || gesperrt || pruefen) return; const geht = leg(platz, s.speichere()); if (!geht && !voll) Ui.melde('Der Browser kann nicht speichern. Sichere den Spielstand unter „Mehr“ als Text'); voll = !geht; };
 
 // ---------- Handlungen ----------
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
@@ -128,7 +128,12 @@ function feld(px: number, py: number): { x: number; y: number; ernte: boolean } 
   for (const d of [1, 0]) { const n = y + d < B && y + d >= 0 ? s.karte.natur[(y + d) * B + x]! : 0; if ((d ? n === EICHE || n === TANNE : n > 0 && n <= 5) && s.mein(x, y + d) && !s.inBurg(x, y + d) && !s.hausAuf(x, y + d) && !s.hausAuf(x, y) && !s.leerBis(x, y + d)) return { x, y: y + d, ernte: true }; }
   return { x, y, ernte: false };
 }
-function hausBei(px: number, py: number): Haus | undefined { const m = welt.welt(px, py), x = Math.floor(m.x / F), y = Math.floor(m.y / F); return s.hausAuf(x, y) ?? (y + 1 < B ? s.hausAuf(x, y + 1) : undefined); }
+/** Das vorderste Haus unter der Maus: Es zählt die ganze Figur bis zur Turmspitze, dazu die Standfläche */
+function hausBei(px: number, py: number): Haus | undefined {
+  const m = welt.welt(px, py), farbe = STAEMME[s.z.stamm]!.farbe, winter = s.winter(); let vorn: Haus | undefined;
+  for (const h of s.z.haeuser) { const x = m.x - h.x * F + 1, u = (h.y + 2) * F + 1 - m.y; if (x < 0 || x >= 34 || u <= 0 || u > 90 || (vorn && vorn.y >= h.y)) continue; const b = hausbild(h.typ, farbe, winter, 0, wuchs(h.st)); if ((u <= 33 && x >= 1 && x < 33) || dicht(b, x, b.height - u)) vorn = h; }
+  return vorn ?? s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F) + 1); // knapp darüber gilt auch, dort steht der Pfeil
+}
 
 // ---------- Maus ----------
 /** In der Lehrzeit geht auch das Sammeln von Hand gemächlicher */
@@ -154,7 +159,7 @@ const los = (e: PointerEvent): void => { schlagen = false;
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
   const [x, y] = ort(e), m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
   if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
-  const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
+  const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(e.clientX, e.clientY, 2); return; } waehleProvinz(q); l.reiter = 'reich'; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); male(); return; } }
   if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { l.reiter = 'bauen'; geraeusch('klick'); waehle(null); document.getElementById('inhalt')!.scrollTop = 0; return; }
@@ -166,6 +171,7 @@ let rad = 0; c.addEventListener('wheel', (e) => { e.preventDefault(); rad += e.d
 // ---------- Tasten ----------
 const tasten = new Set<string>();
 addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && Ui.offenerDialog()) { document.querySelector<HTMLElement>('#dialog [data-w=nein]')?.click(); return; } if (e.code === 'Escape' && seite && seite !== 'start') { menue('seite:start'); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return; tasten.add(e.code);
   if (e.code === 'Escape') { if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
   else if (e.code === 'KeyM') stumm();
@@ -246,9 +252,9 @@ const willkommen = (danach: () => void = zeigeTitel): void => Ui.willkommen(s.z.
 
 // ---------- Startmenü ----------
 function rahme(): void { welt.schau = true; const d = devicePixelRatio || 1; welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * d) / 270))); welt.y = 44 * F; welt.x = 45 * F - (innerWidth * d * 0.17) / welt.zoom; }
-function hinter(q: Spiel): void { s = q; winter = s.winter(); l.wahl = l.bau = welt.bau = null; welt.pfeil = null; welt.land = -1; welt.wechsle(s); rahme(); male(); }
+function hinter(q: Spiel): void { zoomVorher = 0; s = q; winter = s.winter(); l.wahl = l.bau = welt.bau = null; welt.pfeil = null; welt.land = -1; welt.wechsle(s); rahme(); male(); }
 /** Sichert und öffnet das Startmenü. Das Spiel ruht solange, die Zeit wird beim Weiterspielen nachgeholt */
-function zeigeTitel(): void { if (!seite && s.z.haeuser.length + s.z.zeit > 0.5) { leg(platz, s.speichere()); schreib('grenzstein-platz', String(platz)); } seite = 'start'; hinter(kulisse()); }
+function zeigeTitel(trotzdem = false): void { if (!seite && s.z.haeuser.length + s.z.zeit > 0.5) { if (!leg(platz, s.speichere()) && !trotzdem) { Ui.frage('Der Browser kann gerade nicht speichern. Trotzdem ins Startmenü? Was du seit dem letzten Speichern geschafft hast, ist dann weg.', 'Trotzdem', () => zeigeTitel(true)); return; } schreib('grenzstein-platz', String(platz)); } seite = 'start'; hinter(kulisse()); }
 function spiele(n: number): void {
   const q = lade(hol(n) ?? ''); if (!q) { nein('Dieser Spielstand lässt sich nicht lesen'); return; } const weg = (Date.now() - q.z.gesehen) / 1000;
   platz = n; schreib('grenzstein-platz', String(n)); neuesSpiel(q); welt.x = welt.y = 45 * F; geraeusch('neu'); if (weg > 20) nachholen(weg);
@@ -287,18 +293,26 @@ let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
 addEventListener('pointerdown', () => { gleitet = 0; }, true);
-/** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, und nie gegen die Hand des Spielers */
+/** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, nach zwanzig Sekunden ohne Fortschritt noch einmal, und nie gegen die Hand des Spielers */
 let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
-  const f = welt.pfeil, k = f ? f.join() + (l.bau ?? '') : ''; if (k !== pfeilZiel) { pfeilZiel = k; gleitet = k ? 2.5 : 0; } if (!f || gleitet <= 0) return; gleitet -= dt; if (zieh || halten || tasten.size) { gleitet = 0; return; }
+  const f = welt.pfeil, g = document.getElementById('fall')!.getBoundingClientRect(), k = f ? f.join() + (l.bau ?? '') + (g.height > 0) : ''; if (k !== pfeilZiel) { pfeilZiel = k; gleitet = k ? 2.5 : 0; } if (!f || gleitet <= 0) return; gleitet -= dt; if (zieh || halten || tasten.size) { gleitet = 0; return; }
   const d = devicePixelRatio || 1, q = welt.schirm(f[0] * F, f[1] * F), r = document.getElementById('welt')!.getBoundingClientRect(), t = document.getElementById('ziel')!.getBoundingClientRect(), x = q.x / d, y = q.y / d, v = (dt * 520 * d) / welt.zoom, u = t.bottom - r.top + 70, w = t.right - r.left + 50; let dx = 0, dy = 0;
-  if (x < w && y < u) { if (w - x < u - y) dx = -1; else dy = -1; } else { if (x < 60) dx = -1; if (x > r.width - 60) dx = 1; if (y < 110) dy = -1; if (y > r.height - 60) dy = 1; }
+  if (x < w && y < u) { if (w - x < u - y) dx = -1; else dy = -1; } else if (g.height && x > g.left - r.left - 40 && y > g.top - r.top - 30) dy = 1; else { if (x < 60) dx = -1; if (x > r.width - 60) dx = 1; if (y < 110) dy = -1; if (y > r.height - 60) dy = 1; }
   if (dx || dy) { welt.x += dx * v; welt.y += dy * v; } else gleitet = 0;
 }
 function hilf(): void {
-  let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25;
-  const h = !Ui.offenerDialog() && (s.z.ziel < 9 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
+  let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25; if (ruhe > 0 && ruhe % 20 === 0) pfeilZiel = '';
+  const h = !Ui.offenerDialog() && !s.z.kampf?.tobt && (s.z.ziel < 9 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
   const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && r !== 'schatz' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
+}
+/** Im Kampf bleibt das ganze Kampffeld neben den Tafeln sichtbar: Der Zoom ist begrenzt, und die Karte lässt sich nur so weit schieben. Danach gilt wieder der alte Zoom */
+let zoomVorher = 0;
+function kampfblick(): void {
+  const k = s.z.kampf; if (!k?.tobt || k.aus) { if (zoomVorher) welt.zoom = zoomVorher; zoomVorher = 0; return; } if (!document.body.classList.contains('kampf')) { gleich = true; return; } zoomVorher ||= welt.zoom; // erst messen, wenn die flache Leiste steht
+  const d = devicePixelRatio || 1, q = kampffeld(s), r = c.getBoundingClientRect(), t = document.querySelector('#unheil .tafel')?.getBoundingClientRect(), m = document.querySelector('#ziel .ruf')?.getBoundingClientRect(), oben = Math.max(0, (t?.bottom ?? r.top) - r.top) * d, unten = m?.height ? (r.bottom - m.top) * d : 0, w = r.width * d, h = r.height * d;
+  welt.zoom = Math.max(1, Math.min(welt.zoom, Math.floor(Math.min(w / (q.r - q.l), (h - oben - unten) / (q.u - q.o))))); const z = welt.zoom, klemme = (v: number, a: number, b: number): number => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+  welt.x = klemme(welt.x, q.r - w / 2 / z, q.l + w / 2 / z); welt.y = klemme(welt.y, q.u - (h / 2 - unten) / z, q.o + (h / 2 - oben) / z);
 }
 function nachholen(weg: number): void { const r = s.holeNach(weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
@@ -310,7 +324,7 @@ function bild(jetzt: number): void {
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = griff(); const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null); if (!seite) rueckNach(Math.min(dt, 0.1));
   if (seite) { rahme(); welt.x += Math.sin(jetzt / 9000) * 34; welt.y += Math.sin(jetzt / 13000) * 16; welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz, l); horche(0.25); } return; }
-  welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); }
+  kampfblick(); welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); }
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }

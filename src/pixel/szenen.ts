@@ -57,7 +57,7 @@ export const gastbild = (id: string): string => { const q = gastVon(id)!, [haut,
 /** Zuerst das, was gerade zählt, danach ein wenig Geplauder */
 export function sprueche(s: Spiel, r: Reiter): string[] {
   const z = s.z, l: string[] = [], w = s.winter();
-  if (r === 'bauen') { if (s.leute() - s.arbeiter() < 2) l.push('Mir fehlen Leute. Bau ein Wohnhaus!'); if (w) l.push('Mit Handschuhen hämmert es sich schlecht.'); if (s.regen()) l.push('Regen? Das Dach ist doch dicht. Fast.'); l.push('Lass zwischen den Häusern Platz für Wege.', 'Die Nägel hier sind gerade. Meistens.', 'Miss zweimal, säge einmal!', `${z.haeuser.length} Häuser, und keins steht schief.`); }
+  if (r === 'bauen') { if (s.leute() - s.arbeiter() < 2) l.push('Mir fehlen Leute. Bau ein Wohnhaus!'); if (w) l.push('Mit Handschuhen hämmert es sich schlecht.'); if (s.regen()) l.push('Regen? Das Dach ist doch dicht. Fast.'); l.push('Lass zwischen den Häusern Platz für Wege.', 'Die Nägel hier sind gerade. Meistens.', 'Miss zweimal, säge einmal!'); if (z.haeuser.length > 1) l.push(`${z.haeuser.length} Häuser, und keins steht schief.`); }
   if (r === 'forschung') l.push('Psst! Ich denke gerade.', `${z.forsch.length} Ideen sind fertig, tausend fehlen.`, 'Wo habe ich nur meine Brille?', 'Bücher schimmeln nicht, wenn man sie liest.', 'Das steht alles schon irgendwo hier.');
   if (r === 'grenze') { if (s.ertrag() > 0) l.push('Du könntest neu anfangen. Ich trag die Kiste.'); if (z.feuer) l.push('Das Feuer sieht man bis zum Festland!'); l.push('Bis hierher ist alles deins.', 'Ich zähle die Steine jeden Abend. Zweimal.', 'Hinter dem Hügel wartet noch viel Welt.', 'Der Wind dreht. Ein gutes Zeichen!'); }
   if (r === 'see') { if (z.hafen.fahrten.length < s.schiffe()) l.push('Ein Schiff liegt faul am Kai!'); l.push('Die Möwe da klaut mir jedes Brot.', 'Perlen findet, wer weit genug fährt.', 'Riechst du das? Freiheit. Und Fisch.', 'Ablegen bei Ebbe? Nur einmal gemacht.'); }
@@ -88,7 +88,7 @@ const kerze = (g: G, x: number, y: number, t: number): void => { const l = schei
 const BUEHNE: Record<Reiter, (g: G, s: Spiel, t: number, farbe: string, d: number) => void> = {
   bauen(g, s, t, farbe, d) { // ein Haus wächst Reihe um Reihe, jemand hämmert
     himmel(g, s, t, d); wiese(g, 33, s.winter() ? '#e4eef6' : '#6ab04a'); g.drawImage(eiche(s.winter() ? 3 : 1, 1), 94, 8);
-    const typen = s.z.haeuser.length ? s.z.haeuser : [{ typ: 'haus' as Typ }], q = typen[Math.floor(t / 9) % typen.length]!, b = hausbild(q.typ, farbe, s.winter()), h = Math.min(b.height, 34), an = Math.min(1, (t % 9) / 6), n = Math.max(3, Math.round(h * an));
+    const typen = s.z.haeuser.length ? s.z.haeuser : [{ typ: 'haus' as Typ }], q = typen[Math.floor(t / 9) % typen.length]!, b = hausbild(q.typ, farbe, s.winter(), 0, 1), h = Math.min(b.height, 37), an = Math.min(1, (t % 9) / 6), n = Math.max(3, Math.round(h * an));
     r(g, 47, 36, 38, 2, '#1a203040'); g.drawImage(b, 0, b.height - n, b.width, n, 49, 38 - n, b.width, n);
     if (an < 1) { for (const x of [47, 84]) r(g, x, 10, 1, 28, '#5f3626'); for (const y of [18, 28]) r(g, 46, y, 41, 1, '#a5703f'); }
     const schlag = Math.floor(t * 5) % 2; g.drawImage(leutebild(farbe, '#d8b04a', false, 0, true, false), 86, 22 + (an < 1 ? 0 : -schlag)); if (an < 1) { r(g, 82, schlag ? 31 : 26, 5, 1, '#7a4c2c'); r(g, 81, schlag ? 30 : 24, 2, 3, '#b8c0c8'); if (schlag) { r(g, 79, 29, 1, 1, '#fff2a8'); r(g, 78, 32, 1, 1, '#ffd048'); } }
