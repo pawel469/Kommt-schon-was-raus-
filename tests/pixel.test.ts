@@ -1,12 +1,13 @@
 // Regeln des Pixelspiels
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
+import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
+import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
 import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
 
@@ -177,4 +178,16 @@ test('Schutz und Siege überstehen Neuanfang und Speichern, Abwesende werden ver
 });
 test('auf der ersten Insel kommt Unheil spät und lässt sich dort nie bezwingen', () => {
   const s = reich(4); pflanze(s); assert.equal(s.z.steine, 0); for (let i = 0; i < 1190; i++) { s.schritt(1); s.sekunde(); } assert.equal(s.z.unheil, null); for (let i = 0; i < 4000; i++) { s.schritt(1); s.sekunde(); s.helfe(20); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id)); } assert.ok(s.z.zaehl.unheil! > 2); assert.equal(s.siegeAlle(), 0); assert.ok(reiterDa(s).includes('schutz'));
+});
+
+// ---------- Meisterschaft und Schutzbauten ----------
+test('Meisterschaft wächst mit Bau und Stufen, wirkt und bleibt über Neuanfang und Speichern', () => {
+  const s = reich(4); pflanze(s); const h = s.z.haeuser.find((q) => q.typ === 'holzfaeller')!, k = s.kraft(h); s.z.meister = {}; const roh = s.kraft(h); assert.ok(k >= roh); s.z.meister.holzfaeller = MEISTER_STUFEN * 16; assert.equal(s.meister('holzfaeller'), 4); assert.ok(Math.abs(s.kraft(h) / roh - 1 - 4 * MEISTER_PLUS) < 1e-9); assert.equal(s.startStufe('holzfaeller'), 2);
+  for (const w of WAREN) s.z.w[w] = 1e30; const vor = s.z.meister.holzfaeller!; assert.equal(s.werteAuf(h, 3), null); assert.equal(s.z.meister.holzfaeller, vor + 3); s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 9), null); assert.equal(s.meister('holzfaeller'), 4); for (const w of WAREN) s.z.w[w] = 1e30; const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null); assert.equal(s.z.haeuser[0]!.st, 2);
+  assert.equal(lade(s.speichere())!.meister('holzfaeller'), 4); s.z.meister.holzfaeller = 1e12; assert.equal(s.meister('holzfaeller'), MEISTER_MAX); assert.equal(s.meisterWeg('holzfaeller'), 1);
+  const alt = JSON.parse(s.speichere()) as Record<string, unknown>; delete alt.meister; assert.equal(lade(JSON.stringify(alt))!.z.meister.holzfaeller, 2);
+});
+test('Schutzbauten verstellen nichts: Mauern lassen Tore, Deiche liegen am Wasser', () => {
+  const s = reich(4); pflanze(s); assert.equal(baueplan(s).mauern.length + baueplan(s).deiche.length, 0); s.z.schutz = { raub: 4, flut: 3 }; const p = baueplan(s); assert.ok(p.mauern.length > 10); assert.ok(p.tuerme.length > 1); assert.ok(p.deiche.length > 5); for (const [x, y, quer] of p.mauern) { const i = Math.round((quer ? x : y) / 16) % 10; assert.ok(quer ? i !== 4 && i !== 5 : true, `${x} ${y}`); }
+  assert.equal(baueplan(s), p); s.z.land.push(s.z.land[0]! - 9); assert.notEqual(baueplan(s), p);
 });

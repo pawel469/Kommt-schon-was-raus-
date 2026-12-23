@@ -175,3 +175,7 @@ export const AUFGABEN: Aufgabe[] = [
   { id: 'teuer', name: 'Teurer Grund', regel: 'Jedes weitere Gebäude einer Art kostet das 2,5-Fache', lohn: 'Weitere Gebäude werden langsamer teurer', bild: 'muenze' },
   { id: 'hand', name: 'Handarbeit', regel: 'Gebäude schaffen nur ein Drittel, deine Hände das Zwanzigfache', lohn: 'Von Hand sammelst du das Fünffache', bild: 'holz' },
 ];
+
+// ---------- Meisterschaft ----------
+/** Rang r braucht r mal r mal so viele Stufen, gezählt über alle Inseln */
+export const MEISTER_STUFEN = 20, MEISTER_MAX = 20, MEISTER_PLUS = 0.1, MEISTER_LEUTE = 0.02, MEISTER_START = 4;

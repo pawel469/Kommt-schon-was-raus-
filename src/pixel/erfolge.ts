@@ -54,6 +54,8 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'unheil2', name: 'Uns wirft nichts um', text: 'Bezwinge 14 Stufen Unheil', bild: 'stein', n: 14, wert: (s) => s.siegeAlle() },
   { id: 'unheil3', name: 'Drachenfreund', text: 'Bezwinge den Drachen', bild: 'gold', n: 1, wert: (s) => s.besiegt('drache') },
   { id: 'unheil4', name: 'Felsenfest', text: 'Bezwinge alle 28 Stufen Unheil', bild: 'kristall', n: 28, wert: (s) => s.siegeAlle() },
+  { id: 'meister1', name: 'Alter Hase', text: 'Bringe eine Gebäudeart auf Meisterschaft 8', bild: 'brett', n: 1, wert: (s) => s.meisterZahl(8) },
+  { id: 'meister2', name: 'Zunftrat', text: 'Bringe zehn Gebäudearten auf Meisterschaft 10', bild: 'ziegel', n: 10, wert: (s) => s.meisterZahl(10) },
   { id: 'stahl', name: 'Hart wie Stahl', text: 'Besitze 1 Mio. Stahl', bild: 'stahl', n: 1e6, wert: ware('stahl') },
   { id: 'schmuck', name: 'Schatzkammer', text: 'Besitze 1 Mio. Schmuck', bild: 'schmuck', n: 1e6, wert: ware('schmuck') },
   { id: 'auf1', name: 'Mutprobe', text: 'Schaffe eine besondere Insel', bild: 'staerke', n: 1, wert: (s) => s.z.geschafft.length },

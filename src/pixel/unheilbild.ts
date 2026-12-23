@@ -23,6 +23,9 @@ export const drachenbild = (takt: number, links = false): HTMLCanvasElement => m
 });
 export function flamme(g: G, x: number, y: number, h: number, t: number): void { for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.76], ['#ffd048', 0.5], ['#fffbe0', 0.25]] as const) { g.fillStyle = f; for (let i = 0; i < h * k; i++) { const q = i / (h * k), b = Math.max(1, Math.round((1 - q) * h * 0.32 * k * (0.8 + Math.sin(q * 3.1) * 0.6))); g.fillRect(Math.round(x - b + Math.sin(t * 8 + i * 0.6 + x) * q * 2), Math.round(y - i), b * 2, 1); } } }
 
+/** Wo der Drache gerade kreist */
+export function drachenort(s: Spiel, t: number): { x: number; y: number; links: boolean } { const u = s.z.unheil!, z = s.z.zeit, w = t * 0.55, weit = z >= u.ab ? 1 : 1 + (1.4 * (u.ab - z)) / VORWARNUNG; return { x: 45 * F + Math.cos(w) * 175 * weit, y: 44 * F + Math.sin(w * 2) * 58 * weit - 8, links: Math.sin(w) > 0 }; }
+
 /** Zeichnet das laufende Unheil über die Karte. x0, y0, b, h: der sichtbare Ausschnitt */
 export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b: number, h: number): void {
   const u = s.z.unheil; if (!u) return; const z = s.z.zeit, laeuft = z >= u.ab, auf = Math.min(1, laeuft ? 1 : 1 - (u.ab - z) / VORWARNUNG), k = laeuft ? (s.haelt() ? 0.35 + 0.65 * u.kraft : 1) : 0;
@@ -48,7 +51,7 @@ export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b:
     for (let i = 0; i < 260 * auf; i++) { const v = 160 + zufall(i, 3) * 190; g.fillStyle = i % 3 ? '#ffffff' : '#c8e8ff'; g.fillRect(Math.round(x0 + ((zufall(i, 1) * b + t * v) % b)), Math.round(y0 + ((zufall(i, 2) * h + t * 46 + Math.sin(t * 2 + i) * 6) % h + h) % h), 2 + (i % 3), 1); }
   }
   if (u.id === 'drache') { // kreist über dem Dorf und speit Feuer auf das nächste Haus
-    const w = t * 0.55, mx = 45 * F, my = 44 * F, weit = laeuft ? 1 : 2.4 - auf * 1.4, x = mx + Math.cos(w) * 175 * weit, y = my + Math.sin(w * 2) * 58 * weit - 8, links = Math.sin(w) > 0, c = drachenbild([0, 1, 2, 1][Math.floor(t * 5) % 4]!, links); 
+    const { x, y, links } = drachenort(s, t), c = drachenbild([0, 1, 2, 1][Math.floor(t * 5) % 4]!, links); 
     for (const q of k ? ziele : []) { const [px, py] = hin(q); flamme(g, px - 4, py - 12, 16 * k + 4, t + q.id); flamme(g, px + 7, py - 9, 11 * k + 3, t); }
     g.fillStyle = '#1a203050'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 96), 30, 9, 0, 0, 7); g.fill(); g.drawImage(c, Math.round(x) - 42, Math.round(y) - 31);
     if (laeuft && Math.sin(t * 1.7) > 0) { const r = links ? -1 : 1; for (let i = 0; i < 46; i++) { const q = i / 46; g.fillStyle = q < 0.3 ? '#fffbe0' : q < 0.6 ? '#ffd048' : '#ff7a2f'; g.fillRect(Math.round(x + r * (32 + q * 52)), Math.round(y - 5 + q * 58 + Math.sin(t * 20 + i) * q * 9), 2 + Math.round(q * 4), 2 + Math.round(q * 3)); } }

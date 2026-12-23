@@ -24,7 +24,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 52 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 54 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
@@ -41,6 +41,8 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
   - Reicht der Schutz nicht, ist der Kampf nicht zu gewinnen. Klicken und halber Schutz mildern nur den Schaden: Häuser stehen 2,5 Minuten still, höchstens ein Viertel einiger Vorräte geht verloren. Reparieren geht sofort gegen Holz und Stein. Kein Haus geht je verloren.
   - Jeder Sieg weckt die nächste Stufe und macht alles für immer 8 % schneller. Wer bereit ist, kann das Unheil selbst herausfordern.
   - Auf der ersten Insel kommt es frühestens nach 20 Minuten und ist dort nie zu bezwingen. Wer nicht da ist, wird verschont.
+- **Meisterschaft:** Jeder Bau und jede Stufe zählt für die Gebäudeart, über alle Inseln und für immer. Rang r braucht 20 × r × r Stufen, höchstens Rang 20. Je Rang schafft die Art 10 % mehr (Wohnhäuser 2 % mehr Leute), alle vier Ränge beginnen neue Gebäude eine Stufe höher.
+- **Schutzbauten:** Gekaufter Schutz steht auf jeder Insel sichtbar da und wächst mit seiner Stufe: Brunnen, Deiche, Mauern mit Türmen, Vogelscheuchen und Speicher, Feuerschalen, Himmelsarmbrust. Sie belegen keinen Bauplatz und versperren keinen Weg.
 - **Umfang:** Bis zur Krone sind es mindestens vier Stunden aktives Spiel. Nie soll länger als fünf Minuten nichts zu entscheiden sein.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 
