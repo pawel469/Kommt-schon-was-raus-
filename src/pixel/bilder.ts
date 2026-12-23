@@ -1,4 +1,6 @@
 // Alle Pixelbilder entstehen hier im Programm: Gebäude, Bäume, Leute, Tiere, Warenzeichen
+import { FACH, HOLZW, STEINW, dach, fenster as fensterV, haube, maleBurg, mische, schmuck, tracht, tuer as tuerV, volk, wand as wandV } from './baustil.ts';
+import type { Wand } from './baustil.ts';
 import type { Typ, Ware } from './daten.ts';
 import { zufall } from './karte.ts';
 
@@ -92,41 +94,24 @@ export const fels = (zeit: Zeit, art: number, ader = false): HTMLCanvasElement =
 export const busch = (zeit: Zeit, art: number): HTMLCanvasElement => merke('b' + zeit + art, () => { const m = new Maler(16, 14), f = LAUB[zeit]![0]!; m.ball(5, 8, 4, 4, f, 0.5, art).ball(11, 8, 4, 4, [f[1]!, f[1]!, f[2]!], 0.5, art).ball(8, 6.5, 4.5, 4.5, f, 0.5, art + 4); for (const [x, y] of [[5, 7], [9, 5], [11, 9], [7, 10]] as const) m.p(x, y, zeit === 3 ? '#a5304a' : '#f04a5a').p(x, y - 1, '#ffb0a8'); return m.rand(zeit === 3 ? '#54647f' : '#1f3a2c').c; });
 
 // ---------- Gebäude, 32 × 44; Grundfläche sind die unteren 32 × 32 ----------
-interface Wand { hell: string; mittel: string; dunkel: string; art: 'fach' | 'stein' | 'holz' }
-const FACH: Wand = { hell: '#fff0cc', mittel: '#ecd3a0', dunkel: '#b98d62', art: 'fach' }, STEINW: Wand = { hell: '#dcd5c4', mittel: '#b3aba0', dunkel: '#7c7580', art: 'stein' }, HOLZW: Wand = { hell: '#c98d52', mittel: '#a56a3a', dunkel: '#6f4229', art: 'holz' };
-function wand(m: Maler, x: number, y: number, b: number, h: number, w: Wand): void {
-  m.r(x, y, b, h, w.mittel).r(x, y, b, 2, w.dunkel).r(x + b - 2, y, 2, h, w.dunkel).r(x, y + 2, 1, h - 2, w.hell);
-  if (w.art === 'fach') { const k = '#7d4b2d'; m.r(x, y + h - 2, b, 2, k); for (let i = 0; i < b; i += 7) m.r(x + i, y, 2, h, k); m.r(x + b - 2, y, 2, h, '#5f3626').r(x, y + ((h / 2) | 0), b, 1, k); }
-  else if (w.art === 'stein') for (let j = 0; j < h; j += 3) { m.r(x, y + j + 2, b, 1, w.dunkel); for (let i = (j / 3) % 2 ? 2 : 5; i < b; i += 6) m.r(x + i, y + j, 1, 2, w.dunkel).p(x + i + 1, y + j, w.hell); }
-  else for (let i = 2; i < b; i += 4) m.r(x + i, y, 1, h, w.dunkel).r(x + i + 1, y + 2, 1, h - 3, w.hell);
-}
-/** Dach mit Ziegelreihen; oben ein Stück schmaler. Im Winter liegt Schnee darauf */
-function dach(m: Maler, x: number, y: number, b: number, h: number, f: string, winter: boolean, schraeg = 3, saat = 1): void {
-  for (let j = 0; j < h; j++) {
-    const e = Math.round(schraeg * (1 - j / h)), reihe = (j / 3) | 0, unten = j % 3 === 2;
-    for (let i = e; i < b - e; i++) {
-      const q = i + reihe * 2, z = zufall((q / 4) | 0, reihe, saat); let c = ton(f, (1.32 - j / h * 0.42) * (0.93 + z * 0.14));
-      if (unten) c = ton(f, 0.62); else if (q % 4 === 3) c = ton(f, 0.78);
-      if (winter && j < h - 2 - (zufall((i / 3) | 0, saat, 8) * 4 | 0)) c = unten ? '#cbdcec' : z > 0.8 ? '#e4eef8' : '#fbfdff';
-      if (i > b - e - 3) c = ton(c, 0.8);
-      m.p(x + i, y + j, c);
-    }
-  }
-  m.r(x + schraeg, y, b - schraeg * 2, 1, winter ? '#ffffff' : ton(f, 1.5));
-}
-const tuer = (m: Maler, x: number, y: number): void => { m.r(x, y, 6, 9, '#4c2b20').r(x + 1, y + 1, 4, 8, '#8a5230').r(x + 2, y + 1, 1, 8, '#6d3e28').p(x + 4, y + 5, '#f2c14a'); };
-const fenster = (m: Maler, x: number, y: number): void => { m.r(x, y, 5, 5, '#5f3626').r(x + 1, y + 1, 3, 3, '#ffd96a').p(x + 1, y + 1, '#fff5c0').r(x + 2, y + 1, 1, 3, '#c98a35'); };
 const kamin = (m: Maler, x: number, y: number, winter: boolean): void => { m.r(x, y, 5, 9, '#a39a94').r(x, y, 1, 9, '#d6cfc4').r(x + 4, y, 1, 9, '#6e6672').r(x, y + 3, 5, 1, '#7c7580').r(x, y + 6, 5, 1, '#7c7580').r(x - 1, y, 7, 2, winter ? '#ffffff' : '#c4bbae').r(x + 1, y, 3, 1, '#2a1b26'); };
 const staemme = (m: Maler, x: number, y: number, n = 3): void => { for (let i = 0; i < n; i++) { const a = x + (i % 2) * 2, b = y - i * 3; m.r(a, b, 9, 3, '#9a5f32').r(a, b, 9, 1, '#c08047').r(a, b + 2, 9, 1, '#6b3f22').r(a, b, 2, 3, '#eec98a').p(a, b + 1, '#c99350'); } };
 const fass = (m: Maler, x: number, y: number): void => { m.r(x, y, 6, 7, '#a5683a').r(x, y, 1, 7, '#cf9257').r(x + 5, y, 1, 7, '#6f4229').r(x, y + 1, 6, 1, '#5b6076').r(x, y + 5, 6, 1, '#5b6076').r(x + 1, y, 4, 1, '#6f4229'); };
+/** Ein Gebäude. gr ist die Wuchsstufe 0 bis 6: 0 schlicht, 1 bunt mit Laterne, 2 Gaube und Firstschmuck, 3 zweites Stockwerk, 4 Türmchen, 5 drittes Stockwerk und Fahne, 6 vergoldet */
 export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0, gr = 0): HTMLCanvasElement => merke('h' + t + farbe + winter + bild + '.' + gr, () => {
-  const OB = gr ? 26 : 0, e = gr >= 4 ? 18 : gr >= 2 ? 9 : 0, m = new Maler(34, 46 + OB); m.g.translate(0, OB); // e: so viel höher ist das Haus
+  const v = volk(farbe), wand = (m: Maler, x: number, y: number, b: number, h: number, w: Wand): void => wandV(m, x, y, b, h, w, v), tuer = (m: Maler, x: number, y: number): void => tuerV(m, x, y, v), fenster = (m: Maler, x: number, y: number): void => fensterV(m, x, y, v, gr >= 6);
+  const OB = gr ? 38 : 8, e = gr >= 5 ? 18 : gr >= 3 ? 9 : 0, m = new Maler(34, 46 + OB); m.g.translate(0, OB); // e: so viel höher ist das Haus
   /** Dach samt neuem Stockwerk darunter */
   const oben = (m: Maler, x: number, y: number, b: number, h: number, f: string, wi: boolean, sch: number, saat: number, art: Wand): void => {
-    if (e) { wand(m, x + 2, y + h - 1 - e, b - 4, e + 1, art); for (let k = 0; k < e; k += 9) for (let q = x + 5; q < x + b - 8; q += 8) fenster(m, q, y + h + 2 - e + k); }
-    dach(m, x, y - e, b, h, f, wi, sch, saat); const mx = x + (b >> 1);
-    if (gr >= 3) { m.r(mx, y - e - 9, 1, 9, '#7d4b2d').r(mx + 1, y - e - 9 + bild, 6, 4, farbe).r(mx + 1, y - e - 9 + bild, 6, 1, ton(farbe, 1.35)).p(mx, y - e - 10, '#ffd048'); }
-    if (gr >= 4) m.r(x + sch, y - e, b - sch * 2, 2, '#ffd048').r(x + sch, y - e, b - sch * 2, 1, '#fff2a8');
+    const F = gr ? f : mische(f, '#8a7a62', 0.4), mx = x + (b >> 1), first = y - e - [5, 1, 2, 0][v < 0 ? 3 : v]!;
+    if (gr >= 4) { const tx = x + b - 8; wand(m, tx - 4, y - e - 7, 8, h + 7, STEINW); m.r(tx - 1, y - e - 4, 2, 3, '#ffd96a'); haube(m, tx, y - e - 6, 5, v < 0 ? farbe : F, wi, v, gr >= 6); }
+    if (gr >= 6) { const tx = x + 7; wand(m, tx - 3, y - e - 3, 7, h + 3, STEINW); haube(m, tx, y - e - 2, 4, v < 0 ? farbe : F, wi, v, true); }
+    if (e) { wand(m, x + 2, y + h - 1 - e, b - 4, e + 1, art); for (let k = 0; k < e; k += 9) for (let q = x + 5; q < x + b - 8; q += 8) fenster(m, q, y + h + 2 - e + k); m.r(x + 1, y + h + 8 - e, b - 2, 1, ton(farbe, 0.8)); if (e > 9) m.r(x + 1, y + h - 1, b - 2, 1, ton(farbe, 0.8)); }
+    dach(m, x, y - e, b, h, F, wi, sch, saat, v);
+    if (!gr) for (const [i, j] of [[0.3, 0.55], [0.6, 0.75]] as const) m.r(x + b * i, y + h * j, 4, 3, '#a5835a').r(x + b * i, y + h * j, 4, 1, '#c9a878').p(x + b * i, y + h * j + 1, '#5f3626');
+    if (gr >= 2) { const gx = mx - 4, gy = y - e + Math.round(h * 0.42); m.r(gx, gy, 8, 8, '#5f3626').r(gx + 1, gy, 6, 7, v < 0 ? '#ecd3a0' : ['#b87a45', '#ffffff', '#f2cf8e', '#8a849c'][v]!); for (let i = 0; i < 4; i++) m.r(gx - 1 + i, gy - 1 - i, 10 - i * 2, 1, ton(farbe, i ? 1.2 : 0.8)); fenster(m, gx + 2, gy + 1); schmuck(m, mx, first, v, gr >= 6); }
+    if (gr >= 5) { const px = x + 5; m.r(px, y - e - 9, 1, 14, '#7d4b2d').r(px - 6, y - e - 9 + bild, 6, 5, farbe).r(px - 6, y - e - 9 + bild, 6, 1, ton(farbe, 1.35)).p(px, y - e - 10, '#ffd048'); }
+    if (gr >= 6) m.r(x + 1, y - e + h - 2, b - 2, 2, '#ffd048').r(x + 1, y - e + h - 2, b - 2, 1, '#fff2a8');
   };
   const O = '#d9682f', R = '#c24a34', G = '#8a8f9e', S = '#d9a440';
   const w = winter; // alles sitzt um 1 versetzt, damit der Rand passt
@@ -138,16 +123,16 @@ export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0, gr = 
     case 'fischer': wand(m, 4, 26, 19, 13, HOLZW); oben(m, 2, 12, 23, 15, '#4f8fb0', w, 3, 6, HOLZW); tuer(m, 7, 30); fenster(m, 15, 30); m.r(2, 39, 30, 2, '#b98349').r(2, 41, 30, 1, '#6f4229').r(26, 20, 1, 19, '#7d4b2d'); for (let i = 0; i < 6; i++) m.r(27 + (i % 2), 22 + i * 2, 4 - (i % 2), 1, '#e8e2d0'); m.r(24, 36, 5, 2, '#8fc4dc').p(29, 36, '#5a8fb0').p(24, 36, '#ffffff'); break;
     case 'saegewerk': wand(m, 3, 27, 27, 14, HOLZW); oben(m, 1, 12, 31, 16, O, w, 3, 7, HOLZW); m.r(7, 31, 13, 10, '#3a2028'); m.ball(13.5, 37, 4.6, 4.6, ['#ffffff', '#c9d6e4', '#8c9bb0']).p(13, 37, '#5b6076').r(6, 38, 15, 2, '#e0a95c').r(6, 40, 15, 1, '#a16b35'); if (bild) m.p(10, 34, '#fff').p(16, 40, '#fff'); else m.p(16, 34, '#fff').p(10, 40, '#fff'); for (let i = 0; i < 3; i++) m.r(22, 39 - i * 2, 9, 2, '#e0a95c').r(22, 39 - i * 2, 9, 1, '#ffdf9e'); break;
     case 'backhaus': kamin(m, 4, 3 - e, w); wand(m, 4, 27, 25, 14, FACH); oben(m, 2, 11, 29, 17, '#b8573a', w, 3, 8, FACH); tuer(m, 8, 32); m.r(18, 31, 9, 9, '#8f8790').r(19, 32, 7, 8, '#4a2a26').r(20, 35, 5, 4, bild ? '#ffb03a' : '#ff8a2e').r(21, 36, 3, 3, '#ffe07a'); m.r(17, 24, 6, 4, '#d48a3e').r(17, 24, 6, 1, '#f8d48e'); break;
-    case 'traeger': wand(m, 5, 27, 24, 14, FACH); oben(m, 3, 12, 28, 16, farbe, w, 4, 9, FACH); m.r(11, 31, 12, 10, '#4c2b20').r(12, 32, 10, 9, '#6f4229'); m.r(3, 37, 6, 5, '#c98d52').r(3, 37, 6, 1, '#ffdf9e').r(3, 39, 6, 1, '#7d4b2d'); fass(m, 24, 35); if (gr < 3) m.r(16, 3 - e, 1, 10, '#7d4b2d').r(17, 3 - e + bild, 7, 4, farbe).r(17, 3 - e + bild, 7, 1, ton(farbe, 1.35)); break;
-    case 'markt': for (const x of [4, 28]) m.r(x, 20, 2, 21, '#7d4b2d'); m.r(5, 31, 24, 10, '#a56a3a').r(5, 31, 24, 2, '#e0a95c').r(5, 36, 24, 1, '#6f4229'); for (let i = 0; i < 7; i++) { const c = i % 2 ? '#fff3dc' : farbe; m.r(2 + i * 4 + (i ? 1 : 0), 11, 4, 13, c).r(2 + i * 4 + (i ? 1 : 0), 24, 4, 1, ton(c, 0.7)).r(3 + i * 4, 25, 2, 1, ton(c, 0.8)); } m.r(2, 11, 30, 2, w ? '#ffffff' : '#ffffff55').r(2, 21, 30, 1, '#00000030'); if (w) m.r(4, 13, 9, 2, '#fff').r(17, 13, 11, 1, '#fff'); m.ball(9, 30, 2.4, 2.2, ['#ffb0a8', '#f04a5a', '#a5304a']).ball(14, 30, 2.4, 2.2, ['#ffe07a', '#e5b03c', '#a8762c']).ball(19, 30, 2.4, 2.2, ['#c8ee74', '#72bd42', '#3f8540']).r(23, 28, 5, 3, '#d48a3e').r(23, 28, 5, 1, '#f8d48e'); if (gr >= 2) for (const x of [4, 28]) { m.r(x, 11 - e, 1, e + 1, '#7d4b2d').r(x + 1, 11 - e + bild, 4, 4, x === 4 ? '#ffd048' : farbe); } if (gr >= 3) m.r(11, 4, 13, 8, '#7d4b2d').r(12, 5, 11, 6, '#e0a95c').ball(17.5, 8, 2.4, 2.4, ['#fff1a0', '#f6be35', '#cf8a22']); if (gr >= 4) m.r(4, 1, 26, 3, '#ffd048').r(4, 1, 26, 1, '#fff2a8'); break;
+    case 'traeger': wand(m, 5, 27, 24, 14, FACH); oben(m, 3, 12, 28, 16, farbe, w, 4, 9, FACH); m.r(11, 31, 12, 10, '#4c2b20').r(12, 32, 10, 9, '#6f4229'); m.r(3, 37, 6, 5, '#c98d52').r(3, 37, 6, 1, '#ffdf9e').r(3, 39, 6, 1, '#7d4b2d'); fass(m, 24, 35); if (gr < 2) m.r(16, 3 - e, 1, 10, '#7d4b2d').r(17, 3 - e + bild, 7, 4, farbe).r(17, 3 - e + bild, 7, 1, ton(farbe, 1.35)); break;
+    case 'markt': for (const x of [4, 28]) m.r(x, 20, 2, 21, '#7d4b2d'); m.r(5, 31, 24, 10, '#a56a3a').r(5, 31, 24, 2, '#e0a95c').r(5, 36, 24, 1, '#6f4229'); for (let i = 0; i < 7; i++) { const c = i % 2 ? '#fff3dc' : farbe; m.r(2 + i * 4 + (i ? 1 : 0), 11, 4, 13, c).r(2 + i * 4 + (i ? 1 : 0), 24, 4, 1, ton(c, 0.7)).r(3 + i * 4, 25, 2, 1, ton(c, 0.8)); } m.r(2, 11, 30, 2, w ? '#ffffff' : '#ffffff55').r(2, 21, 30, 1, '#00000030'); if (w) m.r(4, 13, 9, 2, '#fff').r(17, 13, 11, 1, '#fff'); m.ball(9, 30, 2.4, 2.2, ['#ffb0a8', '#f04a5a', '#a5304a']).ball(14, 30, 2.4, 2.2, ['#ffe07a', '#e5b03c', '#a8762c']).ball(19, 30, 2.4, 2.2, ['#c8ee74', '#72bd42', '#3f8540']).r(23, 28, 5, 3, '#d48a3e').r(23, 28, 5, 1, '#f8d48e'); if (e) { m.r(6, 12 - e, 22, e, '#7d4b2d'); wand(m, 7, 11 - e, 20, e + 1, FACH); for (let k = 0; k < e; k += 9) for (const x of [9, 15, 21]) fenster(m, x, 14 - e + k); dach(m, 4, 2 - e, 26, 11, farbe, w, 3, 31, v); schmuck(m, 17, (v === 0 ? -4 : 1) - e, v, gr >= 6); } if (gr >= 2) for (const x of [2, 30]) { m.r(x, 5, 1, 8, '#7d4b2d').r(x + 1, 5 + bild, 4, 4, x === 2 ? '#ffd048' : farbe); } if (gr >= 4) { wand(m, 23, -2 - e, 7, 14 + e, STEINW); haube(m, 26, -1 - e, 4, farbe, w, v, gr >= 6); } if (gr === 2) m.r(11, 4, 13, 8, '#7d4b2d').r(12, 5, 11, 6, '#e0a95c').ball(17.5, 8, 2.4, 2.4, ['#fff1a0', '#f6be35', '#cf8a22']); if (gr >= 6) m.r(2, 22, 30, 2, '#ffd048').r(2, 22, 30, 1, '#fff2a8'); break;
     case 'kohlemine': case 'erzmine': case 'goldmine': {
       const g = ['#d6cdbd', '#a39a94', '#6b6472'], c = t === 'kohlemine' ? ['#8b8ca6', '#3c3c50', '#20202e'] : t === 'goldmine' ? ['#fff1a0', '#ffc62e', '#c0791a'] : ['#ffc07a', '#d9793a', '#8a4526'];
       m.ball(16, 28, 14.5, 14, g, 0.35, 6).ball(10, 18, 7, 7, g, 0.35, 7).ball(22, 20, 6, 7, [g[1]!, g[1]!, g[2]!], 0.35, 8); if (w) m.ball(10, 14, 6, 3, ['#ffffff', '#ffffff', '#d5e4f2']).ball(22, 16, 5, 2.6, ['#ffffff', '#f0f6fc', '#d5e4f2']);
       m.r(9, 27, 14, 14, '#2a1b26').r(8, 25, 16, 3, '#a5703f').r(8, 25, 16, 1, '#d39a5c').r(8, 28, 3, 13, '#7d4b2d').r(21, 28, 3, 13, '#7d4b2d'); m.r(11, 39, 10, 1, '#8c8fa0').r(3 + bild, 0, 0, 0, '#000');
-      m.r(12 + bild, 34, 8, 5, '#6d7488').r(12 + bild, 34, 8, 1, '#a9b4c8').ball(16 + bild, 33.5, 3.5, 2.5, c).p(14 + bild, 39, '#2a1b26').p(18 + bild, 39, '#2a1b26'); m.ball(27, 38, 4, 3.4, c, 0.4, 3); if (gr >= 2) { for (let y = 0; y < 16 + e; y++) { const q = Math.round(((y + 1) / (16 + e)) * 7); m.r(15 - q, 6 - e + y, 2, 1, '#a5703f').r(16 + q, 6 - e + y, 2, 1, '#6f4229'); } m.r(11, 14, 12, 2, '#a5703f').ball(16.5, 6 - e, 4, 4, ['#cfe0ee', '#8fa4bd', '#566783']).r(16, 5 - e, 2, 2, '#2a1b26'); } if (gr >= 3) m.r(17, -7 - e, 1, 9, '#7d4b2d').r(18, -7 - e + bild, 6, 4, farbe); if (gr >= 4) m.r(8, 24, 16, 2, '#ffd048'); break;
+      m.r(12 + bild, 34, 8, 5, '#6d7488').r(12 + bild, 34, 8, 1, '#a9b4c8').ball(16 + bild, 33.5, 3.5, 2.5, c).p(14 + bild, 39, '#2a1b26').p(18 + bild, 39, '#2a1b26'); m.ball(27, 38, 4, 3.4, c, 0.4, 3); if (gr >= 2) { for (let y = 0; y < 16 + e; y++) { const q = Math.round(((y + 1) / (16 + e)) * 7); m.r(15 - q, 6 - e + y, 2, 1, '#a5703f').r(16 + q, 6 - e + y, 2, 1, '#6f4229'); } m.r(11, 14, 12, 2, '#a5703f').ball(16.5, 6 - e, 4, 4, ['#cfe0ee', '#8fa4bd', '#566783']).r(16, 5 - e, 2, 2, '#2a1b26'); } if (gr >= 3) { wand(m, 1, 28 - e, 9, 13 + e, HOLZW); fenster(m, 3, 32 - e); dach(m, 0, 20 - e, 11, 9, farbe, w, 1, 33, v); } if (gr >= 4) { wand(m, 24, 20 - e, 8, 21 + e, STEINW); haube(m, 28, 21 - e, 5, farbe, w, v, gr >= 6); fenster(m, 26, 25 - e); } if (gr >= 5) m.r(17, -7 - e, 1, 9, '#7d4b2d').r(18, -7 - e + bild, 6, 4, farbe); if (gr >= 6) m.r(8, 24, 16, 2, '#ffd048').r(8, 24, 16, 1, '#fff2a8'); break;
     }
     case 'schmelze': wand(m, 3, 27, 15, 14, STEINW); oben(m, 1, 14, 19, 14, '#6f5a78', w, 2, 10, STEINW); tuer(m, 6, 32); for (let y = 8 - e; y < 41; y++) { const b = 5 + (Math.max(0, y - 8) / 33) * 3; for (let x = -b; x < b; x++) m.p(24 + x, y, ((y + 40) % 4 === 3) ? '#7a4238' : x < -b * 0.4 ? '#dc8a68' : x < b * 0.45 ? '#b8604a' : '#7a4238'); } m.r(18, 7 - e, 12, 3, w ? '#fff' : '#8f8790').r(20, 7 - e, 8, 1, '#2a1b26').r(20, 31, 8, 9, '#3a2028').r(21, 33, 6, 6, bild ? '#ffb03a' : '#ff7a26').r(22, 35, 4, 4, '#ffe88a'); break;
-    case 'kaserne': wand(m, 3, 20, 28, 21, STEINW); if (e) { wand(m, 9, 14 - e, 16, e + 8, STEINW); for (let i = 0; i < 3; i++) m.r(8 + i * 6, 9 - e, 5, 6, '#b3aba0').r(8 + i * 6, 9 - e, 5, 1, w ? '#ffffff' : '#ece6d6').r(12 + i * 6, 9 - e, 1, 6, '#7c7580'); for (let k = 0; k < e; k += 9) fenster(m, 14, 17 - e + k); } for (let i = 0; i < 5; i++) m.r(2 + i * 6, 14, 5, 7, '#b3aba0').r(2 + i * 6, 14, 5, 1, w ? '#ffffff' : '#ece6d6').r(6 + i * 6, 14, 1, 7, '#7c7580'); m.r(13, 30, 8, 11, '#4c2b20').r(14, 31, 6, 10, '#8a5230').r(16, 31, 1, 10, '#5f3626'); for (const x of [6, 23]) m.r(x, 24, 5, 11, farbe).r(x, 24, 1, 11, ton(farbe, 1.3)).r(x + 2, 27, 1, 4, '#ffe9a8').p(x, 35, farbe).p(x + 4, 35, farbe); m.r(17, 2 - e, 1, 13 - (e ? 5 : 0), '#7d4b2d').r(18, 2 - e + bild, 8, 5, farbe).r(18, 2 - e + bild, 8, 1, ton(farbe, 1.35)); break;
+    case 'kaserne': wand(m, 3, 20, 28, 21, STEINW); if (e) { wand(m, 9, 14 - e, 16, e + 8, STEINW); for (let i = 0; i < 3; i++) m.r(8 + i * 6, 9 - e, 5, 6, '#b3aba0').r(8 + i * 6, 9 - e, 5, 1, w ? '#ffffff' : '#ece6d6').r(12 + i * 6, 9 - e, 1, 6, '#7c7580'); for (let k = 0; k < e; k += 9) fenster(m, 14, 17 - e + k); } for (let i = 0; i < 5; i++) m.r(2 + i * 6, 14, 5, 7, '#b3aba0').r(2 + i * 6, 14, 5, 1, w ? '#ffffff' : '#ece6d6').r(6 + i * 6, 14, 1, 7, '#7c7580'); m.r(13, 30, 8, 11, '#4c2b20').r(14, 31, 6, 10, '#8a5230').r(16, 31, 1, 10, '#5f3626'); for (const x of [6, 23]) m.r(x, 24, 5, 11, farbe).r(x, 24, 1, 11, ton(farbe, 1.3)).r(x + 2, 27, 1, 4, '#ffe9a8').p(x, 35, farbe).p(x + 4, 35, farbe); if (v >= 0) { for (const x of gr >= 4 ? [5, 28] : gr >= 1 ? [28] : []) { wand(m, x - 4, 12 - (gr >= 6 ? 8 : 0), 8, 29, STEINW); haube(m, x, 13 - (gr >= 6 ? 8 : 0), 5, farbe, w, v, gr >= 6); m.r(x - 1, 17, 2, 4, '#ffd96a'); } } if (gr >= 6) m.r(4, 21, 26, 1, '#ffd048'); m.r(17, 2 - e, 1, 13 - (e ? 5 : 0), '#7d4b2d').r(18, 2 - e + bild, 8, 5, farbe).r(18, 2 - e + bild, 8, 1, ton(farbe, 1.35)); break;
     case 'schaeferei': wand(m, 3, 27, 19, 14, HOLZW); oben(m, 1, 13, 23, 15, '#b8904a', w, 3, 11, HOLZW); m.r(8, 31, 9, 10, '#4c2b20').r(9, 35, 7, 6, '#e8d5a0'); for (const x of [23, 28, 32]) m.r(x, 33, 1, 8, '#a5703f'); m.r(22, 34, 11, 1, '#c98d52').r(22, 38, 11, 1, '#c98d52').ball(27, 36, 4, 3, ['#ffffff', '#f4ecdc', '#c4b8a4']).r(24, 34, 2, 3, '#4a3a38').p(26, 40, '#4a3a38').p(29, 40, '#4a3a38'); break;
     case 'weberei': wand(m, 4, 27, 25, 14, FACH); oben(m, 2, 12, 29, 16, '#7a6ab8', w, 3, 12, FACH); tuer(m, 6, 32); m.r(14, 30, 1, 11, '#7d4b2d').r(27, 30, 1, 11, '#7d4b2d').r(13, 30, 16, 1, '#a5703f'); for (const [x, f] of [[15, '#d9487a'], [19, '#f6be35'], [23, '#3f8fc8']] as const) m.r(x, 31, 3, 9 - (bild && x === 19 ? 1 : 0), f).r(x, 31, 1, 9, ton(f, 1.4)); break;
     case 'koehler': wand(m, 2, 28, 13, 13, HOLZW); oben(m, 1, 17, 15, 12, '#5f6a4a', w, 2, 13, HOLZW); tuer(m, 5, 32); m.ball(24, 33, 8.5, 9.5, ['#6b5a4a', '#4a3a34', '#2f2428'], 0.5, 4).r(15, 40, 18, 2, '#2f2428').r(22, 36, 5, 5, bild ? '#ffb03a' : '#ff7a26').r(23, 38, 3, 3, '#ffe88a').r(23, 22, 3, 3, '#8a8096'); if (w) m.ball(23, 26, 5, 2, ['#ffffff', '#ffffff', '#d5e4f2']); break;
@@ -163,23 +148,14 @@ export const hausbild = (t: Typ, farbe: string, winter: boolean, bild = 0, gr = 
   }
   if (gr >= 1 && t !== 'steinkreis') { // Laterne und Blumen
     m.r(1, 33, 1, 8, '#4c2b20').r(0, 31, 3, 3, '#ffd96a').p(1, 31, '#fff5c0').r(0, 30, 3, 1, '#4c2b20'); for (const [x, f] of [[3, '#ff7a9a'], [5, '#ffe07a'], [30, '#ff7a9a'], [32, '#ffffff']] as const) m.p(x, 41, '#5aa03c').p(x, 40, w ? '#ffffff' : f);
+    if (gr >= 3) { m.r(2, 41, 30, 2, '#a9a4a6'); for (let i = 2; i < 32; i += 5) m.r(i, 41, 4, 1, w ? '#ffffff' : '#d6cfc4'); } if (gr >= 4) m.r(33, 32, 1, 9, '#4c2b20').r(31, 30, 3, 3, '#ffd96a').r(31, 29, 3, 1, '#4c2b20');
   }
   m.g.setTransform(1, 0, 0, 1, 0, 0); return m.rand().c;
 });
 
-/** Die Burg in der Mitte, 66 × 70; Grundfläche unten 64 × 48 */
-export const burgbild = (farbe: string, winter: boolean, bild: number): HTMLCanvasElement => merke('burg' + farbe + winter + bild, () => {
-  const m = new Maler(68, 76), F = '#c94a38';
-  const zinne = (x: number, y: number, b: number): void => { for (let i = 0; i < b; i += 5) m.r(x + i, y - 4, 3, 5, '#ccc4b4').r(x + i, y - 4, 3, 1, winter ? '#ffffff' : '#f0eadb'); };
-  wand(m, 20, 26, 28, 24, FACH); dach(m, 17, 9, 34, 19, F, winter, 4, 21); for (const x of [25, 32, 39]) fenster(m, x, 31);
-  const turm = (x: number, y: number, h: number): void => { wand(m, x, y, 13, h, STEINW); for (let j = 0; j < 13; j++) { const b = Math.round((j / 12) * 8) + 1; for (let i = -b; i < b; i++) { const c = winter && j < 9 ? (i < b * 0.3 ? '#ffffff' : '#cbdcec') : j % 3 === 2 ? ton(F, 0.62) : ton(F, i < -b * 0.2 ? 1.25 : i < b * 0.45 ? 1 : 0.75); m.p(x + 6 + i, y - 12 + j, c); } } m.r(x + 5, y + 5, 3, 5, '#33222a').p(x + 5, y + 5, '#ffd96a').p(x + 5, y + 6, '#ffd96a'); };
-  turm(8, 28, 24); turm(47, 28, 24);
-  wand(m, 6, 48, 56, 24, STEINW); zinne(6, 48, 56); turm(2, 42, 31); turm(53, 42, 31);
-  m.ball(34, 60, 8, 8, ['#8f8790', '#8f8790', '#6e6672']).r(26, 60, 16, 13, '#8f8790').ball(34, 60, 6, 6, ['#4c2b20', '#4c2b20', '#3a2028']).r(28, 60, 12, 13, '#4c2b20').r(29, 61, 10, 12, '#8a5230').r(33, 57, 1, 16, '#4c2b20').r(29, 64, 10, 1, '#4c2b20').p(31, 67, '#f2c14a').p(35, 67, '#f2c14a');
-  for (const x of [19, 44]) m.r(x, 52, 6, 14, farbe).r(x, 52, 1, 14, ton(farbe, 1.35)).r(x + 5, 52, 1, 14, ton(farbe, 0.7)).r(x + 2, 56, 2, 5, '#ffe9a8').p(x, 66, farbe).p(x + 5, 66, farbe);
-  m.r(33, 0, 1, 10, '#7d4b2d').r(34, 1 + bild, 10, 6, farbe).r(34, 1 + bild, 10, 1, ton(farbe, 1.35)).r(42, 3 + bild, 2, 2, ton(farbe, 0.75));
-  return m.rand().c;
-});
+/** Die Burg in der Mitte, 68 breit, Grundfläche unten 64 × 48. stufe: 0 bis 5 */
+export const BURG_H = [58, 68, 76, 90, 102, 124];
+export const burgbild = (farbe: string, winter: boolean, bild: number, stufe = 3): HTMLCanvasElement => merke('burg' + farbe + winter + bild + '.' + stufe, () => { const h = BURG_H[stufe]!, m = new Maler(68, h); maleBurg(m, h, farbe, winter, bild, stufe); return m.rand().c; });
 /** Das Grenzmal in fünf Bauabschnitten */
 export const malbild = (stufe: number, farbe: string, winter: boolean): HTMLCanvasElement => merke('mal' + stufe + farbe + winter, () => {
   const m = new Maler(36, 64), h = 8 + stufe * 9, o = 62 - h; m.r(3, 54, 30, 8, '#b3aba0').r(3, 54, 30, 1, winter ? '#fff' : '#ece6d6').r(3, 58, 30, 1, '#7c7580');
@@ -196,7 +172,7 @@ export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: nu
   m.r(3, 7, 6, 5, kleid).r(3, 7, 1, 5, ton(kleid, 1.3)).r(8, 7, 1, 5, ton(kleid, 0.7)).r(3, 11, 6, 1, '#5f3626');
   if (traegt) m.r(2, 3, 1, 5, kleid).r(9, 3, 1, 5, ton(kleid, 0.75)).p(2, 2, H).p(9, 2, H); else m.r(2, 8 + (u ? 0 : 0), 1, 3, ton(kleid, 0.85)).r(9, 8, 1, 3, ton(kleid, 0.7)).p(2, 11, H).p(9, 11, H);
   m.r(3, 3, 6, 4, H).p(8, 3, '#d99e74').p(8, 5, '#d99e74').p(links ? 4 : 5, 5, '#33222a').p(links ? 6 : 7, 5, '#33222a');
-  m.r(3, 1, 6, 2, hut).r(3, 1, 6, 1, ton(hut, 1.25)); if (frau) m.r(links ? 9 : 2, 3, 1, 4, '#a5602c'); else m.p(links ? 8 : 3, 3, '#7a4a28');
+  m.r(3, 1, 6, 2, hut).r(3, 1, 6, 1, ton(hut, 1.25)); if (frau) m.r(links ? 9 : 2, 3, 1, 4, '#a5602c'); else m.p(links ? 8 : 3, 3, '#7a4a28'); const v = volk(kleid); if (v >= 0) { m.g.clearRect(0, 0, 12, 3); if (v !== 2) m.r(3, 3, 6, 1, H); tracht(m, v, kleid, hut, frau, links); }
   return m.rand().c;
 });
 export const hirschbild = (gold: boolean, schritt: number, links: boolean): HTMLCanvasElement => merke('r' + gold + schritt + links, () => {
