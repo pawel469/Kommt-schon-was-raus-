@@ -23,6 +23,9 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Steinkreis: 30 Sekunden dreifache Arbeit, danach Pause. Goldener Hirsch: kurz da, Anklicken bringt viel.
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
+- **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
+- **Erfolge:** 30 Stück, jeder macht für immer alles 3 % schneller.
+- Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 
 ## Gestaltung

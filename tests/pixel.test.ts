@@ -1,8 +1,9 @@
 // Regeln des Pixelspiels
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
+import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';
+import { ERFOLGE } from '../src/pixel/erfolge.ts';
 import { zug } from './pixel-tempo.ts';
 
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
@@ -49,6 +50,21 @@ test('Neuanfang behält Steine und Erbe, nimmt den Rest', () => {
 test('Ziele und Forschung hängen an Dingen, die es gibt', () => {
   const ids = new Set(FORSCHUNG.map((f) => f.id)); assert.equal(ids.size, FORSCHUNG.length); for (const f of FORSCHUNG) if (f.nach) assert.ok(ids.has(f.nach)); for (const z of ZIELE) if (z.wenn.a === 'bau') assert.ok(z.wenn.t in DEF);
   const s = reich(); pflanze(s); let n = 0; while (n < 99) { const f = FORSCHUNG.find((q) => s.forschbar(q.id)); if (!f) break; assert.equal(s.erforsche(f.id), null); for (const w of WAREN) s.z.w[w as Ware] = 1e12; n++; } assert.equal(n, FORSCHUNG.length);
+});
+test('Erfolge zählen einmal, bleiben beim Neuanfang und machen schneller', () => {
+  assert.equal(new Set(ERFOLGE.map((e) => e.id)).size, ERFOLGE.length); const s = reich(); pflanze(s); const k = s.global(); for (let i = 0; i < 40; i++) s.sekunde();
+  const n = s.z.erfolge.length; assert.ok(n >= 3); assert.equal(new Set(s.z.erfolge).size, n); assert.ok(Math.abs(s.global() / k - (1 + 0.03 * n)) < 1e-9); s.z.ruhm = 1e9; s.neuanfang(0, 9); assert.equal(s.z.erfolge.length, n); assert.equal(lade(s.speichere())!.z.erfolge.length, n);
+});
+test('besondere Inseln: Regel gilt nur dort, der Lohn für immer', () => {
+  const auf = (id: string): Spiel => { const s = reich(); s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 21, id), null); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
+  assert.equal(auf('winter').winter(), true); assert.equal(auf('').winter(), false); assert.equal(auf('einsam').leute(), 2); const h = auf('hunger'); spiele(h, 3); assert.equal(h.satt, false);
+  const k = auf('klein'); for (let i = 0; i < 20; i++) { const p = Array.from({ length: 81 }, (_, j) => j).find((j) => k.kaufbar(j)); if (p !== undefined) { for (const w of WAREN) k.z.w[w] = 1e15; k.kaufeLand(p); } } assert.equal(k.z.land.length, 9);
+  for (const a of AUFGABEN) { const s = auf(a.id); s.baueMal(); assert.equal(s.z.geschafft.length, 0); s.baueMal(); assert.deepEqual(s.z.geschafft, [a.id]); s.baueMal(); assert.equal(s.z.geschafft.length, 1); s.z.ruhm = 1e9; s.neuanfang(0, 22); assert.equal(s.z.aufgabe, ''); assert.deepEqual(s.z.geschafft, [a.id]); }
+  const s = auf('einsam'); s.baueMal(); s.baueMal(); s.z.ruhm = 1e9; s.neuanfang(0, 23); assert.equal(s.leute(), 6);
+});
+test('Regen kommt vor, hilft den Höfen und fällt nie im Winter; alte Spielstände laden weiter', () => {
+  const s = reich(); let n = 0; for (s.z.zeit = 0; s.z.zeit < 4800; s.z.zeit += 5) if (s.regen()) { n++; assert.equal(s.winter(), false); assert.equal(s.typKraft('hof') % 1.5, 0); } assert.ok(n > 40 && n < 500, 'Regen ' + n);
+  const alt = JSON.parse(s.speichere()); for (const q of ['zaehl', 'erfolge', 'aufgabe', 'geschafft']) delete alt[q]; const t = lade(JSON.stringify(alt))!; assert.ok(t.global() > 0); t.sekunde();
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {

@@ -120,3 +120,15 @@ export const BERUFE: Record<Typ, string[]> = {
   holzfaeller: ['#4f8f3c', '#8f5a34'], steinbruch: ['#8a8f9e', '#6f7488'], haus: ['#8a6a48', '#c9584a', '#5f7488'], hof: ['#ffd95c', '#e5b03c'], fischer: ['#4f8fb0', '#3a6f90'], saegewerk: ['#d9682f', '#a5683a'], backhaus: ['#ffffff', '#fff0cc'],
   traeger: ['#6b4a3a', '#8a6a48', '#6f7f5a'], markt: ['#9a52b8', '#d8a03f'], kohlemine: ['#4a4a5e', '#f6be35'], erzmine: ['#8a5a3a', '#f6be35'], schmelze: ['#5a4a50', '#a04a34'], kaserne: ['#cfe0ee', '#a9bbd0'], steinkreis: ['#6fe0f2'],
 };
+
+/** Besondere Inseln: eine erschwerte Regel, geschafft mit dem zweiten Abschnitt des Grenzmals, Lohn für immer */
+export interface Aufgabe { id: string; name: string; regel: string; lohn: string; bild: Ware | 'leute' | 'land' }
+export const AUFGABE_MAL = 2;
+export const AUFGABEN: Aufgabe[] = [
+  { id: 'winter', name: 'Ewiger Winter', regel: 'Es bleibt immer Winter', lohn: 'Im Winter arbeitet alles doppelt so schnell', bild: 'stein' },
+  { id: 'klein', name: 'Kleine Insel', regel: 'Höchstens 9 Stücke Land', lohn: 'Neues Land kostet die Hälfte', bild: 'land' },
+  { id: 'hunger', name: 'Hungerland', regel: 'Niemand wird satt', lohn: 'Satte Leute arbeiten doppelt statt anderthalbmal so schnell', bild: 'brot' },
+  { id: 'einsam', name: 'Einsame Insel', regel: 'Nur halb so viele Leute', lohn: 'Ein Viertel mehr Leute', bild: 'leute' },
+  { id: 'teuer', name: 'Teurer Grund', regel: 'Jedes weitere Gebäude einer Art kostet das 2,5-Fache', lohn: 'Weitere Gebäude werden langsamer teurer', bild: 'muenze' },
+  { id: 'hand', name: 'Handarbeit', regel: 'Gebäude schaffen nur ein Drittel, deine Hände das Zwanzigfache', lohn: 'Von Hand sammelst du das Fünffache', bild: 'holz' },
+];
