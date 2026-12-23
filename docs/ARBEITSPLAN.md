@@ -7,5 +7,7 @@
 5. **Inselreich** (fertig): zehn fremde Inseln, Kontor, Begebenheiten, Abschluss mit der Krone der See.
 6. **Luft und Leben** (fertig): Abstand zwischen Häusern, bewohnte Menüs.
 7. **Unheil und Schutz** (fertig): Katastrophen, die erst mit dauerhaften Käufen zu bezwingen sind.
+8. **Meisterschaft und Schutzbauten** (fertig): Übung je Gebäudeart, die für immer bleibt, und Schutz, der sichtbar auf der Karte steht.
+9. **Festland** (fertig): letzter Durchlauf mit neun Provinzen, acht Festungen und dem Nebelkönig.
 
 Die 3D-Fassung bleibt spielbar (`dist/3d.html`), wird aber nicht weiter ausgebaut.

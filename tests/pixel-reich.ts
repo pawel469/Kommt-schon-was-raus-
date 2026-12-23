@@ -3,7 +3,9 @@
 import { ERBE } from '../src/pixel/daten.ts'; import { Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts'; import { INSELN } from '../src/pixel/reich.ts'; import { zug } from './pixel-tempo.ts';
 export interface Abschnitt { ort: string; min: number; flaute: number }
 /** alle: der Spieler handelt nur alle so viele Sekunden */
-export function reise(saat: number, alle: number, sag: (t: string) => void = () => {}): { teile: Abschnitt[]; s: Spiel; min: number } {
+/** Der letzte Durchlauf */
+export function festland(s: Spiel, saat: number, erbe: () => void, spiele: (fertig: () => boolean) => void): void { const g = s.neuanfang(0, saat + 77, '', 'fest'); if (g) throw new Error(g); erbe(); spiele(() => s.z.mal >= 9); }
+export function reise(saat: number, alle: number, sag: (t: string) => void = () => {}, fest = true): { teile: Abschnitt[]; s: Spiel; min: number } {
   const s = new Spiel(neuerStand(saat)), teile: Abschnitt[] = []; let gesamt = 0;
   const erbe = (): void => { let ok = true; while (ok) { ok = false; for (const id of ['bau', 'vorrat', 'segen', 'segen', 'karte', 'leute', 'segen']) if (ERBE.some((e) => e.id === id) && !s.kaufeErbe(id)) ok = true; } };
   const spiele = (ort: string, fertig: () => boolean, hoechstens: number): void => {
@@ -16,6 +18,7 @@ export function reise(saat: number, alle: number, sag: (t: string) => void = () 
   };
   spiele('Erste Insel', () => s.ertrag() >= 8, 7200); s.neuanfang(1, saat + 1); erbe();
   for (const q of INSELN) { const g = s.neuanfang(['bluete', 'duenen'].includes(q.id) ? 2 : ['nord', 'stein', 'feuer'].includes(q.id) ? 3 : 0, saat + q.x, '', q.id); if (g) throw new Error(q.id + ': ' + g); erbe(); spiele(q.name, () => !s.malPreis(), 7200); if (s.malPreis()) break; }
+  if (s.z.krone && fest) festland(s, saat, erbe, (fertig) => spiele('Festland', fertig, 14400));
   return { teile, s, min: gesamt / 60 };
 }
 if (process.argv[1]?.endsWith('pixel-reich.ts')) { const t = Date.now(), e = reise(+(process.argv[2] ?? 1), +(process.argv[3] ?? 1), console.log); console.log(`Zusammen ${(e.min / 60).toFixed(1)} Stunden, ${e.s.z.erfolge.length} Erfolge, Erbe ${JSON.stringify(e.s.z.erbe)}, Kontor ${JSON.stringify(e.s.z.kontor)}, Perlen ${kurz(e.s.z.hafen.perlenJe)}  (gerechnet in ${((Date.now() - t) / 1000).toFixed(0)} s)`); }

@@ -1,4 +1,6 @@
 // Seekarte, Kontor, Begebenheiten und die Texte bei Ankunft, Anschluss und Finale
+import { festBanner, festTafel, feldzug, landungText } from './festtafel.ts';
+import { FESTLAND, WELT_MAL } from './festland.ts';
 import { STAEMME } from './daten.ts';
 import { ERFOLGE } from './erfolge.ts';
 import { inselbild, wahrzeichen } from './fernbilder.ts';
@@ -15,16 +17,16 @@ const sterne = (s: Spiel, q: Insel): number => q.wuensche.filter((_, i) => s.z.s
 let gewaehlt = '';
 export const waehleInsel = (id: string): void => { gewaehlt = id; };
 /** Ohne eigene Wahl zeigt die Karte die Insel, auf der man steht, sonst die nächste neue */
-const dieInsel = (s: Spiel): Insel => inselVon(gewaehlt) ?? s.insel() ?? INSELN.find((q) => !s.angeschlossen(q.id) && s.erreichbar(q)) ?? INSELN[INSELN.length - 1]!;
-export const neueInseln = (s: Spiel): Insel[] => INSELN.filter((q) => !s.angeschlossen(q.id) && s.erreichbar(q));
+const dieInsel = (s: Spiel): Insel => inselVon(gewaehlt) ?? s.insel() ?? INSELN.find((q) => !s.angeschlossen(q.id) && s.erreichbar(q)) ?? INSELN[INSELN.length - 1]!, STERNE = (INSELN.length + 1) * 3;
+export const neueInseln = (s: Spiel): Insel[] => [...INSELN, FESTLAND].filter((q) => !s.angeschlossen(q.id) && s.erreichbar(q));
 
 export function reich(s: Spiel): string {
-  const z = s.z, w = dieInsel(s), da = z.reich.length; let linien = '';
+  const z = s.z, w0 = dieInsel(s), w = w0.id === 'fest' ? INSELN[INSELN.length - 1]! : w0, da = z.reich.length, inseln = INSELN.filter((q) => s.angeschlossen(q.id)).length; let linien = '';
   for (const q of INSELN) if (q.id !== 'herz' || s.erreichbar(q)) for (const v of q.id === 'herz' ? ['ring', 'nord', 'moor', 'duenen'] : q.nach.length ? q.nach : ['']) { const a = inselVon(v) ?? HEIM; linien += `<line x1="${a.x}" y1="${a.y}" x2="${q.x}" y2="${q.y}" class="${s.erreichbar(q) ? 'frei' : ''}"/>`; }
-  let h = `<h2 class="kopf">Dein Reich: ${da} von ${INSELN.length} Inseln</h2><div class="seekarte"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linien}</svg><span class="ort" style="left:${HEIM.x}%;top:${HEIM.y}%"><img src="${url(inselbild('heim', 'da'))}" alt="">Heimat</span>`
+  let h = `${z.feld ? feldzug(s) : ''}${festBanner(s)}<h2 class="kopf">Dein Reich: ${inseln} von ${INSELN.length} Inseln</h2><div class="seekarte"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linien}</svg><span class="ort" style="left:${HEIM.x}%;top:${HEIM.y}%"><img src="${url(inselbild('heim', 'da'))}" alt="">Heimat</span>`
     + INSELN.map((q) => { const offen = s.erreichbar(q), dort = z.insel === q.id; return `<button class="ort${offen ? '' : ' wolke'}${w.id === q.id ? ' an' : ''}${dort ? ' hier' : ''}" data-insel="${q.id}" style="left:${q.x}%;top:${q.y}%"><img src="${url(inselbild(q.id, s.angeschlossen(q.id) ? 'da' : offen ? 'offen' : 'zu'))}" alt="">${offen ? q.name : '???'}</button>`; }).join('') + '</div>';
   h += karte(s, w);
-  const k = s.z.krone ? KRONE_MAL : 1; h += `<p class="klein">Jede Insel im Reich: alles ${pz(REICH_PLUS)} schneller. Jeder erfüllte Wunsch: ein Stern, alles ${pz(STERN_PLUS)} schneller. Bisher ${z.sterne.length} von ${INSELN.length * 3} Sternen. Zusammen arbeitet alles <b>${kurz((1 + REICH_PLUS) ** da * (1 + STERN_PLUS * z.sterne.length) * k)}-mal</b> so schnell.</p>`;
+  const k = (s.z.krone ? KRONE_MAL : 1) * WELT_MAL ** z.weltreich; h += `<p class="klein">Jede Insel im Reich: alles ${pz(REICH_PLUS)} schneller. Jeder erfüllte Wunsch: ein Stern, alles ${pz(STERN_PLUS)} schneller. Bisher ${z.sterne.length} von ${STERNE} Sternen. Zusammen arbeitet alles <b>${kurz((1 + REICH_PLUS) ** da * (1 + STERN_PLUS * z.sterne.length) * k)}-mal</b> so schnell.</p>`;
   return h;
 }
 function karte(s: Spiel, q: Insel): string {
@@ -35,9 +37,11 @@ function karte(s: Spiel, q: Insel): string {
 }
 /** Auf einer fremden Insel ersetzt diese Tafel das nächste Ziel */
 export function inselTafel(s: Spiel): string {
+  if (s.z.feld) return festTafel(s);
   const q = s.insel()!, z = s.z; return `<div class="tafel aufgabe"><small><span>${s.angeschlossen(q.id) ? 'Insel im Reich' : 'Fremde Insel'}</span><span>${q.zeichen.replace(/^(Der|Die|Das) (.)/, (_, a, b: string) => b.toUpperCase())}: ${Math.min(z.mal, q.stufen)} von ${q.stufen}</span></small><b>${q.name}</b><span class="klein">${q.regel}</span><ul class="wuensche">${q.wuensche.map((w, i) => { const da = s.wunschDa(i); return `<li>${stern(da)}<span>${w.text}${da ? '' : balken(s.erfuellt(w.wenn))}</span></li>`; }).join('')}</ul></div>`;
 }
 export function zeichenTafel(s: Spiel): string {
+  if (s.z.feld && s.z.mal < s.malStufen()) return `<h2 class="kopf">${FESTLAND.zeichen}</h2><div class="mal"><img src="${url(wahrzeichen('fest', s.z.mal, 9, STAEMME[s.z.stamm]!.farbe))}" alt=""><p class="klein">${s.z.mal} von 9 Abschnitten. Er wächst mit jeder eroberten Festung, das letzte Stück fehlt bis zum Sieg über den Nebelkönig. Jeder Abschnitt macht alle Arbeit anderthalbmal so schnell.</p></div>`;
   const q = s.insel()!, z = s.z, m = s.malPreis(), neu = !s.angeschlossen(q.id);
   return `<h2 class="kopf">${q.zeichen}</h2><div class="mal"><img src="${url(wahrzeichen(q.id, z.mal, q.stufen, STAEMME[z.stamm]!.farbe))}" alt=""><p class="klein">${m ? `Abschnitt ${z.mal + 1} von ${q.stufen}. Jeder macht alle Arbeit anderthalbmal so schnell. ${neu ? `Steht alles, gehört ${q.name} zu deinem Reich. Lohn: ${q.gabe}, ${q.steine} Grenzsteine und alles ${pz(REICH_PLUS)} schneller, für immer.` : 'Steht alles, bringt der Aufbruch doppelt so viele Grenzsteine.'}` : `Es steht! Du kannst zur nächsten Insel aufbrechen oder noch Wünsche erfüllen. Das Leuchtfeuer macht jede Stufe alle Arbeit schneller${z.feuer ? `, jetzt Stufe ${z.feuer}` : ''}.`}</p></div>`;
 }
@@ -59,7 +63,8 @@ export function fallTafel(s: Spiel): string {
 
 // ---------- Dialoge ----------
 const kopf = (q: Insel, art: 'offen' | 'da'): string => `<img class="gross" src="${url(inselbild(q.id, art))}" alt="">`;
-export function ankunftText(q: Insel): string {
+export function ankunftText(s: Spiel, q: Insel): string {
+  if (s.z.feld) return landungText(s);
   return `${kopf(q, 'offen')}<h2 class="mittig">${q.name}</h2><p>${q.ankunft}</p><p><b>Hier gilt:</b> ${q.regel}.</p><p><b>Deine Aufgabe:</b> ${q.zeichen}. Unter „Grenze“ baust du daran. Links oben stehen drei Wünsche, jeder bringt einen Stern für immer.</p><div class="mitte"><button class="knopf" data-w="ok">An Land gehen</button></div>`;
 }
 export function endeText(s: Spiel, q: Insel): string {
@@ -68,5 +73,5 @@ export function endeText(s: Spiel, q: Insel): string {
 }
 export function finaleText(s: Spiel): string {
   const z = s.z, t = (n: string, w: string): string => `<div><b>${w}</b>${n}</div>`;
-  return `<h1>Die Krone der See</h1><p>${inselVon('herz')!.ende} Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel. Alles begann mit einem Beil und ein paar Bäumen.</p><div class="zahlen">${t('Spielzeit', dauer(z.dauer + z.zeit))}${t('Inseln besiedelt', String(z.lauf))}${t('Sterne', `${z.sterne.length} von ${INSELN.length * 3}`)}${t('Erfolge', `${z.erfolge.length} von ${ERFOLGE.length}`)}${t('Aufträge', String(z.zaehl.auftrag ?? 0))}${t('Perlen', `${kurz(z.hafen.perlenJe)} ${perle()}`)}</div><p>Für immer arbeitet jetzt alles dreimal so schnell. Du darfst weiterspielen: Auf jeder Insel warten noch Wünsche, und das Leuchtfeuer kennt keine Grenze.</p><div class="mitte"><button class="knopf" data-w="ok">Weiterregieren</button></div>`;
+  return `<h1>Die Krone der See</h1><p>${inselVon('herz')!.ende} Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel. Alles begann mit einem Beil und ein paar Bäumen.</p><div class="zahlen">${t('Spielzeit', dauer(z.dauer + z.zeit))}${t('Inseln besiedelt', String(z.lauf))}${t('Sterne', `${z.sterne.length} von ${STERNE}`)}${t('Erfolge', `${z.erfolge.length} von ${ERFOLGE.length}`)}${t('Aufträge', String(z.zaehl.auftrag ?? 0))}${t('Perlen', `${kurz(z.hafen.perlenJe)} ${perle()}`)}</div><p>Für immer arbeitet jetzt alles dreimal so schnell. Du darfst weiterspielen: Auf jeder Insel warten noch Wünsche, und das Leuchtfeuer kennt keine Grenze.${s.erreichbar(FESTLAND) ? ' <b>Und hinter dem Horizont reißt der Nebel auf: Da liegt ein ganzes Festland!</b>' : ''}</p><div class="mitte"><button class="knopf" data-w="ok">Weiterregieren</button></div>`;
 }

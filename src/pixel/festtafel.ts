@@ -1,0 +1,55 @@
+// Tafeln zum Festland: Feldzugkarte, Belagerung, Nebelkönig und die Texte dazu
+import { burgbild, url } from './bilder.ts';
+import { STAEMME } from './daten.ts';
+import { ERFOLGE } from './erfolge.ts';
+import { NEBEL, festungsbild, koenigskopf, provinzbild } from './festbild.ts';
+import { BESTEN, FESTLAND, HEIMAT, PROVINZEN, SPRUECHE, WELT_MAL } from './festland.ts';
+import { inselbild } from './fernbilder.ts';
+import { INSELN } from './reich.ts';
+import { kurz } from './regeln.ts';
+import type { Spiel } from './regeln.ts';
+import { balken, dauer, perle, preis, stern, uhr } from './teile.ts';
+
+let gewaehlt = -1;
+export const waehleProvinz = (p: number): void => { gewaehlt = p; };
+const farbe = (s: Spiel): string => STAEMME[s.z.stamm]!.farbe, bereit = (s: Spiel, p: number): boolean => s.angreifbar(p) && s.bestanden(p);
+export const vorschlag = (s: Spiel): number => { const l = [0, 1, 2, 3, 5, 6, 7, 8]; return s.z.feld?.krieg?.p ?? l.find((p) => bereit(s, p)) ?? l.find((p) => s.angreifbar(p)) ?? HEIMAT; };
+const bildVon = (s: Spiel, p: number): string => url(provinzbild(p, p === HEIMAT || s.frei(p) ? 'da' : s.angreifbar(p) ? 'offen' : 'zu', farbe(s), p === HEIMAT ? burgbild(farbe(s), false, 0) : festungsbild(PROVINZEN[p]!.id, s.frei(p) ? farbe(s) : NEBEL, 0)));
+export const feldzugZahl = (s: Spiel): number => { const f = s.z.feld; return !f || f.krieg ? 0 : PROVINZEN.filter((_, p) => bereit(s, p) && s.reicht(s.kriegPreis(p))).length + (!s.koenigDa() && s.z.mal < s.malStufen() && !s.koenigFehlt().length && (f.geruestet || s.reicht(s.koenigPreis())) ? 1 : 0); };
+
+export function feldzug(s: Spiel): string {
+  const f = s.z.feld!, w = gewaehlt >= 0 ? gewaehlt : vorschlag(s), n = f.frei.length - 1;
+  return `<h2 class="kopf">Feldzug: ${n} von 8 Festungen</h2><div class="feldkarte">${PROVINZEN.map((q, p) => `<button data-prov="${p}" class="${w === p ? 'an' : ''}${s.frei(p) ? ' mein' : s.angreifbar(p) ? bereit(s, p) ? ' bereit' : '' : ' fern'}"><img src="${bildVon(s, p)}" alt=""><span>${q.name}</span></button>`).join('')}</div>${provinz(s, w)}${koenig(s)}`;
+}
+function provinz(s: Spiel, p: number): string {
+  const q = PROVINZEN[p]!, f = s.z.feld!, k = f.krieg; if (p === HEIMAT) return `<div class="karte schmal fertig"><h3>${q.name}<span>Deine Heimat</span></h3><p>${q.regel}. Nur hier kaufst du Land wie gewohnt. Alles andere musst du erobern.</p></div>`;
+  const frei = s.frei(p), da = Math.min(q.ziel, q.wert(s)), ok = s.bestanden(p), nah = s.angreifbar(p), m = s.kriegPreis(p); let h = `<div class="karte schmal${frei ? ' fertig' : nah ? '' : ' zu'}"><h3>${q.name}<span>${frei ? 'Erobert' : q.burg}</span></h3><p>${q.regel}.</p>`; if (frei) return h + '</div>';
+  h += `<ul class="wuensche"><li>${stern(ok)}<span><b>Prüfung:</b> ${q.pruefung} (${da} von ${q.ziel})${ok ? '' : balken(da / q.ziel) + q.hilfe}</span></li></ul>`; if (!nah) return h + '<p>Erobere zuerst eine Provinz daneben.</p></div>';
+  return h + (k?.p === p ? `<p>Die Belagerung läuft.</p>${balken(1 - k.rest)}` : `<p>Eroberst du sie, bekommst du 9 Stück Land, ${500 * f.frei.length} Grenzsteine und einen Abschnitt am letzten Grenzstein.</p><div class="knopfe"><button class="knopf breit" data-belagere="${p}" ${ok && !k && s.reicht(m) ? '' : 'disabled'}>${k ? 'Erst die andere Belagerung' : ok ? 'Belagern' : 'Prüfung fehlt noch'} ${k ? '' : preis(s, m)}</button></div>`) + '</div>';
+}
+function koenig(s: Spiel): string {
+  const f = s.z.feld!, l = s.koenigFehlt(), da = s.koenigDa(), w = f.ab - s.z.zeit; if (s.z.mal >= s.malStufen()) return `<div class="karte klein-bild fertig"><img src="${url(koenigskopf())}" alt=""><h3>Der Nebelkönig<span>Besiegt</span></h3><p>Er wohnt jetzt bei dir im Burghof und grüßt sehr freundlich.</p></div>`;
+  return `<div class="karte klein-bild${l.length ? ' zu' : ''}"><img src="${url(koenigskopf())}" alt=""><h3>Der Nebelkönig</h3><p>${l.length ? `Er zeigt sich erst, wenn alle Festungen dir gehören. Er schickt jedes Unheil in voller Stärke, eins nach dem anderen. Es fehlt noch: ${l.join(', ')}.` : 'Sechsmal Unheil in voller Stärke, dazwischen kaum Luft. Pack kräftig mit an, sonst zieht er sich zurück und du fängst von vorn an!'}</p>${l.length || da ? '' : `<div class="knopfe"><button class="knopf breit" data-tu="koenig" ${w > 0 || s.z.unheil || !(f.geruestet || s.reicht(s.koenigPreis())) ? 'disabled' : ''}>${w > 0 ? `Verschnaufen: ${uhr(w)}` : f.geruestet ? 'Noch einmal herausfordern' : `Rüsten und herausfordern ${preis(s, s.koenigPreis())}`}</button></div>`}</div>`;
+}
+/** Oben in der Mitte, solange gekämpft wird */
+export function kriegTafel(s: Spiel): string {
+  const f = s.z.feld, k = f?.krieg; if (!f) return ''; let h = '';
+  if (s.koenigDa()) h += `<div class="tafel koenig"><b>Der Nebelkönig<span class="punkte">${BESTEN.map((_, i) => `<i class="${i < f.phase ? 'da' : i === f.phase ? 'bereit' : ''}"></i>`).join('')}</span></b><span>${SPRUECHE[f.phase]!}</span></div>`;
+  if (k) h += k.ausfall ? `<div class="tafel tobt"><b>Ausfall!<em>${uhr(Math.max(0, k.ausfall.bis - s.z.zeit))}</em></b><span>Die Belagerten stürmen dein Lager</span>${balken(k.ausfall.kraft)}<div class="knopfe"><button class="knopf breit" data-tu="stuerme">Zurückwerfen!</button></div></div>` : `<div class="tafel krieg"><b>Belagerung: ${PROVINZEN[k.p]!.burg}<em>${uhr(Math.ceil((k.rest * 150) / s.wucht()))}</em></b>${balken(1 - k.rest)}<div class="knopfe"><button class="knopf breit" data-tu="stuerme">Rammbock!</button></div><span class="klein">${s.z.zeit < s.z.segenBis ? 'Der Segen verdoppelt die Wucht' : 'Segen und geübte Kasernen helfen'}</span></div>`;
+  return h;
+}
+export function festTafel(s: Spiel): string {
+  const f = s.z.feld!, n = f.frei.length - 1, l = [0, 1, 2, 3, 5, 6, 7, 8].filter((p) => s.angreifbar(p)).sort((a, b) => +s.bestanden(a) - +s.bestanden(b)), z = s.z;
+  return `<div class="tafel aufgabe"><small><span>Das Festland</span><span>${n} von 8 Festungen</span></small><b>${z.mal >= s.malStufen() ? 'Alles gehört dir' : n === 8 ? 'Besiege den Nebelkönig' : f.krieg ? 'Halte die Belagerung durch' : 'Erobere die nächste Festung'}</b>${l.length ? `<ul class="wuensche">${l.slice(-3).reverse().map((p) => { const q = PROVINZEN[p]!, ok = s.bestanden(p); return `<li>${stern(ok)}<span>${q.name}: ${ok ? (s.z.feld!.krieg?.p === p ? 'wird belagert' : 'bereit zum Angriff') : `${q.pruefung}${balken(q.wert(s) / q.ziel)}`}</span></li>`; }).join('')}</ul>` : ''}<span class="klein">${n < 8 ? 'Mehr dazu unter „Reich“' : FESTLAND.wuensche.filter((_, i) => !s.wunschDa(i)).map((w) => 'Wunsch: ' + w.text).join('<br>')}</span></div>`;
+}
+/** Kasten über der Seekarte */
+export function festBanner(s: Spiel): string {
+  if (!s.erreichbar(INSELN[INSELN.length - 1]!)) return ''; const offen = s.erreichbar(FESTLAND), da = s.angeschlossen('fest'), dort = s.z.insel === 'fest'; if (dort && s.z.mal < s.malStufen()) return '';
+  return `<div class="karte klein-bild festland${offen ? '' : ' zu'}"><img src="${url(offen ? provinzbild(HEIMAT, 'da', farbe(s), burgbild(farbe(s), false, 0)) : inselbild('fest', 'zu'))}" alt=""><h3>${offen ? FESTLAND.name : 'Hinter dem Horizont'}<span>${da ? 'Erobert' : offen ? 'Neu' : ''}</span></h3><p>${offen ? `${FESTLAND.regel}. ${da ? 'Beim nächsten Mal sind die Gegner stärker, der Lohn ist derselbe.' : ''}` : 'Da ist noch etwas Großes im Nebel. Es zeigt sich, wenn alle zehn Inseln zu deinem Reich gehören.'}</p>${offen ? `<p><b>Bringt:</b> ${FESTLAND.gabe}</p><div class="knopfe"><button class="knopf ${da ? 'zwei ' : ''}breit" data-tu="fahr" data-ziel="fest">${da ? 'Noch einmal erobern' : 'Zum Festland aufbrechen'}</button></div>` : ''}</div>`;
+}
+const weiter = '<div class="mitte"><button class="knopf" data-w="ok">Weiter</button></div>', gross = (c: HTMLCanvasElement): string => `<img class="gross" src="${url(c)}" alt="">`;
+export const landungText = (s: Spiel): string => `${gross(provinzbild(HEIMAT, 'da', farbe(s), burgbild(farbe(s), false, 0)))}<h2 class="mittig">${FESTLAND.name}</h2><p>${FESTLAND.ankunft}</p><p><b>So geht es:</b> Unter „Reich“ liegt die Feldzugkarte. Zu jeder Festung gehört eine Prüfung aus allem, was du unterwegs gelernt hast. Ist sie bestanden, kannst du belagern. Acht Festungen, dann kommt der Nebelkönig selbst.</p><div class="mitte"><button class="knopf" data-w="ok">Vorwärts!</button></div>`;
+export const erobertText = (s: Spiel, p: number): string => { const q = PROVINZEN[p]!, n = 9 - s.z.feld!.frei.length; return `${gross(festungsbild(q.id, farbe(s), 0))}<h2 class="mittig">${q.burg} gehört dir!</h2><p>${q.fall}</p><p><b>${q.name}:</b> ${q.regel}. Der letzte Grenzstein ist gewachsen, alle Arbeit geht anderthalbmal so schnell.</p><p>${n ? `Noch ${n} ${n === 1 ? 'Festung' : 'Festungen'}.` : 'Das war die letzte Festung. In der Mitte des Landes wird der Nebel dichter, und irgendwer lacht. <b>Unter „Reich“ wartet der Nebelkönig.</b>'}</p>${weiter}`; };
+export function weltreichText(s: Spiel): string {
+  const z = s.z, t = (n: string, w: string): string => `<div><b>${w}</b>${n}</div>`; return `${gross(koenigskopf())}<h1>Ein Land ohne Grenzen</h1><p>${FESTLAND.ende} „Ich hatte Angst vor Nachbarn“, sagt er. „Dann habe ich so viele Mauern gebaut, dass keiner mehr zu Besuch kam.“ Dein Volk überlegt kurz und stellt ihm einen Stuhl hin. Auf den letzten Grenzstein schreibt niemand mehr, wem das Land gehört. Da steht nur: Kommt herein.</p><div class="zahlen">${t('Spielzeit', dauer(z.dauer + z.zeit))}${t('Neuanfänge', String(z.lauf - 1))}${t('Gebäude hier', String(z.haeuser.length))}${t('Erfolge', `${z.erfolge.length} von ${ERFOLGE.length}`)}${t('Unheil bezwungen', String(s.siegeAlle()))}${t('Perlen', `${kurz(z.hafen.perlenJe)} ${perle()}`)}</div><p>Für immer arbeitet alles noch einmal ${WELT_MAL}-mal so schnell, und du bekommst ${kurz(FESTLAND.steine)} Grenzsteine. Danke fürs Spielen! Du kannst hier weiterbauen, Wünsche erfüllen oder das Festland gegen stärkere Gegner noch einmal erobern.</p><div class="mitte"><button class="knopf" data-w="ok">Weiterregieren</button></div>`;
+}

@@ -26,14 +26,15 @@ export const LANDSCHAFT: Record<string, Landschaft> = {
   duenen: { nass: -0.06, berg: 0, wald: -0.05, fels: 0.02, sand: 0.52 }, nord: { nass: 0.02, berg: 0.04, wald: 0.04, fels: 0, sand: 0 }, ring: { nass: 0.15, berg: -0.02, wald: 0.02, fels: 0.02, sand: 0.36, ring: true },
   stein: { nass: -0.02, berg: 0.17, wald: 0, fels: 0.04, sand: 0 }, feuer: { nass: 0.04, berg: 0.08, wald: -0.02, fels: 0.04, sand: 0 }, grotte: { nass: 0.02, berg: 0.03, wald: 0, fels: 0.12, sand: 0 }, herz: { nass: 0.02, berg: 0.02, wald: 0.04, fels: 0.03, sand: 0.2 },
 };
+const GEGEND = ['stein', 'nord', 'grotte', 'duenen', 'bluete', 'feuer', 'ring', 'wald', 'moor'].map((id) => LANDSCHAFT[id]!).map((q) => (q.ring ? { ...q, ring: false, nass: 0.09 } : q));
 export function baueKarte(saat: number, art = ''): Karte {
-  const L = LANDSCHAFT[art] ?? HEIM;
+  const fest = art === 'fest', L0 = LANDSCHAFT[art] ?? HEIM; // auf dem Festland hat jede Provinz ihre eigene Landschaft
   const boden = new Uint8Array(B * B), natur = new Uint8Array(B * B), fund = new Uint8Array(REIHE * REIHE);
   // Rings um die Mitte liegt immer alles Nötige: Wald, Berg, Wasser und Wiese, nur die Richtung wechselt
   const dreh = (zufall(saat, 1) * 4) | 0, kern = (x: number, y: number, r: number): number => { const w = (r + dreh) * Math.PI / 2, mx = 44.5 + Math.cos(w) * 11, my = 44.5 + Math.sin(w) * 11; return Math.max(0, 1 - Math.hypot(x - mx, y - my) / 7.5); };
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
-    const k = y * B + x, m = Math.hypot(x - 44.5, y - 44.5);
-    const rand = m / 45 + (rausch(x / 11, y / 11, saat + 5) - 0.5) * 0.42;
+    const k = y * B + x, m = Math.hypot(x - 44.5, y - 44.5), g = fest ? ((x + (rausch(x / 5, y / 5, saat + 91) - 0.5) * 5) / 30 | 0) + 3 * ((y + (rausch(x / 5, y / 5, saat + 92) - 0.5) * 5) / 30 | 0) : 4, L = fest && g !== 4 ? GEGEND[Math.min(8, g)]! : L0;
+    const rand = fest ? 0.86 - Math.min(x, y, B - 1 - x, B - 1 - y) * 0.03 + rausch(x / 6, y / 6, saat + 5) * 0.2 : m / 45 + (rausch(x / 11, y / 11, saat + 5) - 0.5) * 0.42;
     const nass = rausch(x / 10, y / 10, saat + 11) * 0.7 + rausch(x / 4, y / 4, saat + 12) * 0.3 + kern(x, y, 0) * 0.75 - (m < 8 ? 1 : 0) - kern(x, y, 1) - kern(x, y, 2) + L.nass * (L.ring ? 0.6 + m / 40 : 1);
     const berg = rausch(x / 11, y / 11, saat + 21) * 0.7 + rausch(x / 4, y / 4, saat + 22) * 0.3 + kern(x, y, 1) * 0.7 - (m < 8 ? 1 : 0) - kern(x, y, 0) + L.berg;
     let b = GRAS;
@@ -48,8 +49,9 @@ export function baueKarte(saat: number, art = ''): Karte {
       else if (z > 0.8 && rausch(x / 6, y / 6, saat + 61) > 0.7) natur[k] = FELS;
     } else if (b === BERG) { if (z < 0.13) natur[k] = ADER; else if (z < 0.24) natur[k] = FELS; }
   }
+  if (fest) for (let i = 0; i < 9; i++) if (i !== 4) { const X = (i % 3) * 30 + 15, Y = ((i / 3) | 0) * 30 + 15; for (let y = Y - 5; y < Y + 4; y++) for (let x = X - 5; x < X + 5; x++) if (Math.hypot(x - X + 0.5, y - Y + 0.5) < 5) { boden[y * B + x] = GRAS; natur[y * B + x] = 0; } }
   // Startstück: ein Hain links, ein paar Felsen rechts, damit die ersten Klicks gelingen
   for (const [x, y, a] of [[40, 41, 1], [41, 40, 2], [40, 43, 1], [41, 42, 1], [40, 46, 2], [41, 48, 1], [43, 40, 1], [49, 41, 3], [48, 40, 3], [49, 43, 3], [48, 49, 4], [40, 49, 1], [45, 49, 6], [49, 47, 6]] as const) { boden[y * B + x] = GRAS; natur[y * B + x] = a; }
-  for (let p = 0; p < fund.length; p++) { const r = ringVon(p), z = zufall(p, 77, saat); if (r === 1) fund[p] = z < 0.4 ? 1 : 0; else if (r > 1) fund[p] = z < 0.26 ? 1 : z < 0.38 ? 2 : z < 0.38 + 0.1 * r ? 3 : 0; }
+  for (let p = 0; p < fund.length; p++) { const r = ringVon(p), z = zufall(p, 77, saat); if (fest && r > 1) continue; if (r === 1) fund[p] = z < 0.4 ? 1 : 0; else if (r > 1) fund[p] = z < 0.26 ? 1 : z < 0.38 ? 2 : z < 0.38 + 0.1 * r ? 3 : 0; }
   return { boden, natur, fund };
 }

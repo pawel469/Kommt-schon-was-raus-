@@ -17,8 +17,10 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
   if (s.fall() && s.waehle(false)) s.waehle(true);
-  // was braucht das Wahrzeichen am längsten?
-  const preis = s.malPreis(), fehlt = new Set<Ware>(); if (preis) { let w: Ware | null = null, q = 0; for (const [k, n] of Object.entries(preis) as [Ware, number][]) { const z = (n - s.z.w[k]) / Math.max(0.01, s.rate[k]); if (n > s.z.w[k] && z > q) { q = z; w = k; } } if (w) { fehlt.add(w); for (const t of TYPEN) if (s.offen(t) && DEF[t].raus?.[w]) for (const k in DEF[t].rein ?? {}) if (s.rate[k as Ware] < 0 || s.z.w[k as Ware] < 60 * s.rate[k as Ware]) fehlt.add(k as Ware); } }
+  if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
+  if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
+  // was braucht das Wahrzeichen am längsten? Auf dem Festland: die nächste Festung oder der König
+  const dran = s.z.feld && !s.z.feld.krieg ? [0, 1, 2, 3, 5, 6, 7, 8].filter((p) => s.angreifbar(p)).sort((a, b) => +s.bestanden(b) - +s.bestanden(a))[0] : undefined, preis = s.z.feld ? (dran !== undefined ? s.kriegPreis(dran) : s.z.feld.frei.length > 8 && !s.z.feld.geruestet ? s.koenigPreis() : null) : s.malPreis(), fehlt = new Set<Ware>(); if (preis) { let w: Ware | null = null, q = 0; for (const [k, n] of Object.entries(preis) as [Ware, number][]) { const z = (n - s.z.w[k]) / Math.max(0.01, s.rate[k]); if (n > s.z.w[k] && z > q) { q = z; w = k; } } if (w) { fehlt.add(w); for (const t of TYPEN) if (s.offen(t) && DEF[t].raus?.[w]) for (const k in DEF[t].rein ?? {}) if (s.rate[k as Ware] < 0 || s.z.w[k as Ware] < 60 * s.rate[k as Ware]) fehlt.add(k as Ware); } }
   // fehlende Glieder der Kette zuerst
   const knapp = s.arbeiter() + 3 > s.leute(), will: Typ[] = [];
   if ((knapp || !s.zahl('haus')) && s.offen('haus')) will.push('haus');

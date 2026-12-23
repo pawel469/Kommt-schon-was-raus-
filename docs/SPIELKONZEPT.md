@@ -24,7 +24,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - Grenzmal in fünf Abschnitten, jeder macht alles anderthalbmal so schnell. Es zu vollenden ist das große Ziel über mehrere Inseln.
 - **Neuanfang:** bringt Grenzsteine nach erarbeitetem Ruhm. Dafür gibt es acht dauerhafte Vorteile und die Wahl aus vier Völkern.
 - **Besondere Inseln:** sechs Inseln mit eigener Regel (ewiger Winter, wenig Land, Hunger, wenige Leute, teure Gebäude, Handarbeit). Geschafft mit zwei Abschnitten des Grenzmals, der Lohn gilt für immer.
-- **Erfolge:** 54 Stück, jeder macht für immer alles 3 % schneller.
+- **Erfolge:** 57 Stück, jeder macht für immer alles 3 % schneller.
 - Regen fällt ab und zu außerhalb des Winters und hilft den Höfen (+50 %).
 - **Wachsen:** Auf Stufe 10, 25, 50 und 100 wächst jedes Gebäude sichtbar: Laterne und Blumen, neues Stockwerk, Fahne, noch ein Stockwerk mit goldenem First.
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
@@ -33,7 +33,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Anfang:** Pfeil und leuchtender Knopf führen durch die ersten 17 Ziele: bei den ersten sechs sofort, danach erst nach zehn Sekunden Stillstand, und nur auf der ersten Insel. Beim Bauen ist der beste Platz umrandet. Reiter erscheinen erst, wenn sie nützen. Der erste Winter bremst noch nicht.
 - **Klang:** Alles entsteht im Browser. Jede Insel hat vier eigene Stücke aus ihrer Saat. Mit der Siedlung kommen Instrumente dazu: erst nur Laute und Bass, ab 6 Häusern Flöte und Streicher, ab 20 Trommel, ab 60 oder mit fertigem Grenzmal Glocken und zweite Stimme. Im Winter klingt es in Moll, nachts spielen Glöckchen. Man hört, was im Bild ist: Arbeit, Vieh, Meer, Regen, Leuchtfeuer. Fanfaren liegen in der Tonart der Musik, die dabei leiser wird.
 - **Luft zwischen den Häusern:** Zwischen zwei Gebäuden bleibt immer mindestens ein Feld frei, der Burghof ganz. Ein Dorf wächst in die Breite, nicht in die Dichte. Ältere Spielstände behalten ihre Häuser.
-- **Inselreich:** Nach dem ersten Grenzmal öffnet sich eine Seekarte mit zehn fremden Inseln. Jede hat eigene Landschaft, eine eigene Regel, neue Gebäude oder Waren, ein Wahrzeichen als Aufgabe und drei Wünsche. Eine fertige Insel gehört für immer zum Reich (alles 25 % schneller), jeder Wunsch gibt einen Stern. Am Ende steht die Krone der See im Herz der See.
+- **Inselreich:** Nach dem ersten Grenzmal öffnet sich eine Seekarte mit zehn fremden Inseln. Jede hat eigene Landschaft, eine eigene Regel, neue Gebäude oder Waren, ein Wahrzeichen als Aufgabe und drei Wünsche. Eine fertige Insel gehört für immer zum Reich (alles 25 % schneller), jeder Wunsch gibt einen Stern. Am Ende steht die Krone der See im Herz der See. Danach öffnet sich das Festland, siehe unten.
 - **Kontor:** Kunden wollen Waren und zahlen mit anderen Waren und Siegeln. Siegel kaufen sechs dauerhafte Vorteile.
 - **Begebenheiten:** 26 kleine Vorfälle mit je zwei Antworten. Wer nicht antwortet, verliert nichts.
 - **Unheil:** Großbrand, Sturmflut, Räuberheer, Heuschrecken und Eissturm mit je fünf Stufen, der Drache mit drei. Er kommt erst, wenn alles andere einmal bezwungen ist.
@@ -46,8 +46,72 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Umfang:** Bis zur Krone sind es mindestens vier Stunden aktives Spiel. Nie soll länger als fünf Minuten nichts zu entscheiden sein.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 
+## Das Festland
+
+Der letzte Durchlauf. Hier kommt jede Mechanik des Spiels noch einmal dran.
+
+**Öffnen:** Das Festland zeigt sich, sobald alle zehn Inseln zum Reich gehören, auch das Herz der See. Aufbrechen heißt neu anfangen, wie bei jeder Insel.
+
+**Karte:** Neun Provinzen zu je neun Stück Land. In der Mitte liegt die Heimat, in jeder anderen steht eine Festung. Jede Provinz hat Landschaft und Regel einer bekannten Insel.
+
+| Lage | Provinz | Regel | Festung | Prüfung | Rüstung (dazu immer Stärke) |
+|---|---|---|---|---|---|
+| oben links | Graue Zinnen | Steinbrüche und alle Minen dreifach, gebaut wird auch auf Fels | Zinnenfeste | 5 Gebäudearten auf Meisterschaft 8 | Stein, Eisen, Schmuck |
+| oben | Weißes Hochland | Holzfäller und Webereien dreifach | Frostfeste | Feuerschalen auf Stufe V | Tuch, Bretter, Eisen |
+| oben rechts | Funkelnde Tiefen | Kristallhütten und Goldschmiede dreifach | Kristallfeste | 4-mal den Segen rufen | Kristall, Schmuck, Ziegel |
+| links | Sonnige Steppe | Märkte und Glashütten dreifach | Sandfeste | 3 Begebenheiten entscheiden | Münzen, Glas, Nahrung |
+| Mitte | Heimatwiesen | Höfe und Schäfereien doppelt | keine | keine | keine |
+| rechts | Glutmark | Schmelzen und Stahlwerke dreifach, Lava statt Wasser | Aschenfeste | Löschbrunnen auf Stufe V | Stahl, Eisen, Glas |
+| unten links | Türkisküste | Fischer fünffach | Muschelfeste | 3 Schiffsreisen abschließen | Nahrung, Bretter, Ziegel |
+| unten | Tiefer Forst | Holzfäller, Köhlereien und Sägewerke dreifach | Wurzelfeste | 2 goldene Hirsche fangen | Holz, Bretter, Kohle |
+| unten rechts | Dunstmoor | Lehmgruben und Ziegeleien dreifach | Schilffeste | 5 Aufträge erfüllen | Stein, Ziegel, Münzen |
+
+Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hirsche und Aufträge zählen nur, wenn sie auf dem Festland geschehen.
+
+**Land:** Kaufen lässt es sich nur in der Heimat. Alles andere wird erobert.
+
+**Belagerung:**
+
+- Angreifen lässt sich nur, was mit einer Seite an eine eigene Provinz grenzt. Die Ecken kommen also erst nach einer Nachbarin dran. Es läuft immer nur eine Belagerung.
+- Nötig sind die bestandene Prüfung und die Rüstung. Die erste Festung kostet je Ware einen Wert von 600 Milliarden, bei Stärke ein Zehntel davon. Jede weitere kostet fünfmal so viel wie die vorige, egal in welcher Reihenfolge.
+- Die Mauer fällt nach 150 Sekunden von selbst. Jeder Rammstoß nimmt 0,4 % der Mauer, ein Klick auf die Festung zählt doppelt.
+- Jeder Rang Meisterschaft der Kasernen macht die Belagerung 10 % schneller, der Segen verdoppelt das Tempo, solange er wirkt.
+- **Ausfall:** Der erste kommt nach 30 Sekunden, jeder weitere 35 bis 55 Sekunden nach dem Beginn des vorigen. Er dauert höchstens 12 Sekunden, solange ruht die Belagerung. Jeder Klick wirft ihn um 7 % zurück. Gelingt das nicht, wächst die Mauer um 20 % nach.
+- Die Wehrmauern gegen Räuber helfen mit: Je Stufe wehren sie in den 12 Sekunden 24 % des Ausfalls ab. Auf Stufe V schaffen sie es allein. Während der Abwesenheit wehren die Leute jeden Ausfall selbst ab.
+- Eine Belagerung geht nie verloren, sie dauert nur länger.
+- **Lohn je Festung:** alle neun Stücke der Provinz, Waren und Grenzsteine: 500 für die erste, 1000 für die zweite, bis 4000 für die achte.
+
+**Der letzte Grenzstein:** Er hat neun Abschnitte und lässt sich nicht kaufen. Jede Festung bringt einen, der Sieg über den Nebelkönig den neunten. Jeder Abschnitt macht alles anderthalbmal so schnell.
+
+**Der Nebelkönig:**
+
+- Er stellt sich erst, wenn alle acht Festungen erobert und alle sechs Arten Schutz auf voller Stufe sind. Dazu kommt eine Rüstung aus Tuch, Ziegeln, Glas, Schmuck, Stahl, Kristall und Stärke, je Ware 200 Billiarden wert, bei Stärke ein Zehntel davon. Sie wird nur einmal bezahlt.
+- Er schickt sechs Phasen in voller Stufe: Großbrand, Sturmflut, Räuberheer, Heuschrecken, Eissturm, Drache. Die erste kommt nach 8 Sekunden, jede weitere nach 6.
+- Anders als beim gewöhnlichen Unheil reicht voller Schutz hier nicht: Jede Phase dauert höchstens 45 Sekunden, ohne Hilfe bräuchte der Sieg 80. Jeder Klick nimmt 2 %, geübte Kasernen und der Segen helfen wie bei der Belagerung. Ab Meisterschaft 8 der Kasernen gelingt es auch ohne Klicken.
+- Misslingt eine Phase, gibt es Schäden wie bei jedem Unheil und der König zieht sich zurück. Nach 45 Sekunden darf man ihn wieder fordern, von der ersten Phase an. Wird das Spiel mitten im Kampf geschlossen, beginnt er ebenfalls von vorn.
+- Damit niemand ohne Grenzsteine festsitzt: Solange auf dem Festland Schutz fehlt, bringt jedes bezwungene Unheil 100 Grenzsteine je Stufe, ein überstandenes ein Viertel davon.
+
+**Lohn:** Das Weltreich macht alle Arbeit für immer dreimal so schnell, dazu gibt es 100.000 Grenzsteine. Beim ersten Sieg gehört das Festland zum Reich, wie eine Insel. Seine drei Wünsche (60 Gebäude, 12 Aufträge, alle 81 Stücke Land) geben je einen Stern.
+
+**Wiederholung:** Das Festland lässt sich beliebig oft neu erobern, nach dem Sieg auch direkt von dort aus. Mit jedem Weltreich kosten alle Rüstungen 50-mal so viel, und deine Truppen haben es schwerer: Die Wucht wird durch 1 + 0,5 × Zahl der Weltreiche geteilt. Grenzsteine und Weltreich gibt es jedes Mal wieder, das Dreifache kommt jeweils obendrauf.
+
+**Was hier zusammenkommt:**
+
+- **Platz:** Jede Provinz macht andere Gebäude stark, darum entscheidet der Ort noch mehr als auf den Inseln.
+- **Warenketten:** Jede Rüstung verlangt andere Waren, also müssen alle Ketten laufen.
+- **Land:** Gekauft wird nur in der Heimat, der große Rest kommt durch Eroberung.
+- **Meisterschaft:** Sie öffnet die Zinnenfeste, und geübte Kasernen beschleunigen jede Belagerung.
+- **Schutz:** Er öffnet Frostfeste und Aschenfeste, wehrt Ausfälle ab und ist Bedingung für den König.
+- **Segen:** Er öffnet die Kristallfeste und verdoppelt die Wucht im Kampf.
+- **Begebenheiten:** Sie öffnen die Sandfeste.
+- **Hafen:** Schiffsreisen öffnen die Muschelfeste.
+- **Goldener Hirsch:** Er öffnet die Wurzelfeste.
+- **Kontor:** Aufträge öffnen die Schilffeste.
+- **Unheil:** Alle sechs Arten kehren als Phasen des Nebelkönigs zurück.
+- **Wahrzeichen:** Der letzte Grenzstein wächst durch Siege statt durch Waren.
+
 ## Gestaltung
 
-Felder zu 16 Pixeln, ganzzahlige Vergrößerung, dunkler Rand um jede Figur, Licht von links oben, vier Jahreszeiten. Jedes Bild entsteht im Programm selbst. Die Menüs sind bewohnt: Über jeder Tafel arbeitet und spricht jemand auf einer kleinen Bühne, die Spielstand, Wetter und Tageszeit zeigt. Leisten sind aus Holz, Tafeln aus Papier. Landpreise erscheinen erst unter der Maus, damit die Karte ruhig bleibt. Schrift: Jersey 15 (SIL Open Font License 1.1, liegt in `src/pixel/schrift`).
+Felder zu 16 Pixeln, ganzzahlige Vergrößerung, dunkler Rand um jede Figur, Licht von links oben, vier Jahreszeiten. Jedes Bild entsteht im Programm selbst. Die Menüs sind bewohnt: Über jeder Tafel arbeitet und spricht jemand auf einer kleinen Bühne, die Spielstand, Wetter und Tageszeit zeigt. Leisten sind aus Holz, Tafeln aus Papier. Die Waren stehen oben in Gruppen (Baustoffe, Essen, Stoffe, Metall, Schätze, Heer, Erbe). Genaue Menge und Rate klappen auf, wenn die Maus darüberfährt, ein Klick hält sie offen. Sinkt eine Ware, steht das rot an ihrer Gruppe. Bis zu vier Waren stehen am Anfang noch einzeln da. Landpreise erscheinen erst unter der Maus, damit die Karte ruhig bleibt. Schrift: Jersey 15 (SIL Open Font License 1.1, liegt in `src/pixel/schrift`).
 
 Keine Namen, Figuren, Grafiken, Musik oder Karten aus anderen Spielen.

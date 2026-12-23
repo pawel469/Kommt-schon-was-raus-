@@ -1,7 +1,7 @@
 // Regeln des Pixelspiels
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
-import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
+import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
@@ -10,6 +10,7 @@ import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts';
 import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
 import { zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
+import { BESTEN, FESTLAND, HEIMAT, PROVINZEN, festung, provinzVon, stuecke } from '../src/pixel/festland.ts'; import type { Feldzug } from '../src/pixel/festland.ts';
 
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
 const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
@@ -190,4 +191,70 @@ test('Meisterschaft wächst mit Bau und Stufen, wirkt und bleibt über Neuanfang
 test('Schutzbauten verstellen nichts: Mauern lassen Tore, Deiche liegen am Wasser', () => {
   const s = reich(4); pflanze(s); assert.equal(baueplan(s).mauern.length + baueplan(s).deiche.length, 0); s.z.schutz = { raub: 4, flut: 3 }; const p = baueplan(s); assert.ok(p.mauern.length > 10); assert.ok(p.tuerme.length > 1); assert.ok(p.deiche.length > 5); for (const [x, y, quer] of p.mauern) { const i = Math.round((quer ? x : y) / 16) % 10; assert.ok(quer ? i !== 4 && i !== 5 : true, `${x} ${y}`); }
   assert.equal(baueplan(s), p); s.z.land.push(s.z.land[0]! - 9); assert.notEqual(baueplan(s), p);
+});
+
+// ---------- Festland ----------
+const reichlich = (s: Spiel): void => { for (const w of WAREN) s.z.w[w] = 1e40; };
+/** Frisch gelandet, alle Taschen voll, und von allein kommt kein Unheil dazwischen */
+const landung = (saat = 7): Spiel => { const s = reich(saat); s.z.siege = 1; assert.equal(s.neuanfang(0, saat, '', 'fest'), null); s.z.unheilAb = 1e9; reichlich(s); return s; };
+/** Besteht alle acht Prüfungen so, wie man es im Spiel tut */
+function bestehe(s: Spiel): void {
+  for (let i = 0; i < 8; i++) { reichlich(s); assert.equal(s.kaufeLand(stuecke(HEIMAT).find((p) => s.kaufbar(p))!), null); } pflanze(s); reichlich(s); s.z.steine = 1e9; for (const t of TYPEN.slice(0, 5)) s.z.meister[t] = MEISTER_STUFEN * 64; for (const id of ['eis', 'brand']) while (s.schutz(id) < 5) assert.equal(s.kaufeSchutz(id), null);
+  for (let i = 0; i < 4; i++) { s.z.segenAb = 0; assert.equal(s.rufeSegen(), null); } s.z.segenBis = 0; for (let i = 0; i < 3; i++) { s.z.fall = { id: FAELLE[0]!.id, bis: s.z.zeit + 60 }; assert.equal(s.waehle(false), null); }
+  for (let i = 0; i < 2; i++) { s.z.hirsch = { x: 45, y: 45, bis: s.z.zeit + 9 }; assert.ok(s.fangeHirsch()); } for (let i = 0; i < 5; i++) { s.z.auftraege = [{ wer: 'Die Müllerin', will: { holz: 1 }, lohn: { stein: 1 }, siegel: 1 }]; assert.equal(s.erfuelle(0), null); }
+  for (let i = 0; i < 3; i++) { s.z.hafen.fahrten = []; assert.equal(s.schicke(0), null); s.z.hafen.fahrten[0]!.rest = 0.1; s.schritt(0.25); } s.z.schub = []; reichlich(s);
+}
+/** Belagert und wirft jeden Ausfall zurück, bis die Festung fällt */
+function erobere(s: Spiel, p: number): void { reichlich(s); assert.equal(s.belagere(p), null, PROVINZEN[p]!.name); for (let i = 0; i < 1600 && s.z.feld!.krieg; i++) { s.schritt(0.25); if (s.z.feld!.krieg?.ausfall) s.stuerme(5); } assert.ok(s.frei(p), PROVINZEN[p]!.name); }
+
+test('Festland öffnet sich erst mit allen zehn Inseln, Land zu kaufen gibt es nur in der Heimat', () => {
+  for (const q of INSELN) { const s = reich(); s.z.siege = 1; s.z.reich = s.z.reich.filter((id) => id !== q.id); assert.equal(s.erreichbar(FESTLAND), false, q.id); assert.ok(s.neuanfang(0, 7, '', 'fest'), q.id); assert.equal(s.z.feld, null); }
+  const s = landung(); assert.deepEqual(s.z.feld!.frei, [HEIMAT]); assert.equal(s.z.land.length, 1); assert.equal(s.malPreis(), null); assert.ok(s.baueMal()); assert.equal(s.z.mal, 0);
+  for (let i = 0; i < 81; i++) for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { assert.equal(provinzVon(p), HEIMAT); reichlich(s); assert.equal(s.kaufeLand(p), null); }
+  assert.deepEqual([...s.z.land].sort((a, b) => a - b), stuecke(HEIMAT)); for (let p = 0; p < 81; p++) assert.ok(s.kaufeLand(p)); assert.equal(s.z.land.length, 9);
+});
+test('jede Provinz hat eine Prüfung, und Belagern geht nur mit Prüfung, Waren, Nachbarschaft und einzeln', () => {
+  const s = landung(), rand = [0, 1, 2, 3, 5, 6, 7, 8]; for (const p of rand) { const q = PROVINZEN[p]!; assert.ok(q.pruefung && q.hilfe && q.ziel > 0, q.id); assert.equal(s.bestanden(p), false, q.id); } assert.deepEqual(rand.filter((p) => s.angreifbar(p)), [1, 3, 5, 7]);
+  for (const p of [1, 3, 5, 7]) assert.match(s.belagere(p)!, /Prüfung/); bestehe(s); for (const p of rand) assert.ok(s.bestanden(p), PROVINZEN[p]!.id);
+  for (const p of [0, 2, 6, 8]) assert.match(s.belagere(p)!, /kein Weg/); assert.ok(s.belagere(HEIMAT)); for (const w of WAREN) s.z.w[w] = 0; for (const p of [1, 3, 5, 7]) assert.match(s.belagere(p)!, /reicht noch nicht/); assert.equal(s.z.feld!.krieg, null);
+  reichlich(s); const m = s.kriegPreis(1); for (const w of WAREN) s.z.w[w] = m[w] ?? 0; assert.equal(s.belagere(1), null); for (const w of WAREN) assert.ok(s.z.w[w] < 1, w); reichlich(s); assert.match(s.belagere(3)!, /nach der anderen/); assert.equal(s.z.feld!.krieg!.p, 1); assert.ok(new Spiel(neuerStand(1)).belagere(1));
+});
+test('Belagerung endet mit der Eroberung: neun Stück Land, ein Abschnitt, neue Nachbarn', () => {
+  const s = landung(); bestehe(s); const land = s.z.land.length, k = s.global(), teuer = s.kriegPreis(0).staerke!, steine = s.z.steine; const rief: number[] = []; s.ereignis = (a, d) => { if (a === 'erobert') rief.push(+d!.text!); };
+  erobere(s, 1); assert.deepEqual(rief, [1]); assert.equal(s.z.land.length, land + 9); assert.ok(stuecke(1).every((p) => s.z.land.includes(p))); assert.equal(s.z.mal, 1); assert.deepEqual(s.z.feld!.frei, [HEIMAT, 1]); assert.equal(s.z.feld!.krieg, null); assert.equal(s.z.zaehl.festung, 1);
+  assert.equal(s.z.steine, steine + 500); assert.ok(s.global() > k * 1.4); assert.ok(s.kriegPreis(0).staerke! > teuer * 4); assert.ok(s.angreifbar(0) && s.angreifbar(2) && !s.angreifbar(6)); assert.match(s.belagere(1)!, /schon dir/);
+  for (const [i, p] of [0, 2, 3, 5, 6, 7, 8].entries()) { erobere(s, p); assert.equal(s.z.mal, i + 2); } assert.equal(new Set(s.z.land).size, s.z.land.length); assert.equal(s.z.mal, 8); assert.equal(s.z.reich.includes('fest'), false); assert.deepEqual(rief, [1, 0, 2, 3, 5, 6, 7, 8]);
+});
+test('ein Ausfall wirft die Belagerung zurück, wenn ihn niemand abwehrt', () => {
+  const ausfall = (): Spiel => { const s = landung(); bestehe(s); assert.equal(s.belagere(1), null); spiele(s, 20); s.z.feld!.krieg!.naechster = s.z.zeit; s.schritt(0.25); assert.ok(s.z.feld!.krieg!.ausfall); return s; };
+  const krieg = (s: Spiel): NonNullable<Feldzug['krieg']> => s.z.feld!.krieg!; const a = ausfall(), vor = krieg(a).rest; assert.ok(vor < 0.9); spiele(a, 11); assert.equal(krieg(a).rest, vor); spiele(a, 1.25); assert.equal(krieg(a).ausfall, null); assert.ok(krieg(a).rest > vor + 0.05);
+  const b = ausfall(), rest = krieg(b).rest; for (let i = 0; i < 15; i++) b.stuerme(); assert.equal(krieg(b).rest, rest); b.schritt(0.25); assert.equal(krieg(b).ausfall, null); spiele(b, 14); assert.ok(krieg(b).rest < rest); const c = krieg(b).rest; b.stuerme(); assert.ok(krieg(b).rest < c); // danach trifft der Rammbock wieder die Mauer
+  const d = ausfall(), r = krieg(d).rest; d.z.schutz.raub = 5; spiele(d, 12.5); assert.equal(krieg(d).ausfall, null); assert.ok(krieg(d).rest <= r); // volle Mauern wehren von allein ab
+});
+test('Nebelkönig: alle Festungen, voller Schutz, sechs Phasen, dann gehört alles dir', () => {
+  const s = landung(); bestehe(s); assert.match(s.ruesteKoenig()!, /8 Festungen/); for (const p of [1, 0, 2, 3, 5, 6, 7, 8]) erobere(s, p); reichlich(s); assert.ok(s.ruesteKoenig()); assert.equal(s.z.feld!.phase, -1);
+  for (const u of UNHEIL) s.z.schutz[u.id] = u.stufen; s.z.schutz.drache!--; assert.equal(s.koenigFehlt().length, 1); assert.ok(s.ruesteKoenig()); s.z.schutz.drache!++; assert.deepEqual(s.koenigFehlt(), []); for (const w of WAREN) s.z.w[w] = 0; assert.match(s.ruesteKoenig()!, /reicht noch nicht/); assert.equal(s.z.feld!.geruestet, false);
+  reichlich(s); assert.equal(s.ruesteKoenig(), null); assert.ok(s.koenigDa() && s.z.feld!.geruestet); assert.ok(s.ruesteKoenig()); spiele(s, 60); assert.equal(s.koenigDa(), false); assert.equal(s.z.mal, 8); assert.equal(s.z.weltreich, 0); assert.equal(s.z.feld!.geruestet, true); assert.match(s.ruesteKoenig()!, /verschnaufen/); // ohne Hilfe verloren
+  spiele(s, 46); for (const w of WAREN) s.z.w[w] = 0; assert.equal(s.ruesteKoenig(), null, 'die Rüstung bleibt'); const kam: string[] = [], steine = s.z.steine, k = s.global(); let ende = 0; s.ereignis = (a) => { if (a === 'weltreich') ende++; };
+  for (let i = 0; i < 2000 && s.koenigDa(); i++) { const u = s.z.unheil!; if (kam.at(-1) !== u.id) { kam.push(u.id); assert.equal(s.z.feld!.phase, kam.length - 1); assert.equal(u.stufe, UNHEIL.find((q) => q.id === u.id)!.stufen); } s.helfe(2); s.schritt(0.25); }
+  assert.deepEqual(kam, BESTEN); assert.equal(ende, 1); assert.equal(s.z.mal, 9); assert.equal(s.z.weltreich, 1); assert.ok(s.angeschlossen('fest')); assert.equal(s.z.steine, steine + FESTLAND.steine); assert.ok(s.global() > k * 3); assert.equal(s.z.unheil, null); assert.ok(s.ruesteKoenig());
+  assert.equal(s.neuanfang(1, 8, '', 'fest'), null); assert.equal(s.z.weltreich, 1); assert.deepEqual(s.z.feld!.frei, [HEIMAT]); assert.equal(s.neuanfang(1, 8, '', 'bluete'), null); assert.equal(s.z.feld, null); assert.equal(s.z.weltreich, 1);
+});
+test('Speichern mitten in der Belagerung, und alte Spielstände ohne Festland laden weiter', () => {
+  const s = landung(); bestehe(s); s.belagere(1); spiele(s, 20); s.z.feld!.krieg!.naechster = s.z.zeit; spiele(s, 2); const t = lade(s.speichere())!; assert.ok(t.z.feld!.krieg!.ausfall); assert.deepEqual(t.z, s.z); assert.deepEqual(t.karte, s.karte); spiele(s, 5); spiele(t, 5); assert.deepEqual(t.z.feld, s.z.feld);
+  for (let i = 0; i < 1600 && t.z.feld!.krieg; i++) { t.schritt(0.25); t.stuerme(); } assert.ok(t.frei(1)); s.z.schutz.raub = 5; s.holeNach(3600); assert.ok(s.frei(1), 'auch ohne Spieler'); assert.equal(lade(s.speichere())!.z.land.length, s.z.land.length);
+  const alt = JSON.parse(reich().speichere()) as Record<string, unknown>; delete alt.feld; delete alt.weltreich; const q = lade(JSON.stringify(alt))!; assert.equal(q.z.feld, null); assert.equal(q.z.weltreich, 0); spiele(q, 5); q.sekunde(); q.stuerme(); assert.ok(Number.isFinite(q.global()) && q.belagere(1) && q.ruesteKoenig());
+});
+test('Festland verzeiht: Grenzsteine gehen nie aus, Abwesenheit erobert und meldet es, der König zieht mit Ansage ab', () => {
+  const s = landung(); bestehe(s); const ruft = (): void => { rufe(s, 'brand'); s.z.unheil!.stufe = 4; }; s.z.steine = 0; for (const u of UNHEIL) s.z.schutz[u.id] = 0; s.z.besiegt = { brand: 5 }; ruft(); spiele(s, 50); assert.equal(s.z.unheil, null); assert.equal(s.z.steine, 100); // verloren, trotzdem ein Trost
+  s.z.schutz.brand = 5; s.z.kaputt = {}; ruft(); spiele(s, 45); assert.equal(s.z.steine, 500); for (const u of UNHEIL) s.z.schutz[u.id] = u.stufen; ruft(); spiele(s, 45); assert.equal(s.z.steine, 500, 'mit vollem Schutz ist Schluss');
+  for (let i = 0; i < 12; i++) { const a = landung(); bestehe(a); a.z.schutz.raub = 0; delete a.z.meister.kaserne; assert.equal(a.belagere(1), null); assert.equal(a.holeNach(1800).erobert, 1); assert.equal(a.holeNach(600).erobert, -1); }
+  const k = landung(); bestehe(k); for (const p of [1, 0, 2, 3, 5, 6, 7, 8]) erobere(k, p); for (const u of UNHEIL) k.z.schutz[u.id] = u.stufen; reichlich(k); assert.equal(k.ruesteKoenig(), null); const rief: string[] = []; k.ereignis = (a) => rief.push(a); k.holeNach(60); assert.deepEqual(rief, ['koenigweg']); assert.match(k.ruesteKoenig()!, /verschnaufen/); assert.ok(k.z.feld!.geruestet);
+});
+test('Festland: jede Festung steht frei auf Gras, und jede Provinz hat Bauplätze für das, was sie gut kann', () => {
+  for (let saat = 1; saat <= 25; saat++) {
+    const s = landung(saat), k = s.karte; s.z.land = Array.from({ length: 81 }, (_, p) => p); s.z.feld!.frei = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    PROVINZEN.forEach((q, i) => { const f = festung(i), wo = `Saat ${saat}, ${q.name}`; if (i !== HEIMAT) for (let y = f.y - 2; y < f.y + 1; y++) for (let x = f.x - 2; x < f.x + 2; x++) { assert.equal(k.boden[y * B + x], GRAS, wo); assert.equal(k.natur[y * B + x], 0, wo); assert.ok(s.inBurg(x, y)); assert.ok(s.baubar('haus', x, y)); }
+      for (const t of ['haus', ...Object.keys(q.mal)] as Typ[]) { let n = 0; for (const p of stuecke(i)) for (let j = 0; j < 100; j++) if (!s.baubar(t, (p % 9) * 10 + (j % 10), ((p / 9) | 0) * 10 + ((j / 10) | 0))) n++; assert.ok(n >= 8, `${wo}: ${n} Plätze für ${t}`); } });
+  }
 });

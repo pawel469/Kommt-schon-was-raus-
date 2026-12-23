@@ -27,7 +27,7 @@ Danach `dist/index.html` im Browser öffnen. Die Datei enthält alles und läuft
 
 ## Aufbau
 
-- `src/pixel` das Spiel: `daten.ts` Zahlen, `regeln.ts` Regeln, `karte.ts` Insel, `bilder.ts` Pixelbilder, `zeichnen.ts` Darstellung, `oberflaeche.ts` Bedienung
+- `src/pixel` das Spiel: `daten.ts` Zahlen, `regeln.ts` Regeln, `karte.ts` Insel, `festland.ts` letzter Durchlauf, `bilder.ts` Pixelbilder, `zeichnen.ts` Darstellung, `oberflaeche.ts` Bedienung
 - `src/audio` erzeugte Klänge und Musik, für beide Fassungen
 - `src/sim`, `src/render`, `src/ui` die 3D-Fassung
 - `docs/SPIELKONZEPT.md` was das Spiel sein soll, `docs/ARBEITSPLAN.md` was als Nächstes kommt, `docs/ARBEITSSTAND.md` was fertig ist

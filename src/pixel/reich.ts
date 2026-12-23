@@ -1,4 +1,5 @@
 // Das Inselreich: zehn fremde Inseln mit eigener Landschaft und Regel, dazu Kontor und Begebenheiten
+import { FESTLAND } from './festland.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 
 export interface Wunsch { text: string; wenn: Bedingung }
@@ -40,7 +41,7 @@ export const INSELN: Insel[] = [
     wuensche: [{ text: 'Besitze 40 Stücke Land', wenn: { a: 'land', n: 40 } }, { text: 'Besitze 120 Gebäude', wenn: { a: 'haeuser', n: 120 } }, { text: 'Erfülle 10 Aufträge', wenn: { a: 'auftrag', n: 10 } }],
     ankunft: 'Alle Seekarten haben an dieser Stelle einen Kaffeefleck. Es war gar keiner. Mitten im Meer liegt eine goldene Insel, und auf ihr steht ein leerer Sockel mit neun Kerben, eine für jede eurer Inseln.', ende: 'Von neun Inseln sind sie gekommen, um den letzten Stein zu setzen.' },
 ];
-export const inselVon = (id: string): Insel | undefined => INSELN.find((q) => q.id === id);
+export const inselVon = (id: string): Insel | undefined => (id === FESTLAND.id ? FESTLAND : INSELN.find((q) => q.id === id));
 
 // ---------- Kontor ----------
 export interface Auftrag { wer: string; will: Menge; lohn: Menge; siegel: number }
@@ -84,7 +85,7 @@ export const FAELLE: Fall[] = [
   { id: 'krake', nur: 'ring', text: 'Ein Krake hält acht Fischerboote gleichzeitig fest. Er wirkt einsam.', a: { knopf: 'Mit ihm spielen', sagt: 'Er lässt los und gibt dir Perlen.', perlen: 8 }, b: { knopf: 'Fische anbieten', nimm: ['brot', 90], sagt: 'Er treibt euch ganze Schwärme zu.', schub: ['fischer', 5, 180] } },
   { id: 'echo', nur: 'stein', text: 'Das Echo antwortet seit heute früh mit anderen Worten.', a: { knopf: 'Nach Gold fragen', sagt: '„Links!“, ruft es.', schub: ['goldmine', 6, 180] }, b: { knopf: 'Nach dem Weg fragen', sagt: '„Über mir liegt etwas!“, ruft es.', gib: 240 } },
   { id: 'salamander', nur: 'feuer', text: 'Ein Salamander hat sich im Schmelzofen eingerichtet.', a: { knopf: 'Als Heizer einstellen', sagt: 'Er nimmt keinen Lohn, nur Kohle.', schub: ['stahlwerk', 5, 180] }, b: { knopf: 'Ausweisen', sagt: 'Er zieht zur Schmelze um.', schub: ['schmelze', 5, 180] } },
-  { id: 'ton', nur: 'grotte', text: 'Einer der Kristalle summt ein Lied, das niemand kennt.', a: { knopf: 'Mitsummen', sagt: 'Bald summt die ganze Grotte.', schub: ['kristallhuette', 6, 180] }, b: { knopf: 'Aufschreiben', sagt: 'Eine Musikantin zahlt dir das Lied mit Siegeln.', siegel: 6 } },
+  { id: 'ton', nur: 'grotte', text: 'Einer der Kristalle summt ein Lied, das niemand kennt.', a: { knopf: 'Mitsummen', sagt: 'Bald summen alle Kristalle mit.', schub: ['kristallhuette', 6, 180] }, b: { knopf: 'Aufschreiben', sagt: 'Eine Musikantin zahlt dir das Lied mit Siegeln.', siegel: 6 } },
   { id: 'gesandte', nur: 'herz', text: 'Gesandte aller neun Inseln streiten, wer neben wem sitzt.', a: { knopf: 'Runder Tisch', nimm: ['brett', 90], sagt: 'Niemand sitzt am Ende. Alle packen mit an.', schub: ['alles', 3, 150] }, b: { knopf: 'Alle müssen stehen', sagt: 'Es wird die kürzeste Versammlung aller Zeiten.', gib: 300 } },
 ];
 export const FALL_DAUER = 90;

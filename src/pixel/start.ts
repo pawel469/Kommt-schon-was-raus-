@@ -1,4 +1,6 @@
 // Verbindet Regeln, Bild, Ton und Eingabe
+import { waehleProvinz } from './festtafel.ts';
+import { HEIMAT, festung, provinzBei } from './festland.ts';
 import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from './klang.ts';
 import type { Laut } from './klang.ts';
 import { freue, spieleSzene, tapeziere } from './szenen.ts';
@@ -49,6 +51,14 @@ function verbinde(): void {
     else if (art === 'meister') { Ui.melde(d!.text!); geraeusch('erfolg'); }
     else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }
     else if (art === 'getroffen') { Ui.melde(d!.text!); geraeusch('getroffen'); sichere(); }
+    else if (art === 'belagerung') { Ui.melde(d!.text!); geraeusch('warnung'); welt.x = d!.x! * F; welt.y = (d!.y! - 2.5) * F; }
+    else if (art === 'ausfall') { Ui.melde(d!.text!); geraeusch('unheil'); }
+    else if (art === 'ausfallweg') { Ui.melde(d!.text!); geraeusch('ziel'); }
+    else if (art === 'ausfalldurch') { Ui.melde(d!.text!, true); geraeusch('getroffen'); }
+    else if (art === 'erobert') { waehleProvinz(-1); geraeusch('sieg'); welt.x = d!.x! * F; welt.y = d!.y! * F; welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 60, 2); Ui.erobert(s, +d!.text!); sichere(); }
+    else if (art === 'koenig') { geraeusch('warnung'); if (!s.z.feld?.phase) { welt.x = 45 * F; welt.y = 36.8 * F; } }
+    else if (art === 'koenigweg') { Ui.melde(d!.text!, true); geraeusch('getroffen'); }
+    else if (art === 'weltreich') { geraeusch('sieg'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(46 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', '#c0b8ea'], 90, 2.2); Ui.weltreich(s); sichere(); }
     else if (art === 'geliefert') geraeusch('kauf', 0.4);
     else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
     else if (art === 'krone') { geraeusch('sieg'); waehleInsel(''); Ui.finale(s); }
@@ -102,6 +112,7 @@ const los = (e: PointerEvent): void => {
   if (l.bau) { const t = l.bau, bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5); if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!e.shiftKey || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); return; }
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(e.clientX, e.clientY, 2); return; } if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
+  if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(e.clientX, e.clientY, 2); return; } waehleProvinz(q); l.reiter = 'reich'; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); male(); return; } }
   waehle(null);
 };
 c.addEventListener('pointerup', los); c.addEventListener('pointercancel', () => { halten = false; zieh = null; }); c.addEventListener('pointerleave', () => { welt.maus.da = false; welt.land = -1; }); c.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -122,12 +133,14 @@ addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur'
 function spruehe(x: number, y: number): void { for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
 /** Mit anpacken, solange Unheil tobt */
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
+function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein('Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Knöpfe ----------
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; wecke(); const d = b.dataset; if (b.matches('#inhalt .knopf')) { freue(); spruehe(e.clientX, e.clientY); }
   if (d.reiter) { l.reiter = d.reiter as Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('reiter'); }
+  else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
   else if (d.bau) wunschBau(d.bau as Typ);
   else if (d.stufe) { const h = s.z.haeuser.filter((x) => x.typ === d.stufe).reduce((a, x) => (x.st < a.st ? x : a)); werteAuf(h, 1); }
   else if (d.auf && l.wahl) werteAuf(l.wahl, +d.auf);
@@ -141,12 +154,16 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl; if (!nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
-  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'grenze'; if (insel) Ui.ankunft(s); Ui.melde('Eine neue Insel! Gib zuerst deine Grenzsteine aus'); }, d.ziel);
+  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'grenze'; if (insel) Ui.ankunft(s); Ui.melde((insel === 'fest' ? 'Neues Land in Sicht!' : 'Eine neue Insel!') + ' Gib zuerst deine Grenzsteine aus'); }, d.ziel);
   else if (d.insel) { waehleInsel(d.insel); geraeusch('klick'); }
   else if (d.liefer) { if (!nein(s.erfuelle(+d.liefer))) { geraeusch('siegel'); sichere(); } }
   else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
   else if (d.kontor) { if (!nein(s.kaufeKontor(d.kontor))) { geraeusch('kauf'); sichere(); } }
   else if (d.tu === 'helfe') helfe(e.clientX, e.clientY);
+  else if (d.tu === 'stuerme') stuerme(e.clientX, e.clientY);
+  else if (d.tu === 'koenig') { if (!nein(s.ruesteKoenig())) sichere(); }
+  else if (d.belagere) { if (!nein(s.belagere(+d.belagere))) sichere(); }
+  else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
   else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
   else if (d.fordere) nein(s.fordere(d.fordere));
@@ -172,7 +189,7 @@ function horche(dt: number): void {
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const m = welt.welt(((i + 0.5) / 6) * w, ((j + 0.5) / 4) * h), x = Math.floor(m.x / F), y = Math.floor(m.y / F); if (x < 0 || y < 0 || x >= B || y >= B || s.karte.boden[y * B + x]! <= 1) wasser++; }
   const fm = welt.schirm(48 * F, 45 * F), fern = Math.hypot(fm.x / d - w / 2, fm.y / d - h / 2) / Math.max(w, h);
   umgebung({ winter: s.winter(), nacht: dunkel, regen: s.regen(), meer: lava ? 0 : Math.min(1, (wasser / 24) * 1.6), feuer: lava ? Math.min(1, wasser / 10) : s.z.feuer ? Math.max(0, 1 - fern * 1.6) * nahe : 0 });
-  Object.assign(musikLage, { saat: s.z.saat, winter: s.winter(), nacht: dunkel, schicht: schichtVon(s.z.haeuser.length, !s.malPreis()) });
+  Object.assign(musikLage, { saat: s.z.saat, winter: s.winter(), nacht: dunkel, schicht: schichtVon(s.z.haeuser.length, s.z.feld ? !!s.z.feld.krieg || s.koenigDa() || s.z.mal >= s.malStufen() : !s.malPreis()) });
   arbeit -= dt; if (arbeit > 0 || !s.z.haeuser.length) return; arbeit = 0.3;
   for (let i = 0; i < 5; i++) { // ein paar Häuser losen; je mehr im Bild stehen, desto mehr ist zu hören
     const q = s.z.haeuser[(Math.random() * s.z.haeuser.length) | 0]!, m = welt.schirm((q.x + 1) * F, (q.y + 1) * F), x = m.x / d / w, y = m.y / d / h; if (x < 0 || y < 0 || x > 1 || y > 1 || (s.last.get(q.id) ?? 1) < 0.1 || (q.typ === 'hof' && s.winter())) continue;
@@ -189,7 +206,7 @@ function hilf(): void {
   const h = !Ui.offenerDialog() && (s.z.ziel < 6 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
   const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
 }
-function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
+function nachholen(weg: number): void { const r = s.holeNach(weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; if (dt > 30) { nachholen(dt); dt = 0; }
   const ruht = Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }

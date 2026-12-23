@@ -7,7 +7,7 @@ Stand: 23.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
-- 54 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
+- 57 Erfolge, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
 - Geführter Anfang mit Pfeil, leuchtendem Knopf und umrandetem bestem Bauplatz (`src/pixel/hilfe.ts`); `node tests/pixel-anfang.ts Saat Minuten` misst Ziele und Wartezeiten
@@ -16,19 +16,22 @@ Stand: 23.12.2026
 - Bewohnte Menüs mit acht Szenen, Gesichtern und Sprüchen (`src/pixel/szenen.ts`)
 - Sechs Arten Unheil mit 28 Stufen und dauerhaftem Schutz (`src/pixel/unheil.ts`, Bilder in `unheilbild.ts`, Tafeln in `unheiltafel.ts`)
 - Meisterschaft je Gebäudeart und sichtbare Schutzbauten (`src/pixel/schutzbild.ts`)
+- Festland als letzter Durchlauf: neun Provinzen, acht Festungen mit Prüfung und Belagerung, Nebelkönig, Weltreich, Wiederholung (Zahlen in `src/pixel/festland.ts`, Bilder in `festbild.ts`, Tafeln in `festtafel.ts`)
+- Vorratsleiste mit Gruppen: genaue Mengen klappen unter der Maus auf
 - Bedienung mit Maus und Tastatur, Ziele, Dialoge, Spielstand auch als Text zum Mitnehmen
 - Eigene Musik (`src/pixel/musik.ts`, nur Noten) und eigenes Klangwerk (`src/pixel/klang.ts`), drei Regler und Taste M; die 3D-Fassung behält `src/audio/klang.ts`
 
 ## Geprüft
 
-- 37 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
+- 45 Regeltests, dazu ein Durchlauf mit echter Maus im Browser (`npm run klicken`)
 - Tempo mit einem Testspieler, der jede Sekunde das Beste tut (`node tests/pixel-tempo.ts Saat Minuten Läufe`): erster Grenzstein nach rund 10 Minuten, acht nach rund 35 Minuten. Das Grenzmal steht im dritten Lauf nach weiteren 50 bis 70 Minuten. Menschen brauchen länger
 - Besondere Inseln mit drei Stufen Alter Segen (`node tests/pixel-inseln.ts Saat`, drei Saaten): 11 bis 25 Minuten. „Handarbeit“ dauerte 31 bis 63 Minuten und wurde danach von einem Viertel auf ein Drittel gemildert
 - Ganze Reise bis zur Krone der See (`npm run reise -- Saat Sekunden`, Testspieler mit einem Zug alle fünf Sekunden, drei Saaten): 6,4 bis 7,4 Stunden, 23 bis 27 von 28 Stufen Unheil bezwungen, die ersten auf der dritten Insel, längste Strecke ohne Kauf unter fünf Minuten
+- Festland mit dem Testspieler: etwa 65 bis 90 Minuten, die ganze Reise bis dahin etwa 6 bis 7 Stunden
 - Nach dem Grenzmal (Testspieler, zwei Saaten, zwei Stunden): sieben bis acht Feuerstufen, 14 Perlen nach 20 Minuten, rund 140 nach zwei Stunden, fünf Fundstücke
 
 ## Offen
 
 - Noch von keinem Menschen durchgespielt, das Tempo ist nur am Testspieler gemessen
 - Die Tempozahlen für den ersten Grenzstein, die besonderen Inseln und die Zeit nach dem Grenzmal stammen von vor dem Mindestabstand
-- Nach der Krone der See, wenn alle Wünsche erfüllt sind, bleiben nur noch endlose Stufen
+- Nach dem Weltreich, wenn alle Wünsche erfüllt sind, bleiben nur noch endlose Stufen und die Wiederholung des Festlands
