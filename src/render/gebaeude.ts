@@ -3,6 +3,7 @@ import { GEB, def } from '../sim/daten.ts';
 import type { Typ } from '../sim/daten.ts';
 import { FARBEN } from '../sim/daten.ts';
 import { BALKEN, BOHLE, DACH, Modell, PUTZ, STEIN, dunkler, istFein } from './bauteile.ts';
+import { schwein } from './tiere.ts';
 import type * as THREE from 'three';
 
 export interface GebModell { geo: THREE.BufferGeometry; gruen?: THREE.BufferGeometry; hoehe: number; rauch?: [number, number, number]; glut?: boolean; rad?: { x: number; y: number; z: number; art: 'fluegel' | 'saege' } }
@@ -232,7 +233,7 @@ const BAU: Record<Typ, Bau> = {
     m.zaun(0.4, -1.2, 1.35, -1.2).zaun(1.35, -1.2, 1.35, 1.0).zaun(1.35, 1.0, 0.45, 1.0).zaun(-0.45, 1.0, -1.35, 1.0).zaun(-1.35, 1.0, -1.35, 0);
     m.quader(0.6, -0.5, 0.1, 1.45, 0.53, 1.6, 0x7a5c3e, { streu: 0.03 });
     for (const [x, z, d] of [[0.75, -0.6, 0.4], [1.0, 0.2, 2.2], [0.3, 0.45, 1.1]] as const) {
-      m.quader(x, 0.1, z, 0.36, 0.2, 0.2, 0xe5a39a, { dreh: d }).quader(x + Math.cos(d) * 0.22, 0.14, z - Math.sin(d) * 0.22, 0.13, 0.14, 0.13, 0xdc938a, { dreh: d });
+      schwein(m, x, 0.03, z, d + 1.57, 1.12);
     }
     m.quader(-0.85, 0, 0.45, 0.6, 0.14, 0.24, 0x6b4d30);
     wimpel(m, tx + 0.45, 1.2, f);

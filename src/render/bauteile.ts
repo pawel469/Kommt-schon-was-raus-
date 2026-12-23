@@ -215,7 +215,7 @@ export class Modell {
     return this;
   }
   kugel(x: number, y: number, z: number, r: number, farbe: number, o: { sy?: number; n?: number; streu?: number } = {}): this {
-    const g = new THREE.IcosahedronGeometry(1, fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
+    const g = new THREE.IcosahedronGeometry(1, r < 0.02 ? 0 : fein && r > 0.12 ? 3 : fein ? 1 : o.n ?? 1).getAttribute('position');
     const sy = o.sy ?? 1, weich = !this.rund, merkArt = this.aktArt;
     if (merkArt < 0) this.aktArt = artVon(farbe) === ART.mauer && r > 0.2 ? ART.fels : ART.glatt;
     const fertig = this.einTon(o.streu ?? 0.08, () => {
@@ -262,6 +262,44 @@ export class Modell {
       }
     });
     this.rund = alt;
+    return this;
+  }
+  /** Weich gedrehte Form aus Ringen [t, rx, rz, dx, dz]; t läuft nach oben (oder mit achse z nach vorn), bogen = nur ein Ausschnitt [von, bis] im Bogenmaß, 0 zeigt nach vorn */
+  form(x: number, y: number, z: number, ringe: (readonly [number, number, number, number?, number?])[], farbe: number, o: { achse?: 'y' | 'z'; n?: number; bogen?: [number, number]; streu?: number } = {}): this {
+    const alt = this.rund; this.rund = null;
+    const laengs = o.achse === 'z', bo = o.bogen, [a0, a1] = bo ?? [0, Math.PI * 2], n = fein ? o.n ?? 12 : Math.min(8, o.n ?? 8), R = ringe;
+    const um = (a: number, b: number, c: number): V3 => laengs ? [a, -c, b] : [a, b, c];
+    const P = (i: number, k: number): V3 => { const q = R[k]!, a = a0 + ((a1 - a0) * i) / n, p = um((q[3] ?? 0) + Math.sin(a) * q[1], q[0], (q[4] ?? 0) + Math.cos(a) * q[2]); return [x + p[0], y + p[1], z + p[2]]; };
+    const N = (i: number, k: number, s: number): V3 => {
+      const v = R[Math.max(0, k - 1)]!, w = R[Math.min(R.length - 1, k + 1)]!, q = R[k]!, a = a0 + ((a1 - a0) * i) / n;
+      if (q[1] < 0.002) return um(0, k ? s : -s, 0);
+      const dt = w[0] - v[0], dr = (w[1] + w[2] - v[1] - v[2]) / 2, e = Math.sin(a) / q[1], f = Math.cos(a) / q[2], l = Math.hypot(e, f), m = Math.hypot(dt, dr) || 1;
+      return um((s * e * dt) / l / m, (-s * dr) / m, (s * f * dt) / l / m);
+    };
+    this.einTon(o.streu ?? 0.02, () => {
+      for (let k = 0; k + 1 < R.length; k++) for (let i = 0; i < n; i++) {
+        const p = [P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1)], m = [N(i, k, 1), N(i + 1, k, 1), N(i + 1, k + 1, 1), N(i, k + 1, 1)];
+        this.flaeche(p, farbe, 0, m);
+        if (bo) this.flaeche([...p].reverse(), dunkler(farbe, 0.8), 0, [N(i, k + 1, -1), N(i + 1, k + 1, -1), N(i + 1, k, -1), N(i, k, -1)]);
+      }
+    });
+    this.rund = alt;
+    return this;
+  }
+  /** Gewölbter Schild, Blick nach -x; schmal = wie spitz er unten zuläuft, 0 = oval */
+  schild(x: number, y: number, z: number, hoch: number, breit: number, farbe: number, rand: number, schmal = 0): this {
+    const n = fein ? 20 : 10, alt = this.rund, fa = this.aktFaerb; this.rund = null;
+    const P = (i: number, q: number, dx = 0): V3 => { const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), f = c < 0 ? 1 + schmal * c * 0.75 : 1 - schmal * 0.0; return [x - 0.055 * (1 - q * q) + dx, y + c * hoch * 0.5 * q, z + s * breit * 0.5 * q * f]; };
+    const N = (i: number, q: number): V3 => { const a = (i / n) * Math.PI * 2; return [-1, Math.cos(a) * q * 0.5, Math.sin(a) * q * 0.5]; };
+    this.einTon(0.02, () => {
+      for (let i = 0; i < n; i++) {
+        this.aktFaerb = fa; this.flaeche([P(0, 0), P(i, 0.5), P(i + 1, 0.5)], farbe, 0, [N(0, 0), N(i, 0.5), N(i + 1, 0.5)]);
+        this.flaeche([P(i, 0.5), P(i, 0.88), P(i + 1, 0.88), P(i + 1, 0.5)], farbe, 0, [N(i, 0.5), N(i, 0.88), N(i + 1, 0.88), N(i + 1, 0.5)]);
+        this.aktFaerb = 0; this.flaeche([P(i, 0.88, -0.008), P(i, 1, -0.004), P(i + 1, 1, -0.004), P(i + 1, 0.88, -0.008)], rand, 0, [N(i, 0.8), N(i, 1.6), N(i + 1, 1.6), N(i + 1, 0.8)]);
+        this.flaeche([P(i, 1, 0.02), P(0, 0, 0.07), P(i + 1, 1, 0.02)], 0x6e4d30, 0); this.flaeche([P(i, 1, -0.004), P(i, 1, 0.02), P(i + 1, 1, 0.02), P(i + 1, 1, -0.004)], rand, 0);
+      }
+    });
+    this.aktFaerb = fa; this.rund = alt;
     return this;
   }
   /** Karte mit einem Feld aus dem Blattwerk; p ab unten links gegen den Uhrzeigersinn, n = Normale je Ecke */

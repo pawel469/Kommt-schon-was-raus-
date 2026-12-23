@@ -19,6 +19,7 @@ import { Schar, setzeSchlicht, stoff, uni } from './stoff.ts';
 import { dorfKreis } from '../sim/dorf.ts';
 import { lebende } from '../sim/wildnis.ts';
 import type { Ort } from '../sim/wildnis.ts';
+import { Tiere, reh, vogel } from './tiere.ts';
 import { ortsmodell, wolf } from './wildnis.ts';
 import { laubstoff } from './stoff.ts';
 import { bauplan, fluegel, gebaeudeModell, geruest, hofModell, saegeblatt } from './gebaeude.ts';
@@ -31,7 +32,7 @@ const CH = 32; // Kantenlänge eines Naturabschnitts
 interface Lage { px: number; py: number; x: number; y: number; w: number; geh: number; tut: number }
 const HELM = [0xb9c2c9, 0xc98f4e, 0xf0c63c];
 const ERZFARBE = [0, 0x23211f, 0xb0532c, 0xf0c030, 0xe6e0d2];
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), OBEN = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), R3 = new THREE.Color();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), OBEN = new THREE.Vector3(0, 1, 0), QN = new THREE.Quaternion(), C = new THREE.Color(), R3 = new THREE.Color();
 const zufallFeld = (k: number, s: number): number => { const t = Math.imul(k + 1, 2654435761) ^ Math.imul(s + 7, 40503); return (((t ^ (t >>> 15)) >>> 0) % 10007) / 10007; };
 
 type Stoff = ReturnType<typeof stoff>;
@@ -51,7 +52,7 @@ export class Szene {
   private fluegel: Schar; private saege: Schar; private steine: Schar; private schilder: Schar;
   private ringe: Schar; private balkenH: Schar; private balkenV: Schar; private punkte: Schar; private pfeile: Schar;
   private natur: { gruppe: THREE.Group; scharen: Schar[]; summe: number }[] = []; private nx: number;
-  private kaehne: Schar; private esel: Schar; private woelfe: Schar; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
+  private kaehne: Schar; private esel: Schar; private woelfe: Schar; private tiere: Tiere; private wild: Record<'reh' | 'hirsch' | 'vogel', Schar>; private boote: Schar; private anleger = new Map<number, number>(); // Anlegestelle -> wie weit das Boot da ist, 0..1
   private naturGeo: { g: THREE.BufferGeometry; st: 'n' | 'f' }[];
   private lagen = new Map<number, Lage>(); private raeder = new Map<number, number>();
   private flug: { x: number; y: number; z: number; x2: number; y2: number; z2: number; t: number; d: number }[] = [];
@@ -88,6 +89,8 @@ export class Szene {
     this.schilder = new Schar(this.s, natur.erzschild(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 }, false, 64);
     this.esel = new Schar(this.s, esel(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
     this.woelfe = new Schar(this.s, wolf(), this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
+    this.tiere = new Tiere(w); const tier = (g: THREE.BufferGeometry): Schar => new Schar(this.s, g, this.stFig, { iGlied: 4, iVolk: 3, iBeruf: 3 });
+    this.wild = { reh: tier(reh(false)), hirsch: tier(reh(true)), vogel: tier(vogel()) };
     this.boote = new Schar(this.s, boot(), this.stF); this.kaehne = new Schar(this.s, kahn(), this.stF);
     this.naturGeo = [natur.tanne(), natur.eiche(), natur.birke(), natur.busch(), natur.felsen(0), natur.felsen(1), natur.korn(1), natur.korn(2), natur.korn(3), natur.korn(4), natur.blume(), natur.schilf(), natur.pflaster(), natur.pflock(), natur.klee(false), natur.klee(true)]
       .map((g) => ({ g, st: 'n' as const }));
@@ -454,6 +457,12 @@ export class Szene {
       }
       if (geht && soldat && this.schnee < 0.3 && Math.random() < dt * 0.7) this.teil.dazu(x, z + 0.05, y, 0, 0.15, 0, 0xcbb890, 0.14, 0.7, { wuchs: 0.25, a: 0.35 });
     }
+    for (const q of Object.values(this.wild)) q.leeren();
+    this.tiere.zeichne(dt, this.kam.x, this.kam.z, 16 + this.kam.abstand * 1.4, (x, y) => this.sieht(x, y), (x, y) => this.h(x, y), (art, x, h, y, w, neig, bein, gr) => {
+      const f = this.wild[art]; P.set(x, h, y); Q.setFromAxisAngle(OBEN, w); if (neig) Q.multiply(QN.setFromAxisAngle(R.set(1, 0, 0), neig)); S.set(gr, gr, gr);
+      const n = f.dazu(M.compose(P, Q, S)); f.daten.iGlied!.set([bein, 0, 0, 0], n * 4); f.daten.iVolk!.set([1, 1, 1], n * 3); f.daten.iBeruf!.set([1, 1, 1], n * 3);
+    });
+    for (const q of Object.values(this.wild)) q.fertig();
     this.zeichneWildnis(dt); this.bautenFertig();
     for (const f of [...this.figuren.values(), ...this.truppen]) f.fertig();
     this.esel.fertig();

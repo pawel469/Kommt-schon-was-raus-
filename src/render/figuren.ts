@@ -1,6 +1,7 @@
 // Siedler, Soldaten und Waren
 import type * as THREE from 'three';
 import type { Beruf, Ware } from '../sim/daten.ts';
+import { schwein } from './tiere.ts';
 import { BALKEN, Modell } from './bauteile.ts';
 
 const HAUT = 0xd9a57e, EISEN = 0xc2cad0, HOLZ = 0x94683c;
@@ -11,52 +12,90 @@ export const BERUFSFARBE: Partial<Record<Beruf, number>> = {
   zuechter: 0xb07a5c, metzger: 0xd86a5a, brauer: 0xb8862c, bergmann: 0x3c3a38, schmelzer: 0x5a4a40, schmied: 0x4a4038, priester: 0x8fdcf0, heiler: 0xf2f2ea, haendler: 0x3f6f8f,
 };
 
+/** Umhang über den Schultern, unten weit */
+const umhang = (m: Modell, unten: number): void => { m.form(0, 0, -0.012, [[unten, 0.225, 0.2, 0, -0.03], [0.35, 0.18, 0.15, 0, -0.01], [0.52, 0.17, 0.122], [0.6, 0.14, 0.1], [0.65, 0.075, 0.07]], 0xe0e0e0, { n: 14, bogen: [1.5, 4.78] }); };
+
 export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   const m = new Modell();
-  const soldat = b === 'schwert' || b === 'bogen' || b === 'hauptmann';
-  // Beine
-  m.aktTeil = 1; m.glied(-0.075, 0, 0.01, 0.115, 0.36, 0.125, soldat ? 0x6a5a48 : 0xb9a37c, 1.1, 6).glied(-0.075, 0, 0.035, 0.13, 0.13, 0.2, 0x5a3f2a, 0.8, 6);
-  m.aktTeil = 2; m.glied(0.075, 0, 0.01, 0.115, 0.36, 0.125, soldat ? 0x6a5a48 : 0xb9a37c, 1.1, 6).glied(0.075, 0, 0.035, 0.13, 0.13, 0.2, 0x5a3f2a, 0.8, 6);
+  const soldat = b === 'schwert' || b === 'bogen' || b === 'hauptmann', robe = b === 'priester' || b === 'heiler' || b === 'haendler', nr = [...b].reduce((q, c) => q + c.charCodeAt(0), 0);
+  const haar = [0x8a5a34, 0xc79a4e, 0x5a3b28, 0xb0683a, 0x6b4a30][nr % 5]!, hose = soldat ? 0x6a5a48 : [0xb9a37c, 0x8d7a5e, 0x77705f][nr % 3]!, leder = 0x5a3f2a;
+  // Beine mit Stiefeln
+  for (const [t, s] of [[1, -1], [2, 1]] as const) {
+    m.aktTeil = t; const x = s * 0.07;
+    m.form(x, 0, 0, [[0.1, 0.045, 0.048], [0.2, 0.051, 0.055], [0.36, 0.064, 0.07]], hose, { n: 10 });
+    m.form(x, 0, 0, [[0.02, 0.04, 0.045], [0.09, 0.044, 0.048], [0.15, 0.056, 0.06], [0.18, 0.062, 0.066], [0.185, 0.045, 0.05]], leder, { n: 10 });
+    m.form(x, 0, 0.03, [[0, 0.046, 0.085], [0.025, 0.052, 0.098], [0.06, 0.044, 0.075], [0.085, 0, 0, 0, -0.02]], leder, { n: 10 });
+  }
   m.aktTeil = 0;
-  // Rumpf: Kittel in Volksfarbe
+  // Kittel in Volksfarbe: Schultern, Taille, schwingender Saum
   m.aktFaerb = 1;
-  m.glied(0, 0.22, 0, 0.35, 0.46, 0.25, 0xf6f6f6, 0.78);
-  m.aktFaerb = 0; m.glied(0, 0.63, 0, 0.17, 0.06, 0.16, 0xd9ccb0, 0.8); m.aktFaerb = 1; // Hemdkragen
-  if (b === 'priester' || b === 'heiler' || b === 'haendler') m.glied(0, 0.08, 0, 0.44, 0.24, 0.34, 0xf2f2f2, 0.85);
+  const saum = robe ? 0.05 : soldat ? 0.2 : 0.235, sr = robe ? 0.2 : 0.172;
+  m.form(0, 0, 0, [[saum + 0.03, sr - 0.03, sr * 0.8 - 0.03], [saum, sr, sr * 0.82], [saum + 0.035, sr * 0.985, sr * 0.81], [0.36, 0.122, 0.098], [0.42, 0.128, 0.102], [0.52, 0.152, 0.108], [0.575, 0.15, 0.1], [0.615, 0.112, 0.082], [0.645, 0.055, 0.055]], 0xf6f6f6, { n: 16 });
+  m.form(0, 0, 0, [[saum - 0.004, sr + 0.004, sr * 0.82 + 0.004], [saum + 0.022, sr + 0.004, sr * 0.82 + 0.003]], soldat ? 0xd8c48c : 0xcfcfcf, { n: 16 });
   m.aktFaerb = 0;
-  m.glied(0, 0.36, 0, 0.345, 0.045, 0.25, 0x5f4229);
+  m.form(0, 0, 0, [[0.61, 0.092, 0.08], [0.635, 0.082, 0.076], [0.655, 0.056, 0.056]], 0xe9dcc0, { n: 12 }); // Hemdkragen
+  m.form(0, 0, 0, [[0.338, 0.129, 0.105], [0.345, 0.135, 0.111], [0.382, 0.133, 0.109], [0.388, 0.126, 0.102]], 0x5f4229, { n: 16 }).quader(0, 0.34, 0.108, 0.05, 0.046, 0.012, 0xd9a840, { streu: 0 });
+  if (soldat) m.aktFaerb = 0, m.form(0, 0, 0, [[0.52, 0.158, 0.114], [0.575, 0.162, 0.112], [0.618, 0.12, 0.09], [0.65, 0.06, 0.06]], EISEN, { n: 16 }); // Kettenkragen
+  else if (!robe) m.form(0.14, 0.27, 0.04, [[0, 0.03, 0.045], [0.02, 0.042, 0.058], [0.07, 0.038, 0.05], [0.085, 0, 0]], 0x8a5f38, { n: 8 }); // Gürteltasche
   // Kopf
-  m.mass = 0.8; m.oy = 0.66 * 0.2; // kleinerer Kopf samt Hut, sonst wirkt die Figur wie eine Puppe
-  m.kugel(0, 0.79, 0, 0.15, HAUT, { n: 1, streu: 0.02, sy: 1.12 });
-  for (const s of [-1, 1]) m.kugel(s * 0.054, 0.8, 0.139, 0.016, 0x2c2620, { sy: 1.1, streu: 0 }).kugel(s * 0.148, 0.79, -0.005, 0.035, HAUT, { sy: 1.2, streu: 0 }).balken([s * 0.03, 0.858, 0.142], [s * 0.085, 0.846, 0.13], 0.014, 0x5a3a28); // Augen und Ohren
-  m.kugel(0, 0.765, 0.15, 0.022, 0xe2a47e, { streu: 0 });
-  if (['holzfaeller', 'schmied', 'bergmann', 'geologe', 'fischer', 'brauer'].includes(b)) m.quader(0, 0.665, 0.085, 0.17, 0.11, 0.1, b === 'geologe' ? 0xd8d4cc : 0x6b4226, { oben: 1.2 });
-  if (!soldat) { m.kugel(0, 0.85, -0.042, 0.155, [0x8a5a34, 0xc79a4e, 0x5a3b28, 0xb0683a][b.length % 4]!, { n: 1, streu: 0.03 }); }
+  m.mass = 0.86; m.oy = 0.66 * 0.14;
+  m.form(0, 0, 0, [[0.6, 0.05, 0.05], [0.68, 0.05, 0.052]], HAUT, { n: 10 });
+  m.form(0, 0, 0, [[0.648, 0, 0, 0, 0.03], [0.655, 0.045, 0.045, 0, 0.03], [0.685, 0.082, 0.084, 0, 0.018], [0.73, 0.112, 0.115, 0, 0.006], [0.79, 0.127, 0.13], [0.85, 0.122, 0.126], [0.9, 0.09, 0.095], [0.935, 0, 0]], HAUT, { n: 16, streu: 0.03 });
+  for (const s of [-1, 1]) m.kugel(s * 0.047, 0.782, 0.118, 0.0175, 0x2c2620, { sy: 1.35, streu: 0 }).kugel(s * 0.042, 0.79, 0.133, 0.006, 0xffffff, { streu: 0 }).kugel(s * 0.127, 0.775, -0.005, 0.027, HAUT, { sy: 1.4, streu: 0 }).balken([s * 0.026, 0.825, 0.126], [s * 0.074, 0.82, 0.112], 0.012, haar);
+  m.form(0, 0.752, 0.123, [[-0.012, 0.018, 0.012], [0.004, 0.017, 0.018], [0.035, 0.007, 0.006], [0.04, 0, 0]], 0xe0a07a, { n: 8 }).balken([-0.022, 0.722, 0.118], [0.022, 0.722, 0.118], 0.008, 0xa8604c);
+  // Haar: Kappe hinten tiefer als vorn, dazu Strähnen oder Zopf
+  const lang = nr % 3 === 0 && !soldat;
+  m.form(0, 0, -0.012, [[lang ? 0.64 : 0.7, 0.1, 0.1, 0, -0.012], [0.78, 0.138, 0.132, 0, -0.006], [0.85, 0.134, 0.13], [0.9, 0.103, 0.105], [0.94, 0.05, 0.05], [0.952, 0, 0]], haar, { n: 14, bogen: [1.12, 5.16] });
+  m.form(0, 0, -0.004, [[0.845, 0.132, 0.138], [0.885, 0.112, 0.12], [0.93, 0.066, 0.07], [0.952, 0, 0]], haar, { n: 12, bogen: [-1.3, 1.3] });
+  if (nr % 4 === 1 && !soldat) m.form(0, 0, -0.15, [[0.56, 0.008, 0.008], [0.62, 0.03, 0.026], [0.72, 0.038, 0.034, 0, 0.004], [0.8, 0.02, 0.02, 0, 0.02]], haar, { n: 8 });
+  if (['holzfaeller', 'schmied', 'bergmann', 'geologe', 'fischer', 'brauer'].includes(b)) {
+    const bart = b === 'geologe' ? 0xd8d4cc : haar;
+    m.form(0, 0, 0.012, [[0.612, 0, 0, 0, 0.075], [0.622, 0.034, 0.026, 0, 0.068], [0.655, 0.072, 0.06, 0, 0.042], [0.688, 0.094, 0.094, 0, 0.014], [0.708, 0.106, 0.103]], bart, { n: 14, bogen: [-1.5, 1.5] });
+    for (const s of [-1, 1]) m.form(0, 0, 0, [[0.69, 0.117, 0.118], [0.76, 0.13, 0.131], [0.8, 0.128, 0.13]], bart, { n: 5, bogen: s > 0 ? [0.72, 1.6] : [-1.6, -0.72] }).balken([s * 0.004, 0.741, 0.129], [s * 0.05, 0.722, 0.113], 0.026, bart);
+  }
   // Kopfbedeckung
   m.aktFaerb = 2;
-  if (b === 'haendler') m.zylinder(0, 0.84, 0, 0.27, 0.035, 0xffffff, { n: 9 }).zylinder(0, 0.87, 0, 0.13, 0.17, 0xffffff, { r2: 0.11, n: 8 });
-  else if (b === 'kundschafter') m.zylinder(0, 0.83, -0.01, 0.2, 0.16, 0xffffff, { r2: 0.1, n: 9 }).zylinder(0, 0.99, -0.03, 0.1, 0.14, 0xffffff, { r2: 0.01, n: 8 }).balken([0.12, 0.92, -0.04], [0.24, 1.14, -0.16], 0.035, 0xffffff);
-  else if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') {
-    m.zylinder(0, 0.84, 0, 0.25, 0.035, 0xffffff, { n: 8 }).zylinder(0, 0.87, 0, 0.14, 0.11, 0xffffff, { r2: 0.09, n: 8 });
-  } else if (b === 'baecker' || b === 'mueller') m.zylinder(0, 0.86, 0, 0.12, 0.12, 0xffffff, { r2: 0.16, n: 8 });
-  else if (b === 'priester') m.zylinder(0, 0.84, 0, 0.16, 0.34, 0xffffff, { r2: 0, n: 7 });
+  /** Hut mit Krempe: Radius, Höhe des Kopfteils, wie weit die Krempe hängt */
+  const hut = (r: number, h: number, haengt: number, farbe = 0xffffff, spitz = 0.72): void => {
+    m.form(0, 0.87, -0.008, [[-0.012, 0.12, 0.12], [-haengt - 0.012, r, r], [-haengt, r + 0.004, r + 0.004], [0.008, 0.142, 0.144], [h * 0.35, 0.13, 0.134], [h * 0.85, 0.13 * spitz, 0.134 * spitz], [h, 0.07 * spitz, 0.07 * spitz], [h * 1.02, 0, 0]], farbe, { n: 18 });
+    const f = m.aktFaerb; m.aktFaerb = 0; m.form(0, 0.878, -0.008, [[0, 0.144, 0.146], [0.026, 0.139, 0.142]], 0x6b4a30, { n: 18 }); m.aktFaerb = f;
+  };
+  /** Rundes Kopftuch, Mütze oder Helm */
+  const haube = (r: number, h: number, farbe = 0xffffff): void => { m.form(0, 0.845, -0.008, [[-0.02, r, r], [0.0, r + 0.006, r + 0.006], [h * 0.45, r * 0.94, r * 0.94], [h * 0.8, r * 0.62, r * 0.62], [h, 0.012, 0.012], [h * 1.01, 0, 0]], farbe, { n: 16 }); };
+  /** Kapuze: vorn offen, Zipfel nach hinten */
+  const kapuze = (farbe: number): void => { m.form(0, 0, -0.01, [[0.6, 0.15, 0.13], [0.66, 0.115, 0.115], [0.74, 0.142, 0.14], [0.85, 0.146, 0.148], [0.92, 0.11, 0.12, 0, -0.01], [0.98, 0.05, 0.06, 0, -0.06], [1.0, 0, 0, 0, -0.1]], farbe, { n: 16, bogen: [0.72, 5.56] }).form(0, 0, -0.004, [[0.86, 0.147, 0.15], [0.92, 0.11, 0.12], [0.98, 0.05, 0.06, 0, -0.06], [1.0, 0, 0, 0, -0.1]], farbe, { n: 8, bogen: [-0.74, 0.74] }); };
+  if (b === 'haendler') hut(0.25, 0.17, 0.0, 0xffffff, 0.95);
+  else if (b === 'kundschafter') { kapuze(0xffffff); m.balken([0.13, 0.88, -0.02], [0.25, 1.08, -0.14], 0.025, 0xffffff); }
+  else if (b === 'bauer' || b === 'fischer' || b === 'foerster' || b === 'wasserholer') hut(b === 'bauer' ? 0.27 : 0.215, 0.13, b === 'bauer' ? 0.03 : 0.012);
+  else if (b === 'baecker' || b === 'mueller') m.form(0, 0.86, 0, [[0, 0.13, 0.13], [0.05, 0.13, 0.13], [0.07, 0.165, 0.165], [0.12, 0.175, 0.175], [0.16, 0.13, 0.13], [0.18, 0, 0]], 0xffffff, { n: 16 });
+  else if (b === 'priester') kapuze(0xffffff);
   else if (soldat) {
-    if (truppe !== 0 && truppe !== 2) m.zylinder(0, 0.82, 0, 0.165, 0.09, 0xffffff, { r2: 0.15, n: 8 }).zylinder(0, 0.91, 0, 0.15, 0.1, 0xffffff, { r2: 0.03, n: 8 });
-    if (truppe < 0 || truppe === 3) m.quader(0, 0.76, 0.14, 0.04, 0.1, 0.03, 0xffffff);
-    if (truppe === 0) { m.aktFaerb = 0; m.zylinder(0, 0.83, -0.02, 0.19, 0.27, 0x3c6636, { r2: 0.02, n: 7 }).quader(0, 0.64, -0.1, 0.3, 0.22, 0.12, 0x3c6636).quader(0, 0.2, -0.14, 0.34, 0.5, 0.04, 0x345a30, { oben: 0.7 }).balken([0.1, 0.92, 0], [0.2, 1.12, -0.12], 0.035, 0xf2ead8); }
-    if (truppe === 1) { m.aktFaerb = 0; m.balken([0, 0.95, 0], [0, 1.14, -0.1], 0.07, 0xf4f8fa).quader(0, 0.6, 0, 0.36, 0.07, 0.26, 0xdfe8ec); }
-    if (truppe === 2) { m.aktFaerb = 0; m.zylinder(0, 0.88, 0, 0.27, 0.035, 0xe6c566, { n: 9 }).zylinder(0, 0.9, 0, 0.16, 0.13, 0xe6c566, { r2: 0.1, n: 8 }); }
-    if (truppe === 3) { m.aktFaerb = 0; for (const s of [-1, 1]) m.balken([s * 0.13, 0.9, 0], [s * 0.27, 1.06, 0.02], 0.05, 0xefe6d2); }
-    if (b === 'hauptmann') { m.aktFaerb = 1; m.quader(0, 0.98, -0.02, 0.05, 0.16, 0.26, 0xffffff, { oben: 0.8 }); }
-  } else m.zylinder(0, 0.84, 0, 0.15, 0.1, 0xffffff, { r2: 0.09, n: 7 });
+    if (truppe !== 0 && truppe !== 2) {
+      m.form(0, 0, -0.006, [[0.835, 0.146, 0.15], [0.85, 0.15, 0.154], [0.9, 0.138, 0.142], [0.95, 0.1, 0.104], [0.99, 0.045, 0.045], [1.02, 0.008, 0.008], [1.025, 0, 0]], 0xffffff, { n: 18 }).form(0, 0, -0.006, [[0.832, 0.156, 0.16], [0.838, 0.16, 0.164], [0.858, 0.158, 0.162], [0.864, 0.148, 0.152]], 0xe2d2a0, { n: 18 });
+      m.form(0, 0, -0.012, [[0.64, 0.15, 0.13], [0.72, 0.138, 0.13], [0.84, 0.143, 0.143]], 0xcfd4d8, { n: 12, bogen: [1.05, 5.23] });
+    }
+    if (truppe < 0 || truppe === 3) m.quader(0, 0.755, 0.148, 0.026, 0.1, 0.02, 0xffffff);
+    m.aktFaerb = 0;
+    if (truppe === 0) { kapuze(0x3c6636); m.form(0, 0, -0.03, [[0.16, 0.2, 0.17], [0.4, 0.165, 0.13], [0.6, 0.14, 0.1]], 0x345a30, { n: 10, bogen: [1.75, 4.53] }).balken([0.12, 0.9, 0], [0.22, 1.1, -0.12], 0.025, 0xf2ead8); }
+    if (truppe === 1) m.form(0, 0.98, -0.02, [[0, 0.02, 0.09], [0.07, 0.02, 0.12, 0, -0.02], [0.13, 0.008, 0.08, 0, -0.06], [0.14, 0, 0, 0, -0.08]], 0xf4f8fa, { n: 8 }).form(0, 0, 0, [[0.55, 0.165, 0.12], [0.6, 0.165, 0.125], [0.64, 0.1, 0.09]], 0xdfe8ec, { n: 14 });
+    if (truppe === 2) hut(0.25, 0.13, 0.03, 0xe6c566);
+    if (truppe === 3) for (const s of [-1, 1]) m.form(0, 0.9, 0, [[0, 0.03, 0.03, s * 0.14], [0.04, 0.027, 0.027, s * 0.19], [0.1, 0.018, 0.018, s * 0.225], [0.17, 0, 0, s * 0.215]], 0xefe6d2, { n: 8 });
+    if (b === 'hauptmann') { m.aktFaerb = 1; m.form(0, 1.0, -0.02, [[0, 0.014, 0.05], [0.06, 0.024, 0.11, 0, -0.02], [0.12, 0.02, 0.11, 0, -0.05], [0.16, 0, 0, 0, -0.1]], 0xffffff, { n: 8 }); }
+  } else if (b === 'heiler') m.form(0, 0, -0.012, [[0.62, 0.14, 0.13], [0.72, 0.14, 0.135], [0.86, 0.143, 0.145], [0.93, 0.09, 0.1], [0.955, 0, 0]], 0xffffff, { n: 14, bogen: [0.95, 5.33] });
+  else if (b !== 'geologe' && nr % 2) haube(0.146, 0.15);
+  else haube(0.149, 0.128);
   m.mass = 1; m.oy = 0;
-  if (['schmied', 'schmelzer', 'metzger', 'baecker', 'mueller', 'brauer', 'saeger', 'steinmetz'].includes(b)) { m.aktFaerb = b === 'schmied' || b === 'schmelzer' ? 0 : 2; m.quader(0, 0.24, 0.1, 0.24, 0.36, 0.05, m.aktFaerb ? 0xf0f0f0 : 0x5b3f2a); }
-  // Arme
+  if (['schmied', 'schmelzer', 'metzger', 'baecker', 'mueller', 'brauer', 'saeger', 'steinmetz'].includes(b)) { // Schürze liegt vorn an
+    const l = b === 'schmied' || b === 'schmelzer'; m.aktFaerb = l ? 0 : 2;
+    m.form(0, 0, 0.004, [[0.2, 0.182, 0.15], [0.27, 0.178, 0.146], [0.36, 0.139, 0.116], [0.42, 0.134, 0.108], [0.54, 0.154, 0.114]], l ? 0x5b3f2a : 0xf0f0f0, { n: 10, bogen: [-0.85, 0.85] });
+  }
+  // Arme: Ärmel in Volksfarbe, Hemd, Hand
   for (const [t, s] of [[3, 1], [4, -1]] as const) {
     m.aktTeil = t; m.aktFaerb = 1;
-    m.glied(s * 0.175, 0.43, 0, 0.095, 0.24, 0.11, 0xdedede, 1.1, 6);
+    m.form(s * 0.15, 0, 0, [[0.435, 0.045, 0.048, s * 0.034], [0.445, 0.05, 0.053, s * 0.034], [0.52, 0.048, 0.054, s * 0.018], [0.58, 0.046, 0.052, s * 0.002], [0.615, 0.026, 0.034, -s * 0.012], [0.625, 0, 0, -s * 0.02]], 0xe6e6e6, { n: 10 });
     m.aktFaerb = 0;
-    m.glied(s * 0.18, 0.36, 0, 0.078, 0.1, 0.088, 0xd9ccb0, 1.05, 6).glied(s * 0.182, 0.29, 0, 0.062, 0.09, 0.07, HAUT, 1.05, 6);
+    m.form(s * 0.15, 0, 0, [[0.355, 0.03, 0.032, s * 0.044], [0.365, 0.035, 0.038, s * 0.044], [0.44, 0.039, 0.043, s * 0.034]], soldat ? 0x7a5a3c : 0xe9dcc0, { n: 9 });
+    m.form(s * 0.194, 0, 0.006, [[0.29, 0, 0], [0.3, 0.022, 0.026], [0.33, 0.029, 0.034], [0.365, 0.022, 0.025]], HAUT, { n: 8 });
   }
   // Gerät in der rechten Hand; zeigt bei hängendem Arm nach vorn
   m.aktTeil = 3;
@@ -75,15 +114,15 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
   else if (b === 'priester') { m.balken([x, y - 0.35, 0.03], [x, y + 0.62, 0.03], 0.04, HOLZ).kugel(x, y + 0.68, 0.03, 0.075, 0x8fdcf0, { n: 0 }); }
   else if (truppe === 1) {
     m.balken([x, y, -0.45], [x, y, 0.95], 0.035, 0xb99a62).quader(x, y - 0.02, 1.02, 0.03, 0.05, 0.24, 0xe6edf2).balken([x, y, 0.95], [x, y - 0.1, 0.84], 0.03, EISEN).balken([x, y, 0.95], [x, y + 0.1, 0.84], 0.03, EISEN);
-    m.aktTeil = 4; m.aktFaerb = 1; m.quader(-0.27, 0.3, 0.04, 0.05, 0.24, 0.24, 0xf4f4f4);
+    m.aktTeil = 4; m.aktFaerb = 1; m.schild(-0.265, 0.4, 0.04, 0.3, 0.3, 0xf4f4f4, 0xdfe8ec);
   } else if (truppe === 2) {
     m.balken([x, y, -0.3], [x, y, 0.5], 0.045, HOLZ).balken([x, y, 0.5], [x, y - 0.06, 0.58], 0.025, 0x4a4a4a).balken([x, y - 0.06, 0.58], [x, y - 0.3, 0.78], 0.085, 0x6e4a2a).balken([x, y - 0.24, 0.73], [x, y - 0.3, 0.78], 0.1, EISEN);
   } else if (b === 'schwert' || b === 'hauptmann') {
     m.quader(x, y - 0.02, 0.07, 0.05, 0.05, 0.03, 0x8a6a2c).quader(x, y - 0.075, 0.09, 0.03, 0.17, 0.03, 0xb48a36);
     m.quader(x, y - 0.03, b === 'hauptmann' ? 0.36 : 0.32, 0.022, 0.065, b === 'hauptmann' ? 0.54 : 0.44, 0xd9e0e6);
     m.aktTeil = 4; m.aktFaerb = 1;
-    if (truppe === 3) m.quader(-0.27, 0.08, 0.06, 0.06, 0.72, 0.46, 0xf4f4f4, { streu: 0.02 }); else m.quader(-0.27, 0.24, 0.04, 0.05, 0.36, 0.3, 0xf4f4f4, { oben: 1.0, streu: 0.02 });
-    m.aktFaerb = 0; m.quader(-0.3, 0.38, 0.04, 0.05, 0.09, 0.09, EISEN);
+    if (truppe === 3) m.schild(-0.27, 0.42, 0.06, 0.76, 0.48, 0xf4f4f4, 0xb9a06a, 0.35); else m.schild(-0.265, 0.4, 0.04, 0.46, 0.36, 0xf4f4f4, 0xb9c0c4, b === 'hauptmann' ? 0.8 : 0);
+    m.aktFaerb = 0; m.kugel(-0.325, 0.42, 0.045, 0.042, EISEN, { streu: 0 });
   } else if (b === 'bogen') {
     m.aktTeil = 4;
     m.balken([-0.2, 0.34, 0.02], [-0.2, 0.36, 0.36], 0.03, 0x7a4f28).balken([-0.2, 0.33, -0.3], [-0.2, 0.27, -0.16], 0.035, 0x7a4f28);
@@ -91,30 +130,31 @@ export function figur(b: Beruf, truppe = -1): THREE.BufferGeometry {
     m.aktTeil = 0; m.quader(0.05, 0.42, -0.15, 0.11, 0.32, 0.09, 0x7a5230).quader(0.05, 0.74, -0.15, 0.08, 0.06, 0.06, 0xe8e0d0);
   }
   m.aktTeil = 0; m.aktFaerb = 0;
-  if (b === 'kundschafter') { m.aktFaerb = 2; m.quader(0, 0.2, -0.145, 0.36, 0.48, 0.04, 0xe8e8e8, { oben: 0.72 }); m.aktFaerb = 0; m.quader(0, 0.4, -0.2, 0.24, 0.2, 0.1, 0x8a5f38).zylinder(0, 0.6, -0.2, 0.05, 0.05, 0xd9ccb0, { n: 8 }); }
-  if (b === 'geologe') m.quader(0, 0.36, -0.17, 0.24, 0.27, 0.13, 0x7a5a3a);
+  if (b === 'kundschafter') { m.aktFaerb = 2; umhang(m, 0.17); m.aktFaerb = 0; m.form(0, 0.38, -0.185, [[0, 0.08, 0.04], [0.02, 0.105, 0.055], [0.16, 0.1, 0.055], [0.2, 0.06, 0.03], [0.205, 0, 0]], 0x8a5f38, { n: 10 }).balken([-0.12, 0.61, -0.18], [0.12, 0.61, -0.18], 0.075, 0xd9ccb0); }
+  if (b === 'geologe') m.form(0, 0.34, -0.165, [[0, 0.09, 0.045], [0.03, 0.12, 0.065], [0.2, 0.115, 0.065], [0.26, 0.07, 0.04], [0.265, 0, 0]], 0x7a5a3a, { n: 12 });
   if (b === 'pionier' || b === 'hauptmann') {
     m.balken([-0.08, 0.35, -0.15], [-0.08, 1.32, -0.17], 0.03, BALKEN);
     m.aktFaerb = 1; m.quader(0.07, 1.06, -0.17, 0.28, 0.22, 0.015, 0xffffff, { streu: 0 });
   }
-  if (b === 'hauptmann') { m.aktFaerb = 1; m.quader(0, 0.14, -0.145, 0.34, 0.52, 0.035, 0xd8d8d8, { oben: 0.75 }); }
+  if (b === 'hauptmann') { m.aktFaerb = 1; umhang(m, 0.08); }
   return m.geometrie();
 }
 
 /** Packesel, Blick nach +z; Decke in Volksfarbe */
 export function esel(): THREE.BufferGeometry {
   const m = new Modell(), fell = 0x8c8279;
-  for (const [t, x, z] of [[1, -0.1, 0.24], [2, 0.1, 0.24], [2, -0.1, -0.26], [1, 0.1, -0.26]] as const) {
-    m.aktTeil = t; m.quader(x, 0, z, 0.085, 0.38, 0.1, 0x7a7068).quader(x, 0, z, 0.095, 0.07, 0.11, 0x3a332c);
+  for (const [t, x, z] of [[1, -0.09, 0.24], [2, 0.09, 0.24], [2, -0.09, -0.26], [1, 0.09, -0.26]] as const) {
+    m.aktTeil = t; m.form(x, 0, z, [[0.05, 0.026, 0.03], [0.16, 0.024, 0.028], [0.2, 0.032, 0.036], [0.34, 0.052, 0.062], [0.44, 0.06, 0.075]], 0x7a7068, { n: 9 }).form(x, 0, z + 0.008, [[0, 0.044, 0.052], [0.055, 0.032, 0.036], [0.06, 0, 0]], 0x3a332c, { n: 9 });
   }
   m.aktTeil = 0;
-  m.quader(0, 0.34, 0, 0.32, 0.32, 0.74, fell, { oben: 0.86, streu: 0.05 });
-  m.balken([0, 0.56, 0.3], [0, 0.86, 0.52], 0.17, fell).quader(0, 0.78, 0.6, 0.17, 0.19, 0.24, fell).quader(0, 0.77, 0.74, 0.13, 0.13, 0.14, 0xd8d0c4);
-  for (const s of [-1, 1]) m.balken([s * 0.06, 0.95, 0.52], [s * 0.1, 1.2, 0.47], 0.055, 0x6f655d).quader(s * 0.09, 0.87, 0.66, 0.02, 0.04, 0.04, 0x1c1713);
-  m.balken([0, 0.62, 0.24], [0, 0.96, 0.46], 0.05, 0x4a423b).balken([0, 0.6, -0.37], [0, 0.26, -0.46], 0.04, 0x4a423b);
-  m.aktFaerb = 1; m.quader(0, 0.655, -0.04, 0.33, 0.035, 0.44, 0xffffff).quader(-0.17, 0.44, -0.04, 0.02, 0.24, 0.44, 0xe8e8e8).quader(0.17, 0.44, -0.04, 0.02, 0.24, 0.44, 0xe8e8e8);
+  m.form(0, 0.5, 0, [[-0.42, 0, 0], [-0.4, 0.07, 0.08, 0, -0.03], [-0.32, 0.14, 0.15, 0, -0.01], [-0.12, 0.165, 0.17, 0, 0.015], [0.12, 0.16, 0.165, 0, 0.01], [0.3, 0.13, 0.15, 0, -0.03], [0.4, 0.07, 0.09, 0, -0.06], [0.43, 0, 0, 0, -0.07]], fell, { achse: 'z', n: 16 });
+  m.form(0, 0, 0, [[0.52, 0.09, 0.13, 0, 0.3], [0.66, 0.075, 0.1, 0, 0.38], [0.8, 0.065, 0.08, 0, 0.46], [0.9, 0.05, 0.06, 0, 0.52]], fell, { n: 12 });
+  m.form(0, 0.88, 0, [[0.44, 0, 0, 0, -0.01], [0.46, 0.06, 0.07, 0, -0.01], [0.55, 0.078, 0.09], [0.66, 0.06, 0.07, 0, 0.02]], fell, { achse: 'z', n: 12 }).form(0, 0.86, 0, [[0.65, 0.061, 0.069, 0, 0.002], [0.74, 0.056, 0.058, 0, 0.012], [0.79, 0.045, 0.045, 0, 0.016], [0.81, 0, 0, 0, 0.018]], 0xd8d0c4, { achse: 'z', n: 12 });
+  for (const s of [-1, 1]) m.form(s * 0.05, 0.94, 0.5, [[0, 0.02, 0.018], [0.08, 0.034, 0.02, s * 0.015], [0.18, 0.022, 0.014, s * 0.035], [0.24, 0, 0, s * 0.045]], 0x6f655d, { n: 8 }).kugel(s * 0.07, 0.905, 0.61, 0.016, 0x1c1713, { streu: 0 });
+  m.balken([0, 0.68, 0.22], [0, 0.98, 0.42], 0.05, 0x4a423b).balken([0, 0.6, -0.39], [0, 0.26, -0.46], 0.035, 0x4a423b).kugel(0, 0.25, -0.46, 0.04, 0x4a423b, { sy: 1.6 });
+  m.aktFaerb = 1; m.form(0, 0.5, 0, [[-0.26, 0.172, 0.182, 0, 0.0], [0.18, 0.17, 0.182, 0, 0.0]], 0xffffff, { achse: 'z', n: 14, bogen: [1.35, 4.93] });
   m.aktFaerb = 0;
-  for (const s of [-1, 1]) m.quader(s * 0.26, 0.36, -0.04, 0.15, 0.24, 0.32, 0xa9794a, { oben: 1.12, streu: 0.08 });
+  for (const s of [-1, 1]) m.form(s * 0.245, 0.35, -0.04, [[0, 0.055, 0.13], [0.02, 0.075, 0.155], [0.22, 0.09, 0.175], [0.25, 0.085, 0.17], [0.22, 0.07, 0.15], [0.21, 0, 0]], 0xa9794a, { n: 14 });
   return m.geometrie();
 }
 
@@ -147,7 +187,7 @@ const BAUE: Record<Ware, (m: Modell) => void> = {
   mehl: (m) => m.quader(0, 0, 0, 0.2, 0.24, 0.17, 0xf0e8d6, { oben: 0.72 }).quader(0, 0.24, 0, 0.09, 0.05, 0.08, 0xd8cdb4),
   brot: (m) => m.kugel(0, 0.08, 0, 0.13, 0xc98a45, { sy: 0.65 }).kugel(0.15, 0.07, 0.05, 0.11, 0xb97a3a, { sy: 0.65 }),
   wasser: (m) => m.zylinder(0, 0, 0, 0.1, 0.2, 0x8a6138, { r2: 0.13, n: 8, deckel: 0x55a0c8 }),
-  schwein: (m) => m.quader(0, 0.06, 0, 0.3, 0.17, 0.17, 0xeaa79d).quader(0.19, 0.09, 0, 0.11, 0.12, 0.12, 0xe0968b).quader(-0.09, 0, 0, 0.05, 0.07, 0.15, 0xd98e84).quader(0.09, 0, 0, 0.05, 0.07, 0.15, 0xd98e84),
+  schwein: (m) => schwein(m, 0, 0, 0, 1.57, 0.8),
   fleisch: (m) => m.quader(0, 0.02, 0, 0.23, 0.14, 0.13, 0xb8483a, { oben: 0.75 }).quader(0.16, 0.06, 0, 0.13, 0.04, 0.04, 0xf2ead8),
   bier: (m) => m.fass(0, 0, 0, 0.8),
   kohle: (m) => m.kugel(0, 0.07, 0, 0.1, 0x2b2927).kugel(0.13, 0.06, 0.05, 0.08, 0x34312f).kugel(-0.1, 0.06, 0.07, 0.08, 0x1f1d1c),

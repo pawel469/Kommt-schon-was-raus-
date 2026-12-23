@@ -18,6 +18,7 @@ Stand: 22.12.2026
 - Dörfer: Vogtei gründet einen Ort mit Namen und Lager, drei Leute zur Wahl als Vogt, Weiler wächst zu Dorf und Stadt
 - Wildnis: Kundschafter, sechs Arten von Funden, freie Dörfer als Verbündete, Räuberlager und Wolfsbauten mit Raubzügen (im Feldzug aus)
 - Gemalter Grafikstil mit echten Werkstoffen, Blattwerk, Schatten in den Ecken und Kantenglättung, weich gerundeten Modellen, dunstigem Licht, Ziegeldächern, Putzhäusern, Bergen am Horizont, wogendem Gras und neuer Oberfläche
+- Leute, Esel, Schweine und Wölfe aus weich gedrehten Formen; Rehe auf Lichtungen, die vor Menschen fliehen, und Vogelschwärme (nur Bild)
 - Handel mit schwankenden Preisen, gesuchten Waren und Geleitschutz
 - Bootshaus mit Ruderboot, auch der Computer nutzt es (je 72 Computerpartien auf zwei Kartensätzen: Heidekraut 56 %, die anderen je nach Karten 36 bis 56 %)
 - Eigene Truppe je Volk und Aufstellung von selbst (108 Computerpartien: Siege 44, 43, 48 und 48 %)
