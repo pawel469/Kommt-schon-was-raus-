@@ -1,0 +1,7 @@
+import type { Spiel } from './regeln.ts';
+
+export type Reiter = 'bauen' | 'forschung' | 'grenze' | 'see' | 'erfolge' | 'menue';
+/** Reiter erscheinen erst, wenn man etwas damit anfangen kann */
+export function reiterDa(s: Spiel): Reiter[] {
+  const z = s.z, alt = z.lauf > 1 || z.siege > 0, r: Reiter[] = ['bauen']; if (alt || z.forsch.length || s.zahl('haus')) r.push('forschung'); if (alt || z.mal || s.zahl('markt') || s.ertrag() > 0) r.push('grenze'); if (s.hafenOffen()) r.push('see'); if (z.erfolge.length) r.push('erfolge'); r.push('menue'); return r;
+}

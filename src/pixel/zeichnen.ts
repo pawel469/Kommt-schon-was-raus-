@@ -23,7 +23,7 @@ export class Bildwelt {
   bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; wahl: Haus | null = null; land = -1;
   private g: CanvasRenderingContext2D; private go: CanvasRenderingContext2D; private klein = Bi.leinwand(8, 8); private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; private t = 0; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
-  nachtAn = true; private dunkel = Bi.leinwand(8, 8);
+  nachtAn = true; pfeil: [number, number] | null = null; private platz = { k: '', o: null as { x: number; y: number; g: number } | null }; private dunkel = Bi.leinwand(8, 8);
   private segler: { x: number; y: number; vx: number; t: number; heim: boolean }[] = [];
   private boote: Boot[] = []; private see = new Set<number>(); private vieh: Vieh[] = []; private schwarm: { x: number; y: number; vx: number; vy: number; n: number } | null = null; private schwarmUhr = 6;
   private dunst: HTMLCanvasElement;
@@ -246,6 +246,10 @@ export class Bildwelt {
     }
     if (z.zeit < z.segenBis) { g.fillStyle = '#ffe07a18'; g.fillRect(x0, y0, lb, lh); if (Math.random() < dt * 30) this.funken.push({ x: x0 + Math.random() * lb, y: y0 + Math.random() * lh, vx: 0, vy: -14, t: 1, f: '#a8f4ff', schwer: false }); }
     // Bauvorschau
+    if (this.bau) { // der beste freie Platz ist umrandet
+      const k = this.bau + z.haeuser.length + '.' + z.land.length; if (this.platz.k !== k) this.platz = { k, o: s.besterPlatz(this.bau) }; const o = this.platz.o;
+      if (o) { g.fillStyle = '#ffe07a40'; g.fillRect(o.x * F, o.y * F, 32, 32); g.strokeStyle = '#ffe07a'; g.setLineDash([5, 3]); g.lineDashOffset = -this.t * 10; g.strokeRect(o.x * F + 0.5, o.y * F + 0.5, 31, 31); g.setLineDash([]); }
+    }
     if (this.bau && this.maus.da) {
       const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by); g.globalAlpha = 0.8; g.drawImage(Bi.hausbild(this.bau, farbe, winter), bx * F - 1, (by + 2) * F - 45); g.globalAlpha = 1; g.fillStyle = nein ? '#ff3a3a50' : '#7cff6a40'; g.fillRect(bx * F, by * F, 32, 32); g.strokeStyle = nein ? '#ff6a5a' : '#d8ffb0'; g.strokeRect(bx * F + 0.5, by * F + 0.5, 31, 31);
       if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, 6.5 * F, 6.5 * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
@@ -282,7 +286,7 @@ export class Bildwelt {
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s; g.clearRect(0, 0, this.o.width, this.o.height); g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
     for (const p of rand1) {
-      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
+      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
       const pr = Object.entries(s.landPreis(p)) as [Ware, number][], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; const nah = this.land === p; g.globalAlpha = nah ? 1 : 0.86;
       g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
       g.textAlign = 'center'; this.text(s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, s.karte.fund[p] === 3 ? '#ff9a8a' : '#ffe9a8', gr); y += h * 1.05; g.textAlign = 'left';
@@ -290,6 +294,10 @@ export class Bildwelt {
     }
     if (this.bau && this.maus.da) { const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), q = this.schirm((bx + 1) * F, by * F - 16); g.textAlign = 'center'; const k = s.lage(this.bau, bx, by) * (1 + s.traegerBei(bx, by)); this.text(nein ?? (DEF[this.bau].raus ? `${Math.round(k * 100)} %` : 'Hier bauen'), q.x, q.y, nein ? '#ff9a8a' : k >= 1.2 ? '#c8ff9a' : k >= 0.8 ? '#fff2a8' : '#ffc07a', gr * 1.25); }
     g.textAlign = 'left';
+    if (this.pfeil) { // hüpfender Pfeil; liegt das Ziel außerhalb, wartet er am Rand
+      const m = this.schirm(this.pfeil[0] * F, this.pfeil[1] * F), e = Math.max(2, Math.round(3 * d)), x = Math.round(Math.max(20 * e, Math.min(this.o.width - 20 * e, m.x))), y = Math.round(Math.max(34 * e, Math.min(this.o.height - 14 * e, m.y)) - (4 + Math.abs(Math.sin(this.t * 4)) * 5) * e);
+      for (const [f, r] of [['#2a1b26', 1], ['#ffd048', 0]] as const) { g.fillStyle = f; g.fillRect(x - (2 + r) * e, y - (13 + r) * e, (4 + 2 * r) * e, (7 + r) * e); for (let i = 0; i < 6; i++) g.fillRect(x - (6 - i + r) * e, y - (6 - i + r) * e, (12 - 2 * i + 2 * r) * e, (1 + 2 * r) * e); } g.fillStyle = '#fff2a8'; g.fillRect(x - 2 * e, y - 13 * e, e, 7 * e);
+    }
     for (const q of this.schrift) { q.t += dt; const m = this.schirm(q.x, q.y - q.t * 22), gg = gr * (q.gross ? 1.6 : 1.1) * (q.t < 0.1 ? 0.7 + q.t * 4 : 1); g.globalAlpha = Math.min(1, (q.gross ? 2.2 : 1.1) - q.t) ; if (g.globalAlpha <= 0) continue; g.font = `${gg}px Pixel, monospace`; const b = g.measureText(q.text).width + (q.bild ? gg * 1.3 : 0); this.text(q.text, m.x - b / 2, m.y, q.f, gg); if (q.bild) g.drawImage(q.bild, m.x + b / 2 - gg * 1.1, m.y - gg * 0.65, gg * 1.25, gg * 1.25); }
     g.globalAlpha = 1; this.schrift = this.schrift.filter((q) => q.t < (q.gross ? 2.2 : 1.1));
     // Zwischendurch zeigen Häuser, was sie schaffen

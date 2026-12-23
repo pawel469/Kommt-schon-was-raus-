@@ -30,6 +30,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Nacht:** zweimal im Jahr, nur fürs Bild, ohne Einfluss auf die Arbeit. Lässt sich unter „Mehr“ abschalten.
 - **Nach dem Grenzmal:** Auf dem fertigen Grenzmal brennt das Leuchtfeuer. Seine Stufen enden nie: je Stufe 25 % schnellere Arbeit und 10 % mehr Grenzsteine, gilt nur auf dieser Insel.
 - **Hafen:** öffnet sich mit dem ersten vollendeten Grenzmal und bleibt für immer. Schiffe fahren zu fünf Zielen (2 Minuten bis 4 Stunden), auch wenn das Spiel zu ist und über einen Neuanfang hinweg. Sie bringen Waren, Perlen und Fundstücke. Perlen kaufen acht Vorteile, die für immer gelten; zwölf Fundstücke machen je 10 % schneller, alle zusammen noch einmal doppelt.
+- **Anfang:** Pfeil und leuchtender Knopf führen durch die ersten 17 Ziele: bei den ersten sechs sofort, danach erst nach zehn Sekunden Stillstand, und nur auf der ersten Insel. Beim Bauen ist der beste Platz umrandet. Reiter erscheinen erst, wenn sie nützen. Der erste Winter bremst noch nicht.
 - Pause: ohne Spieler läuft alles bis zu zwei Stunden weiter, mit Nachtwache bis zu 22.
 
 ## Gestaltung

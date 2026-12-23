@@ -7,7 +7,7 @@ const seite = 'file://' + process.cwd() + '/dist/index.html'; await p.goto(seite
 const z = (f, a) => p.evaluate(f, a), ok = (t) => console.log('ok  ' + t);
 /** Bildschirmpunkt zu einem Feld */
 const punkt = (x, y) => z(([x, y]) => { const r = document.getElementById('welt').getBoundingClientRect(), d = devicePixelRatio, q = welt.schirm(x * 16, y * 16); return { x: r.left + q.x / d, y: r.top + q.y / d }; }, [x, y]);
-await p.click('[data-w=stamm1]'); await p.click('[data-w=los]'); assert.equal(await z(() => spiel.z.stamm), 1); ok('Volk gewählt');
+await p.click('[data-w=stamm1]'); await p.click('[data-w=los]'); assert.equal(await z(() => spiel.z.stamm), 1); ok('Volk gewählt'); await p.waitForFunction(() => welt.pfeil); assert.equal(await p.locator('#reiter button').count(), 2); ok('Pfeil zeigt auf einen Baum, nur zwei Reiter');
 
 const baum = await z(() => { const fr = []; for (let y = 41; y < 50; y++) for (let x = 41; x < 49; x++) { const n = spiel.karte.natur[y * 90 + x]; if ((n === 1 || n === 2) && !(x > 42 && x < 47 && y > 38 && y < 48)) fr.push([x, y]); } return fr; }); assert.ok(baum.length > 1);
 let q = await punkt(baum[0][0] + 0.5, baum[0][1] + 0.6); for (let i = 0; i < 5; i++) await p.mouse.click(q.x, q.y); assert.ok(await z(() => spiel.z.w.holz) >= 4); ok('Baum angeklickt');

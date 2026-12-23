@@ -1,10 +1,12 @@
 // Regeln des Pixelspiels
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
+import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
-import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';
+import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
+import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
+import { anfang } from './pixel-anfang.ts';
 import { zug } from './pixel-tempo.ts';
 
 const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
@@ -86,6 +88,23 @@ test('Lotse fährt weiter, jeder Ausbau wirkt, jedes Fundstück ist zu finden', 
   assert.ok(Math.abs(s.global() / k - 1.5) < 1e-9); assert.ok(s.reiseDauer(0) < d); assert.equal(s.schiffe(), 2); assert.ok(s.malPreis()!.stein! < GRENZMAL[0]!.stein!);
   s.z.zaehl.fahrt = 25; s.schicke(4); s.schicke(4); for (let i = 0; i < 20; i++) { for (const w of WAREN) s.z.w[w] = 1e12; s.holeNach(4 * 3600); } assert.equal(s.z.hafen.fahrten.length, 2); assert.equal(s.z.hafen.funde.length, FUNDE.length); assert.equal(new Set(s.z.hafen.funde).size, FUNDE.length);
   s.z.hafen.lotse = false; for (const w of WAREN) s.z.w[w] = 1e12; s.holeNach(4 * 3600); assert.equal(s.z.hafen.fahrten.length, 0); s.z.forsch = FORSCHUNG.map((f) => f.id); s.z.ruhm = 1e9; s.neuanfang(0, 3); assert.equal(s.z.forsch.length, 3); assert.ok(REISEN.every((_, i) => s.reiseOffen(i)));
+});
+test('Hilfe zeigt vom ersten Klick bis zum fünften Ziel den richtigen nächsten Schritt', () => {
+  const s = new Spiel(neuerStand(6)); let bau = null as Typ | null, haus = null as Haus | null, n = 0;
+  while (s.z.ziel < 5 && n++ < 3000) { // tut nur, was die Hilfe sagt
+    const h = hinweis(s, bau, haus); assert.ok(h, 'kein Hinweis bei Ziel ' + s.z.ziel);
+    if (h.knopf?.startsWith('[data-bau=')) bau = h.knopf.slice(10, -1) as Typ; else if (h.knopf) s.werteAuf(haus!); else if (bau) { const [x, y] = h.feld!; if (h.feld![1] % 1 && s.baue(bau, x - 1, y - 1.25) === null) bau = null; else if (bau) assert.fail('Bauplatz falsch'); }
+    else { const [x, y] = h.feld!, a = s.z.haeuser.find((q) => q.x + 1 === x && q.y - 1 === y); if (a) haus = a; else { const e = s.sammle(x - 0.5, Math.round(y + 1)) ?? s.sammle(x - 0.5, Math.round(y + 0.2)); assert.ok(e, `nichts zu holen bei ${x}, ${y}`); } }
+    s.schritt(0.2);
+  }
+  assert.equal(s.z.ziel, 5); s.z.lauf = 2; assert.equal(hinweis(s, null, null), null);
+});
+test('Anfang: zügig, aber nicht hastig, und nie lange ohne etwas zu tun', () => {
+  for (const saat of [1, 2, 3, 6]) { const r = anfang(saat, 10); assert.ok(r.ziele[4]! >= 25 && r.ziele[4]! <= 120, `Saat ${saat}: fünftes Ziel nach ${r.ziele[4]} s`); assert.ok(r.ziele[9]! <= 330, `Saat ${saat}: zehntes Ziel nach ${r.ziele[9]} s`); assert.ok(r.pausen.every((p) => p.dauer <= 60), `Saat ${saat}: Pause ${JSON.stringify(r.pausen)}`); }
+});
+test('Reiter kommen nach und nach, der erste Winter ist mild', () => {
+  const s = new Spiel(neuerStand(2)); assert.deepEqual(reiterDa(s), ['bauen', 'menue']); s.z.siege = 1; assert.deepEqual(reiterDa(s).includes('see'), true);
+  s.z.zeit = 200; assert.equal(s.winter(), true); const k = s.typKraft('hof'); s.z.zeit = 440; assert.equal(s.winter(), true); assert.ok(s.typKraft('hof') < k);
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {

@@ -192,6 +192,8 @@ export class Spiel {
 
   // ---------- Leistung ----------
   winter(): boolean { return this.hier('winter') || this.z.zeit % JAHR >= WINTER; }
+  /** Der allererste Winter tut noch nicht weh */
+  mild(): boolean { return this.z.lauf === 1 && this.z.zeit < JAHR && !this.hier('winter'); }
   /** Es regnet ab und zu, aber nie im Winter. Das hilft den Feldern */
   regen(): boolean { const b = Math.floor(this.z.zeit / 45), t = this.z.zeit % 45; return !this.winter() && t > 6 && t < 38 && zufall(this.z.saat % 9973, b, 77) > 0.68; }
   global(): number {
@@ -202,7 +204,7 @@ export class Spiel {
   typKraft(t: Typ): number {
     let k = STAEMME[this.z.stamm]!.mal[t] ?? 1; for (const f of FORSCHUNG) if (f.mal?.[t] && this.z.forsch.includes(f.id)) k *= f.mal[t]!;
     if (t === 'hof' && this.regen()) k *= 1.5;
-    if (this.winter()) { if ((t === 'hof' || t === 'fischer') && !this.z.forsch.includes('winterkorn')) k *= t === 'hof' ? 0.25 : 0.5; else if (t === 'holzfaeller' || t === 'schmelze') k *= 1.25; }
+    if (this.winter() && !this.mild()) { if ((t === 'hof' || t === 'fischer') && !this.z.forsch.includes('winterkorn')) k *= t === 'hof' ? 0.25 : 0.5; else if (t === 'holzfaeller' || t === 'schmelze') k *= 1.25; }
     return k;
   }
   /** Gesamtfaktor eines Hauses */

@@ -3,11 +3,12 @@ import { AUFGABEN, AUFGABE_MAL, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, G
 import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import { AUSBAU, FUNDE, FUND_PLUS, REISEN } from './hafen.ts';
+import { reiterDa } from './reiter.ts';
+import type { Reiter } from './reiter.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { kurz } from './regeln.ts';
 import { burgbild, fundbild, hausbild, malbild, perlbild, schiffbild, url, zeichen } from './bilder.ts';
 
-export type Reiter = 'bauen' | 'forschung' | 'grenze' | 'see' | 'erfolge' | 'menue';
 export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; an: boolean; musik: boolean; nacht: boolean; gesehen: Set<string> }
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const bild = (w: Parameters<typeof zeichen>[0]): string => `<img src="${url(zeichen(w))}" alt="${w in WNAME ? WNAME[w as Ware] : ''}">`;
@@ -35,6 +36,11 @@ export function sichtbar(s: Spiel): Typ[] { return TYPEN.filter((t) => s.offen(t
 /** Was gerade bezahlbar ist, für die Zahlen an den Reitern */
 const zahl = (n: number): string => (n ? `<i>${n}</i>` : '');
 
+let winkt: Element | null = null;
+/** Lässt den Knopf leuchten, der jetzt weiterhilft, oder den Reiter, hinter dem er steckt */
+export function winke(l: Lage, knopf?: string, reiter?: string): void {
+  const e = knopf ? document.querySelector(reiter && l.reiter !== reiter ? `[data-reiter=${reiter}]` : knopf) : null; if (e !== winkt) { winkt?.classList.remove('winkt'); if (e?.closest('#inhalt')) e.scrollIntoView({ block: 'nearest' }); winkt = e; } e?.classList.add('winkt');
+}
 export function male(s: Spiel, l: Lage): void {
   const z = s.z, farbe = STAEMME[z.stamm]!.farbe, winter = s.winter();
   setze('oben', WAREN.filter((w) => w === 'holz' || w === 'stein' || z.w[w] > 0 || TYPEN.some((t) => DEF[t].raus?.[w] && s.zahl(t))).map((w) => { const r = s.rate[w]; return `<div class="ware" title="${WNAME[w]}">${bild(w)}<div><b>${kurz(z.w[w])}</b><small class="${Math.abs(r) < 0.05 ? 'null' : r < 0 ? 'minus' : ''}">${Math.abs(r) < 0.05 ? WNAME[w] : jeSek(r)}</small></div></div>`; }).join('')
@@ -44,14 +50,14 @@ export function male(s: Spiel, l: Lage): void {
   const q = ZIELE[z.ziel]; setze('ziel', (q ? `<div class="tafel"><small><span>Ziel ${z.ziel + 1} von ${ZIELE.length}</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s));
 
   const t = z.zeit % JAHR, name = winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!, kreis = `conic-gradient(#fff 0 ${(t / JAHR) * 100}%, transparent 0), conic-gradient(#8ad45a 0 25%, #f6be35 0 50%, #d9682f 0 75%, #a8cbe8 0)`;
-  let bl = `<div class="tafel" title="${winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}"><div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div><div>${name}${l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : 'Hungrig: es fehlt Nahrung'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
+  let bl = `<div class="tafel" title="${s.mild() && winter ? 'Der erste Winter ist mild, alle arbeiten weiter' : winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}"><div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div><div>${name}${l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : s.zahl('backhaus') + s.zahl('fischer') ? 'Hungrig: es fehlt Nahrung' : 'Mit Nahrung geht es schneller'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
   if (s.zahl('steinkreis')) { const an = z.zeit < z.segenBis, w = Math.ceil(z.segenAb - z.zeit); bl += `<button class="knopf" data-tu="segen" ${w > 0 ? 'disabled' : ''}>${an ? `Segen: ${Math.ceil(z.segenBis - z.zeit)} s` : w > 0 ? `Segen in ${w} s` : 'Segen rufen (×3)'}</button>`; }
   setze('lage', bl);
 
   // Reiter mit der Zahl der Dinge, die gerade gehen
   const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && s.arbeiter() + DEF[y].leute <= s.leute()).length, kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = (s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
-  setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['erfolge', 'Erfolge', 0], ['menue', 'Mehr', 0]] as const).map(([id, n, k]) => `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}">${n}${zahl(k)}</button>`).join(''));
+  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['erfolge', 'Erfolge', 0], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}">${n}${zahl(k)}</button>`).join(''));
   setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'erfolge' ? erfolge(s) : menue(s, l));
   setze('haus', l.wahl ? haustafel(s, l.wahl) : '');
 }

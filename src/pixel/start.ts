@@ -7,6 +7,9 @@ import { Spiel, kurz, lade } from './regeln.ts';
 import type { Haus } from './regeln.ts';
 import { Bildwelt } from './zeichnen.ts';
 import { zeichen } from './bilder.ts';
+import { reiterDa } from './reiter.ts';
+import type { Reiter } from './reiter.ts';
+import { hinweis } from './hilfe.ts';
 import * as Ui from './oberflaeche.ts';
 
 const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
@@ -34,7 +37,8 @@ function verbinde(): void {
   };
 }
 verbinde();
-function neuesSpiel(q: Spiel): void { s = q; verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
+let da = reiterDa(s);
+function neuesSpiel(q: Spiel): void { s = q; da = reiterDa(s); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
 let gesperrt = false; const sichere = (): void => { if (!pruefen && !gesperrt) schreib(SCHLUESSEL, s.speichere()); };
 
 // ---------- Handlungen ----------
@@ -97,7 +101,7 @@ function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; }
 // ---------- Knöpfe ----------
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; weckeTon(); const d = b.dataset;
-  if (d.reiter) { l.reiter = d.reiter as Ui.Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); }
+  if (d.reiter) { l.reiter = d.reiter as Reiter; document.getElementById('inhalt')!.scrollTop = 0; geraeusch('klick'); }
   else if (d.bau) wunschBau(d.bau as Typ);
   else if (d.stufe) { const h = s.z.haeuser.filter((x) => x.typ === d.stufe).reduce((a, x) => (x.st < a.st ? x : a)); werteAuf(h, 1); }
   else if (d.auf && l.wahl) werteAuf(l.wahl, +d.auf);
@@ -123,6 +127,13 @@ const willkommen = (): void => Ui.willkommen(s.z.stamm, (st) => { s.z.stamm = st
 
 // ---------- Lauf ----------
 let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, winter = s.winter();
+let tat = '', ruhe = 0;
+/** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
+function hilf(): void {
+  let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25;
+  const h = !Ui.offenerDialog() && (s.z.ziel < 6 || ruhe > 10 || l.bau) ? hinweis(s, l.bau, l.wahl) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
+  const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
+}
 function nachholen(weg: number): void { const r = s.holeNach(weg); if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; if (dt > 30) { nachholen(dt); dt = 0; }
@@ -130,8 +141,8 @@ function bild(jetzt: number): void {
   const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = 0.16; const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null);
-  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); stimmung(s.winter() ? 1 : 0, 0.4); const dunkel = l.nacht && nacht(s.z.zeit) > 0.7; if (dunkel && !s.winter() && Math.random() < 0.05) geraeusch(Math.random() < 0.8 ? 'grille' : 'eule', 0.6); if (!dunkel && !s.winter() && Math.random() < 0.012 && welt.bootNah()) geraeusch(Math.random() < 0.5 ? 'moewe' : 'welle', 0.6); }
-  if (s.winter() !== winter) { winter = s.winter(); klangLage.winter = winter; geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? 'Der Winter ist da: Höfe und Fischer ruhen' : 'Es taut: Der Frühling kommt'); }
+  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); stimmung(s.winter() ? 1 : 0, 0.4); const dunkel = l.nacht && nacht(s.z.zeit) > 0.7; if (dunkel && !s.winter() && Math.random() < 0.05) geraeusch(Math.random() < 0.8 ? 'grille' : 'eule', 0.6); if (!dunkel && !s.winter() && Math.random() < 0.012 && welt.bootNah()) geraeusch(Math.random() < 0.5 ? 'moewe' : 'welle', 0.6); }
+  if (s.winter() !== winter) { winter = s.winter(); klangLage.winter = winter; geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }
 addEventListener('pagehide', sichere); document.addEventListener('visibilitychange', () => { if (document.hidden) sichere(); });
