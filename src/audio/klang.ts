@@ -83,6 +83,8 @@ export function geraeusch(art: string, g = 1): void {
     case 'heulen': piep(300 * p, 520 * p, 0.7, 0.045 * g, t); piep(520 * p, 500 * p, 1.1, 0.045 * g, t + 0.6); piep(500 * p, 330 * p, 0.9, 0.035 * g, t + 1.6); break;
     case 'moewe': for (let i = 0; i < 3; i++) piep(1500 * p, 950 * p, 0.24, 0.022 * g, t + i * 0.3, 'triangle'); break;
     case 'welle': schlag(420 * p, 0.5, 2.2, 0.1 * g, t, 'lowpass'); schlag(900 * p, 0.5, 1.4, 0.035 * g, t + 0.35); break;
+    case 'grille': for (let i = 0; i < 5; i++) piep(4300 * p, 4200 * p, 0.035, 0.012 * g, t + i * 0.06 + (i > 2 ? 0.12 : 0)); break;
+    case 'eule': piep(400 * p, 370 * p, 0.35, 0.03 * g, t); piep(390 * p, 370 * p, 0.12, 0.025 * g, t + 0.6); piep(410 * p, 340 * p, 0.6, 0.03 * g, t + 0.78); break;
     case 'kraehe': for (let i = 0; i < 2; i++) { piep(620 * p, 470 * p, 0.2, 0.02 * g, t + i * 0.32, 'sawtooth'); schlag(1100 * p, 2, 0.18, 0.05 * g, t + i * 0.32); } break;
     case 'klick': piep(620, 520, 0.05, 0.05, t, 'triangle'); break;
     case 'setzen': schlag(320, 1, 0.12, 0.5, t, 'lowpass'); piep(330, 300, 0.1, 0.08, t, 'triangle'); break;

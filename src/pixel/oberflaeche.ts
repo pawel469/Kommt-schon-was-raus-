@@ -1,5 +1,5 @@
 // Leisten, Reiter und Dialoge. Alles wird als Text beschrieben und nur dort geändert, wo sich etwas tut
-import { AUFGABEN, AUFGABE_MAL, DEF, ERBE, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, ZIELE } from './daten.ts';
+import { AUFGABEN, AUFGABE_MAL, DEF, ERBE, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import type { Haus, Spiel } from './regeln.ts';
@@ -7,7 +7,7 @@ import { kurz } from './regeln.ts';
 import { burgbild, hausbild, malbild, url, zeichen } from './bilder.ts';
 
 export type Reiter = 'bauen' | 'forschung' | 'grenze' | 'erfolge' | 'menue';
-export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; an: boolean; musik: boolean; gesehen: Set<string> }
+export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; an: boolean; musik: boolean; nacht: boolean; gesehen: Set<string> }
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const bild = (w: Parameters<typeof zeichen>[0]): string => `<img src="${url(zeichen(w))}" alt="${w in WNAME ? WNAME[w as Ware] : ''}">`;
 
@@ -42,7 +42,7 @@ export function male(s: Spiel, l: Lage): void {
   const q = ZIELE[z.ziel]; setze('ziel', (q ? `<div class="tafel"><small><span>Ziel ${z.ziel + 1} von ${ZIELE.length}</span><span>${Object.entries(q.lohn).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ')}</span></small><b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s));
 
   const t = z.zeit % JAHR, name = winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!, kreis = `conic-gradient(#fff 0 ${(t / JAHR) * 100}%, transparent 0), conic-gradient(#8ad45a 0 25%, #f6be35 0 50%, #d9682f 0 75%, #a8cbe8 0)`;
-  let bl = `<div class="tafel" title="${winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}"><div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div><div>${name}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : 'Hungrig: es fehlt Nahrung'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
+  let bl = `<div class="tafel" title="${winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}"><div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div><div>${name}${l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : 'Hungrig: es fehlt Nahrung'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
   if (s.zahl('steinkreis')) { const an = z.zeit < z.segenBis, w = Math.ceil(z.segenAb - z.zeit); bl += `<button class="knopf" data-tu="segen" ${w > 0 ? 'disabled' : ''}>${an ? `Segen: ${Math.ceil(z.segenBis - z.zeit)} s` : w > 0 ? `Segen in ${w} s` : 'Segen rufen (×3)'}</button>`; }
   setze('lage', bl);
 
@@ -88,7 +88,7 @@ function erfolge(s: Spiel): string {
 }
 function menue(s: Spiel, l: Lage): string {
   const z = s.z; return `<h2 class="kopf">Steuerung</h2><p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, Esc: abbrechen</p>`
-    + `<h2 class="kopf">Ton</h2><div class="knopfe" style="margin-bottom:12px"><button class="knopf breit ${l.an ? '' : 'zwei'}" data-tu="ton">Töne ${l.an ? 'an' : 'aus'}</button><button class="knopf breit ${l.musik ? '' : 'zwei'}" data-tu="musik">Musik ${l.musik ? 'an' : 'aus'}</button></div>`
+    + `<h2 class="kopf">Ton und Bild</h2><div class="knopfe" style="margin-bottom:12px"><button class="knopf breit ${l.an ? '' : 'zwei'}" data-tu="ton">Töne ${l.an ? 'an' : 'aus'}</button><button class="knopf breit ${l.musik ? '' : 'zwei'}" data-tu="musik">Musik ${l.musik ? 'an' : 'aus'}</button><button class="knopf breit ${l.nacht ? '' : 'zwei'}" data-tu="nacht">Nacht ${l.nacht ? 'an' : 'aus'}</button></div>`
     + `<h2 class="kopf">Dein Volk</h2><p class="klein">${STAEMME[z.stamm]!.name}: ${STAEMME[z.stamm]!.text}<br>Insel Nummer ${z.lauf}, seit ${dauer(z.zeit)}<br>Ruhm ${kurz(z.ruhm)}, alles arbeitet ${kurz(s.global() / 0.35)}-fach<br>Vollendete Grenzmale: ${z.siege}</p>`
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }
@@ -97,7 +97,7 @@ function haustafel(s: Spiel, h: Haus): string {
   const ein = d.rein ? Object.entries(d.rein).map(([w, n]) => `${bild(w as Ware)}${kurz(n * k * a)}/s`).join(' ') : '', aus = d.raus ? Object.entries(d.raus).map(([w, n]) => `${bild(w as Ware)}${kurz(n * k * a)}/s`).join(' ') : '';
   const fehlt = d.rein && a < 0.95 ? (Object.keys(d.rein) as Ware[]).reduce((x, y) => (s.z.w[x] / d.rein![x]! < s.z.w[y] / d.rein![y]! ? x : y)) : null;
   return `<div class="tafel"><h2><span>${d.name}</span><button class="zu-x" data-tu="zu" aria-label="Schließen">×</button></h2><dl>${h.typ === 'steinkreis' ? '' : `<dt>Stufe</dt><dd>${h.st}</dd>`}${aus ? `<dt>Bringt</dt><dd>${aus}</dd>` : ''}${ein ? `<dt>Braucht</dt><dd>${ein}</dd>` : ''}${fehlt ? `<dt>Arbeit</dt><dd style="color:var(--rot)">nur ${Math.round(a * 100)} %, es fehlt ${WNAME[fehlt]}</dd>` : ''}${d.lage ? `<dt>Platz</dt><dd>${Math.round(s.lage(h.typ, h.x, h.y) * 100)} % durch ${LAGETEXT[d.lage]}</dd>` : ''}${d.raus && s.traegerBei(h.x, h.y) ? `<dt>Träger</dt><dd>+${Math.round(s.traegerBei(h.x, h.y) * 100)} %</dd>` : ''}${h.typ === 'haus' ? `<dt>Leute</dt><dd>${3 + h.st}</dd>` : ''}${h.typ === 'traeger' ? `<dt>Hilft</dt><dd>+${25 + h.st} % im Umkreis</dd>` : ''}</dl>`
-    + (h.typ === 'steinkreis' ? '' : `${m && d.raus ? `<div class="klein" style="margin:0 0 3px">Verdoppelt sich auf Stufe ${m}</div><div class="balken"><i style="width:${Math.round(((h.st - vor) / (m - vor)) * 100)}%"></i></div>` : ''}<div class="knopfe">${stufe(1, '+1')}${stufe(10, '+10')}${stufe(Math.max(1, drin), `Alles (+${Math.max(1, drin)})`)}</div><div class="knopfe" style="justify-content:space-between"><span class="klein" style="margin:0">Nächste Stufe:</span><span>${preis(s, s.stufenPreis(h)).replaceAll('fehlt', '')}</span></div>`)
+    + (h.typ === 'steinkreis' ? '' : `${m && d.raus ? `<div class="klein" style="margin:0 0 3px">Verdoppelt sich auf Stufe ${m}${WUCHS[wuchs(h.st)] ? `, wächst auf Stufe ${WUCHS[wuchs(h.st)]}` : ''}</div><div class="balken"><i style="width:${Math.round(((h.st - vor) / (m - vor)) * 100)}%"></i></div>` : ''}<div class="knopfe">${stufe(1, '+1')}${stufe(10, '+10')}${stufe(Math.max(1, drin), `Alles (+${Math.max(1, drin)})`)}</div><div class="knopfe" style="justify-content:space-between"><span class="klein" style="margin:0">Nächste Stufe:</span><span>${preis(s, s.stufenPreis(h)).replaceAll('fehlt', '')}</span></div>`)
     + `<div class="knopfe"><button class="knopf weg" data-tu="weg">Abreißen</button></div></div>`;
 }
 

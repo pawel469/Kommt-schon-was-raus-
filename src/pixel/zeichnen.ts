@@ -1,5 +1,5 @@
 // Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
-import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER } from './daten.ts';
+import { BERUFE, DEF, JAHR, STAEMME, WAREN, WINTER, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BLUME, BUSCH, EICHE, FELS, FLACH, GRAS, REIHE, SAND, STK, TANNE, TIEF, rausch, stueckVon, zufall } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
@@ -23,6 +23,7 @@ export class Bildwelt {
   bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; wahl: Haus | null = null; land = -1;
   private g: CanvasRenderingContext2D; private go: CanvasRenderingContext2D; private klein = Bi.leinwand(8, 8); private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; private t = 0; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
+  nachtAn = true; private dunkel = Bi.leinwand(8, 8);
   private boote: Boot[] = []; private see = new Set<number>(); private vieh: Vieh[] = []; private schwarm: { x: number; y: number; vx: number; vy: number; n: number } | null = null; private schwarmUhr = 6;
   private dunst: HTMLCanvasElement;
   constructor(s: Spiel, c: HTMLCanvasElement, o: HTMLCanvasElement) {
@@ -171,11 +172,11 @@ export class Bildwelt {
     leg(45, () => { g.fillStyle = '#1a203040'; g.fillRect(43 * F + 4, 46 * F - 4, 66, 7); g.drawImage(Bi.burgbild(farbe, winter, bild), 43 * F - 2, 46 * F - 74); });
     leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(47 * F + 4, 48 * F - 3, 34, 5); g.drawImage(Bi.malbild(z.mal, farbe, winter), 47 * F - 2, 48 * F - 62); });
     for (const h of z.haeuser) {
-      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0), a = this.t - (this.neu.get(h.id) ?? -9);
+      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? Math.floor(this.t * 4 + h.id) % 2 : 0, wuchs(h.st)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
       leg(h.y + 1, () => {
-        const X = h.x * F - 1, Y = (h.y + 2) * F - 45; g.fillStyle = '#1a203040'; g.fillRect(X + 4, Y + 42, 32, 5);
-        if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + 46 - 46 * k, 34 * (2 - k), 46 * k); } else g.drawImage(b, X, Y);
-        if (h.typ !== 'steinkreis') { const n = h.st >= 50 ? 3 : h.st >= 25 ? 2 : h.st >= 10 ? 1 : 0; for (let i = 0; i < n; i++) { g.fillStyle = '#7a4a14'; g.fillRect(X + 12 + i * 5 - n * 2 + 2, Y + 43, 5, 4); g.fillStyle = '#ffd048'; g.fillRect(X + 13 + i * 5 - n * 2 + 2, Y + 44, 3, 2); } }
+        const X = h.x * F - 1, Y = (h.y + 2) * F + 1 - hb; g.fillStyle = '#1a203040'; g.fillRect(X + 4, Y + hb - 4, 32, 5);
+        if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + hb - hb * k, 34 * (2 - k), hb * k); } else g.drawImage(b, X, Y);
+        if (h.typ !== 'steinkreis') { const n = wuchs(h.st); for (let i = 0; i < n; i++) { g.fillStyle = '#7a4a14'; g.fillRect(X + 12 + i * 5 - n * 2 + 2, Y + hb - 3, 5, 4); g.fillStyle = '#ffd048'; g.fillRect(X + 13 + i * 5 - n * 2 + 2, Y + hb - 2, 3, 2); } }
         if (this.wahl === h) { g.strokeStyle = bild ? '#ffffff' : '#ffe07a'; g.strokeRect(h.x * F - 0.5, h.y * F - 0.5, 33, 33); }
       });
     }
@@ -202,13 +203,13 @@ export class Bildwelt {
     for (const p of z.land) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n)) continue; for (let i = 0; i <= 4; i++) { const gx = X + ux * CP + lx * i * 40, gy = Y + uy * CP + ly * i * 40, k = Math.floor(Math.max(0, Math.min(B * F - 1, gy - 1)) / F) * B + Math.floor(Math.max(0, Math.min(B * F - 1, gx - 1)) / F); if (s.karte.boden[k]! > FLACH) leg((gy - 1) / F, () => g.drawImage(Bi.grenzbild(farbe, winter), gx - 4, gy - 12)); } } }
     for (const r of reihen) for (const f of r) f();
     // Rauch
-    for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]!, vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' ? '#8a8096' : '#e8e4ec', schwer: false }); }
+    for (const h of z.haeuser) { const o = h.typ === 'haus' ? [25, 2] : h.typ === 'backhaus' ? [6, 1] : h.typ === 'schmelze' ? [24, 4] : null; if (o && Math.random() < dt * (h.typ === 'schmelze' ? 3 : 1.2) && (s.last.get(h.id) ?? 1) > 0.05) this.funken.push({ x: h.x * F + o[0]!, y: (h.y + 2) * F - 45 + o[1]! - (h.st >= 100 ? 18 : h.st >= 25 ? 9 : 0), vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: h.typ === 'schmelze' ? '#8a8096' : '#e8e4ec', schwer: false }); }
     for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
-    if (!winter && zeit < 2 && !s.regen()) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
+    const finster = this.nachtAn ? nacht(z.zeit) : 0; if (!winter && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
       const p = z.land[i % z.land.length]!, x = (p % REIHE) * CP + 20 + zufall(i, 3, 5) * 120 + Math.sin(this.t * 0.5 + i) * 18, y = ((p / REIHE) | 0) * CP + 20 + zufall(i, 4, 5) * 120 + Math.sin(this.t * 0.8 + i * 2) * 12; g.fillStyle = ['#fff6da', '#ffd048', '#ff9fc4', '#9fd0ff'][i % 4]!; const o = Math.floor(this.t * 9 + i) % 2; g.fillRect(Math.round(x) - 1 - o, Math.round(y), 1 + o, 2); g.fillRect(Math.round(x) + 1, Math.round(y), 1 + o, 2); g.fillStyle = '#2a1b26'; g.fillRect(Math.round(x), Math.round(y), 1, 2);
     }
     // Vogelschwarm mit Schatten am Boden
-    this.schwarmUhr -= dt; if (this.schwarmUhr < 0 && !this.schwarm) { const l = Math.random() < 0.5; this.schwarm = { x: l ? x0 - 40 : x0 + lb + 40, y: y0 + lh * (0.2 + Math.random() * 0.6), vx: l ? 46 : -46, vy: (Math.random() - 0.5) * 14, n: 3 + ((Math.random() * 5) | 0) }; }
+    this.schwarmUhr -= dt; if (this.schwarmUhr < 0 && !this.schwarm && !finster) { const l = Math.random() < 0.5; this.schwarm = { x: l ? x0 - 40 : x0 + lb + 40, y: y0 + lh * (0.2 + Math.random() * 0.6), vx: l ? 46 : -46, vy: (Math.random() - 0.5) * 14, n: 3 + ((Math.random() * 5) | 0) }; }
     const sw = this.schwarm; if (sw) { sw.x += sw.vx * dt; sw.y += sw.vy * dt; if (sw.x < x0 - 90 || sw.x > x0 + lb + 90) { this.schwarm = null; this.schwarmUhr = 14 + Math.random() * 22; } const r = sw.vx > 0 ? -1 : 1; for (let i = 0; i < sw.n; i++) { const x = Math.round(sw.x + r * Math.ceil(i / 2) * 11), y = Math.round(sw.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 8), o = Math.floor(this.t * 6 + i * 0.7) % 3; g.fillStyle = '#1a203038'; g.fillRect(x - 3, y + 34, 7, 2); g.fillStyle = '#2a1b26'; g.fillRect(x - 5, y - 1 + (o === 0 ? -2 : o === 2 ? 1 : 0), 4, 3); g.fillRect(x + 2, y - 1 + (o === 0 ? -2 : o === 2 ? 1 : 0), 4, 3); g.fillRect(x - 2, y - 1, 5, 4); g.fillStyle = '#ffffff'; g.fillRect(x - 4, y + (o === 0 ? -2 : o === 2 ? 1 : 0), 3, 1); g.fillRect(x + 2, y + (o === 0 ? -2 : o === 2 ? 1 : 0), 3, 1); g.fillRect(x - 1, y, 3, 2); } }
     // Kaufbares Land liegt im Schatten, der Rest unter Wolken
     for (let q = qa - 1; q <= qe + 1; q++) for (let p = pa - 1; p <= pe + 1; p++) {
@@ -221,6 +222,7 @@ export class Bildwelt {
       if (klar(p + u0, q + v0)) continue;
       for (let i = 0; i < 12; i++) { const r = 6 + zufall(p + 20, i, q * 4 + u0 + v0 * 2 + 90) * 8 + Math.sin(this.t + i) * 1.5, u = (p + ux) * CP + lx * (i * 14 + 3), w = (q + uy) * CP + ly * (i * 14 + 3); g.fillStyle = i % 3 ? '#7887b0' : '#8fa0c4'; g.beginPath(); g.ellipse(Math.round(u), Math.round(w), Math.round(r), Math.round(r * 0.8), 0, 0, 7); g.fill(); }
     }
+    if (finster) this.nachts(g, finster, x0, y0, lb, lh, zeit);
     if (winter) { g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { const q = zufall(i, 1, 90), w = zufall(i, 2, 90), u = ((q * 997 + this.t * (6 + q * 8) + Math.sin(this.t + i) * 5) % lb + lb) % lb, y = (w * 991 + this.t * (18 + w * 16)) % lh; g.fillRect(x0 + (u | 0), y0 + (y | 0), i % 4 ? 1 : 2, i % 4 ? 1 : 2); } }
     this.nass += ((s.regen() ? 1 : 0) - this.nass) * Math.min(1, dt * 0.8); if (this.nass > 0.03) { // Regen zieht langsam auf und ab
       g.globalAlpha = this.nass; g.fillStyle = '#28407030'; g.fillRect(x0, y0, lb, lh); g.fillStyle = '#d4ecff'; const n = Math.round((lb * lh) / 900);
@@ -234,6 +236,26 @@ export class Bildwelt {
     }
     this.g.imageSmoothingEnabled = false; this.g.drawImage(this.klein, Math.round(W / 2 - (lb / 2) * this.zoom), Math.round(H / 2 - (lh / 2) * this.zoom), lb * this.zoom, lh * this.zoom);
     this.schreibe(dt, rand1, d);
+  }
+  /** Legt die Nacht als dunkle Folie über das Bild, Lichter brennen Löcher hinein */
+  private nachts(g: CanvasRenderingContext2D, k: number, x0: number, y0: number, lb: number, lh: number, zeit: Zeit): void {
+    const s = this.s, c = this.dunkel, d = c.getContext('2d')!; if (c.width !== lb || c.height !== lh) { c.width = lb; c.height = lh; }
+    const mix = (a: number, b: number, t: number): number => Math.round(a + (b - a) * t), tief = zeit === 3 ? [84, 100, 168] : [66, 78, 146], abend = [255, 190, 150], q = k < 0.4 ? k / 0.4 : (k - 0.4) / 0.6, f = k < 0.4 ? [mix(255, abend[0]!, q), mix(255, abend[1]!, q), mix(255, abend[2]!, q)] : [mix(abend[0]!, tief[0]!, q), mix(abend[1]!, tief[1]!, q), mix(abend[2]!, tief[2]!, q)];
+    d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.fillStyle = `rgb(${f.join()})`; d.fillRect(0, 0, lb, lh); d.globalCompositeOperation = 'lighter';
+    const an = Math.max(0, (k - 0.35) / 0.65), licht = (x: number, y: number, r: number, farbe: string, hell = 1): void => { if (x < x0 - r || y < y0 - r || x > x0 + lb + r || y > y0 + lh + r) return; d.globalAlpha = Math.min(1, an * hell * (0.93 + Math.sin(this.t * 5 + x) * 0.07)); d.drawImage(Bi.schein(r, farbe), Math.round(x - x0 - r), Math.round(y - y0 - r)); };
+    if (an) {
+      for (const h of s.z.haeuser) { const w = wuchs(h.st), x = (h.x + 1) * F, y = (h.y + 2) * F; if (h.typ === 'steinkreis') licht(x, y - 14, 34, '#5fd4f0'); else if (h.typ === 'schmelze') licht(x + 8, y - 8, 36, '#ff9a4a'); else licht(x, y - 11, 24 + w * 3, '#ffc46a', h.typ === 'haus' || h.typ === 'backhaus' ? 1 : 0.8); if (w >= 2) licht(x, y - 26 - (w > 3 ? 8 : 0), 18, '#ffc46a', 0.8); }
+      licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= 5) licht(48 * F, 45 * F - 6, 46, '#ffe08a');
+      this.leute.forEach((p, i) => { if (i % 2 && !(p.ruhe > 0 && !p.stufe)) licht(p.x, p.y - 7, 13, '#ffb85a', 0.8); }); for (const b of this.boote) licht(b.x, b.y - 2, 20, '#ffc46a', 0.9); if (s.z.hirsch) licht(s.z.hirsch.x * F + 8, s.z.hirsch.y * F + 6, 30, '#ffe27a');
+    }
+    g.globalCompositeOperation = 'multiply'; g.drawImage(c, x0, y0);
+    if (an) { g.globalCompositeOperation = 'lighter'; const b = Bi.schein(20, '#ff9a3c'); for (const h of s.z.haeuser) { const x = (h.x + 1) * F - 20, y = (h.y + 2) * F - 30 - (h.st >= 25 ? 6 : 0); if (h.typ === 'steinkreis' || x < x0 - 40 || y < y0 - 40 || x > x0 + lb || y > y0 + lh) continue; g.globalAlpha = an * (0.24 + Math.sin(this.t * 4 + h.id * 2) * 0.03); g.drawImage(b, x, y); } }
+    g.globalCompositeOperation = 'source-over';
+    if (an && zeit < 2 && !s.regen()) for (let i = 0; i < 40; i++) { // Glühwürmchen
+      const p = s.z.land[i % s.z.land.length]!, h = Math.sin(this.t * 1.7 + i * 2.3); if (h < 0) continue; const x = (p % REIHE) * CP + zufall(i, 7, 5) * CP + Math.sin(this.t * 0.4 + i) * 14, y = ((p / REIHE) | 0) * CP + zufall(i, 8, 5) * CP + Math.cos(this.t * 0.55 + i * 3) * 10;
+      g.globalAlpha = h * an * 0.35; g.fillStyle = '#c8ff6a'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); g.globalAlpha = h * an; g.fillStyle = '#f4ffb0'; g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    g.globalAlpha = 1;
   }
   private nass = 0;
   /** Fährt gerade ein Boot im Bild? */

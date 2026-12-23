@@ -1,6 +1,6 @@
 // Regeln des Pixelspiels
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
+import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
@@ -65,6 +65,10 @@ test('besondere Inseln: Regel gilt nur dort, der Lohn für immer', () => {
 test('Regen kommt vor, hilft den Höfen und fällt nie im Winter; alte Spielstände laden weiter', () => {
   const s = reich(); let n = 0; for (s.z.zeit = 0; s.z.zeit < 4800; s.z.zeit += 5) if (s.regen()) { n++; assert.equal(s.winter(), false); assert.equal(s.typKraft('hof') % 1.5, 0); } assert.ok(n > 40 && n < 500, 'Regen ' + n);
   const alt = JSON.parse(s.speichere()); for (const q of ['zaehl', 'erfolge', 'aufgabe', 'geschafft']) delete alt[q]; const t = lade(JSON.stringify(alt))!; assert.ok(t.global() > 0); t.sekunde();
+});
+test('Nacht kommt und geht weich, Häuser wachsen an vier Stufen', () => {
+  let dunkel = 0; for (let t = 0; t < 960; t++) { const n = nacht(t); assert.ok(n >= 0 && n <= 1); assert.ok(Math.abs(nacht(t + 1) - n) < 0.11, 'Sprung bei ' + t); if (n > 0) dunkel++; }
+  assert.ok(dunkel > 240 && dunkel < 400, 'dunkel ' + dunkel); assert.equal(nacht(0), 0); assert.deepEqual([1, 9, 10, 25, 50, 99, 100, 500].map(wuchs), [0, 0, 1, 2, 3, 3, 4, 4]);
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {

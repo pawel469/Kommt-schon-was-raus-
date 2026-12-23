@@ -34,6 +34,10 @@ export const LAGETEXT: Record<Exclude<Lage, null>, string> = { wald: 'Bäume', f
 export const NEU_WACHS = 1.9, STUFE_WACHS = 1.27, STUFE_ANTEIL = 0.8; // Preis je weiterem Haus, je Stufe, erste Stufe im Verhältnis zum Bau
 export const TEMPO = 0.35; // Grundtempo aller Arbeit
 export const MARKEN = [10, 20, 30, 40, 50, 75, 100, 150, 200]; // bei diesen Stufen verdoppelt sich die Leistung
+export const WUCHS = [10, 25, 50, 100]; // bei diesen Stufen wächst das Gebäude sichtbar
+export const wuchs = (st: number): number => WUCHS.filter((n) => st >= n).length;
+/** Wie dunkel ist es? 0 heißt Tag, 1 tiefe Nacht. Nur fürs Bild, zwei Nächte je Jahr */
+export const nacht = (zeit: number): number => { const t = (zeit + 10) % 120; return t < 78 ? 0 : t < 88 ? (t - 78) / 10 : t < 110 ? 1 : (120 - t) / 10; };
 export const JAHR = 240, WINTER = 180; // Sekunden; danach ist Winter
 
 export interface Forschung { id: string; name: string; text: string; kosten: Menge; nach?: string; ab?: Typ; mal?: Partial<Record<Typ, number>>; hand?: number; alles?: number }

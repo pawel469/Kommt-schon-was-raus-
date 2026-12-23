@@ -1,6 +1,6 @@
 // Verbindet Regeln, Bild, Ton und Eingabe
 import { geraeusch, klangLage, stelleTon, stimmung, ton, weckeTon } from '../audio/klang.ts';
-import { AUFGABEN, DEF, STAEMME } from './daten.ts';
+import { AUFGABEN, DEF, STAEMME, nacht, wuchs } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { ADER, B, EICHE, FELS, STK, TANNE, stueckVon } from './karte.ts';
 import { Spiel, kurz, lade } from './regeln.ts';
@@ -13,9 +13,9 @@ const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruef
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* ohne Speicher spielt man eben so */ } };
 const alt = pruefen ? null : lies(SCHLUESSEL), geladen = alt ? lade(alt) : null; let s = geladen ?? new Spiel();
 const c = document.getElementById('welt') as HTMLCanvasElement, welt = new Bildwelt(s, c, document.getElementById('schrift') as HTMLCanvasElement);
-const l: Ui.Lage = { reiter: 'bauen', bau: null, wahl: null, an: true, musik: true, gesehen: new Set() };
+const l: Ui.Lage = { reiter: 'bauen', bau: null, wahl: null, an: true, musik: true, nacht: true, gesehen: new Set() };
 const F = 16;
-if (lies('grenzstein-ton')) { const q = lies('grenzstein-ton')!; l.an = ton.an = q[0] === '1'; l.musik = ton.musik = q[1] === '1'; }
+if (lies('grenzstein-ton')) { const q = lies('grenzstein-ton')!; l.an = ton.an = q[0] === '1'; l.musik = ton.musik = q[1] === '1'; l.nacht = welt.nachtAn = q[2] !== '0'; }
 welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * (devicePixelRatio || 1)) / 270)));
 
 const nein = (g: string | null): boolean => { if (g) { Ui.melde(g, true); geraeusch('nein'); return true; } return false; };
@@ -37,7 +37,7 @@ let gesperrt = false; const sichere = (): void => { if (!pruefen && !gesperrt) s
 // ---------- Handlungen ----------
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
 function waehle(h: Haus | null): void { l.wahl = welt.wahl = h; male(); }
-function werteAuf(h: Haus, n: number): void { if (nein(s.werteAuf(h, n))) return; geraeusch('setzen'); welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
+function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'fertig' : 'setzen'); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
 function segen(): void { if (nein(s.rufeSegen())) return; geraeusch('wunder'); Ui.melde('Der Segen wirkt: dreifache Arbeit'); male(); }
 function sammle(x: number, y: number): boolean {
   const n = s.karte.natur[y * B + x]; if (n === ADER && !s.zahl('markt')) { if (!halten) Ui.melde('Erz kannst du sammeln, sobald ein Markt steht', true); return false; }
@@ -106,7 +106,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('gewinn'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); sichere(); } }
   else if (d.tu === 'neu') Ui.neuanfang(s, (st, auf) => { if (nein(s.neuanfang(st, undefined, auf))) return; geraeusch('sieg'); neuesSpiel(s); l.reiter = 'grenze'; Ui.melde('Eine neue Insel! Gib zuerst deine Grenzsteine aus'); });
   else if (d.tu === 'baumeister') { s.z.baumeister = !s.z.baumeister; geraeusch('klick'); }
-  else if (d.tu === 'ton' || d.tu === 'musik') { if (d.tu === 'ton') l.an = ton.an = !ton.an; else l.musik = ton.musik = !ton.musik; stelleTon(); schreib('grenzstein-ton', (ton.an ? '1' : '0') + (ton.musik ? '1' : '0')); geraeusch('klick'); }
+  else if (d.tu === 'ton' || d.tu === 'musik' || d.tu === 'nacht') { if (d.tu === 'nacht') l.nacht = welt.nachtAn = !l.nacht; else if (d.tu === 'ton') l.an = ton.an = !ton.an; else l.musik = ton.musik = !ton.musik; stelleTon(); schreib('grenzstein-ton', (ton.an ? '1' : '0') + (ton.musik ? '1' : '0') + (l.nacht ? '1' : '0')); geraeusch('klick'); }
   else if (d.tu === 'sichern') { const t = document.getElementById('text') as HTMLTextAreaElement; t.value = s.speichere(); t.focus(); t.select(); Ui.melde('Markiert: Mit Strg+C kopieren'); }
   else if (d.tu === 'laden') { const q = lade((document.getElementById('text') as HTMLTextAreaElement).value.trim()); if (q) { neuesSpiel(q); Ui.melde('Spielstand geladen'); } else nein('Füge erst einen gesicherten Text ins Feld ein'); }
   else if (d.tu === 'loeschen') Ui.frage('Wirklich alles löschen, auch Grenzsteine und Erbe?', 'Alles löschen', () => { neuesSpiel(new Spiel()); willkommen(); });
@@ -123,7 +123,7 @@ function bild(jetzt: number): void {
   const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = 0.16; const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null);
-  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); stimmung(s.winter() ? 1 : 0, 0.4); if (!s.winter() && Math.random() < 0.012 && welt.bootNah()) geraeusch(Math.random() < 0.5 ? 'moewe' : 'welle', 0.6); }
+  welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); stimmung(s.winter() ? 1 : 0, 0.4); const dunkel = l.nacht && nacht(s.z.zeit) > 0.7; if (dunkel && !s.winter() && Math.random() < 0.05) geraeusch(Math.random() < 0.8 ? 'grille' : 'eule', 0.6); if (!dunkel && !s.winter() && Math.random() < 0.012 && welt.bootNah()) geraeusch(Math.random() < 0.5 ? 'moewe' : 'welle', 0.6); }
   if (s.winter() !== winter) { winter = s.winter(); klangLage.winter = winter; geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? 'Der Winter ist da: Höfe und Fischer ruhen' : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }
