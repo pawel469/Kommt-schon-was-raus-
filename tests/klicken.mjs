@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const fehler = [];
 async function seite(o) {
-  const p = await (await b.newContext(o)).newPage(); p.setDefaultTimeout(8000);
+  const p = await (await b.newContext(o)).newPage(); p.setDefaultTimeout(30000); // ohne Grafikkarte und unter Last dauert ein Druck mehrere Sekunden
   p.on('pageerror', (e) => fehler.push(e.stack)); p.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
   await p.addInitScript(() => localStorage.getItem('grenzstein.einst') ?? localStorage.setItem('grenzstein.einst', JSON.stringify({ guete: 'niedrig', ton: true, musik: true, hilfe: true })));
   await p.goto('file://' + process.cwd() + '/dist/index.html?pruefen');
