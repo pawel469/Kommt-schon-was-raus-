@@ -7,9 +7,12 @@ import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
 import { OHNE_WINTER, Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
 import { nimmAb, sockel, stelleAuf } from '../src/pixel/trophaeen.ts';
 import { erhoere, wunschWeit } from '../src/pixel/gefaehrten.ts';
+import { waehleGeschenk } from '../src/pixel/fest.ts';
+import { schenkeDorf } from '../src/pixel/zierde.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
+import { versperrt } from '../src/pixel/huerden.ts';
 import { verbot } from '../src/pixel/pruefungen.ts';
 
 const wert = (m: Menge): number => { let s = 0; for (const w in m) s += m[w as Ware]! * WERT[w as Ware]; return s; };
@@ -24,12 +27,14 @@ export const meide = new Set<Typ>();
 /** Erfüllt Bitten der Gefährten. OHNE_FREUNDE=1 lässt sie fort, zum Vergleichen */
 export function befreunde(s: Spiel): void { if (process.env.OHNE_FREUNDE) { s.z.freunde.ab = Infinity; return; } const v = s.z.freunde; for (const f of [...(v.neu ? [v.neu] : []), ...v.da]) if (f.bitte && wunschWeit(s, f.id) >= 1) erhoere(s, f.id); }
 /** Ein Zug; klicks: Handgriffe je Sekunde */
+/** Nimmt vom Dorffest das wertvollste Geschenk, sonst das erste */
+export function feste(s: Spiel): void { const w = s.z.fest.wahl; if (w.length) waehleGeschenk(s, ['drache', 'wunder', 'zuenfte', 'spenden', 'saegen', 'meissel'].find((id) => w.includes(id)) ?? w[0]!); }
 export function zug(s: Spiel, klicks: number): void {
-  schmuecke(s); befreunde(s);
+  schmuecke(s); befreunde(s); schenkeDorf(s); feste(s);
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
-  for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(f.kosten)) s.erforsche(f.id);
+  for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(s.ideenPreis(f.id))) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();
-  { const p = s.burgPreis(); if (p && Object.entries(p).every(([w, n]) => s.z.w[w as Ware] > n * 1.5)) s.baueBurg(); }
+  { const p = s.burgPreis(); if (p && s.burgReif() && Object.entries(p).every(([w, n]) => s.z.w[w as Ware] > n * (s.z.haeuser.some((h) => h.st >= s.hoechstStufe()) ? 1 : 1.5))) s.baueBurg(); }
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
@@ -50,7 +55,7 @@ export function zug(s: Spiel, klicks: number): void {
   for (const t of TYPEN) { if (!s.offen(t) || meide.has(t) || verbot(s, t) || t === 'steinkreis' || t === 'haus' || (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) || (t === 'traeger' && s.zahl(t) > 3) || (!s.zahl('markt') && s.zahl(t) > 2)) continue; const p = s.preis(t); if (!s.reicht(p) || s.arbeiter() + DEF[t].leute > s.leute()) continue; const g = (DEF[t].raus ? wert(DEF[t].raus!) : 1) * s.typKraft(t) * s.global(); l.push({ q: g * eng(t) / wert(p), f: () => { const o = s.besterPlatz(t); if (o) s.baue(t, o.x, o.y); } }); }
   l.sort((a, b) => b.q - a.q); for (const k of l.slice(0, 3)) k.f();
   // neues Land, wenn es höchstens die Hälfte der Vorräte kostet oder wenn Berg fehlt
-  let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { const m = s.landPreis(p); let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1); if (g < bp) { bp = g; best = p; } }
+  let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p) && !versperrt(s, p)) { const m = s.landPreis(p); let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1); if (g < bp) { bp = g; best = p; } }
   if (best >= 0) { const m = s.landPreis(best); let a = 0; for (const w in m) a = Math.max(a, m[w as Ware]! / Math.max(1, s.z.w[w as Ware])); if (a < 0.6 || (a < 1 && !s.besterPlatz('erzmine'))) s.kaufeLand(best); }
 }
 /** Kämpft mit 20 Schlägen je Zug, das sind vier je Sekunde bei einem Zug alle fünf Sekunden. Wartet lieber kurz, wenn es aussichtslos ist */

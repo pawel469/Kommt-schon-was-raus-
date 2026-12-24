@@ -1,9 +1,11 @@
 // Alle Pixelbilder entstehen hier im Programm: Gebäude, Bäume, Leute, Tiere, Warenzeichen
 import { FACH, HOLZW, STEINW, dach, fenster as fensterV, haube, maleBurg, mische, schmuck, tracht, tuer as tuerV, volk, wand as wandV } from './baustil.ts';
 import type { Wand } from './baustil.ts';
-import type { Typ, Ware } from './daten.ts';
+import type { Typ } from './daten.ts';
 import { zufall } from './karte.ts';
 import { volkshaus } from './volksbild.ts';
+import { WARENBILD } from './warenbild.ts';
+import type { Zeichen } from './warenbild.ts';
 
 const RAND = '#2a1b26';
 export const leinwand = (b: number, h: number): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
@@ -33,34 +35,13 @@ export class Maler {
   karte(x: number, y: number, z: readonly string[], f: Record<string, string>): this { z.forEach((q, j) => [...q].forEach((c, i) => { if (f[c]) this.p(x + i, y + j, f[c]!); })); return this; }
 }
 
-// ---------- Warenzeichen, 12 × 12 ----------
-const W: Record<Ware | 'leute' | 'grenzstein' | 'land', [readonly string[], Record<string, string>]> = {
-  holz: [['            ', '      bbbbb ', '    bbabbbhh', '  bbbabbbhrh', ' bbabbbbbhhh', ' hhbbabbbbb ', 'hrrhbbbabb  ', 'hrrhabbb    ', ' hhbbb      '], { a: '#6b3f22', b: '#9a5f32', h: '#eec98a', r: '#c99350' }],
-  stein: [['            ', '    hhhh    ', '  hhmmmmm   ', ' hmmmmmmmd  ', ' hmmmhmmmdd ', 'hmmmmmmmmdd ', 'hmmdmmmmddd ', 'mmmmmmdmddd ', ' ddmmmddddd ', '  ddddddd   '], { h: '#e4e3dc', m: '#b0aeaa', d: '#797682' }],
-  korn: [['     gg     ', '  g ghhg g  ', ' ghgghhghg  ', ' ghhghhghhg ', '  ghghhghg  ', ' gg hhhh gg ', '  ghghhghg  ', '   ggssgg   ', '     ss     ', '    ssss    ', '   s ss s   '], { g: '#d9982a', h: '#ffd95c', s: '#a8762c' }],
-  brot: [['            ', '            ', '   oooooo   ', '  ohhohhoo  ', ' ohhohhohoo ', 'ohhohhohoood', 'oohooooooodd', 'ooooooooodd ', ' oooooodddd ', '  dddddd    '], { h: '#f8d48e', o: '#d48a3e', d: '#96552a' }],
-  brett: [['            ', '      hhhhh ', '    hhooooo ', '  hhooooodd ', ' hoooooddhh ', ' ooooddhhoo ', ' odddhhooood', '  hhhoooodd ', ' hooooodd   ', ' oooodd     ', '  ddd       '], { h: '#ffdf9e', o: '#e0a95c', d: '#a16b35' }],
-  kohle: [['            ', '     mm     ', '    mhhm    ', '   mhmmdd   ', '  mmmmmddm  ', ' mhhdmmdmmm ', ' mhmmdddmhm ', 'mmmmmddmmmmd', 'dmmmdddmmmdd', ' dddddddddd '], { h: '#8b8ca6', m: '#4a4a5e', d: '#26263a' }],
-  erz: [['            ', '    mmmm    ', '  mmhmmoo   ', ' mhmmmoOod  ', ' mmoommood  ', 'mmoOoommmdd ', 'mmmoommoodd ', 'mmmmmmoOodd ', ' dmmmmmoddd ', '  dddddddd  '], { h: '#c9b8b0', m: '#8f7f80', d: '#5e4f5a', o: '#d9793a', O: '#ffc07a' }],
-  eisen: [['            ', '            ', '   hhhhhhh  ', '  hwwwwwhm  ', ' hwwwwwhmm  ', 'hhhhhhhmmd  ', 'mmmmmmmmd   ', 'mmmmmmmd    ', 'dddddddd    '], { w: '#ffffff', h: '#cfe0ee', m: '#8fa4bd', d: '#566783' }],
-  muenze: [['            ', '    gggg    ', '  gghhhhgg  ', ' ghhggggogg ', ' ghgghhgoog ', 'ghggh gggoog', 'ghggh gggoog', ' ghgghhgoog ', ' gghggggoog ', '  ggoooogg  ', '    dddd    '], { h: '#fff1a0', g: '#f6be35', o: '#cf8a22', d: '#97591d' }],
-  staerke: [[' w        w ', ' hw      wh ', '  hw    wh  ', '   hw  wh   ', '    hwwh    ', '     wh     ', '    whhw    ', ' g wh  hw g ', '  gh    hg  ', '  bg    gb  ', ' b  g  g  b '], { w: '#ffffff', h: '#a9bbd0', g: '#eab12f', b: '#8a5230' }],
-  wolle: [['            ', '    wwww    ', '  wwwhwwwg  ', ' wwhwwwwwgg ', ' whwwgwwwwg ', 'wwwwgwwwhwgg', 'wwhwwwwgwwgg', ' wwwwhwwwgg ', ' gwwwwwgggg ', '  gggggggg  '], { w: '#fff8ea', h: '#ffffff', g: '#cbbfae' }],
-  tuch: [['            ', '  hhhhhhh   ', ' hrrrrrrrd  ', ' hryrryrrdd ', ' hrrrrrrrdd ', ' hyrryrrydd ', ' hrrrrrrrdd ', ' hryrryrrdd ', ' rrrrrrrrdd ', '  dddddddd  '], { h: '#ff9fc0', r: '#d9487a', d: '#8f2a56', y: '#ffe07a' }],
-  ton: [['            ', '            ', '    hhhh    ', '   hmmmmm   ', '  hmmmmmmd  ', ' hmmmmmmmdd ', ' mmmhmmmmdd ', 'hmmmmmmmdddd', 'mmmmmdmmmddd', ' dddddddddd '], { h: '#dc9468', m: '#b0683c', d: '#7a4428' }],
-  ziegel: [['            ', '  hhhhhhhh  ', ' hrrrrrrrrd ', ' rrrrrrrrdd ', ' dddddddddd ', 'hhhhh hhhhhh', 'rrrrd rrrrrd', 'rrrrd rrrrrd', 'ddddd dddddd'], { h: '#f59a70', r: '#d0583a', d: '#8a3428' }],
-  glas: [['            ', '    hhhh    ', '    gwgg    ', '     wg     ', '    gwgg    ', '   gwgggd   ', '  gwgggggd  ', '  gwggwggd  ', '  ggggwggd  ', '   gggggd   ', '    dddd    '], { h: '#a5703f', g: '#8fe0e0', w: '#ffffff', d: '#4f9fae' }],
-  gold: [['            ', '            ', '     hh     ', '    hwgg    ', '   hggggo   ', '    oooo    ', '  hh   hh   ', ' hwgg hwgg  ', 'hggggohgggo ', ' oooo  oooo '], { h: '#fff1a0', w: '#ffffff', g: '#ffc62e', o: '#c0791a' }],
-  schmuck: [['   r wr r   ', '   rrwrr    ', '    rRR     ', '   gggg     ', '  gh  go    ', ' gh    go   ', ' g      o   ', ' g      o   ', ' gg    oo   ', '  gg  oo    ', '   gooo     '], { r: '#ff6a9a', w: '#ffffff', R: '#b0305e', g: '#ffd24a', h: '#fff1a0', o: '#c98a22' }],
-  stahl: [['            ', '      www   ', '    wwhhm   ', '  wwhhmmmd  ', 'wwhhmmmmdd  ', 'whmmmmddb   ', ' mmmddbbm   ', '  ddbbmmmd  ', '   bmmmddd  ', '    mddd    ', '     d      '], { w: '#ffffff', h: '#c4dcf4', m: '#7f9fc8', d: '#44608c', b: '#2f4470' }],
-  kristall: [['      w     ', '     whv    ', '     whv    ', '  w  whv    ', ' whv whvd w ', ' whv whvdwhv', ' whvdwhvdwhv', ' whvdwhvdwhv', '  vvdhvvdvv ', '   ddddddd  '], { w: '#ffffff', h: '#d9b0ff', v: '#9a62e0', d: '#5a34a0' }],
-  leute: [['            ', '    kkkk    ', '   kssssk   ', '   sssssk   ', '   sbsbss   ', '   ssssss   ', '    ssss    ', '  rrrrrrrr  ', ' rrrrrrrrrr ', ' srrrrrrrrs ', '  rrrrrrrr  '], { k: '#7a4a28', s: '#f4c79a', b: '#33222a', r: '#d8432f' }],
-  grenzstein: [['    hhhh    ', '   hmmmmd   ', '   hmmmmd   ', '   hmmmmd   ', '   rrrrrR   ', '   rrrrrR   ', '   hmmmmd   ', '   hmmmmd   ', '  hhmmmmdd  ', ' gggggggggg ', '  GGGGGGGG  '], { h: '#fffbe8', m: '#e2d8c0', d: '#a89a8c', r: '#e8503a', R: '#a02f2c', g: '#78b83e', G: '#4c8a34' }],
-  land: [['  w  www  w ', ' gg gggg gg ', 'gggggggggggg', 'ghggggghgggg', 'gggghggggggg', 'gghgggggghgg', 'gggggghggggg', 'bbbbbbbbbbbb', 'bdbbbbdbbbdb', 'bbbbdbbbbbbb', ' dd bbbb dd '], { w: '#ffffff', g: '#6fb53c', h: '#a4dc58', b: '#9a6238', d: '#70402a' }],
-};
+// ---------- Warenzeichen, siehe warenbild.ts ----------
 const zwischen = new Map<string, HTMLCanvasElement>();
 const merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = zwischen.get(k); if (!c) zwischen.set(k, (c = f())); return c; };
-export const zeichen = (w: keyof typeof W): HTMLCanvasElement => merke('w' + w, () => { const m = new Maler(14, 14); m.karte(1, 1, W[w][0], W[w][1]); return m.rand().c; });
+const warenmaler = (w: Zeichen, klein: boolean): HTMLCanvasElement => { const [rand, farben, gross, mini] = WARENBILD[w], n = klein ? 10 : 16; return new Maler(n, n).karte(1, 1, klein ? mini : gross, farben).rand(rand).c; };
+export const zeichen = (w: Zeichen): HTMLCanvasElement => merke('w' + w, () => warenmaler(w, false));
+/** Eigene kleine Zeichnung für Träger auf der Karte und das Regal im Kontor */
+export const kleinzeichen = (w: Zeichen): HTMLCanvasElement => merke('k' + w, () => warenmaler(w, true));
 const quelle = new Map<HTMLCanvasElement, string>();
 export const url = (c: HTMLCanvasElement): string => { let u = quelle.get(c); if (!u) quelle.set(c, (u = c.toDataURL())); return u; };
 
@@ -221,7 +202,7 @@ export const schein = (r: number, f: string): HTMLCanvasElement => merke('licht'
   g.putImageData(d, 0, 0); return c;
 });
 
-export const perlbild = (): HTMLCanvasElement => merke('perle', () => new Maler(14, 14).ball(7, 7, 4.6, 4.6, ['#ffffff', '#e4dcf4', '#a99ac8']).r(5, 4, 2, 2, '#ffffff').rand().c);
+export const perlbild = (): HTMLCanvasElement => merke('perle', () => new Maler(16, 16).ball(8, 8, 6, 6, ['#f8f0ff', '#dcd0f0', '#a896cc']).r(10, 10, 2, 1, '#ffd8e8').p(11, 9, '#ffd8e8').r(5, 4, 3, 2, '#ffffff').p(4, 6, '#ffffff').rand('#3c2c58').c);
 /** Großes Schiff für weite Fahrten */
 export const schiffbild = (farbe: string, links: boolean, bild: number): HTMLCanvasElement => merke('schiff' + farbe + links + bild, () => {
   const m = new Maler(46, 46); for (const [x, o, h, b] of [[15, 6, 24, 9], [29, 3, 27, 11]] as const) { m.r(x, o, 1, h + 4, '#7d4b2d'); for (const [y, k] of [[o + 2, 0.75], [o + 2 + (h >> 1), 1]] as const) for (let q = 0; q < (h >> 1) - 1; q++) { const w = Math.round((b + bild) * k * (0.75 + Math.sin((q / (h / 2)) * 3.1) * 0.25)); for (let p = -(w >> 1); p < w; p++) m.p(x + p, y + q, q === 4 ? farbe : p > w - 3 ? '#d8c8a8' : '#fff6e0'); } }

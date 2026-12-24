@@ -6,7 +6,8 @@ import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WE
 import type { Ding, Gegner, Kampf, Rivalin, Zug } from './gegner.ts';
 import { GAESTE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
 import type { Besuch } from './gast.ts';
-import { RUFE, lehrgeld, lehrtempo } from './lehre.ts';
+import { LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
+import { BURG_DACH, BURG_DORF, hindernis } from './huerden.ts';
 import { AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BUSCH, EICHE, FELS, FLACH, GRAS, MITTE, SAND, TANNE, baueKarte, nachbarn, ringVon, stueckVon, zufall } from './karte.ts';
@@ -21,6 +22,10 @@ import { HOCH, OFT, heilePruefung, licht, mehrAuftraege, pruefSekunde, regelt, s
 import type { Pruef } from './pruefungen.ts';
 import { burgHilfe, freundeZeit, freundeZiehenUm, gabeVonFreund, hausHilfe, heileFreunde, neueFreunde, schiffHilfe } from './gefaehrten.ts';
 import type { Freunde } from './gefaehrten.ts';
+import { heileZier, neueZier, zierZeit } from './zierde.ts';
+import { festKraft, festTyp, festZeit, neuesFest } from './fest.ts';
+import type { Fest } from './fest.ts';
+import type { Zier } from './zierde.ts';
 import { DAUER, HEILT, HILFT, UNHEIL, UNHEIL_PLUS, VORWARNUNG, unheilVon } from './unheil.ts';
 import { auftragRuhe, fahrtMal, handMal, heilerSchatz, hiebMal, hirschMal, hirschRuhe, nachwuchs, neuerSchatz, perlenMal, schatzAlles, schatzTyp, segenDauer, segenRuhe, steht, traegerMal, trophaee, wachStunden, wuchtMal } from './trophaeen.ts';
 import type { Schatz } from './trophaeen.ts';
@@ -36,11 +41,13 @@ export interface Stand {
   insel: string; reich: string[]; sterne: string[]; krone: number; dauer: number; hier: Record<string, number>; // fremde Insel, angeschlossene Inseln, erfüllte Wünsche als insel:nummer; hier zählt nur auf dieser Insel
   siegel: number; siegelJe: number; kontor: Record<string, number>; auftraege: Auftrag[]; auftragAb: number; schreiber: boolean;
   fall: { id: string; bis: number } | null; fallAb: number; faelle: string[]; schub: { was: Typ | 'alles'; k: number; bis: number }[];
-  unheil: { id: string; stufe: number; ab: number; bis: number; kraft: number; hilf: number; ziele: number[] } | null; unheilAb: number; unheilWar: string; kaputt: Record<string, number>; schutz: Record<string, number>; besiegt: Record<string, number>; meister: Record<string, number>; feld: Feldzug | null; weltreich: number; lehre: boolean; gelernt: string[]; gast: Besuch | null; gaeste: string[]; kampf: Kampf | null; wacht: number; wegfrei: boolean; wesen: string[]; kampfAb: number; schatz: Schatz; pruefungen: Record<string, number>; pruef: Pruef | null; freunde: Freunde; // Schutz und Siege bleiben für immer, Schäden heilen
+  /** Ziele, die schon vor ihrer Reihe geschafft wurden */ vor: number[];
+  unheil: { id: string; stufe: number; ab: number; bis: number; kraft: number; hilf: number; ziele: number[] } | null; unheilAb: number; unheilWar: string; kaputt: Record<string, number>; schutz: Record<string, number>; besiegt: Record<string, number>; meister: Record<string, number>; feld: Feldzug | null; weltreich: number; lehre: boolean; gelernt: string[]; gast: Besuch | null; gaeste: string[]; kampf: Kampf | null; wacht: number; wegfrei: boolean; wesen: string[]; kampfAb: number; schatz: Schatz; pruefungen: Record<string, number>; pruef: Pruef | null; zier: Zier; fest: Fest; /** Man steht gerade am Erinnerungsbaum, die Insel wartet */ rast: boolean; /** So war der letzte Lauf */ rueck: { zeit: number; haeuser: number; ideen: number; gegen: number } | null; freunde: Freunde; // Schutz und Siege bleiben für immer, Schäden heilen
 }
 /** Vorschlag, den ein Aufruf zurückgibt: null heißt gelungen, sonst steht da der Grund */
 export type Antwort = string | null;
 
+const BESONDERE = FORSCHUNG.filter((f) => f.neu || f.stufe || f.land || f.idee || f.leute || f.hieb || f.burg);
 const STUFENKRAFT: number[] = []; // einmal ausgerechnet, gilt für immer
 export const OHNE_WINTER = ['bluete', 'duenen', 'ring', 'feuer', 'grotte', 'herz'];
 export class Spiel {
@@ -86,7 +93,7 @@ export class Spiel {
       if (DEF[t].boden === 'berg' ? bo !== BERG : bo !== GRAS && bo !== SAND && !(bo === BERG && this.gegend('stein', a, b))) return DEF[t].boden === 'berg' ? 'Nur auf Berg' : 'Kein guter Baugrund';
     }
     for (let d = 0; d < 4; d++) if (this.imHof(x + (d & 1), y + (d >> 1))) return 'Der Burghof bleibt frei';
-    for (let b = y - 2; b < y + 4; b++) for (let a = x - 1; a < x + 3; a++) if (this.belegt.has(b * B + a)) return 'Zu eng: Lass Platz für einen Weg'; // Dörfer brauchen Luft
+    for (let b = y - 1; b < y + 3; b++) for (let a = x - 1; a < x + 3; a++) if (!((a < x || a > x + 1) && (b < y || b > y + 1)) && this.belegt.has(b * B + a)) return 'Zu eng: Lass ein Feld für den Weg'; // ein Feld ringsum, schräg dürfen sie sich berühren
     if (DEF[t].lage === 'wasser') { if (this.gegend('feuer', x, y)) return 'Nicht an Lava'; for (let b = y - 2; b < y + 4; b++) for (let a = x - 2; a < x + 4; a++) if (a >= 0 && b >= 0 && a < B && b < B && this.karte.boden[b * B + a]! <= FLACH) nass = true; if (!nass) return 'Muss ans Wasser'; }
     return null;
   }
@@ -114,7 +121,12 @@ export class Spiel {
   /** Neue Gebäude kennt man dort, wo sie herkommen, und überall, sobald die Insel zum Reich gehört */
   bekannt(t: Typ): boolean { const i = DEF[t].insel, v = DEF[t].volk; if (t === 'markt' && regelt(this, 'kassen')) return false; if (v !== undefined && v !== this.z.stamm) return false; return !i || this.da(i) || this.angeschlossen(i); }
   forschDa(id: string): boolean { const a = FORSCHUNG.find((q) => q.id === id)!.ab; return !a || this.bekannt(a); }
-  hoechstStufe(): number { return regelt(this, 'fuenfzehn') ? HOCH : this.da('moor') ? 25 : Infinity; }
+  private boden(): number { return regelt(this, 'fuenfzehn') ? HOCH : this.da('moor') ? 25 : Infinity; }
+  /** So hoch dürfen Häuser wachsen: Mehr als der Boden trägt, geht nie, und ohne größere Burg traut sich niemand höher hinaus */
+  hoechstStufe(): number { return Math.min(this.boden(), this.z.pruef ? Infinity : BURG_DACH[this.z.burg]!); }
+  /** Bremst gerade die Burg und nicht der Boden? */
+  burgBremst(): boolean { return this.hoechstStufe() < this.boden(); }
+  stufenSumme(t: Typ): number { let n = 0; for (const h of this.z.haeuser) if (h.typ === t) n += h.st; return n; }
   /** Auf dem Feuerberg: 0 ruhig, 1 es bebt, 2 danach glüht alles */
   beben(): 0 | 1 | 2 { if (!this.da('feuer')) return 0; const t = this.z.zeit % 180; return t < 120 || this.z.zeit < 120 ? 0 : t < 140 ? 1 : 2; }
   dunkel(): boolean { return this.da('grotte') || regelt(this, 'nacht'); }
@@ -164,13 +176,15 @@ export class Spiel {
   private wehr(id: string): number { return this.z.erbe[id] ?? 0; }
   wehrStufen(): number { return WEHR.reduce((n, id) => n + this.wehr(id), 0); }
   /** So viel richtet ein Schlag von Hand an */
-  hieb(nr = this.z.kampf?.nr ?? 0): number { return Math.max(0.2, klingeKraft(this.wehr('klinge')) - GEGNER[nr]!.haut) * hiebMal(this.z) * (gabeVonFreund(this.z, 'ingrun') ? 1.1 : 1); }
+  hieb(nr = this.z.kampf?.nr ?? 0): number { return Math.max(0.2, klingeKraft(this.wehr('klinge')) - GEGNER[nr]!.haut) * hiebMal(this.z) * this.idee('hieb') * (gabeVonFreund(this.z, 'ingrun') ? 1.1 : 1); }
   /** Schaden je Sekunde ohne dein Zutun: Leute mit Mistgabeln und die Bogenschützen */
   schuetzen(): number { return 0.08 * Math.min(25, this.z.haeuser.length) + turmKraft(this.wehr('turm')); }
-  burgMax(): number { return wallKraft(this.wehr('wall')) * (1 + BURG_PLUS * this.z.burg) * (gabeVonFreund(this.z, 'lorenz') ? 1.2 : 1); }
+  burgMax(): number { return wallKraft(this.wehr('wall')) * this.idee('burg') * (1 + BURG_PLUS * this.z.burg) * (gabeVonFreund(this.z, 'lorenz') ? 1.2 : 1); }
   burgPreis(): Menge | null { const p = BURG[this.z.burg]; return p ? (gabeVonFreund(this.z, 'brida') ? mal(p, 0.75) : p) : null; }
   /** Baut die Burg eine Stufe aus */
-  baueBurg(): Antwort { const p = this.burgPreis(), k = this.z.kampf; if (!p) return 'Prächtiger geht es nicht'; if (k?.tobt) return 'Erst muss der Kampf entschieden sein'; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.z.burg++; if (k && !k.aus) k.burg = this.burgMax(); return null; }
+  /** Ist das Dorf groß genug für die nächste Burg? */
+  burgReif(): boolean { return this.z.haeuser.length >= (BURG_DORF[this.z.burg] ?? 0); }
+  baueBurg(): Antwort { const p = this.burgPreis(), k = this.z.kampf; if (!p) return 'Prächtiger geht es nicht'; if (k?.tobt) return 'Erst muss der Kampf entschieden sein'; if (!this.burgReif()) return `Erst muss dein Dorf auf ${BURG_DORF[this.z.burg]} Gebäude wachsen`; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.z.burg++; if (k && !k.aus) k.burg = this.burgMax(); return null; }
   /** Mit jedem Weltreich werden die Gegner auf dem Festland zäher */
   wesenLeben(nr: number): number { const g = GEGNER[nr]!; return g.leben * (g.ort === 'fest' ? 3 ** this.z.weltreich : 1); }
   /** Wie es ausginge, wenn man viermal je Sekunde klickt und die Angriffe abwehrt: ab 1 reicht es */
@@ -199,6 +213,7 @@ export class Spiel {
     if (k.dinge.length) k.dinge = k.dinge.filter((d) => z.zeit < d.bis);
     k.leben = Math.min(max, k.leben + (heilt - (lahm ? 0 : this.schuetzen() * (this.durch() > 0 ? 1 : 0))) * dt); if (k.leben <= 0) { this.kampfSieg(); return; }
     if ((k.naechst -= dt) <= 0) this.angriff(k, g); if (k.weg < 1) k.weg = Math.min(1, k.weg + dt / g.marsch); else k.burg -= g.biss * dt;
+    if (k.burg <= 0 && this.z.erbe.glut && !k.glut) { k.glut = true; k.burg = this.burgMax() / 2; this.ereignis('glut'); }
     if (k.burg <= 0) { k.burg = 0; k.dinge = []; k.aus = true; this.plus1('verloren'); this.ereignis('verloren'); }
   }
   private kampfSieg(): void {
@@ -206,11 +221,11 @@ export class Spiel {
     if (g.id === 'rabea3') { const r = this.rivalin()!; r.freund = true; r.zug = r.besetzt = null; r.schanzen = []; this.ordne(); this.ereignis('freundin'); return; } this.ereignis(letztes ? 'wegfrei' : 'kampfsieg', { text: `${g.sieg}. +${g.lohn} Grenzstein${g.lohn > 1 ? 'e' : ''}` });
   }
   /** Was nach einer Niederlage bleibt: je weiter man kam, desto mehr */
-  trost(): number { const k = this.z.kampf; if (!k?.aus) return 0; return Math.ceil(GEGNER[k.nr]!.trost * (0.5 + 0.5 * (1 - Math.max(0, k.leben) / this.wesenLeben(k.nr)))); }
+  trost(): number { const k = this.z.kampf; if (!k?.aus) return 0; return Math.ceil(GEGNER[k.nr]!.trost * (1 + 0.25 * (this.z.erbe.trost ?? 0)) * (0.5 + 0.5 * (1 - Math.max(0, k.leben) / this.wesenLeben(k.nr)))); }
   /** Auf der ersten Insel geht es ganz von vorn los. Anderswo baut dein Volk die Burg wieder auf, nur ein Teil der Vorräte ist weg */
   nochmal(): Antwort {
     const z = this.z; if (!z.kampf?.aus) return 'Die Burg steht noch'; if (!z.insel) return this.neuanfang(z.stamm, z.saat);
-    const n = this.trost(); z.steine += n; z.steineJe += n; for (const w of WAREN) z.w[w] *= 1 - BEUTE; z.kampf = null; z.kampfAb = z.zeit + RUHE; return null;
+    const n = this.trost(); z.steine += n; z.steineJe += n; for (const w of WAREN) z.w[w] *= 1 - BEUTE; z.kampf = null; z.kampfAb = z.zeit + RUHE; z.rast = true; return null;
   }
 
   // ---------- Rabea, die Feldherrin des Nebelkönigs ----------
@@ -270,7 +285,7 @@ export class Spiel {
   meisterWeg(t: Typ): number { const r = this.meister(t), a = MEISTER_STUFEN * r * r, b = MEISTER_STUFEN * (r + 1) ** 2; return r >= MEISTER_MAX ? 1 : ((this.z.meister[t] ?? 0) - a) / (b - a); }
   meisterKraft(t: Typ): number { return 1 + (t === 'haus' ? MEISTER_LEUTE : MEISTER_PLUS) * this.meister(t); }
   /** Mit dieser Stufe beginnt ein neues Gebäude */
-  startStufe(t: Typ): number { return t === 'steinkreis' ? 1 : Math.min(this.hoechstStufe(), 1 + Math.floor(this.meister(t) / MEISTER_START) + schulStufen(this.z)); }
+  startStufe(t: Typ): number { return t === 'steinkreis' ? 1 : Math.min(this.boden(), 1 + Math.floor(this.meister(t) / MEISTER_START) + schulStufen(this.z)); }
   meisterZahl(rang: number): number { return TYPEN.filter((t) => this.meister(t) >= rang).length; }
   private lerne(t: Typ, n: number): void { if (t === 'steinkreis' || this.z.pruef) return; const vor = this.meister(t); this.z.meister[t] = (this.z.meister[t] ?? 0) + n; const r = this.meister(t); if (r > vor) { if (t === 'traeger') this.ordne(); this.ereignis('meister', { text: `${DEF[t].name}: Meisterschaft ${r}` + (r % MEISTER_START ? '' : `, neue beginnen auf Stufe ${this.startStufe(t)}`) }); } }
 
@@ -360,20 +375,20 @@ export class Spiel {
   // ---------- Besondere Inseln ----------
   private hier(id: string): boolean { return this.z.aufgabe === id; }
   private kann(id: string): boolean { return this.z.geschafft.includes(id); }
-  private plus1(k: string): void { this.z.zaehl[k] = (this.z.zaehl[k] ?? 0) + 1; }
+  plus1(k: string): void { this.z.zaehl[k] = (this.z.zaehl[k] ?? 0) + 1; }
   neuWachs(): number { return this.hier('teuer') ? 2.5 : this.da('moor') ? 1.5 : this.kann('teuer') ? 1.8 : NEU_WACHS; }
   sattKraft(): number { return this.kann('hunger') ? 2 : 1.5; }
 
   // ---------- Preise ----------
   zahl(t: Typ): number { let n = 0; for (const h of this.z.haeuser) if (h.typ === t) n++; return n; }
   offen(t: Typ): boolean { const n = DEF[t].nach; if (!this.bekannt(t)) return false; return !n || this.zahl(n) > 0 || this.zahl(t) > 0; }
-  preis(t: Typ): Menge { return mal(DEF[t].kosten, this.lehrgeld() * this.neuWachs() ** this.zahl(t)); }
+  preis(t: Typ): Menge { return mal(DEF[t].kosten, this.lehrgeld() * this.idee('neu') * 0.94 ** (this.z.erbe.preis ?? 0) * this.neuWachs() ** this.zahl(t)); }
   /** Preis für n weitere Stufen */
-  stufenPreis(h: Haus, n = 1): Menge { let s = 0; for (let i = 0; i < n; i++) s += STUFE_WACHS ** (h.st - 1 + i); return mal(DEF[h.typ].kosten, this.lehrgeld() * STUFE_ANTEIL * s); }
+  stufenPreis(h: Haus, n = 1): Menge { let s = 0; for (let i = 0; i < n; i++) s += STUFE_WACHS ** (h.st - 1 + i); return mal(DEF[h.typ].kosten, this.lehrgeld() * this.idee('stufe') * 0.96 ** (this.z.erbe.stufe ?? 0) * STUFE_ANTEIL * s); }
   /** Wie viele Stufen gehen sich aus, höchstens 100 */
   stufenDrin(h: Haus): number { let n = 0; while (n < 100 && h.st + n < this.hoechstStufe() && this.reicht(this.stufenPreis(h, n + 1))) n++; return n; }
   landPreis(p: number): Menge {
-    const n = (this.z.feld ? this.z.land.filter((q) => provinzVon(q) === HEIMAT).length : this.z.land.length) - 1, k = 0.8 ** (this.z.erbe.karte ?? 0) * (this.kann('klein') ? 0.5 : 1) * (this.da('ring') ? 0.5 : 1) * (gabeVonFreund(this.z, 'jorinde') ? 0.9 : 1) * this.lehrgeld(), m: Menge = { holz: 60 * 2.05 ** n * k, stein: 25 * 2.05 ** n * k };
+    const n = (this.z.feld ? this.z.land.filter((q) => provinzVon(q) === HEIMAT).length : this.z.land.length) - 1, k = 0.8 ** (this.z.erbe.karte ?? 0) * this.idee('land') * (this.kann('klein') ? 0.5 : 1) * (this.da('ring') ? 0.5 : 1) * (gabeVonFreund(this.z, 'jorinde') ? 0.9 : 1) * this.lehrgeld(), m: Menge = { holz: 60 * 2.05 ** n * k, stein: 25 * 2.05 ** n * k };
     if (n >= 4 && (this.zahl('markt') || this.z.w.muenze >= 1)) m.muenze = 25 * 2 ** (n - 4) * k;
     if (this.karte.fund[p] === 3) m.staerke = 40 * 12 ** (ringVon(p) - 2) * k;
     return runde(m);
@@ -385,7 +400,7 @@ export class Spiel {
   // ---------- Leute ----------
   leute(): number { let n = 5 + 5 * (this.z.erbe.leute ?? 0) + this.z.dorf * 2 + (this.z.hier.gaeste ?? 0); for (const h of this.z.haeuser) if (h.typ === 'haus') n += (3 + h.st) * this.meisterKraft('haus'); return Math.floor(n * this.leuteKraft()); }
   /** Wie viele Leute aus einem Platz werden */
-  leuteKraft(): number { return (this.hier('einsam') ? 0.5 : 1) * (this.kann('einsam') ? 1.25 : 1); }
+  leuteKraft(): number { return this.idee('leute') * (this.hier('einsam') ? 0.5 : 1) * (this.kann('einsam') ? 1.25 : 1); }
   arbeiter(): number { let n = 0; for (const h of this.z.haeuser) n += DEF[h.typ].leute; return n; }
 
   // ---------- Handlungen ----------
@@ -397,16 +412,16 @@ export class Spiel {
     const p = this.preis(t); if (!this.reicht(p)) return 'Das reicht noch nicht';
     this.zahle(p); this.z.haeuser.push({ id: ++this.z.nr, typ: t, x, y, st: this.startStufe(t) }); this.ordne(); this.lerne(t, 1); return null;
   }
-  werteAuf(h: Haus, n = 1): Antwort { if (h.typ === 'steinkreis') return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe()) return `Der Boden trägt nur bis Stufe ${this.hoechstStufe()}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
+  werteAuf(h: Haus, n = 1): Antwort { if (h.typ === 'steinkreis') return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe()) return this.burgBremst() ? `Höher als Stufe ${this.hoechstStufe()} geht es erst mit einer größeren Burg` : `Der Boden trägt nur bis Stufe ${this.hoechstStufe()}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
   reisseAb(h: Haus): Antwort {
     if (h.typ === 'haus' && this.arbeiter() > this.leute() - Math.ceil((3 + h.st) * this.meisterKraft('haus') * this.leuteKraft())) return 'Die Leute werden gebraucht';
     this.gib(mal(DEF[h.typ].kosten, 0.5 * this.neuWachs() ** (this.zahl(h.typ) - 1)), false); this.z.haeuser = this.z.haeuser.filter((q) => q !== h); this.ordne(); return null;
   }
   kaufbar(p: number): boolean { return (!this.z.feld || provinzVon(p) === HEIMAT) && !this.z.land.includes(p) && !((this.hier('klein') || regelt(this, 'land')) && this.z.land.length >= 9) && nachbarn(p).some((q) => this.z.land.includes(q)); }
   kaufeLand(p: number): Antwort {
-    if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (!this.kaufbar(p)) return 'Zu weit weg'; const m = this.landPreis(p);
+    if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (!this.kaufbar(p)) return 'Zu weit weg'; const m = this.landPreis(p), im = hindernis(this, p); if (im && im.hat < im.braucht) return im.q.haus ? `${im.q.name}: Bring deine ${im.q.wer} zusammen auf ${im.braucht} Stufen` : `${im.q.name}: Baue zuerst die Burg aus`;
     if (!this.reicht(m)) return m.staerke && this.z.w.staerke < m.staerke ? 'Das Land ist bewacht, du brauchst mehr Stärke' : 'Das reicht noch nicht';
-    this.zahle(m); this.z.land.push(p); this.ordne();
+    this.zahle(m); this.z.land.push(p); this.ordne(); if (im) { this.gib(this.lohn(60)); this.ereignis('huerde', { x: (p % 9) * 10 + 5, y: ((p / 9) | 0) * 10 + 5, text: im.q.weg }); }
     const f = this.karte.fund[p], x = (p % 9) * 10 + 5, y = ((p / 9) | 0) * 10 + 5;
     if (f === 1) { const l = this.lohn(90); this.gib(l); this.ereignis('truhe', { x, y, text: 'Schatztruhe gefunden!' }); }
     else if (f === 2) { this.z.dorf++; this.ereignis('dorf', { x, y, text: 'Ein Dorf schließt sich an: alles 10 % schneller' }); }
@@ -420,8 +435,13 @@ export class Spiel {
     return m;
   }
   brutto(w: Ware): number { let s = 0, g = -1; const tk = new Map<Typ, number>(); for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (!r || this.z.kaputt[h.id]) continue; if (g < 0) g = this.global(); let k = tk.get(h.typ); if (k === undefined) tk.set(h.typ, (k = this.typKraft(h.typ))); s += r * (this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * k * g); } return s; } // wie kraft, aber Gemeinsames nur einmal
-  forschbar(id: string): boolean { const f = FORSCHUNG.find((q) => q.id === id)!; return this.forschDa(id) && !this.z.forsch.includes(id) && (!f.nach || this.z.forsch.includes(f.nach)) && (!f.ab || this.zahl(f.ab) > 0); }
-  erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return 'Noch nicht möglich'; if (!this.reicht(f.kosten)) return 'Das reicht noch nicht'; this.zahle(f.kosten); this.z.forsch.push(id); return null; }
+  /** Faktor aus allen gelernten Ideen auf Preise, Leute oder Kampf */
+  idee(was: 'neu' | 'stufe' | 'land' | 'idee' | 'leute' | 'hieb' | 'burg'): number { let k = festKraft(this.z, was); if (this.z.forsch.length) for (const f of BESONDERE) if (f[was] && this.z.forsch.includes(f.id)) k *= f[was]!; return k; }
+  ideenPreis(id: string): Menge { const f = FORSCHUNG.find((q) => q.id === id)!; return mal(f.kosten, this.idee('idee') * 0.9 ** (this.z.erbe.wissen ?? 0)); }
+  /** Hat man an der Weggabelung schon die andere Seite gewählt? */
+  verwehrt(id: string): boolean { const f = FORSCHUNG.find((q) => q.id === id)!; return !!f.gabel && !this.z.erbe.gabel && !this.z.forsch.includes(id) && FORSCHUNG.some((q) => q !== f && q.gabel === f.gabel && this.z.forsch.includes(q.id)); }
+  forschbar(id: string): boolean { const f = FORSCHUNG.find((q) => q.id === id)!; return this.forschDa(id) && !this.z.forsch.includes(id) && !this.verwehrt(id) && (!f.nach || this.z.forsch.includes(f.nach)) && (!f.ab || this.zahl(f.ab) > 0); }
+  erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return f && this.verwehrt(id) ? 'Du hast an dieser Weggabelung schon gewählt' : 'Noch nicht möglich'; const m = this.ideenPreis(id); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); this.z.forsch.push(id); return null; }
   malStufen(): number { return this.insel()?.stufen ?? GRENZMAL.length; }
   baueMal(): Antwort {
     const m = this.malPreis(), z = this.z, q = this.insel(); if (z.kampf) return GEGNER[z.kampf.nr]!.name + ' versperrt den Weg'; if (z.feld && z.mal < this.malStufen()) return 'Der letzte Grenzstein wächst mit jeder Eroberung'; if (!m) return q ? 'Das Wahrzeichen steht' : 'Das Grenzmal steht'; if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); z.mal++;
@@ -466,13 +486,14 @@ export class Spiel {
   kaufeAusbau(id: string): Antwort { const a = AUSBAU.find((q) => q.id === id)!, h = this.z.hafen, p = this.ausbauPreis(id); if (this.ausbau(id) >= a.max) return 'Schon voll'; if (h.perlen < p) return 'Dir fehlen Perlen'; h.perlen -= p; h.ausbau[id] = this.ausbau(id) + 1; return null; }
 
   rufeSegen(): Antwort { if (!this.zahl('steinkreis')) return 'Dafür brauchst du einen Steinkreis'; if (this.z.zeit < this.z.segenAb) return 'Die Steine ruhen noch'; this.plus1('segen'); this.hier1('segen'); this.z.segenBis = this.z.zeit + segenDauer(this.z); this.z.segenAb = this.z.zeit + (this.da('grotte') ? 105 : 210) * segenRuhe(this.z); return null; }
-  handkraft(): number { let k = 3 ** (this.z.erbe.hand ?? 0) * (this.hier('hand') ? 20 : 1) * (this.kann('hand') ? 5 : 1); for (const f of FORSCHUNG) if (f.hand && this.z.forsch.includes(f.id)) k *= f.hand; return k; }
+  handkraft(): number { let k = 3 ** (this.z.erbe.hand ?? 0) * (this.hier('hand') ? 20 : 1) * (this.kann('hand') ? 5 : 1); for (const f of FORSCHUNG) if (f.hand && this.z.forsch.includes(f.id)) k *= f.hand; return k * festKraft(this.z, 'hand'); }
   /** Von Hand sammeln: liefert, was es gab */
-  sammle(x: number, y: number): Menge | null {
+  /** extra: Schwung und Volltreffer */
+  sammle(x: number, y: number, extra = 1): Menge | null {
     if (!this.mein(x, y) || this.inBurg(x, y) || regelt(this, 'haende')) return null; const i = y * B + x, n = this.karte.natur[i]!, was: Ware | null = n === EICHE || n === TANNE ? 'holz' : n === FELS ? 'stein' : n === BUSCH ? 'brot' : n === ADER ? 'erz' : null;
     if (!was || this.leerBis(x, y) || (this.hausAuf(x, y))) return null;
     if (was === 'erz' && !this.zahl('markt')) return null;
-    const e = this.z.ernte[i] ?? [0, 0], m: Menge = { [was]: (this.handkraft() + (this.z.forsch.includes('hand3') ? this.brutto(was) : 0)) * handMal(this.z) };
+    const e = this.z.ernte[i] ?? [0, 0], m: Menge = { [was]: (this.handkraft() + (this.z.forsch.includes('hand3') ? this.brutto(was) : 0)) * handMal(this.z) * extra };
     e[0]++; if (e[0] >= 8) { e[0] = 0; e[1] = this.z.zeit + nachwuchs(this.z) / (gabeVonFreund(this.z, 'mechthild') ? 2 : 1); } this.z.ernte[i] = e; this.plus1('hand'); this.gib(m); return m;
   }
   /** Ist hier gerade abgeerntet? */
@@ -487,12 +508,12 @@ export class Spiel {
   /** Es regnet ab und zu, aber nie im Winter. Das hilft den Feldern */
   regen(): boolean { const b = Math.floor(this.z.zeit / 45), t = this.z.zeit % 45; return !this.winter() && !['duenen', 'feuer', 'grotte'].includes(this.z.insel) && t > 6 && t < 38 && zufall(this.z.saat % 9973, b, 77) > 0.68; }
   /** Auf der ersten Insel lernen die Leute noch, jedes Ziel macht sie schneller */
-  lehrzeit(): number { return this.z.lauf === 1 && !this.z.siege ? lehrtempo(this.z.ziel) : 1; }
+  lehrzeit(): number { return this.z.lauf === 1 && !this.z.siege ? lehrtempo(this.zielZahl()) : 1; }
   /** Beim ersten Mal kostet alles mehr, mit jedem Ziel weniger */
-  lehrgeld(): number { return this.z.lauf === 1 && !this.z.siege ? lehrgeld(this.z.ziel) : 1; }
+  lehrgeld(): number { return this.z.lauf === 1 && !this.z.siege ? lehrgeld(this.zielZahl()) : 1; }
   global(): number {
-    let k = TEMPO * this.lehrzeit() * (1 + 0.3 * (this.z.erbe.segen ?? 0)); k *= 1.5 ** this.z.mal * (1 + 0.1 * this.z.dorf) * (1 + BURG_PLUS * this.z.burg); if (this.satt) k *= this.sattKraft(); k *= (1 + ERFOLG_PLUS * this.z.erfolge.length) * (1 + FEUER_PLUS) ** this.z.feuer * (1 + 0.5 * this.ausbau('glanz')) * (1 + FUND_PLUS * this.z.hafen.funde.length) * (this.z.hafen.funde.length >= FUNDE.length ? 2 : 1); if (this.hier('hand')) k /= 3; if (this.kann('winter') && this.winter()) k *= 2; if (this.z.zeit < this.z.segenBis) k *= this.segenKraft();
-    k *= (1 + REICH_PLUS) ** this.z.reich.length * (1 + STERN_PLUS * this.z.sterne.length) * (this.z.krone ? KRONE_MAL : 1) * WELT_MAL ** this.z.weltreich * (1 + 0.15 * this.kontor('zunft')) * this.schub('alles'); let bad = 0; for (const h of this.z.haeuser) if (h.typ === 'badehaus') bad += h.st * this.meisterKraft('badehaus'); k *= 1 + bad * 0.01;
+    let k = TEMPO * this.lehrzeit() * (1 + 0.3 * (this.z.erbe.segen ?? 0)) * (this.z.erbe.krone ? 2 : 1); k *= 1.5 ** this.z.mal * (1 + 0.1 * this.z.dorf) * (1 + BURG_PLUS * this.z.burg); if (this.satt) k *= this.sattKraft(); k *= (1 + ERFOLG_PLUS * this.z.erfolge.length) * (1 + FEUER_PLUS) ** this.z.feuer * (1 + 0.5 * this.ausbau('glanz')) * (1 + FUND_PLUS * this.z.hafen.funde.length) * (this.z.hafen.funde.length >= FUNDE.length ? 2 : 1); if (this.hier('hand')) k /= 3; if (this.kann('winter') && this.winter()) k *= 2; if (this.z.zeit < this.z.segenBis) k *= this.segenKraft();
+    k *= (1 + REICH_PLUS) ** this.z.reich.length * (1 + STERN_PLUS * this.z.sterne.length) * (this.z.krone ? KRONE_MAL : 1) * WELT_MAL ** this.z.weltreich * (1 + 0.15 * this.kontor('zunft')) * this.schub('alles') * festKraft(this.z, 'alles'); let bad = 0; for (const h of this.z.haeuser) if (h.typ === 'badehaus') bad += h.st * this.meisterKraft('badehaus'); k *= 1 + bad * 0.01;
     k *= (1 + UNHEIL_PLUS * this.siegeAlle()) * (1 + GAST_PLUS * this.z.gaeste.length) * (1 + WEHR_PLUS * this.wehrStufen()) * (1 + WESEN_PLUS * this.z.wesen.length) * schatzAlles(this) * burgHilfe(this); if (this.winter() && gabeVonFreund(this.z, 'eira')) k *= 1.05; if (this.tobt() && !this.haelt()) k /= 2;
     if (!this.warm()) k /= 2; const b = this.beben(); if (b) k *= b === 1 ? 0 : 3;
     for (const f of FORSCHUNG) if (f.alles && this.z.forsch.includes(f.id)) k *= f.alles; return k;
@@ -500,7 +521,7 @@ export class Spiel {
   stufenKraft(st: number): number { const da = STUFENKRAFT[st]; if (da !== undefined) return da; let k = st; for (const m of MARKEN) if (st >= m) k *= 2; if (st < 5000 && Number.isInteger(st)) STUFENKRAFT[st] = k; return k; }
   typKraft(t: Typ): number {
     const w = DEF[t].wie ?? t; let k = (STAEMME[this.z.stamm]!.mal[w] ?? 1) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
-    if (t === 'hof' && this.regen()) k *= 1.5; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w);
+    if (t === 'hof' && this.regen()) k *= 1.5; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w) * festTyp(this.z, w);
     switch (this.z.insel) {
       case 'bluete': if (t === 'hof' || t === 'schaeferei') k *= 2; break; case 'wald': if (t === 'holzfaeller') k *= 2; break; case 'duenen': if (t === 'markt') k *= 3; else if (t === 'hof') k /= 2; break;
       case 'ring': if (t === 'fischer') k *= 5; break; case 'stein': if (t === 'steinbruch' || DEF[t].lage === 'ader') k *= 3; break; case 'grotte': if (t === 'hof') k /= 2; break;
@@ -512,7 +533,7 @@ export class Spiel {
   kraft(h: Haus): number { return this.z.kaputt[h.id] ? 0 : this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * this.typKraft(h.typ) * this.global(); }
 
   // ---------- Zeit ----------
-  schritt(dt: number): void { if (this.z.kampf?.aus) return;
+  schritt(dt: number): void { if (this.z.rast) this.brichAuf(); if (this.z.kampf?.aus) return;
     const z = this.z, vor = { ...z.w }, bebt = this.beben(); z.zeit += dt; if (bebt !== 1 && this.beben() === 1) { this.hier1('beben'); this.ereignis('beben'); } this.heize(dt);
     const isst = this.arbeiter() * 0.015 * dt; this.satt = z.w.brot > isst && !this.hier('hunger'); if (this.satt) z.w.brot -= isst; // vor der Arbeit wird gegessen
     const g = this.global(), nach = new Map<Typ, Haus[]>(); for (const h of z.haeuser) { const l = nach.get(h.typ); if (l) l.push(h); else nach.set(h.typ, [h]); }
@@ -541,7 +562,7 @@ export class Spiel {
       const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0);
       if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + (gabeVonFreund(z, 'alwin') ? 32 : 16) }; this.ereignis('hirsch', { x, y }); }
     }
-    if (z.kampf?.tobt) { if (z.fall) z.fall.bis++; } else if (!z.pruef) { this.losFall(); this.losGast(); } pruefSekunde(this); if (!z.pruef) freundeZeit(this); if (!z.kampf) this.losUnheil(); this.losKampf(); if (z.feld) { this.rabeaZieht(); this.gegenRabea(0.002 * this.meister('kaserne')); } if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
+    if (z.kampf?.tobt) { if (z.fall) z.fall.bis++; } else if (!z.pruef) { this.losFall(); this.losGast(); } pruefSekunde(this); if (!z.pruef) freundeZeit(this); zierZeit(this); festZeit(this); if (!z.kampf) this.losUnheil(); this.losKampf(); if (z.feld) { this.rabeaZieht(); this.gegenRabea(0.002 * this.meister('kaserne')); } if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
     if (this.zahl('markt') && !z.pruef && z.auftraege.length < this.auftragZahl() && z.zeit > z.auftragAb) { const a = this.neuerAuftrag(); if (a) { z.auftraege.push(a); z.auftragAb = z.zeit + 20; } }
     if (z.schreiber && this.kontor('schreiber')) { const i = z.auftraege.findIndex((a) => this.reicht(mal(a.will, 2))); if (i >= 0) { this.erfuelle(i); this.ereignis('geliefert'); } }
     const er = z.pruef ? undefined : ERFOLGE.find((q) => !z.erfolge.includes(q.id) && q.wert(this) >= q.n); if (er) { z.erfolge.push(er.id); this.ereignis('erfolg', { text: er.name }); } // einer je Sekunde, damit man jeden sieht
@@ -560,24 +581,39 @@ export class Spiel {
       case 'hoch': return z.haeuser.reduce((m, h) => (h.typ === b.t ? Math.max(m, h.st) : m), 0) / b.n; case 'platz': return z.haeuser.reduce((m, h) => (h.typ === b.t ? Math.max(m, this.lage(h.typ, h.x, h.y)) : m), 0) / b.n;
     }
   }
-  private pruefeZiel(): void { const q = this.z.insel ? undefined : ZIELE[this.z.ziel]; if (q && this.erfuellt(q.wenn) >= 1) { this.z.ziel++; this.gib(q.lohn); this.ereignis('ziel', { text: q.text }); } }
+  /** Diese Ziele stehen zur Wahl. Drei auf einmal, die Reihenfolge ist frei */
+  offeneZiele(): number[] { const z = this.z, l: number[] = []; if (z.insel) return l; for (let i = z.ziel; i < ZIELE.length && l.length < 3; i++) if (!z.vor.includes(i) && (i < LEHRZIELE || z.ziel >= LEHRZIELE || !l.length)) l.push(i); return l; }
+  /** Geschaffte Ziele, auch die vorgezogenen */
+  zielZahl(): number { return this.z.ziel + this.z.vor.length; }
+  private pruefeZiel(): void {
+    const z = this.z, i = this.offeneZiele().find((n) => this.erfuellt(ZIELE[n]!.wenn) >= 1); if (i === undefined) return; const q = ZIELE[i]!;
+    if (i > z.ziel) z.vor.push(i); else { z.ziel++; while (z.vor.includes(z.ziel)) { z.vor = z.vor.filter((n) => n !== z.ziel); z.ziel++; } } this.gib(q.lohn); this.ereignis('ziel', { text: q.text });
+  }
 
   // ---------- Neuanfang ----------
   /** So viele Grenzsteine brächte ein Neuanfang jetzt */
-  ertrag(): number { return Math.floor((this.z.ruhm / 1e6) ** 0.33 * (this.z.mal >= this.malStufen() ? 2 : 1) * (1 + FEUER_STEIN * this.z.feuer) * (1 + 0.2 * this.ausbau('stein'))); }
+  ertrag(): number { return Math.floor((this.z.ruhm / 1e6) ** 0.33 * (1 + 0.06 * (this.z.erbe.ruhm ?? 0)) * (this.z.mal >= this.malStufen() ? 2 : 1) * (1 + FEUER_STEIN * this.z.feuer) * (1 + 0.2 * this.ausbau('stein'))); }
   erbePreis(id: string): number { const e = ERBE.find((q) => q.id === id)!; return Math.ceil(e.preis * e.wachs ** (this.z.erbe[id] ?? 0)); }
-  kaufeErbe(id: string): Antwort { const e = ERBE.find((q) => q.id === id)!, p = this.erbePreis(id); if ((this.z.erbe[id] ?? 0) >= e.max) return 'Schon voll'; if (this.z.steine < p) return 'Dir fehlen Grenzsteine'; this.z.steine -= p; this.z.erbe[id] = (this.z.erbe[id] ?? 0) + 1; if (id === 'bau') this.z.baumeister = true; return null; }
+  /** Fehlt noch eine andere Gabe, bevor diese wachsen kann? */
+  erbeFehlt(id: string): [string, number] | null { const n = ERBE.find((q) => q.id === id)!.nach; return n && !this.z.erbe[id] && (this.z.erbe[n[0]] ?? 0) < n[1] ? n : null; }
+  /** Nur am Erinnerungsbaum, also wenn gerade ein Lauf zu Ende ist */
+  kaufeErbe(id: string): Antwort { if (!this.z.rast) return 'Den Erinnerungsbaum erreichst du erst, wenn ein Lauf zu Ende ist'; if (this.erbeFehlt(id)) return 'Dieser Zweig wächst noch nicht'; const e = ERBE.find((q) => q.id === id)!, p = this.erbePreis(id); if ((this.z.erbe[id] ?? 0) >= e.max) return 'Schon voll'; if (this.z.steine < p) return 'Dir fehlen Grenzsteine'; this.z.steine -= p; this.z.erbe[id] = (this.z.erbe[id] ?? 0) + 1; if (id === 'bau') this.z.baumeister = true; return null; }
   neuanfang(stamm: number, saat = (Math.random() * 1e9) | 0, aufgabe = '', insel = ''): Antwort {
     const n = this.ertrag() + this.trost(), q = inselVon(insel); if (this.z.pruef) return 'Erst musst du die Prüfung beenden'; if (this.z.kampf?.tobt && !this.z.kampf.aus) return 'Erst muss der Kampf entschieden sein'; if (q && (!this.reichOffen() || !this.erreichbar(q))) return 'Den Weg dorthin kennst du noch nicht'; if (n < 1 && !q) return 'Dein Ruhm reicht noch nicht';
-    const a = this.z, z = neuerStand(saat); z.steine = a.steine + n; z.steineJe = a.steineJe + n; z.erbe = a.erbe; z.baumeister = a.baumeister; z.lauf = a.lauf + 1; z.stamm = stamm; z.siege = a.siege; z.zaehl = a.zaehl; z.erfolge = a.erfolge; z.geschafft = a.geschafft; z.aufgabe = aufgabe; z.hafen = a.hafen; z.insel = insel; z.reich = a.reich; z.sterne = a.sterne; z.krone = a.krone; z.dauer = a.dauer + a.zeit; z.siegel = a.siegel; z.siegelJe = a.siegelJe; z.kontor = a.kontor; z.schreiber = a.schreiber; z.faelle = a.faelle; z.schutz = a.schutz; z.besiegt = a.besiegt; z.meister = a.meister; z.weltreich = a.weltreich; z.lehre = a.lehre; z.gelernt = a.gelernt; z.gaeste = a.gaeste; z.wegfrei = a.wegfrei; z.wesen = a.wesen; z.schatz = a.schatz; z.pruefungen = a.pruefungen; z.freunde = freundeZiehenUm(a.freunde); this.neues = ''; if (insel === FESTLAND.id) z.feld = neuerFeldzug(); z.unheilWar = a.unheilWar; z.unheilAb = 420; const auf = a.kontor.marsch ?? 0; if (auf) z.schub.push({ was: 'alles', k: 2, bis: auf * 180 }); z.forsch = a.forsch.slice(0, 3 * this.ausbau('buch'));
+    const a = this.z, z = neuerStand(saat); z.steine = a.steine + n; z.steineJe = a.steineJe + n; z.erbe = a.erbe; z.baumeister = a.baumeister; z.lauf = a.lauf + 1; z.stamm = stamm; z.siege = a.siege; z.zaehl = a.zaehl; z.erfolge = a.erfolge; z.geschafft = a.geschafft; z.aufgabe = aufgabe; z.hafen = a.hafen; z.insel = insel; z.reich = a.reich; z.sterne = a.sterne; z.krone = a.krone; z.dauer = a.dauer + a.zeit; z.siegel = a.siegel; z.siegelJe = a.siegelJe; z.kontor = a.kontor; z.schreiber = a.schreiber; z.faelle = a.faelle; z.schutz = a.schutz; z.besiegt = a.besiegt; z.meister = a.meister; z.weltreich = a.weltreich; z.lehre = a.lehre; z.gelernt = a.gelernt; z.gaeste = a.gaeste; z.wegfrei = a.wegfrei; z.wesen = a.wesen; z.schatz = a.schatz; z.pruefungen = a.pruefungen; z.freunde = freundeZiehenUm(a.freunde); z.zier = a.zier; z.rast = true; z.rueck = { zeit: a.zeit, haeuser: a.haeuser.length, ideen: a.forsch.length, gegen: a.kampf?.aus ? a.kampf.nr : -1 }; this.neues = ''; if (insel === FESTLAND.id) z.feld = neuerFeldzug(); z.unheilWar = a.unheilWar; z.unheilAb = 420; const auf = a.kontor.marsch ?? 0; if (auf) z.schub.push({ was: 'alles', k: 2, bis: auf * 180 }); z.forsch = a.forsch.slice(0, 3 * this.ausbau('buch'));
     const v = a.erbe.vorrat ?? 0; if (v) { z.w.holz = 50 * 4 ** v; z.w.stein = 25 * 4 ** v; }
     this.betritt(z); startgabe(this); return null;
+  }
+  /** Verlässt den Erinnerungsbaum: Was man dort für den Anfang gelernt hat, gilt gleich */
+  brichAuf(): void {
+    const z = this.z; if (!z.rast) return; z.rast = false; if (z.zeit > 1 || z.haeuser.length) return; const v = z.erbe.vorrat ?? 0; if (v && !z.pruef) { z.w.holz = Math.max(z.w.holz, 50 * 4 ** v); z.w.stein = Math.max(z.w.stein, 25 * 4 ** v); }
+    for (const t of (['holzfaeller', 'steinbruch', 'haus'] as Typ[]).slice(0, z.erbe.haus ?? 0)) { const o = verbot(this, t) ? null : this.besterPlatz(t); if (o) { z.haeuser.push({ id: ++z.nr, typ: t, x: o.x, y: o.y, st: 1 }); this.ordne(); } }
   }
   /** Wechselt auf eine andere Insel oder in eine Prüfung und zurück */
   betritt(z: Stand): void { this.z = z; this.neues = ''; this.warmBis = 0; this.karte = baueKarte(z.saat, z.insel); this.last.clear(); this.rate = leer(); this.ordne(); }
   /** Holt die Zeit nach, in der das Spiel zu war. Liefert, was dazukam */
   holeNach(sek: number): { sek: number; plus: Menge; perlen: number; funde: number; erobert: number } {
-    if (this.z.pruef) { this.z.pruef.weg += sek; return { sek: 0, plus: {}, perlen: 0, funde: 0, erobert: -1 }; } // eine Prüfung wartet, daheim zählt die Zeit
+    if (this.z.rast) return { sek: 0, plus: {}, perlen: 0, funde: 0, erobert: -1 }; if (this.z.pruef) { this.z.pruef.weg += sek; return { sek: 0, plus: {}, perlen: 0, funde: 0, erobert: -1 }; } // eine Prüfung wartet, daheim zählt die Zeit
     const h = this.z.hafen, pv = h.perlenJe, fv = h.funde.length, ruf = this.ereignis; this.ereignis = () => {}; if (this.z.unheil) { this.z.unheil = null; this.z.unheilAb = this.z.zeit; } if (this.z.kampf && !this.z.kampf.aus) { this.z.kampf.tobt = false; this.z.kampf.dinge = []; } if (this.z.feld?.rabea) { this.z.feld.rabea.zug = null; this.z.feld.rabea.ab = this.z.zeit + sek + 120; } // wer nicht da ist, den verschont das Unheil; die Rückkehr wird im Ganzen gemeldet
     const s = Math.min(sek, (2 + 4 * (this.z.erbe.schlaf ?? 0) + wachStunden(this.z)) * 3600), vor = { ...this.z.w }, dt = Math.max(1, s / 4000); this.z.segenBis = Math.min(this.z.segenBis, this.z.zeit); const f = this.z.feld, koenig = this.koenigDa(), frei = f?.frei.length ?? 0; if (f) f.phase = -1; this.fern = true;
     for (let t = 0; t < s; t += dt) this.schritt(dt); if (sek > s) this.segle(sek - s); // Schiffe fahren auch weiter, wenn die Leute längst schlafen
@@ -592,13 +628,13 @@ function wirkung(e: Folge): string {
   const t: string[] = []; if (e.gib) t.push('Waren'); if (e.schub) t.push(`${e.schub[0] === 'alles' ? 'alles' : DEF[e.schub[0]].name} ×${String(e.schub[1]).replace('.', ',')} für ${e.schub[2]} s`); if (e.perlen) t.push(`+${e.perlen} Perlen`); if (e.siegel) t.push(`+${e.siegel} Siegel`); if (e.leute) t.push(`+${e.leute} Leute`); return t.length ? ` (${t.join(', ')})` : '';
 }
 export function lade(text: string): Spiel | null {
-  try { const z = JSON.parse(text) as Stand; if (z?.v !== 1 || !Array.isArray(z.haeuser) || !z.haeuser.every((h) => h.typ in DEF) || !z.land?.length) return null; if (z.pruef) { const q = heilePruefung(z); if (!q) return null; if (!q.pruef) return new Spiel(q); z.pruef = q.pruef; } const s = new Spiel({ ...neuerStand(z.saat), ...z, unheilAb: z.unheilAb ?? z.zeit + 300, burg: z.burg ?? Math.min(5, z.mal + (z.haeuser.length > 8 ? 1 : 0)), wesen: z.wesen ?? (z.wegfrei ?? (z.lauf > 1 || z.mal > 0 || z.ziel >= 20) ? GEGNER.slice(0, ERSTE).map((g) => g.id) : []), kampf: z.kampf ? { ...z.kampf, dinge: z.kampf.dinge ?? [], naechst: z.kampf.naechst ?? 6, a: z.kampf.a ?? 0 } : null, freunde: neueFreunde(), wegfrei: z.wegfrei ?? (z.lauf > 1 || z.mal > 0 || z.ziel >= 20), meister: z.meister ?? z.haeuser.reduce<Record<string, number>>((m, h) => { m[h.typ] = (m[h.typ] ?? 0) + h.st; return m; }, {}), w: { ...leer(), ...z.w }, hafen: { ...neuerHafen(), ...z.hafen } }); s.z.schatz = heilerSchatz(z.schatz, s.z.wesen); s.z.freunde = heileFreunde(z.freunde, s.z); s.ordne(); if (!z.gelernt) s.z.gelernt = RUFE.filter((q) => q.wenn(s)).map((q) => q.id); return s; } catch { return null; }
+  try { const z = JSON.parse(text) as Stand; if (z?.v !== 1 || !Array.isArray(z.haeuser) || !z.haeuser.every((h) => h.typ in DEF) || !z.land?.length) return null; if (z.pruef) { const q = heilePruefung(z); if (!q) return null; if (!q.pruef) return new Spiel(q); z.pruef = q.pruef; } const s = new Spiel({ ...neuerStand(z.saat), ...z, unheilAb: z.unheilAb ?? z.zeit + 300, burg: z.burg ?? Math.min(5, z.mal + (z.haeuser.length > 8 ? 1 : 0)), wesen: z.wesen ?? (z.wegfrei ?? (z.lauf > 1 || z.mal > 0 || z.ziel >= 20) ? GEGNER.slice(0, ERSTE).map((g) => g.id) : []), kampf: z.kampf ? { ...z.kampf, dinge: z.kampf.dinge ?? [], naechst: z.kampf.naechst ?? 6, a: z.kampf.a ?? 0 } : null, freunde: neueFreunde(), zier: neueZier(), wegfrei: z.wegfrei ?? (z.lauf > 1 || z.mal > 0 || z.ziel >= 20), meister: z.meister ?? z.haeuser.reduce<Record<string, number>>((m, h) => { m[h.typ] = (m[h.typ] ?? 0) + h.st; return m; }, {}), w: { ...leer(), ...z.w }, hafen: { ...neuerHafen(), ...z.hafen } }); s.z.schatz = heilerSchatz(z.schatz, s.z.wesen); s.z.freunde = heileFreunde(z.freunde, s.z); s.z.zier = heileZier(z.zier, s.z); s.ordne(); if (!z.gelernt) s.z.gelernt = RUFE.filter((q) => q.wenn(s)).map((q) => q.id); return s; } catch { return null; }
 }
 const leer = (): Record<Ware, number> => Object.fromEntries(WAREN.map((w) => [w, 0])) as Record<Ware, number>;
 export const mal = (m: Menge, k: number): Menge => runde(Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n * k])) as Menge);
 const runde = (m: Menge): Menge => Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n < 1000 ? Math.ceil(n) : Math.ceil(n / 10 ** (Math.floor(Math.log10(n)) - 2)) * 10 ** (Math.floor(Math.log10(n)) - 2)])) as Menge;
 export function neuerStand(saat: number): Stand {
-  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 100, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, freunde: neueFreunde() };
+  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, vor: [], mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 100, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, freunde: neueFreunde(), zier: neueZier(), fest: neuesFest(), rast: false, rueck: null };
 }
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];

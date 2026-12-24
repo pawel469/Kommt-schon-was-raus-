@@ -1,6 +1,7 @@
 // Führt durch die ersten Ziele: Wohin zeigt der Pfeil, welcher Knopf leuchtet?
 import { DEF, ZIELE } from './daten.ts';
 import type { Menge, Typ } from './daten.ts';
+import { versperrt } from './huerden.ts';
 import { LEHRZIELE, tippsAn } from './lehre.ts';
 import { B, BERG, EICHE, FELS, TANNE } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
@@ -16,7 +17,7 @@ function sammeln(s: Spiel, stein: boolean): Hinweis | null {
 const fehlt = (s: Spiel, m: Menge): Hinweis | null => (s.z.w.holz < (m.holz ?? 0) ? sammeln(s, false) : s.z.w.stein < (m.stein ?? 0) ? sammeln(s, true) : null);
 function land(s: Spiel, berg = false): Hinweis | null {
   const fels = (p: number): boolean => { let n = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === BERG) n++; return n > 12; };
-  let best = -1, q = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p) && s.karte.fund[p] !== 3) { const d = Math.hypot((p % 9) - 4, ((p / 9) | 0) - 4) - (s.karte.fund[p] ? 0.5 : 0) - (berg && fels(p) ? 9 : 0); if (d < q) { q = d; best = p; } }
+  let best = -1, q = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p) && s.karte.fund[p] !== 3 && !versperrt(s, p)) { const d = Math.hypot((p % 9) - 4, ((p / 9) | 0) - 4) - (s.karte.fund[p] ? 0.5 : 0) - (berg && fels(p) ? 9 : 0); if (d < q) { q = d; best = p; } }
   if (best < 0) return null; const m = s.landPreis(best); return s.reicht(m) ? { feld: [(best % 9) * 10 + 5, ((best / 9) | 0) * 10 + (s.karte.fund[best] ? 6.2 : 4.4)] } : fehlt(s, m);
 }
 function bau(s: Spiel, t: Typ, gewaehlt: Typ | null): Hinweis | null {
@@ -24,9 +25,9 @@ function bau(s: Spiel, t: Typ, gewaehlt: Typ | null): Hinweis | null {
   const p = s.preis(t); if (!s.reicht(p)) return fehlt(s, p); const o = s.besterPlatz(t); if (!o) return land(s, DEF[t].boden === 'berg');
   return gewaehlt === t ? { feld: [o.x + 1, o.y + 1.25] } : { knopf: `[data-bau=${t}]`, reiter: 'bauen' };
 }
-export function hinweis(s: Spiel, gewaehlt: Typ | null, haus: Haus | null): Hinweis | null {
-  if (!tippsAn(s) || s.z.lauf > 1 || s.z.ziel >= HILFE_BIS) return null; const w = ZIELE[s.z.ziel]!.wenn;
-  if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, gewaehlt); if (w.a === 'land') return land(s, s.z.ziel >= 16); // danach braucht man einen Berg für die Minen
+export function hinweis(s: Spiel, gewaehlt: Typ | null, haus: Haus | null, ziel = s.z.ziel): Hinweis | null {
+  if (!tippsAn(s) || s.z.lauf > 1 || ziel >= HILFE_BIS) return null; const w = ZIELE[ziel]!.wenn;
+  if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, gewaehlt); if (w.a === 'land') return land(s, ziel >= 16); // danach braucht man einen Berg für die Minen
   if (w.a === 'forsch') return { knopf: '[data-forsch]:not(:disabled)', reiter: 'forschung' };
   if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (q.typ !== 'steinkreis' && (!h || q.st > h.st)) h = q; if (!h) return null; const p = s.stufenPreis(h); return !s.reicht(p) ? fehlt(s, p) : haus === h ? { knopf: '#haus [data-auf="1"]' } : { feld: [h.x + 1, h.y - 1] }; }
   if (w.a === 'mal') { const p = s.malPreis(); return p && s.reicht(p) ? { knopf: '[data-tu=mal]', reiter: 'grenze' } : null; }

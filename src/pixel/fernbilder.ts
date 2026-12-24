@@ -75,7 +75,7 @@ export const wahrzeichen = (id: string, stufe: number, stufen: number, farbe: st
   m.r(3, 73, 38, 4, '#b3aba0').r(3, 73, 38, 1, '#ece6d6'); if (stufe < stufen) { const o = Math.max(2, 78 - h - 12); m.r(4, o, 1, 74 - o, '#a5703f').r(39, o, 1, 74 - o, '#a5703f').r(4, o + 5, 36, 1, '#c98d52'); for (let y = o + 5; y < 72; y += 14) m.r(4, y, 5, 1, '#c98d52').r(35, y, 5, 1, '#c98d52'); m.r(28, o + 2, 5, 3, '#e0a95c'); }
   return m.rand().c;
 });
-export const siegelbild = (): HTMLCanvasElement => merke('siegel', () => { const m = new Maler(12, 12); m.r(2, 7, 3, 5, '#8f2626').r(7, 7, 3, 5, '#8f2626').ball(6, 5, 5, 5, ['#ff8a70', '#d8432f', '#a02a26'], 0.1).r(5, 2, 2, 6, '#ffd8a0').r(3, 4, 6, 2, '#ffd8a0'); return m.c; });
+export const siegelbild = (): HTMLCanvasElement => merke('siegel', () => { const m = new Maler(16, 16); m.r(3, 9, 4, 6, '#f2c860').r(9, 9, 4, 6, '#d09a38').ball(8, 6.5, 5.6, 5.6, ['#ff7a62', '#d8432f', '#a02a26']).r(7, 3, 2, 7, '#ffd8a0').r(5, 5, 6, 2, '#ffd8a0').r(5, 3, 1, 1, '#ffc8b8'); return m.rand('#4a1a1c').c; });
 export const sternbild = (da: boolean): HTMLCanvasElement => merke('stern' + da, () => { const m = new Maler(11, 11), f = da ? '#ffc62e' : '#c4b49c'; m.r(5, 0, 1, 2, f).r(4, 2, 3, 2, f).r(0, 4, 11, 1, f).r(1, 5, 9, 1, f).r(2, 6, 7, 1, f).r(2, 7, 7, 1, f).r(1, 8, 9, 1, f).r(1, 9, 3, 1, f).r(7, 9, 3, 1, f).p(1, 10, f).p(9, 10, f); if (da) m.r(5, 1, 1, 4, '#fff8c0').r(3, 5, 3, 1, '#fff8c0'); return m.c; });
 /** Kleine Insel für die Seekarte; unbekannte liegen unter Wolken */
 export const inselbild = (id: string, art: 'zu' | 'offen' | 'da'): HTMLCanvasElement => merke('i' + id + art, () => {

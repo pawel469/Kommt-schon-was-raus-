@@ -1,4 +1,6 @@
 // Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
+import { hindernis } from './huerden.ts';
+import { huerdenbild } from './huerdenbild.ts';
 import { sage } from './sprache.ts';
 import { festlichter, legeFeldzug, maleKoenig } from './festbild.ts';
 import { HEIMAT, PROVINZEN, festung, provinzBei, stuecke } from './festland.ts';
@@ -13,6 +15,7 @@ import type { Haus, Spiel } from './regeln.ts';
 import { OHNE_WINTER, kurz } from './regeln.ts';
 import { FARBEN, gewaechs, wahrzeichen } from './fernbilder.ts';
 import { legeFreunde } from './gefaehrtenbild.ts';
+import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { gastVon } from './gast.ts';
 import * as Bi from './bilder.ts';
 import { opt } from './optionen.ts';
@@ -153,6 +156,10 @@ export class Bildwelt {
   // ---------- Effekte ----------
   spritz(x: number, y: number, f: string[], n = 8, kraft = 1): void { if (opt.ruhig || this.funken.length > 400) return; for (let i = 0; i < n; i++) this.funken.push({ x, y, vx: (Math.random() - 0.5) * 60 * kraft, vy: (-30 - Math.random() * 50) * kraft, t: 0.5 + Math.random() * 0.4, f: f[(Math.random() * f.length) | 0]!, schwer: true }); }
   sage(x: number, y: number, text: string, bild?: HTMLCanvasElement, f = '#fff6da', gross = false): void { if (!opt.zahlen && !gross) return; if (this.schrift.length > 60) this.schrift.shift(); this.schrift.push({ x, y, t: 0, text, bild, f, gross }); }
+  /** Alle Leute hüpfen */ jubel = false; private wumms = 0;
+  stoss(k: number): void { if (!opt.ruhig) this.wumms = Math.max(this.wumms, k); }
+  /** Eine Rakete platzt zur Kugel */
+  rakete(x: number, y: number, f: string[]): void { if (opt.ruhig || this.funken.length > 700) return; for (let i = 0; i < 66; i++) { const a = (i / 22) * 6.283 + (i % 3) * 0.1, k = 14 + Math.floor(i / 22) * 17; this.funken.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k - 12, t: 0.9 + Math.random() * 0.5, f: f[i % f.length]!, schwer: false }); } }
   ruettle(feld: number): void { if (!opt.ruhig) this.wackel.set(feld, this.t); }
   gebaut(h: Haus): void { if (!opt.ruhig) this.neu.set(h.id, this.t); this.spritz((h.x + 1) * F, (h.y + 2) * F, ['#e8d5a8', '#c9a878', '#ffffff'], 16); }
 
@@ -209,7 +216,7 @@ export class Bildwelt {
     const rand = 20; this.x = Math.max(-rand, Math.min(B * F + rand, this.x)); this.y = Math.max(-rand, Math.min(B * F + rand, this.y));
     const zeit = this.zeit(), winter = zeit === 3, farbe = STAEMME[z.stamm]!.farbe, neu = z.haeuser.length + ':' + z.nr + ':' + z.land.length + ':' + winter;
     if (neu !== this.stand) { this.stand = neu; this.legeWege(); this.besetze(); this.belebe(new Set(z.land)); }
-    const g = this.klein.getContext('2d')!, x0 = Math.round(this.x) - lb / 2, y0 = Math.round(this.y) - lh / 2; g.setTransform(1, 0, 0, 1, 0, 0); const insel = z.insel, fa = winter ? undefined : FARBEN[insel], bebt = s.beben() === 1; g.fillStyle = winter ? '#4f94c4' : fa?.wasser[6] ?? '#3484c0'; g.fillRect(0, 0, lb, lh); if (bebt && !opt.ruhig) g.translate(Math.round(Math.sin(this.t * 47) * 1.6), Math.round(Math.cos(this.t * 39) * 1.6)); g.translate(-x0, -y0);
+    const g = this.klein.getContext('2d')!, x0 = Math.round(this.x) - lb / 2 + (this.wumms > 0.4 ? Math.round(Math.sin(this.t * 70) * this.wumms) : 0), y0 = Math.round(this.y) - lh / 2 + (this.wumms > 0.4 ? Math.round(Math.cos(this.t * 83) * this.wumms) : 0); this.wumms *= 0.86; g.setTransform(1, 0, 0, 1, 0, 0); const insel = z.insel, fa = winter ? undefined : FARBEN[insel], bebt = s.beben() === 1; g.fillStyle = winter ? '#4f94c4' : fa?.wasser[6] ?? '#3484c0'; g.fillRect(0, 0, lb, lh); if (bebt && !opt.ruhig) g.translate(Math.round(Math.sin(this.t * 47) * 1.6), Math.round(Math.cos(this.t * 39) * 1.6)); g.translate(-x0, -y0);
     const pa = Math.floor(x0 / CP), pe = Math.floor((x0 + lb) / CP), qa = Math.floor(y0 / CP), qe = Math.floor((y0 + lh) / CP);
     const meins = new Set(z.land), rand1 = new Set<number>(); for (let p = 0; p < REIHE * REIHE; p++) if (s.kaufbar(p)) rand1.add(p); const kauf = new Set(rand1); if (z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p)) for (const q of stuecke(p)) rand1.add(q);
     const drinnen = (p: number, q: number): boolean => p >= 0 && q >= 0 && p < REIHE && q < REIHE, bekannt = (p: number, q: number): boolean => drinnen(p, q) && (meins.has(q * REIHE + p) || rand1.has(q * REIHE + p));
@@ -251,14 +258,14 @@ export class Bildwelt {
       if (f.ruhe > 0) { f.ruhe -= dt; if (f.ruhe <= 0) this.ziel(f); } else { const dx = f.zx - f.x, dy = f.zy - f.y, l = Math.hypot(dx, dy); if (l < v + 0.5) { f.ruhe = f.stufe ? 1.2 + Math.random() * 2 : 0.5 + Math.random(); if (f.stufe && DEF[f.haus.typ].lage && !f.was && Math.random() < 0.8) this.spritz(f.x, f.y - 6, DEF[f.haus.typ].lage === 'wald' ? ['#c98d52', '#7cc850'] : DEF[f.haus.typ].lage === 'wasser' ? ['#bdf0fa', '#ffffff'] : DEF[f.haus.typ].lage === 'wiese' ? ['#ffd95c', '#a8762c'] : ['#dcd8cc', '#8f8790'], 4, 0.6); } else { f.x += (dx / l) * v; f.y += (dy / l) * v; f.links = dx < 0; f.ph += dt * 7; } }
       if (f.x < x0 - 10 || f.x > x0 + lb + 10 || f.y < y0 - 5 || f.y > y0 + lh + 20) continue;
       const steht = f.ruhe > 0, b = Bi.leutebild(farbe, f.hut, f.frau, steht ? (f.stufe && !f.was ? (Math.floor(this.t * 5 + f.ph) % 2) : 0) : 1 + (Math.floor(f.ph) % 2), f.links, !!f.was && !steht);
-      leg(f.y / F, () => { this.schatten(g, f.x, f.y, 4); g.drawImage(b, Math.round(f.x) - 6, Math.round(f.y) - 16); if (f.was && !steht) g.drawImage(Bi.zeichen(f.was), Math.round(f.x) - 5, Math.round(f.y) - 25, 10, 10); });
+      leg(f.y / F, () => { this.schatten(g, f.x, f.y, 4); g.drawImage(b, Math.round(f.x) - 6, Math.round(f.y) - 16 - (this.jubel ? Math.round(Math.abs(Math.sin(this.t * 6 + f.ph)) * 5) : 0)); if (f.was && !steht) g.drawImage(Bi.kleinzeichen(f.was), Math.round(f.x) - 5, Math.round(f.y) - 25); });
     }
     // Besuch wartet im Burghof, eine Fundsache liegt irgendwo und funkelt ab und zu
     const gast = z.gast, gq = gast && gastVon(gast.id); if (gast && gq) {
       const gx = 45.5 * F + 2, gy = 48 * F; leg(48, () => { this.schatten(g, gx, gy, 4); g.drawImage(Bi.leutebild(gq.sieht[2], gq.sieht[4], gq.sieht[5].includes('l'), 0, false, false), gx - 6, gy - 16); const ay = gy - 27 + (Math.floor(this.t * 3) % 2); g.fillStyle = '#2a1b26'; g.fillRect(gx - 2, ay - 1, 5, 10); g.fillStyle = '#ffd048'; g.fillRect(gx - 1, ay, 3, 5); g.fillRect(gx - 1, ay + 6, 3, 2); });
       if (gq.bitte.a === 'such') { const was = gq.bitte.was, fx = gast.x * F + 8, fy = gast.y * F + 13, vieh = was === 'schaf' || was === 'huhn'; leg(gast.y + 4, () => { if (vieh) { const b = Bi.viehbild(was === 'schaf' ? 0 : 2, Math.floor(this.t * 2) % 2, Math.sin(this.t * 0.4) < 0); this.schatten(g, fx, fy, 5); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height + 2)); } else { const b = was === 'rolle' ? Bi.rolle() : Bi.ring(); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height)); } }); if (Math.random() < dt * (z.zeit - gast.ab > 25 ? 6 : 1.5)) this.funken.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - Math.random() * 12, vx: 0, vy: -7, t: 0.8, f: '#fff2a8', schwer: false }); }
     }
-    legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh);
+    legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
     if (z.hirsch) { const h = z.hirsch, hx = h.x * F + 8 + Math.round(Math.sin(this.t * 0.9) * 9), hy = h.y * F + 14; leg(h.y + 4, () => { this.schatten(g, hx, hy, 8); g.drawImage(Bi.hirschbild(true, Math.floor(this.t * 4) % 2, Math.cos(this.t * 0.9) < 0), hx - 11, hy - 18); }); if (Math.random() < dt * 14) this.funken.push({ x: hx + (Math.random() - 0.5) * 22, y: hy - Math.random() * 20, vx: 0, vy: -9, t: 0.7, f: Math.random() < 0.5 ? '#fff2a8' : '#ffd048', schwer: false }); }
     for (const b of this.boote) {
       if (!winter) { const zx = (b.k % B) * F + 8, zy = ((b.k / B) | 0) * F + 8, dx = zx - b.x, dy = zy - b.y, l = Math.hypot(dx, dy); if (l < 1) { let best = b.k, q = -9; for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { const k = b.k + w * B + u; if (!this.see.has(k)) continue; const g = Math.cos(Math.atan2(w, u) - b.w) + Math.random() * 0.8; if (g > q) { q = g; best = k; } } if (best !== b.k) { b.w = Math.atan2(((best / B) | 0) - ((b.k / B) | 0), (best % B) - (b.k % B)); b.k = best; } else b.w += 1; } else { b.x += (dx / l) * dt * 9; b.y += (dy / l) * dt * 9; if (Math.abs(dx) > 1) b.links = dx < 0; } }
@@ -272,6 +279,7 @@ export class Bildwelt {
       const steht = q.ruhe > 0, b = Bi.viehbild(q.art, steht ? (Math.sin(this.t * 0.7 + q.ph * 2) > 0 ? 2 : 0) : Math.floor(q.ph) % 2, q.links); leg(q.y / F, () => { this.schatten(g, q.x, q.y, b.width * 0.35); g.drawImage(b, Math.round(q.x) - (b.width >> 1), Math.round(q.y) - b.height + 1); });
     }
     // Funde und Grenzsteine
+    for (const p of rand1) { const im = hindernis(s, p); if (im) { const b = huerdenbild(im.q.id), x = (p % REIHE) * CP + CP / 2, y = ((p / REIHE) | 0) * CP + CP / 2 - 14; leg(y / F, () => g.drawImage(b, x - 40, y - 42)); } }
     for (const p of rand1) { const f = s.karte.fund[p], x = (p % REIHE) * CP + CP / 2, y = ((p / REIHE) | 0) * CP + CP / 2; if (f === 1) leg(y / F, () => g.drawImage(Bi.truhe(), x - 8, y - 12)); if (f === 2) leg(y / F, () => { g.drawImage(Bi.dorfbild(winter), x - 34, y - 36); g.drawImage(Bi.dorfbild(winter), x + 2, y - 30); }); if (f === 3) leg(y / F, () => { g.drawImage(Bi.zelt(), x - 26, y - 20); g.drawImage(Bi.zelt(), x + 2, y - 14); }); }
     for (const p of z.land) { const X = (p % REIHE) * CP, Y = ((p / REIHE) | 0) * CP; for (const [n, ux, uy, lx, ly] of [[p - REIHE, 0, 0, 1, 0], [p + REIHE, 0, 1, 1, 0], [p - 1, 0, 0, 0, 1], [p + 1, 1, 0, 0, 1]] as const) { if (meins.has(n)) continue; for (let i = 0; i <= 4; i++) { const gx = X + ux * CP + lx * i * 40, gy = Y + uy * CP + ly * i * 40, k = Math.floor(Math.max(0, Math.min(B * F - 1, gy - 1)) / F) * B + Math.floor(Math.max(0, Math.min(B * F - 1, gx - 1)) / F); if (s.karte.boden[k]! > FLACH) leg((gy - 1) / F, () => g.drawImage(Bi.grenzbild(farbe, winter), gx - 4, gy - 12)); } } }
     for (const r of reihen) for (const f of r) f();
@@ -329,6 +337,7 @@ export class Bildwelt {
       }
       for (const [x, y, r, f] of festlichter(s)) licht(x, y, r, f);
       for (const [x, y] of schutzlichter(s)) licht(x, y, 26, '#ff9a4a');
+      for (const [x, y] of zierlichter(s)) licht(x, y, 40, '#ffd070');
       licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= s.malStufen()) licht(48 * F, 45 * F - 6, 46 + Math.min(12, s.z.feuer) * 6, '#ffe08a'); for (const q of this.segler) licht(q.x, q.y, 34, '#ffc46a', Math.min(1, q.t / 2, (9 - q.t) / 2));
       this.leute.forEach((p, i) => { if (i % 2 && !(p.ruhe > 0 && !p.stufe)) licht(p.x, p.y - 7, 13, '#ffb85a', 0.8); }); for (const b of this.boote) licht(b.x, b.y - 2, 20, '#ffc46a', 0.9); if (s.z.hirsch) licht(s.z.hirsch.x * F + 8, s.z.hirsch.y * F + 6, 30, '#ffe27a');
     }
@@ -369,11 +378,12 @@ export class Bildwelt {
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s; if (this.beschrieben) { g.clearRect(0, 0, this.o.width, this.o.height); this.beschrieben = false; } g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; const gr = Math.round(20 * d);
     if (!this.schau && !s.z.kampf) for (const p of rand1) {
-      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
-      const nah = this.land === p, alle = Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], h = gr * 1.5, hh = pr.length * h + gr * 1.7; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
-      g.fillStyle = '#2a1b26'; g.fillRect(m.x - gr * 3.5, y - gr * 1.1, gr * 7, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - gr * 3.5 + 3 * d, y - gr * 1.1 + 3 * d, gr * 7 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
-      g.textAlign = 'center'; this.text(s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, s.karte.fund[p] === 3 ? '#ff9a8a' : pr.length || !kann ? '#ffe9a8' : '#c8ff9a', gr); y += h * 1.05; g.textAlign = 'left';
-      for (const [w, n] of pr) { g.drawImage(Bi.zeichen(w), m.x - gr * 2.9, y - gr * 0.7, gr * 1.4, gr * 1.4); this.text(kurz(n), m.x - gr * 1.2, y, s.z.w[w] >= n ? '#c8ff9a' : '#ff9a8a', gr); y += h; }
+      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : hindernis(s, p) ? 34 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
+      const nah = this.land === p, im = hindernis(s, p), zu = im && im.hat < im.braucht ? im : null, alle = zu ? [] : Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], zg = 16 * Math.max(1, Math.round(2 * d)), h = gr * 1.7, hh = pr.length * h + gr * (pr.length ? 1.9 : zu ? 4.9 : 1.7), br = zu ? gr * 4.6 : gr * 3.5; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
+      g.fillStyle = '#2a1b26'; g.fillRect(m.x - br, y - gr * 1.1, br * 2, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - br + 3 * d, y - gr * 1.1 + 3 * d, br * 2 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
+      g.textAlign = 'center'; this.text(zu ? zu.q.name : s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, zu || s.karte.fund[p] === 3 ? '#ff9a8a' : pr.length || !kann ? '#ffe9a8' : '#c8ff9a', gr); y += h * 1.05; g.textAlign = 'left';
+      if (zu) { g.textAlign = 'center'; this.text(zu.q.wer, m.x, y, '#ffe9a8', gr); this.text(zu.q.haus ? `Stufe ${zu.hat} von ${zu.braucht}` : `Ausbau ${zu.hat} von ${zu.braucht}`, m.x, y + h * 0.95, '#ffe9a8', gr); g.textAlign = 'left'; }
+      for (const [w, n] of pr) { g.drawImage(Bi.zeichen(w), Math.round(m.x - gr * 3), Math.round(y - zg / 2), zg, zg); this.text(kurz(n), m.x - gr * 1.2, y, s.z.w[w] >= n ? '#c8ff9a' : '#ff9a8a', gr); y += h; }
     }
     if (s.z.feld) for (let p = 0; p < 9; p++) if (p !== HEIMAT && (s.frei(p) || s.angreifbar(p))) { const o = festung(p), m = this.schirm(o.x * F, (o.y + 1) * F - 112), q = PROVINZEN[p]!, frei = s.frei(p); if (m.x < -200 || m.y < -40 || m.x > this.o.width + 200 || m.y > this.o.height + 40) continue; g.textAlign = 'center'; this.text(q.burg, m.x, m.y, frei ? '#c8ff9a' : '#ffe9a8', gr * 1.2); if (!frei) this.text(s.z.feld.krieg?.p === p ? 'Wird belagert' : s.bestanden(p) ? 'Bereit zum Angriff' : `Prüfung: ${Math.min(q.ziel, q.wert(s))} von ${q.ziel}`, m.x, m.y + gr * 1.2, s.bestanden(p) ? '#ffd048' : '#d8ccff', gr); }
     if (this.bau && this.maus.da) { const m = this.welt(this.maus.x, this.maus.y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), q = this.schirm((bx + 1) * F, by * F - 16); g.textAlign = 'center'; const k = s.lage(this.bau, bx, by) * (1 + s.traegerBei(bx, by)); this.text(nein ?? (DEF[this.bau].raus ? `${Math.round(k * 100)} %` : 'Hier bauen'), q.x, q.y, nein ? '#ff9a8a' : k >= 1.2 ? '#c8ff9a' : k >= 0.8 ? '#fff2a8' : '#ffc07a', gr * 1.25); }
@@ -382,7 +392,7 @@ export class Bildwelt {
       const m = this.schirm(this.pfeil[0] * F, this.pfeil[1] * F), e = Math.max(2, Math.round(3 * d)), x = Math.round(Math.max(20 * e, Math.min(this.o.width - 20 * e, m.x))), y = Math.round(Math.max(34 * e, Math.min(this.o.height - 14 * e, m.y)) - (4 + Math.abs(Math.sin(this.t * 4)) * 5) * e);
       for (const [f, r] of [['#2a1b26', 1], ['#ffd048', 0]] as const) { g.fillStyle = f; g.fillRect(x - (2 + r) * e, y - (13 + r) * e, (4 + 2 * r) * e, (7 + r) * e); for (let i = 0; i < 6; i++) g.fillRect(x - (6 - i + r) * e, y - (6 - i + r) * e, (12 - 2 * i + 2 * r) * e, (1 + 2 * r) * e); } g.fillStyle = '#fff2a8'; g.fillRect(x - 2 * e, y - 13 * e, e, 7 * e);
     }
-    for (const q of this.schrift) { q.t += dt; const m = this.schirm(q.x, q.y - q.t * 22), gg = gr * (q.gross ? 1.6 : 1.1) * (q.t < 0.1 ? 0.7 + q.t * 4 : 1); g.globalAlpha = Math.min(1, (q.gross ? 2.2 : 1.1) - q.t) ; if (g.globalAlpha <= 0) continue; g.font = `${gg}px Pixel, monospace`; const b = g.measureText(q.text).width + (q.bild ? gg * 1.3 : 0); this.text(q.text, m.x - b / 2, m.y, q.f, gg); if (q.bild) g.drawImage(q.bild, m.x + b / 2 - gg * 1.1, m.y - gg * 0.65, gg * 1.25, gg * 1.25); }
+    for (const q of this.schrift) { q.t += dt; const m = this.schirm(q.x, q.y - q.t * 22), gg = gr * (q.gross ? 1.6 : 1.1) * (q.t < 0.1 ? 0.7 + q.t * 4 : 1); g.globalAlpha = Math.min(1, (q.gross ? 2.2 : 1.1) - q.t) ; if (g.globalAlpha <= 0) continue; g.font = `${gg}px Pixel, monospace`; const b = g.measureText(q.text).width + (q.bild ? gg * 1.3 : 0); this.text(q.text, m.x - b / 2, m.y, q.f, gg); if (q.bild) { const e = q.bild.width * Math.max(1, Math.round((gg * 1.25) / q.bild.width)); g.drawImage(q.bild, Math.round(m.x + b / 2 - gg * 1.1), Math.round(m.y - e / 2), e, e); } }
     g.globalAlpha = 1; this.schrift = this.schrift.filter((q) => q.t < (q.gross ? 2.2 : 1.1));
     // Zwischendurch zeigen Häuser, was sie schaffen
     this.uhr -= dt; if (this.uhr < 0 && s.z.haeuser.length) { this.uhr = Math.max(0.6, 1.8 / Math.sqrt(s.z.haeuser.length)); const h = s.z.haeuser[(Math.random() * s.z.haeuser.length) | 0]!, r = DEF[h.typ].raus; if (r && this.zoom >= 2 * d) { const w = WAREN.find((q) => r[q])!, n = r[w]! * s.kraft(h) * (s.last.get(h.id) ?? 1) * 2; if (n > 0.05) this.sage((h.x + 1) * F, h.y * F - 8, '+' + kurz(n), Bi.zeichen(w)); } }

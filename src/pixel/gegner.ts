@@ -68,7 +68,7 @@ export const wesenVon = (ort: string): number[] => GEGNER.map((_, i) => i).filte
 /** Ein Ziel auf der Karte, in Feldern; a: welcher Angriff, n: so viele Klicks fehlen noch */
 export interface Ding { a: number; x: number; y: number; n: number; ab: number; bis: number }
 /** burg: Leben der Burg; aus: die Burg ist gefallen; naechst: Sekunden bis zum nächsten Angriff, a: welcher dann kommt */
-export interface Kampf { nr: number; tobt: boolean; leben: number; weg: number; burg: number; aus: boolean; dinge: Ding[]; naechst: number; a: number }
+export interface Kampf { nr: number; tobt: boolean; leben: number; weg: number; burg: number; aus: boolean; dinge: Ding[]; naechst: number; a: number; /** Der Zweite Atem ist verbraucht */ glut?: boolean }
 
 // ---------- Rabeas Züge auf dem Festland ----------
 export interface Zug { art: 'ueberfall' | 'schanze' | 'rabe'; p: number; bis: number; kraft: number; x: number; y: number }

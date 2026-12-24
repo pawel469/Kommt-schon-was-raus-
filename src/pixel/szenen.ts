@@ -6,7 +6,7 @@ import { INSELN } from './reich.ts';
 import { ERFOLGE } from './erfolge.ts';
 import { PAARE, schatzZahl } from './trophaeen.ts';
 import { zufall } from './karte.ts';
-import { Maler, eiche, grenzbild, hausbild, leinwand, leutebild, schein, schiffbild, tanne, ton, url, zeichen } from './bilder.ts';
+import { Maler, eiche, grenzbild, hausbild, kleinzeichen, leinwand, leutebild, schein, schiffbild, tanne, ton, url, zeichen } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { gastVon } from './gast.ts';
 import { drachenbild } from './unheilbild.ts';
@@ -120,7 +120,7 @@ const BUEHNE: Record<Reiter, (g: G, s: Spiel, t: number, farbe: string, d: numbe
     const w = Math.sin(t * 0.7) * 1.2; for (let i = 0; i < 8; i++) for (let q = 0; q < 8; q++) r(g, 100 + Math.cos(w + i * 0.785) * q, y - 5 + Math.sin(w + i * 0.785) * q, 1, 1, q > 4 && q < 7 ? '#e0a860' : '#5f3626'); r(g, 99, y - 6, 3, 3, farbe);
   },
   kontor(g, s, t) { // Regal voller Waren, die Waage pendelt, Münzen klimpern
-    r(g, 0, 0, B, H, '#6a4438'); const da = (Object.keys(s.z.w) as Ware[]).filter((w) => s.z.w[w] > 0); [16, 31].forEach((y, k) => { for (let i = 0; i < 5; i++) { const w = da[(i + k * 5) % Math.max(1, da.length)]; if (w && (k || i > 3 || i < 1)) g.drawImage(zeichen(w), 33 + i * 16, y - 13); } r(g, 30, y, B, 2, '#a5703f'); r(g, 30, y + 2, B, 1, '#2a1b26'); });
+    r(g, 0, 0, B, H, '#6a4438'); const da = (Object.keys(s.z.w) as Ware[]).filter((w) => s.z.w[w] > 0); [16, 31].forEach((y, k) => { for (let i = 0; i < 5; i++) { const w = da[(i + k * 5) % Math.max(1, da.length)]; if (w && (k || i > 3 || i < 1)) g.drawImage(kleinzeichen(w), 35 + i * 16, y - 10); } r(g, 30, y, B, 2, '#a5703f'); r(g, 30, y + 2, B, 1, '#2a1b26'); });
     holz(g, 34, 10, '#94603f'); const a = Math.sin(t * 1.5) * 2; r(g, 68, 22, 2, 15, '#c9962c'); r(g, 64, 36, 10, 2, '#a5742c'); for (let x = -10; x <= 10; x++) r(g, 69 + x, 22 + (x / 10) * a, 1, 1, '#ffe38a'); for (const k of [-1, 1]) { const y = 23 + k * a; r(g, 69 + k * 10, y, 1, 5, '#c9962c'); r(g, 65 + k * 10, y + 5, 9, 2, '#f0bc3c'); r(g, 67 + k * 10, y + 2, 5, 3, k > 0 ? '#ffd048' : '#c8c0b8'); }
     const q = (t % 4) / 0.6; for (let i = 0; i < 4; i++) r(g, 98, 35 - i * 2, 7, 2, i % 2 ? '#ffd048' : '#e0a030'); if (q < 1) r(g, 98, 8 + q * 19, 7, 2, '#fff2a8'); kerze(g, 88, 36, t);
   },
@@ -193,6 +193,6 @@ export const reiterbild = (id: Reiter): string => { const k = 'reiter' + id; let
   c = m.rand().c; gemerkt.set(k, c); } return `<img src="${url(c)}" alt="">`; };
 export const kundenbild = (name: string): string => `<img class="kopf" src="${url(kunde(name))}" alt="">`;
 /** Eine Ware steht für das, was gemeint ist */
-const SINN: Record<string, Parameters<typeof zeichen>[0]> = { klinge: 'eisen', turm: 'staerke', wall: 'stein', segen: 'kristall', vorrat: 'holz', hand: 'leute', bau: 'ziegel', karte: 'land', schlaf: 'kohle', hirsch: 'gold', leute: 'leute', zunft: 'staerke', ruf: 'muenze', bote: 'leute', marsch: 'land', tafel: 'brett', schreiber: 'tuch', glanz: 'schmuck', schiff: 'brett', segel: 'tuch', lotse: 'leute', fracht: 'ziegel', kran: 'stahl', stein: 'grenzstein', buch: 'tuch' };
-export const sinnbild = (id: string, ersatz: Parameters<typeof zeichen>[0] = 'grenzstein'): string => `<img src="${url(zeichen(SINN[id] ?? ersatz))}" alt="">`;
-export const ideenbild = (mal?: Partial<Record<Typ, number>>): string => { const t = mal && (Object.keys(mal)[0] as Typ | undefined), w = t && Object.keys(DEF[t].raus ?? {})[0]; return `<img src="${url(zeichen((w as Ware) ?? 'leute'))}" alt="">`; };
+const SINN: Record<string, Parameters<typeof zeichen>[0]> = { klinge: 'eisen', turm: 'staerke', wall: 'stein', segen: 'kristall', vorrat: 'holz', hand: 'leute', bau: 'ziegel', karte: 'land', schlaf: 'kohle', hirsch: 'gold', leute: 'leute', zunft: 'staerke', ruf: 'muenze', bote: 'leute', marsch: 'land', tafel: 'brett', schreiber: 'tuch', glanz: 'schmuck', schiff: 'brett', segel: 'tuch', lotse: 'leute', fracht: 'ziegel', kran: 'stahl', stein: 'grenzstein', buch: 'tuch', trost: 'grenzstein', glut: 'kohle', wissen: 'glas', gabel: 'land', haus: 'brett', preis: 'muenze', stufe: 'eisen', ruhm: 'grenzstein', krone: 'schmuck', korn: 'korn' };
+export const sinnbild = (id: string, ersatz: Parameters<typeof zeichen>[0] = 'grenzstein'): string => `<img class="zeichen" src="${url(zeichen(SINN[id] ?? ersatz))}" alt="">`;
+export const ideenbild = (mal?: Partial<Record<Typ, number>>): string => { const t = mal && (Object.keys(mal)[0] as Typ | undefined), w = t && Object.keys(DEF[t].raus ?? {})[0]; return `<img class="zeichen" src="${url(zeichen((w as Ware) ?? 'leute'))}" alt="">`; };

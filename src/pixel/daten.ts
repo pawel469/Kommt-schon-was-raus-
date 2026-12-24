@@ -57,7 +57,9 @@ export const wuchs = (st: number): number => WUCHS.filter((n) => st >= n).length
 export const nacht = (zeit: number): number => { const t = (zeit + 10) % 120; return t < 78 ? 0 : t < 88 ? (t - 78) / 10 : t < 110 ? 1 : (120 - t) / 10; };
 export const JAHR = 240, WINTER = 180; // Sekunden; danach ist Winter
 
-export interface Forschung { id: string; name: string; text: string; kosten: Menge; nach?: string; ab?: Typ; mal?: Partial<Record<Typ, number>>; hand?: number; alles?: number }
+export interface Forschung { id: string; name: string; text: string; kosten: Menge; nach?: string; ab?: Typ; mal?: Partial<Record<Typ, number>>; hand?: number; alles?: number;
+  /** Weggabelung: Von zwei Ideen mit derselben Gabel kann man je Insel nur eine lernen */ gabel?: number;
+  /** Faktoren auf Preise, Leute und Kampf */ neu?: number; stufe?: number; land?: number; idee?: number; leute?: number; hieb?: number; burg?: number }
 export const FORSCHUNG: Forschung[] = [
   { id: 'axt', name: 'Scharfe Äxte', text: 'Holzfäller doppelt so schnell', kosten: { holz: 240, stein: 120 }, mal: { holzfaeller: 2 } },
   { id: 'hand1', name: 'Feste Handschuhe', text: 'Von Hand sammelst du das Dreifache', kosten: { holz: 90 }, hand: 3 },
@@ -93,6 +95,17 @@ export const FORSCHUNG: Forschung[] = [
   { id: 'werkzeug', name: 'Stahlwerkzeug', text: 'Alles arbeitet doppelt so schnell', kosten: { stahl: 8000, brett: 3000000 }, ab: 'stahlwerk', alles: 2 },
   { id: 'schliff', name: 'Feiner Schliff', text: 'Kristallhütten dreimal so schnell', kosten: { muenze: 100000, kristall: 700 }, ab: 'kristallhuette', mal: { kristallhuette: 3 } },
   { id: 'linse', name: 'Kristalllinsen', text: 'Alles arbeitet doppelt so schnell', kosten: { kristall: 9000, glas: 50000 }, ab: 'kristallhuette', alles: 2 },
+  { id: 'schreibstube', name: 'Schreibstube', text: 'Alle weiteren Ideen kosten ein Sechstel weniger', kosten: { holz: 1500, stein: 700 }, nach: 'hand1', idee: 5 / 6 },
+  { id: 'bautrupp', name: 'Bautrupp', text: 'Neue Gebäude kosten ein Viertel weniger', kosten: { holz: 1200, stein: 700 }, nach: 'axt', gabel: 1, neu: 0.75 },
+  { id: 'werkbank', name: 'Werkbänke', text: 'Aufwerten kostet ein Achtel weniger', kosten: { holz: 1200, stein: 700 }, nach: 'axt', gabel: 1, stufe: 0.875 },
+  { id: 'familien', name: 'Große Familien', text: 'Ein Viertel mehr Leute', kosten: { brett: 9000, muenze: 3500 }, nach: 'waage', gabel: 2, leute: 1.25 },
+  { id: 'feldmesser', name: 'Feldmesser', text: 'Neues Land kostet ein Drittel weniger', kosten: { brett: 9000, muenze: 3500 }, nach: 'waage', gabel: 2, land: 2 / 3 },
+  { id: 'ochsen', name: 'Ochsenkarren', text: 'Alles arbeitet ein Viertel schneller', kosten: { korn: 60000, muenze: 40000 }, nach: 'karren', alles: 1.25 },
+  { id: 'meisterbrief', name: 'Meisterbriefe', text: 'Sägewerke, Backhäuser und Schmelzen doppelt so schnell', kosten: { muenze: 900000, eisen: 60000 }, nach: 'strassen', gabel: 3, mal: { saegewerk: 2, backhaus: 2, schmelze: 2 } },
+  { id: 'boeden', name: 'Fette Böden', text: 'Holzfäller, Höfe und Fischer doppelt so schnell', kosten: { muenze: 900000, eisen: 60000 }, nach: 'strassen', gabel: 3, mal: { holzfaeller: 2, hof: 2, fischer: 2 } },
+  { id: 'jahrmarkt', name: 'Jahrmarkt', text: 'Märkte doppelt so einträglich', kosten: { muenze: 9000000, brett: 20000000 }, nach: 'gilde', mal: { markt: 2 } },
+  { id: 'speere', name: 'Lange Speere', text: 'Deine Schläge im Kampf sind ein Viertel stärker', kosten: { muenze: 3000000, eisen: 200000 }, nach: 'drill', gabel: 4, hieb: 1.25 },
+  { id: 'graben', name: 'Tiefe Gräben', text: 'Die Burg hält ein Viertel mehr aus', kosten: { muenze: 3000000, eisen: 200000 }, nach: 'drill', gabel: 4, burg: 1.25 },
 ];
 
 /** Bauabschnitte des Grenzmals; jeder macht alles anderthalbmal so schnell */
@@ -109,19 +122,29 @@ export const BURG: Menge[] = [
 
 /** Auf dem fertigen Grenzmal brennt das Leuchtfeuer, seine Stufen enden nie */
 export const FEUER_ANTEIL = 0.4, FEUER_WACHS = 5, FEUER_PLUS = 0.25, FEUER_STEIN = 0.1;
-export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number }
+/** nach: diese Gabe muss vorher so viele Stufen haben */
+export interface Erbe { id: string; name: string; text: string; preis: number; wachs: number; max: number; nach?: [string, number] }
 export const ERBE: Erbe[] = [
   { id: 'klinge', name: 'Scharfe Klingen', text: 'Jeder deiner Schläge trifft Naturwesen je Stufe um 60 % härter', preis: 1, wachs: 1.6, max: 40 },
-  { id: 'turm', name: 'Bogenschützen', text: 'Schießen von allein auf Naturwesen, je Stufe mehr und besser', preis: 2, wachs: 1.6, max: 40 },
+  { id: 'turm', name: 'Bogenschützen', text: 'Schießen von allein auf Naturwesen, je Stufe mehr und besser', preis: 2, wachs: 1.6, max: 40, nach: ['klinge', 1] },
   { id: 'wall', name: 'Dicke Mauern', text: 'Die Burg hält je Stufe um 40 % mehr aus', preis: 1, wachs: 1.6, max: 40 },
   { id: 'segen', name: 'Alter Segen', text: 'Alles arbeitet je Stufe 30 % schneller', preis: 1, wachs: 1.45, max: 99 },
   { id: 'vorrat', name: 'Volle Karren', text: 'Du startest mit Holz und Stein, jede Stufe viermal so viel', preis: 1, wachs: 2, max: 6 },
   { id: 'hand', name: 'Goldene Hände', text: 'Von Hand sammelst du je Stufe das Dreifache', preis: 2, wachs: 2.2, max: 8 },
-  { id: 'bau', name: 'Baumeister', text: 'Wertet Gebäude von allein auf (abschaltbar)', preis: 4, wachs: 1, max: 1 },
-  { id: 'karte', name: 'Kartenleser', text: 'Neues Land kostet je Stufe 20 % weniger', preis: 2, wachs: 1.9, max: 5 },
-  { id: 'schlaf', name: 'Nachtwache', text: 'Deine Leute arbeiten je Stufe vier Stunden länger ohne dich', preis: 2, wachs: 1.8, max: 5 },
-  { id: 'hirsch', name: 'Hirschfährte', text: 'Der goldene Hirsch kommt öfter und bringt mehr', preis: 3, wachs: 2, max: 4 },
+  { id: 'bau', name: 'Baumeister', text: 'Wertet Gebäude von allein auf (abschaltbar)', preis: 4, wachs: 1, max: 1, nach: ['vorrat', 1] },
+  { id: 'karte', name: 'Kartenleser', text: 'Neues Land kostet je Stufe 20 % weniger', preis: 2, wachs: 1.9, max: 5, nach: ['vorrat', 1] },
+  { id: 'schlaf', name: 'Nachtwache', text: 'Deine Leute arbeiten je Stufe vier Stunden länger ohne dich', preis: 2, wachs: 1.8, max: 5, nach: ['segen', 1] },
+  { id: 'hirsch', name: 'Hirschfährte', text: 'Der goldene Hirsch kommt öfter und bringt mehr', preis: 3, wachs: 2, max: 4, nach: ['hand', 1] },
   { id: 'leute', name: 'Guter Ruf', text: 'Je Stufe ziehen von Beginn an fünf Leute mehr mit', preis: 2, wachs: 1.7, max: 10 },
+  { id: 'trost', name: 'Kein Weg umsonst', text: 'Niederlagen bringen je Stufe ein Viertel mehr Grenzsteine', preis: 3, wachs: 2.2, max: 4, nach: ['klinge', 2] },
+  { id: 'glut', name: 'Zweiter Atem', text: 'Einmal je Kampf steht die gefallene Burg halb wieder auf', preis: 40, wachs: 1, max: 1, nach: ['wall', 4] },
+  { id: 'wissen', name: 'Altes Wissen', text: 'Ideen kosten je Stufe 10 % weniger', preis: 3, wachs: 2.2, max: 5, nach: ['segen', 2] },
+  { id: 'gabel', name: 'Beide Wege', text: 'An jeder Weggabelung im Baum des Wissens darfst du beide Seiten lernen', preis: 80, wachs: 1, max: 1, nach: ['wissen', 3] },
+  { id: 'haus', name: 'Erste Hütten', text: 'Zu Beginn steht schon ein Holzfäller, dann ein Steinbruch, dann ein Wohnhaus', preis: 4, wachs: 2, max: 3, nach: ['bau', 1] },
+  { id: 'preis', name: 'Gute Pläne', text: 'Neue Gebäude kosten je Stufe 6 % weniger', preis: 5, wachs: 2.2, max: 5, nach: ['leute', 1] },
+  { id: 'stufe', name: 'Ruhige Hand', text: 'Aufwerten kostet je Stufe 4 % weniger', preis: 8, wachs: 2.4, max: 5, nach: ['preis', 2] },
+  { id: 'ruhm', name: 'Weiter Blick', text: 'Ein neuer Anfang bringt je Stufe 6 % mehr Grenzsteine', preis: 10, wachs: 2.2, max: 8, nach: ['karte', 2] },
+  { id: 'krone', name: 'Lichterkrone', text: 'Alles arbeitet doppelt so schnell', preis: 5000, wachs: 1, max: 1, nach: ['segen', 15] },
 ];
 
 export interface Stamm { id: string; name: string; text: string; farbe: string; dunkel: string; mal: Partial<Record<Typ, number>>; hand?: number }

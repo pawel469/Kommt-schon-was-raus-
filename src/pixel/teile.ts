@@ -6,9 +6,14 @@ import { siegelbild, sternbild } from './fernbilder.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 
-export const bild = (w: Parameters<typeof zeichen>[0]): string => `<img src="${url(zeichen(w))}" alt="${w in WNAME ? WNAME[w as Ware] : ''}">`;
-export const perle = (): string => `<img src="${url(perlbild())}" alt="Perlen">`;
-export const siegel = (): string => `<img src="${url(siegelbild())}" alt="Siegel">`;
+export const bild = (w: Parameters<typeof zeichen>[0]): string => `<img class="zeichen" src="${url(zeichen(w))}" alt="${w in WNAME ? WNAME[w as Ware] : ''}">`;
+/** Warenzeichen sind 16 Punkte breit. Damit alle Punkte gleich groß bleiben, rechnet --z1 (klein) und --z2 (groß) auf ganze Bildschirmpunkte je Zeichenpunkt, auch bei Browserzoom und „Große Schrift“ */
+export function rasterZeichen(): void {
+  const e = document.body, k = (parseFloat(getComputedStyle(e).getPropertyValue('--mal')) || 1) * (devicePixelRatio || 1), setze = (n: string, m: number): void => e.style.setProperty(n, `${(16 * Math.max(1, m)) / k}px`);
+  setze('--z1', Math.floor(k + 0.65)); setze('--z2', Math.ceil(2 * k - 0.5));
+}
+export const perle = (): string => `<img class="zeichen" src="${url(perlbild())}" alt="Perlen">`;
+export const siegel = (): string => `<img class="zeichen" src="${url(siegelbild())}" alt="Siegel">`;
 export const stern = (da: boolean): string => `<img src="${url(sternbild(da))}" alt="${da ? 'Stern' : 'Noch kein Stern'}">`;
 export const preis = (s: Spiel, m: Menge): string => Object.entries(m).map(([w, n]) => `<span class="preis${s.z.w[w as Ware] >= n ? '' : ' fehlt'}">${bild(w as Ware)}${kurz(n)}</span>`).join('');
 export const balken = (v: number): string => `<div class="balken"><i style="width:${Math.floor(Math.min(1, v) * 100)}%"></i></div>`;

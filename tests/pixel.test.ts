@@ -5,6 +5,7 @@ import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { fehlt, sage, setzeTafel, stelleSprache, wunschSprache } from '../src/pixel/sprache.ts'; import { EN } from '../src/pixel/texte/en.ts'; import { ES } from '../src/pixel/texte/es.ts'; import { FR } from '../src/pixel/texte/fr.ts';
 import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, WUCHS } from '../src/pixel/daten.ts';
+import { ideenZahl } from '../src/pixel/baumtafel.ts'; import { ERINNERUNG, WISSENSBAUM } from '../src/pixel/baumplan.ts'; import { neuerSchwung, schwinge, schwungZeit, waehleGeschenk } from '../src/pixel/fest.ts';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, STAEMME, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
 import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
@@ -61,11 +62,11 @@ test('Zeit ohne Spieler zählt, aber nur bis zur Grenze', () => {
 test('Neuanfang behält Steine und Erbe, nimmt den Rest', () => {
   const s = reich(); pflanze(s); assert.ok(s.z.ruhm < 1e6 || s.ertrag() > 0); s.z.ruhm = 1e9; const n = s.ertrag(); assert.ok(n >= 5); s.z.mal = GRENZMAL.length; assert.ok(s.ertrag() >= 2 * n); s.z.mal = 0; assert.equal(s.neuanfang(1, 77), null);
   assert.equal(s.z.steine, n); assert.equal(s.z.haeuser.length, 0); assert.equal(s.z.lauf, 2); assert.equal(s.z.stamm, 1); assert.equal(s.kaufeErbe('segen'), null); assert.equal(s.z.steine, n - 1); assert.ok(s.neuanfang(1), 'ohne Ruhm kein zweites Mal');
-  s.z.steine = 1e9; for (const e of ERBE) for (let i = 0; i < Math.min(e.max, 12); i++) assert.equal(s.kaufeErbe(e.id), null); s.z.ruhm = 1e9; s.neuanfang(0, 78); assert.ok(s.z.w.holz > 1000 && s.leute() > 5);
+  s.z.steine = 1e9; s.z.rast = true; for (const e of ERBE) for (let i = 0; i < Math.min(e.max, e.id === 'segen' ? 15 : 12); i++) assert.equal(s.kaufeErbe(e.id), null); s.z.ruhm = 1e9; s.neuanfang(0, 78); assert.ok(s.z.w.holz > 1000 && s.leute() > 5);
 });
 test('Ziele und Forschung hängen an Dingen, die es gibt', () => {
   const ids = new Set(FORSCHUNG.map((f) => f.id)); assert.equal(ids.size, FORSCHUNG.length); for (const f of FORSCHUNG) if (f.nach) assert.ok(ids.has(f.nach)); for (const z of ZIELE) if (z.wenn.a === 'bau') assert.ok(z.wenn.t in DEF);
-  const s = reich(); pflanze(s); let n = 0; while (n < 99) { const f = FORSCHUNG.find((q) => s.forschbar(q.id)); if (!f) break; assert.equal(s.erforsche(f.id), null); for (const w of WAREN) s.z.w[w as Ware] = 1e12; n++; } assert.equal(n, FORSCHUNG.length);
+  const s = reich(); pflanze(s); let n = 0; while (n < 99) { const f = FORSCHUNG.find((q) => s.forschbar(q.id)); if (!f) break; assert.equal(s.erforsche(f.id), null); for (const w of WAREN) s.z.w[w as Ware] = 1e12; n++; } assert.equal(n, ideenZahl(s)); assert.ok(n < FORSCHUNG.length); s.z.erbe.gabel = 1; while (true) { const f = FORSCHUNG.find((q) => s.forschbar(q.id)); if (!f) break; assert.equal(s.erforsche(f.id), null); for (const w of WAREN) s.z.w[w as Ware] = 1e12; } assert.equal(s.z.forsch.length, FORSCHUNG.length);
 });
 test('Erfolge zählen einmal, bleiben beim Neuanfang und machen schneller', () => {
   assert.equal(new Set(ERFOLGE.map((e) => e.id)).size, ERFOLGE.length); const s = reich(); pflanze(s); const k = s.global(); for (let i = 0; i < 40; i++) s.sekunde();
@@ -300,7 +301,7 @@ test('Naturwesen: versperren den Weg, ohne Wehr verliert man die Insel, mit Wehr
   for (let i = 0; i < 300; i++) s.schritt(1); assert.equal(s.z.kampf!.tobt, false, 'greift nie von allein an'); assert.equal(s.stelleDich(), null); assert.ok(s.neuanfang(0)); for (let t = 0; t < 70 && s.z.kampf; t++) { s.schritt(1); s.schlage(4); } assert.equal(s.z.wacht, 1); assert.equal(s.z.steine, 1); assert.equal(s.kaufeLand(41), null);
   s.z.ziel = 15; s.sekunde(); assert.equal(s.z.kampf!.nr, 1); assert.ok(s.aussicht() < 0.7); s.stelleDich(); for (let t = 0; t < 200 && !s.z.kampf?.aus; t++) { s.schritt(1); s.schlage(4); } assert.ok(s.z.kampf!.aus); const zeit = s.z.zeit, trost = s.trost(); assert.ok(trost >= 4); s.schritt(5); assert.equal(s.z.zeit, zeit, 'nach dem Fall steht alles still');
   const t = lade(s.speichere())!; assert.ok(t.z.kampf!.aus); assert.equal(t.nochmal(), null); assert.equal(t.z.kampf, null); assert.equal(t.z.wacht, 0); assert.equal(t.z.saat, 2); assert.equal(t.z.steine, 1 + trost); assert.equal(t.z.land.length, 1); assert.equal(t.wegFrei(), false); assert.equal(t.reichOffen(), false);
-  t.z.steine = 1e6; const k = t.global(); for (const id of ['klinge', 'turm', 'wall']) for (let i = 0; i < 7; i++) assert.equal(t.kaufeErbe(id), null); assert.ok(t.global() > k * 2); t.z.ziel = 30; t.z.mal = 1; for (let i = 0; i < 4; i++) { t.sekunde(); assert.equal(t.z.kampf!.nr, i); assert.ok(t.aussicht() > 1); t.stelleDich(); for (let j = 0; j < 400 && t.z.kampf; j++) { t.schritt(1); t.schlage(4); } assert.equal(t.z.kampf, null); }
+  t.z.steine = 1e6; t.z.rast = true; const k = t.global(); for (const id of ['klinge', 'turm', 'wall']) for (let i = 0; i < 7; i++) assert.equal(t.kaufeErbe(id), null); assert.ok(t.global() > k * 2); t.z.ziel = 30; t.z.mal = 1; for (let i = 0; i < 4; i++) { t.sekunde(); assert.equal(t.z.kampf!.nr, i); assert.ok(t.aussicht() > 1); t.stelleDich(); for (let j = 0; j < 400 && t.z.kampf; j++) { t.schritt(1); t.schlage(4); } assert.equal(t.z.kampf, null); }
   assert.ok(t.wegFrei()); assert.ok(t.reichOffen()); t.sekunde(); assert.equal(t.z.kampf, null); const alt = JSON.parse(t.speichere()); for (const f of ['kampf', 'wacht', 'wegfrei']) delete alt[f]; assert.ok(lade(JSON.stringify(alt))!.wegFrei(), 'alte Spielstände behalten ihren Fortschritt');
 });
 /** Spielt einen Kampf mit vier Klicks je Sekunde. abwehr: klickt Angriffe weg; gibt zurück, ob die Burg steht */
@@ -478,4 +479,23 @@ test('Gefährten bleiben beim Neuanfang und beim Laden, alte und kaputte Stände
   s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 3), null); assert.deepEqual(s.z.freunde.da.map((f) => [f.id, f.kap, f.ort]), [['alwin', 2, ''], ['lorenz', 3, 'burg']]); for (const w of WAREN) s.z.w[w] = 1e9; const o = s.besterPlatz('holzfaeller')!; s.baue('holzfaeller', o.x, o.y); s.sekunde(); assert.equal(s.z.freunde.da[0]!.ort, String(s.z.haeuser[0]!.id), 'geht von selbst ins passende Haus');
   const alt = JSON.parse(s.speichere()); delete alt.freunde; assert.deepEqual(lade(JSON.stringify(alt))!.z.freunde, { da: [], neu: null, ab: 0 });
   for (const q of [null, 7, { da: 'x' }, { da: [null, { id: 'nix' }, { id: 'alwin', kap: 99, ort: '777', bitte: 3 }, { id: 'alwin' }, { id: 'eira', kap: 'x', ort: 'burg' }, { id: 'ingrun', ort: 'burg' }], neu: { id: 'jorinde', bitte: { w: 'quatsch', n: 5 } }, ab: 'x' }]) { const u = lade(JSON.stringify({ ...alt, freunde: q }))!; assert.ok(u.global() > 0); for (let i = 0; i < 5; i++) { u.schritt(1); u.sekunde(); } assert.ok(u.z.freunde.da.every((f) => f.kap >= 0 && f.kap <= 3)); assert.ok(Number.isFinite(u.global())); }
+});
+
+test('Erinnerungsbaum: nur zwischen zwei Läufen, Zweige wachsen der Reihe nach', () => {
+  const s = new Spiel(neuerStand(5)); s.z.steine = 1e6; assert.ok(s.kaufeErbe('segen')); assert.equal(s.z.erbe.segen, undefined); s.z.ruhm = 1e9; s.z.haeuser = []; assert.equal(s.neuanfang(0, 6), null); assert.ok(s.z.rast); assert.equal(s.z.rueck!.gegen, -1); assert.equal(s.holeNach(9999).sek, 0);
+  assert.ok(s.kaufeErbe('turm')); for (const id of ['klinge', 'turm', 'vorrat', 'bau', 'haus', 'haus', 'haus']) assert.equal(s.kaufeErbe(id), null); assert.equal(s.z.w.holz, 0); s.brichAuf(); assert.equal(s.z.rast, false); assert.equal(s.z.w.holz, 200); assert.deepEqual(s.z.haeuser.map((h) => h.typ), ['holzfaeller', 'steinbruch', 'haus']); assert.ok(s.kaufeErbe('segen')); s.brichAuf(); assert.equal(s.z.haeuser.length, 3);
+  const a = new Spiel(neuerStand(5)); a.z.rast = true; a.schritt(0.1); assert.equal(a.z.rast, false, 'wer weiterspielt, ist aufgebrochen');
+  for (const e of ERBE) { assert.ok(ERINNERUNG[e.id]); if (e.nach) { const v = ERBE.find((q) => q.id === e.nach![0])!; assert.ok(v.max >= e.nach[1]); assert.equal(ERINNERUNG[e.id]!.an, v.id); } } for (const f of FORSCHUNG) assert.ok(WISSENSBAUM[f.id]);
+  const g = new Spiel(neuerStand(5)); g.z.ziel = 9; g.sekunde(); assert.equal(g.stelleDich(), null); g.z.erbe.glut = 1; g.z.kampf!.burg = 0; g.schritt(0.1); assert.ok(!g.z.kampf!.aus && g.z.kampf!.burg > 0, 'Zweiter Atem'); g.z.kampf!.burg = 0; g.schritt(0.1); assert.ok(g.z.kampf!.aus);
+});
+test('Weggabelung: je Insel nur eine Seite', () => {
+  const s = new Spiel(neuerStand(5)); s.z.forsch = ['axt']; for (const w of WAREN) s.z.w[w] = 1e9; assert.ok(s.forschbar('bautrupp') && s.forschbar('werkbank')); const p = s.preis('haus').holz!; assert.equal(s.erforsche('bautrupp'), null); assert.ok(s.preis('haus').holz! < p); assert.ok(s.verwehrt('werkbank')); assert.ok(s.erforsche('werkbank')); s.z.erbe.gabel = 1; assert.equal(s.erforsche('werkbank'), null);
+});
+test('Dorffest: drei verschiedene Geschenke, eins gilt für den Lauf', () => {
+  const s = new Spiel(neuerStand(9)); s.z.ziel = 8; s.z.haeuser.push({ id: 1, typ: 'holzfaeller', x: 46, y: 50, st: 11 }); s.sekunde(); assert.equal(s.z.fest.wahl.length, 0); s.z.haeuser[0]!.st = 12; s.sekunde(); assert.equal(new Set(s.z.fest.wahl).size, 3); assert.equal(lade(s.speichere())!.z.fest.wahl.length, 3); assert.equal(waehleGeschenk(s, 'gibtsnicht'), null);
+  s.z.fest.wahl = ['zuenfte', 'saegen', 'wunder']; const k = s.typKraft('holzfaeller'); assert.equal(waehleGeschenk(s, 'saegen')!.length, 1); assert.ok(Math.abs(s.typKraft('holzfaeller') / k - 1.6) < 1e-9); assert.equal(s.z.fest.n, 1); s.z.haeuser[0]!.st = 99; s.sekunde(); assert.equal(s.z.fest.wahl.length, 0, 'erst eine Pause'); s.z.fest.wahl = ['wunder']; assert.equal(waehleGeschenk(s, 'wunder')!.length, 3); s.z.ruhm = 1e9; s.neuanfang(0, 3); assert.equal(s.z.fest.n, 0);
+  for (let n = 0; n < 200; n++) { const q = new Spiel(neuerStand(n)); q.z.ziel = 8; q.z.fest.n = n % 9; q.z.haeuser.push({ id: 1, typ: 'holzfaeller', x: 46, y: 50, st: 99999 }); q.sekunde(); assert.equal(new Set(q.z.fest.wahl).size, 3); }
+});
+test('Schwung wächst beim Sammeln, bricht aus und klingt ab', () => {
+  const s = new Spiel(neuerStand(3)), w = neuerSchwung(); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 20; i++) schwinge(s, w, 0.9); assert.equal(schwinge(s, w, 0.9).mal, 1.5); let r = 0; for (let i = 0; i < 40; i++) if (schwinge(s, w, 0.9).rausch) r++; assert.equal(r, 1); assert.equal(schwinge(s, w, 0.9).mal, 3); assert.equal(schwinge(s, w, 0.01).mal, 24); schwungZeit(w, 9); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 9; i++) schwungZeit(w, 1); assert.equal(w.v, 0);
 });
