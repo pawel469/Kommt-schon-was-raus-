@@ -15,6 +15,7 @@ import type { Haus, Spiel } from './regeln.ts';
 import { OHNE_WINTER, kurz } from './regeln.ts';
 import { FARBEN, gewaechs, wahrzeichen } from './fernbilder.ts';
 import { legeFreunde } from './gefaehrtenbild.ts';
+import { Leben } from './leben.ts';
 import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { gastVon } from './gast.ts';
 import { TAKT, hausstellen, phase, variante } from './hausbilder.ts';
@@ -214,7 +215,7 @@ export class Bildwelt {
     }
     if (d.raus) f.was = Object.keys(d.raus)[0] as Ware;
     if (h.typ === 'traeger' && this.s.z.haeuser.length > 1) { const q = this.s.z.haeuser[(Math.random() * this.s.z.haeuser.length) | 0]!; if (Math.hypot(q.x - h.x, q.y - h.y) < 9 && this.trocken(f.x, f.y, (q.x + 1) * F, (q.y + 2) * F + 3)) { f.zx = (q.x + 1) * F; f.zy = (q.y + 2) * F + 3; const w = Object.keys(DEF[q.typ].raus ?? {})[0] as Ware | undefined; f.was = w ?? null; return; } }
-    f.zx = 45 * F + (Math.random() - 0.5) * 24; f.zy = 47 * F + Math.random() * 8; if (this.trocken(f.x, f.y, f.zx, f.zy)) return;
+    f.zx = 45 * F + (Math.random() - 0.5) * 84; f.zy = 46.5 * F + Math.random() * 30; if (this.trocken(f.x, f.y, f.zx, f.zy)) return;
     // Wasser liegt dazwischen: lieber in der Nähe bleiben
     for (let v = 0; v < 12; v++) { const x = (h.x - 5 + Math.random() * 12) * F, y = (h.y - 3 + Math.random() * 10) * F, a = Math.floor(x / F), b = Math.floor(y / F); if (this.s.mein(a, b) && !this.s.hausAuf(a, b) && this.trocken(f.x, f.y, x, y)) { f.zx = x; f.zy = y; return; } } tuer();
   }
@@ -245,6 +246,7 @@ export class Bildwelt {
     const ax = Math.max(0, Math.floor(x0 / F) - 1), ex = Math.min(B - 1, Math.floor((x0 + lb) / F) + 1), ay = Math.max(0, Math.floor(y0 / F) - 1), ey = Math.min(B - 1, Math.floor((y0 + lh) / F) + 3);
     // Glitzern auf dem Wasser
     if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = GLITZER[y * B + x]!, t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = fa ? fa.glanz : s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } }
+    const le = this.leben; le.schritt(s, dt, this.t, zeit, this.pfad, s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0, this.nass, this.maus.da ? this.welt(this.maus.x, this.maus.y) : null, !!this.bau); le.boden(g, winter, x0, y0, lb, lh);
     maleDeiche(g, s, winter, x0, y0, lb, lh);
     // alles Aufrechte nach Reihen ordnen
     const reihen = this.reihen; while (reihen.length < ey - ay + 4) reihen.push([]); reihen.length = ey - ay + 4; for (const r of reihen) r.length = 0; const leg = (y: number, f: () => void): void => { reihen[Math.max(0, Math.min(reihen.length - 1, Math.floor(y) - ay))]!.push(f); };
@@ -281,8 +283,8 @@ export class Bildwelt {
     for (const f of this.leute) {
       if (f.ruhe > 0) { f.ruhe -= dt; if (f.ruhe <= 0) this.ziel(f); } else { const dx = f.zx - f.x, dy = f.zy - f.y, l = Math.hypot(dx, dy); if (l < v + 0.5) { f.ruhe = f.stufe ? 1.2 + Math.random() * 2 : 0.5 + Math.random(); if (f.stufe && DEF[f.haus.typ].lage && !f.was && Math.random() < 0.8) this.spritz(f.x, f.y - 6, DEF[f.haus.typ].lage === 'wald' ? ['#c98d52', '#7cc850'] : DEF[f.haus.typ].lage === 'wasser' ? ['#bdf0fa', '#ffffff'] : DEF[f.haus.typ].lage === 'wiese' ? ['#ffd95c', '#a8762c'] : ['#dcd8cc', '#8f8790'], 4, 0.6); } else { f.x += (dx / l) * v; f.y += (dy / l) * v; f.links = dx < 0; f.ph += dt * 7; } }
       if (f.x < x0 - 10 || f.x > x0 + lb + 10 || f.y < y0 - 5 || f.y > y0 + lh + 20) continue;
-      const steht = f.ruhe > 0, b = Bi.leutebild(farbe, f.hut, f.frau, steht ? (f.stufe && !f.was ? (Math.floor(this.t * 5 + f.ph) % 2) : 0) : 1 + (Math.floor(f.ph) % 2), f.links, !!f.was && !steht);
-      leg(f.y / F, () => { this.schatten(g, f.x, f.y, 4); g.drawImage(b, Math.round(f.x) - 6, Math.round(f.y) - 16 - (this.jubel ? Math.round(Math.abs(Math.sin(this.t * 6 + f.ph)) * 5) : 0)); if (f.was && !steht) g.drawImage(Bi.kleinzeichen(f.was), Math.round(f.x) - 5, Math.round(f.y) - 25); });
+      const steht = f.ruhe > 0, b = Bi.leutebild(farbe, f.hut, f.frau, steht ? (f.stufe && !f.was ? (Math.floor(this.t * 5 + f.ph) % 2) : 0) : 1 + (Math.floor(f.ph) % 2), f.links, !!f.was && !steht, f.haus.id % 4);
+      leg(f.y / F, () => { this.schatten(g, f.x, f.y, 4); g.drawImage(b, Math.round(f.x) - 6, Math.round(f.y) - 16 - (this.jubel ? Math.round(Math.abs(Math.sin(this.t * 6 + f.ph)) * 5) : le.sprung(f))); if (f.was && !steht) g.drawImage(Bi.kleinzeichen(f.was), Math.round(f.x) - 5, Math.round(f.y) - 25); });
     }
     // Besuch wartet im Burghof, eine Fundsache liegt irgendwo und funkelt ab und zu
     const gast = z.gast, gq = gast && gastVon(gast.id); if (gast && gq) {
@@ -302,6 +304,7 @@ export class Bildwelt {
       else { const dx = q.zx - q.x, dy = q.zy - q.y, l = Math.hypot(dx, dy); if (l < 1) q.ruhe = 2 + Math.random() * 6; else { q.x += (dx / l) * dt * 9; q.y += (dy / l) * dt * 9; q.links = dx < 0; q.ph += dt * 5; } }
       const steht = q.ruhe > 0, b = Bi.viehbild(q.art, steht ? (Math.sin(this.t * 0.7 + q.ph * 2) > 0 ? 2 : 0) : Math.floor(q.ph) % 2, q.links); leg(q.y / F, () => { this.schatten(g, q.x, q.y, b.width * 0.35); g.drawImage(b, Math.round(q.x) - (b.width >> 1), Math.round(q.y) - b.height + 1); });
     }
+    le.lege(g, leg, x0, y0, lb, lh); le.gruesse(g, leg, this.leute, winter ? [] : this.vieh, farbe); for (const [x, y, f] of le.splitter.splice(0)) this.spritz(x, y, f, 4, 0.6);
     // Funde und Grenzsteine
     for (const p of rand1) { const im = hindernis(s, p); if (im) { const b = huerdenbild(im.q.id), x = (p % REIHE) * CP + CP / 2, y = ((p / REIHE) | 0) * CP + CP / 2 - 14; leg(y / F, () => g.drawImage(b, x - 40, y - 42)); } }
     for (const p of rand1) { const f = s.karte.fund[p], x = (p % REIHE) * CP + CP / 2, y = ((p / REIHE) | 0) * CP + CP / 2; if (f === 1) leg(y / F, () => g.drawImage(Bi.truhe(), x - 8, y - 12)); if (f === 2) leg(y / F, () => { g.drawImage(Bi.dorfbild(winter), x - 34, y - 36); g.drawImage(Bi.dorfbild(winter), x + 2, y - 30); }); if (f === 3) leg(y / F, () => { g.drawImage(Bi.zelt(), x - 26, y - 20); g.drawImage(Bi.zelt(), x + 2, y - 14); }); }
@@ -310,10 +313,12 @@ export class Bildwelt {
     // Rauch
     for (const h of z.haeuser) if (z.kaputt[h.id] && Math.random() < dt * 2.5) this.funken.push({ x: h.x * F + 8 + Math.random() * 16, y: h.y * F + 6, vx: 4, vy: -11, t: 2, f: Math.random() < 0.5 ? '#4a4250' : '#7a7282', schwer: false });
     for (const h of z.haeuser) { const q = Math.random(); if (q > dt * 3 || (s.last.get(h.id) ?? 1) <= 0.05) continue; const o = hausstellen(h.typ, farbe, wuchs(h.st), variante(h.typ, h.id))?.rauch; if (!o?.length) continue; const viel = QUALM.has(h.typ); if (!viel && q > dt * 1.2) continue; const [x, u] = o[(Math.random() * o.length) | 0]!; this.funken.push({ x: h.x * F - 1 + x, y: (h.y + 2) * F + 1 - u, vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: viel ? '#8a8096' : h.typ === 'badehaus' ? '#ffffff' : '#e8e4ec', schwer: false }); }
+    le.fange(this.funken, x0, y0, lb, lh);
     for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
     const finster = s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0; if (!winter && !['duenen', 'feuer'].includes(insel) && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land
       const p = z.land[i % z.land.length]!, x = (p % REIHE) * CP + 20 + zufall(i, 3, 5) * 120 + Math.sin(this.t * 0.5 + i) * 18, y = ((p / REIHE) | 0) * CP + 20 + zufall(i, 4, 5) * 120 + Math.sin(this.t * 0.8 + i * 2) * 12; g.fillStyle = ['#fff6da', '#ffd048', '#ff9fc4', '#9fd0ff'][i % 4]!; const o = Math.floor(this.t * 9 + i) % 2; g.fillRect(Math.round(x) - 1 - o, Math.round(y), 1 + o, 2); g.fillRect(Math.round(x) + 1, Math.round(y), 1 + o, 2); g.fillStyle = '#2a1b26'; g.fillRect(Math.round(x), Math.round(y), 1, 2);
     }
+    le.oben(g, x0, y0, lb, lh, !!insel);
     // Vogelschwarm mit Schatten am Boden
     this.schwarmUhr -= dt; if (this.schwarmUhr < 0 && !this.schwarm && !finster) { const l = Math.random() < 0.5; this.schwarm = { x: l ? x0 - 40 : x0 + lb + 40, y: y0 + lh * (0.2 + Math.random() * 0.6), vx: l ? 46 : -46, vy: (Math.random() - 0.5) * 14, n: 3 + ((Math.random() * 5) | 0) }; }
     const sw = this.schwarm; if (sw) { sw.x += sw.vx * dt; sw.y += sw.vy * dt; if (sw.x < x0 - 90 || sw.x > x0 + lb + 90) { this.schwarm = null; this.schwarmUhr = 14 + Math.random() * 22; } const r = sw.vx > 0 ? -1 : 1; for (let i = 0; i < sw.n; i++) { const x = Math.round(sw.x + r * Math.ceil(i / 2) * 11), y = Math.round(sw.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 8), o = Math.floor(this.t * 6 + i * 0.7) % 3; g.fillStyle = '#1a203038'; g.fillRect(x - 3, y + 34, 7, 2); g.fillStyle = '#2a1b26'; g.fillRect(x - 5, y - 1 + (o === 0 ? -2 : o === 2 ? 1 : 0), 4, 3); g.fillRect(x + 2, y - 1 + (o === 0 ? -2 : o === 2 ? 1 : 0), 4, 3); g.fillRect(x - 2, y - 1, 5, 4); g.fillStyle = '#ffffff'; g.fillRect(x - 4, y + (o === 0 ? -2 : o === 2 ? 1 : 0), 3, 1); g.fillRect(x + 2, y + (o === 0 ? -2 : o === 2 ? 1 : 0), 3, 1); g.fillRect(x - 1, y, 3, 2); } }
@@ -329,6 +334,7 @@ export class Bildwelt {
       for (let i = 0; i < 12; i++) { const r = 6 + zufall(p + 20, i, q * 4 + u0 + v0 * 2 + 90) * 8 + Math.sin(this.t + i) * 1.5, u = (p + ux) * CP + lx * (i * 14 + 3), w = (q + uy) * CP + ly * (i * 14 + 3); if (u < x0 - 18 || w < y0 - 18 || u > x0 + lb + 18 || w > y0 + lh + 18) continue; g.fillStyle = i % 3 ? '#7887b0' : '#8fa0c4'; g.beginPath(); g.ellipse(Math.round(u), Math.round(w), Math.round(r), Math.round(r * 0.8), 0, 0, 7); g.fill(); }
     }
     if (finster) this.nachts(g, finster, x0, y0, lb, lh, zeit); this.stimmung(g, z.feld ? prov(this.x / F, this.y / F) : insel, dt, x0, y0, lb, lh, bebt, s.beben() === 2);
+    le.leuchte(g, x0, y0, lb, lh); le.licht(g, x0, y0, lb, lh, this.nachtAn);
     if (winter && opt.wetter) { g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { const q = zufall(i, 1, 90), w = zufall(i, 2, 90), u = ((q * 997 + this.t * (6 + q * 8) + Math.sin(this.t + i) * 5) % lb + lb) % lb, y = (w * 991 + this.t * (18 + w * 16)) % lh; g.fillRect(x0 + (u | 0), y0 + (y | 0), i % 4 ? 1 : 2, i % 4 ? 1 : 2); } }
     this.nass += ((s.regen() && opt.wetter ? 1 : 0) - this.nass) * Math.min(1, dt * 0.8); if (this.nass > 0.03) { // Regen zieht langsam auf und ab
       g.globalAlpha = this.nass; g.fillStyle = '#28407030'; g.fillRect(x0, y0, lb, lh); g.fillStyle = '#d4ecff'; const n = Math.round((lb * lh) / 900);
@@ -361,6 +367,7 @@ export class Bildwelt {
       for (const [x, y, r, f] of festlichter(s)) licht(x, y, r, f);
       for (const [x, y] of schutzlichter(s)) licht(x, y, 26, '#ff9a4a');
       for (const [x, y] of zierlichter(s)) licht(x, y, 40, '#ffd070');
+      for (const [x, y, r, f] of this.leben.lichter()) licht(x, y, r, f);
       licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= s.malStufen()) licht(48 * F, 45 * F - 6, 46 + Math.min(12, s.z.feuer) * 6, '#ffe08a'); for (const q of this.segler) licht(q.x, q.y, 34, '#ffc46a', Math.min(1, q.t / 2, (9 - q.t) / 2));
       this.leute.forEach((p, i) => { if (i % 2 && !(p.ruhe > 0 && !p.stufe)) licht(p.x, p.y - 7, 13, '#ffb85a', 0.8); }); for (const b of this.boote) licht(b.x, b.y - 2, 20, '#ffc46a', 0.9); if (s.z.hirsch) licht(s.z.hirsch.x * F + 8, s.z.hirsch.y * F + 6, 30, '#ffe27a');
     }
@@ -392,6 +399,9 @@ export class Bildwelt {
     if (bebt) { g.fillStyle = '#ff40201c'; g.fillRect(x0, y0, lb, lh); } else if (glut) { g.fillStyle = '#ffb04012'; g.fillRect(x0, y0, lb, lh); }
   }
   private nass = 0;
+  readonly leben = new Leben();
+  /** Antippen: Tier oder Mensch hüpft; gibt das Geräusch dazu zurück */
+  tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); return this.leben.tippe(m.x, m.y, this.leute, this.zeit() === 3 ? [] : this.vieh); }
   /** Fährt gerade ein Boot im Bild? */
   bootNah(): boolean { return this.boote.some((b) => Math.abs(b.x - this.x) < 220 && Math.abs(b.y - this.y) < 130); }
   private schatten(g: CanvasRenderingContext2D, x: number, y: number, r: number): void { g.fillStyle = '#1a203040'; x = Math.round(x); y = Math.round(y); r = Math.round(r); g.fillRect(x - r + 1, y - 2, r * 2 - 1, 4); g.fillRect(x - r, y - 1, r * 2 + 1, 2); }

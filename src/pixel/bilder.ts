@@ -65,13 +65,14 @@ export const malbild = (stufe: number, farbe: string, winter: boolean): HTMLCanv
 });
 
 // ---------- Leute und Tiere ----------
-export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: number, links: boolean, traegt: boolean): HTMLCanvasElement => merke('l' + kleid + hut + frau + schritt + links + traegt, () => {
+export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: number, links: boolean, traegt: boolean, art = 0): HTMLCanvasElement => merke('l' + kleid + hut + frau + schritt + links + traegt + art, () => {
   const m = new Maler(12, 17), H = '#f4c79a', u = schritt % 2;
   if (frau) m.r(3, 12, 6, 3, '#a8764e').r(3, 14, 6, 1, '#e2d6bc').p(4 + u, 15, '#4c2b20').p(7 - u, 15, '#4c2b20');
   else if (schritt === 0) m.r(4, 12, 1, 4, '#5a4636').r(7, 12, 1, 4, '#5a4636'); else m.r(3 + (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').r(7 - (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').p(schritt === 1 ? 3 : 5, 14, '#4c2b20').p(schritt === 1 ? 8 : 6, 14, '#4c2b20').p(schritt === 1 ? 3 : 5, 15, '#4c2b20');
   m.r(3, 7, 6, 5, kleid).r(3, 7, 1, 5, ton(kleid, 1.3)).r(8, 7, 1, 5, ton(kleid, 0.7)).r(3, 11, 6, 1, '#5f3626');
+  if (art === 1) m.r(4, 8, 4, 3 + (frau ? 3 : 0), '#f4ead8').r(4, 8, 4, 1, '#d8c8a8'); else if (art === 2) m.r(5, 7, 2, 4, '#f4ead8').p(3, 7, '#6b4a3a').r(3, 8, 1, 3, '#6b4a3a').r(8, 7, 1, 4, '#4c3428').r(4, 7, 1, 4, '#8a6248').r(7, 7, 1, 4, '#8a6248'); else if (art === 3) m.p(3, 7, '#e0b070').p(4, 8, '#e0b070').p(5, 9, '#e0b070').p(6, 10, '#e0b070').r(6, 10, 3, 3, '#a5683a').r(6, 10, 3, 1, '#cf9257'); // Schürze, Weste oder Umhängetasche
   if (traegt) m.r(2, 3, 1, 5, kleid).r(9, 3, 1, 5, ton(kleid, 0.75)).p(2, 2, H).p(9, 2, H); else m.r(2, 8 + (u ? 0 : 0), 1, 3, ton(kleid, 0.85)).r(9, 8, 1, 3, ton(kleid, 0.7)).p(2, 11, H).p(9, 11, H);
-  m.r(3, 3, 6, 4, H).p(8, 3, '#d99e74').p(8, 5, '#d99e74').p(links ? 4 : 5, 5, '#33222a').p(links ? 6 : 7, 5, '#33222a');
+  m.r(3, 3, 6, 4, H).p(8, 3, '#d99e74').p(8, 5, '#d99e74').p(links ? 4 : 5, 5, '#33222a').p(links ? 6 : 7, 5, '#33222a').p(links ? 3 : 4, 6, '#e8907a').p(links ? 7 : 8, 6, '#e8907a');
   m.r(3, 1, 6, 2, hut).r(3, 1, 6, 1, ton(hut, 1.25)); if (frau) m.r(links ? 9 : 2, 3, 1, 4, '#a5602c'); else m.p(links ? 8 : 3, 3, '#7a4a28'); const v = volk(kleid); if (v >= 0) { m.g.clearRect(0, 0, 12, 3); if (v !== 2) m.r(3, 3, 6, 1, H); tracht(m, v, kleid, hut, frau, links); }
   return m.rand().c;
 });

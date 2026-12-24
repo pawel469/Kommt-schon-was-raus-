@@ -146,7 +146,7 @@ export class Klangwerk {
       case 'saegewerk': for (let i = 0; i < 4; i++) this.zisch((i % 2 ? 1500 : 2000) * p, 2.4, 0.16, 0.06 * g, t + i * 0.21, z, 'bandpass', 0.05); break;
       case 'schmelze': case 'kaserne': for (let i = 0; i < 2; i++) { this.piep(1180 * p, 1165 * p, 0.35, 0.03 * g, t + i * 0.45, z); this.piep(2730 * p, 2700 * p, 0.2, 0.016 * g, t + i * 0.45, z); this.zisch(3000, 3, 0.03, 0.08 * g, t + i * 0.45, z); } break;
       case 'kohlemine': case 'erzmine': for (let i = 0; i < 2; i++) { this.zisch(1700 * p, 4, 0.05, 0.09 * g, t + i * 0.36, z); this.zisch(1700 * p, 4, 0.05, 0.03 * g, t + i * 0.36 + 0.13, z); } break;
-      case 'hof': if (Math.random() < 0.5) { this.piep(155 * p, 118 * p, 0.8, 0.05 * g, t, z, 'sawtooth'); this.zisch(480, 3, 0.6, 0.05 * g, t + 0.05, z, 'bandpass', 0.15); } else for (let i = 0; i < 3; i++) this.piep(720 * p, 520 * p, 0.07, 0.03 * g, t + i * 0.17, z, 'triangle'); break;
+      case 'hof': if (n ? n === 2 : Math.random() < 0.5) { this.piep(155 * p, 118 * p, 0.8, 0.05 * g, t, z, 'sawtooth'); this.zisch(480, 3, 0.6, 0.05 * g, t + 0.05, z, 'bandpass', 0.15); } else for (let i = 0; i < 3; i++) this.piep(720 * p, 520 * p, 0.07, 0.03 * g, t + i * 0.17, z, 'triangle'); break;
       case 'backhaus': this.zisch(1500, 0.6, 0.4, 0.05 * g, t, z, 'bandpass', 0.15); klopf(420 * p, 0.1, 0.4); break;
       case 'fischer': this.zisch(650, 0.8, 0.35, 0.16 * g, t, z, 'lowpass'); this.piep(420, 900, 0.09, 0.03 * g, t + 0.16, z); break;
       case 'markt': for (let i = 0; i < 3; i++) this.piep((2400 + i * 260) * p, (2380 + i * 260) * p, 0.12, 0.018 * g, t + i * 0.08, z); break;
