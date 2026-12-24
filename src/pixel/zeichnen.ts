@@ -18,6 +18,8 @@ import { legeFreunde } from './gefaehrtenbild.ts';
 import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { gastVon } from './gast.ts';
 import { TAKT, hausstellen, phase, variante } from './hausbilder.ts';
+import { landschild } from './landschild.ts';
+import type { Feld } from './landschild.ts';
 import * as Bi from './bilder.ts';
 import { opt } from './optionen.ts';
 import type { Zeit } from './bilder.ts';
@@ -59,7 +61,7 @@ export class Bildwelt {
   bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; /** Am Finger: der angetippte Bauplatz */ fest: { x: number; y: number } | null = null; wahl: Haus | null = null; land = -1;
   private go: CanvasRenderingContext2D; /** Das Bild selbst, ein Punkt je Weltpixel. Es hängt in der Seite, das Vergrößern macht der Browser */ private klein = Bi.leinwand(8, 8); private g = this.klein.getContext('2d', { alpha: false })!; private wo = ''; private pfeilbild = Bi.leinwand(8, 8); private pfeilWo = ''; private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private wegfeld = new Map<number, [number, number]>(); private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; t = 0; burgAb = -9; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
-  treffer = 0;
+  treffer = 0; /** Wo Tafeln über der Karte liegen, in Bildpunkten: Dort stehen keine Schilder */ sperren: Feld[] = [];
   schau = false; nachtAn = true; pfeil: [number, number] | null = null; private platz = { k: '', o: null as { x: number; y: number; g: number } | null }; private dunkel = Bi.leinwand(8, 8);
   private segler: { x: number; y: number; vx: number; t: number; heim: boolean }[] = [];
   private boote: Boot[] = []; private see = new Set<number>(); private vieh: Vieh[] = []; private schwarm: { x: number; y: number; vx: number; vy: number; n: number } | null = null; private schwarmUhr = 6;
@@ -401,14 +403,10 @@ export class Bildwelt {
     // Stehen nur Schilder da und ruht die Karte, reicht viermal je Sekunde
     const wo = Math.round(this.x) + '.' + Math.round(this.y) + '.' + this.zoom + '.' + this.land + '.' + this.schau + !!s.z.kampf + rand1.size + '.' + s.z.land.length, still = !this.schrift.length && !this.bau && wo === this.schildWo && this.t - this.schildAb < 0.25; if (still) { this.erzaehle(dt, d); return; } this.schildWo = wo; this.schildAb = this.schrift.length || this.bau ? -9 : this.t;
     if (this.beschrieben) { g.clearRect(0, 0, this.o.width, this.o.height); this.beschrieben = false; } g.imageSmoothingEnabled = false; g.textBaseline = 'middle';
-    if (!this.schau && !s.z.kampf) for (const p of rand1) {
-      const m = this.schirm((p % REIHE) * CP + CP / 2, ((p / REIHE) | 0) * CP + CP / 2 + (s.karte.fund[p] ? 38 : hindernis(s, p) ? 34 : 10)); { const ol = this.schirm((p % REIHE) * CP, ((p / REIHE) | 0) * CP), l = CP * this.zoom, rx = gr * 3.6, ry = gr * 3.4, kl = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)); m.x = kl(kl(m.x, rx, this.o.width - rx), ol.x + rx, ol.x + l - rx); m.y = kl(kl(m.y, ry, this.o.height - ry), ol.y + ry, ol.y + l - ry); } if (m.x < -150 || m.y < -90 || m.x > this.o.width + 150 || m.y > this.o.height + 90) continue;
-      const nah = this.land === p, im = hindernis(s, p), zu = im && im.hat < im.braucht ? im : null, alle = zu ? [] : Object.entries(s.landPreis(p)) as [Ware, number][], kann = alle.every(([w, n]) => s.z.w[w] >= n), pr = nah || s.z.land.length < 4 ? alle : [], zg = 16 * Math.max(1, Math.round(2 * d)), h = gr * 1.7, hh = pr.length * h + gr * (pr.length ? 1.9 : zu ? 4.9 : 1.7), br = zu ? gr * 4.6 : gr * 3.5; let y = m.y - hh / 2 + gr * 0.9; g.globalAlpha = nah ? 1 : 0.86;
-      g.fillStyle = '#2a1b26'; g.fillRect(m.x - br, y - gr * 1.1, br * 2, hh + gr * 0.4); g.fillStyle = nah ? '#6a4a5c' : '#4a3548'; g.fillRect(m.x - br + 3 * d, y - gr * 1.1 + 3 * d, br * 2 - 6 * d, hh + gr * 0.4 - 6 * d); g.globalAlpha = 1;
-      g.textAlign = 'center'; this.text(zu ? zu.q.name : s.karte.fund[p] === 3 ? 'Bewacht!' : s.karte.fund[p] === 2 ? 'Dorf' : 'Neues Land', m.x, y, zu || s.karte.fund[p] === 3 ? '#ff9a8a' : pr.length || !kann ? '#ffe9a8' : '#c8ff9a', gr); y += h * 1.05; g.textAlign = 'left';
-      if (zu) { g.textAlign = 'center'; this.text(zu.q.wer, m.x, y, '#ffe9a8', gr); this.text(zu.q.haus ? `Stufe ${zu.hat} von ${zu.braucht}` : `Ausbau ${zu.hat} von ${zu.braucht}`, m.x, y + h * 0.95, '#ffe9a8', gr); g.textAlign = 'left'; }
-      for (const [w, n] of pr) { g.drawImage(Bi.zeichen(w), Math.round(m.x - gr * 3), Math.round(y - zg / 2), zg, zg); this.text(kurz(n), m.x - gr * 1.2, y, s.z.w[w] >= n ? '#c8ff9a' : '#ff9a8a', gr); y += h; }
-    }
+    if (!this.schau && !s.z.kampf) { const l = CP * this.zoom, zu = 14 * this.zoom, leinen = { g, d, text: (t: string, x: number, y: number, f: string, gr: number) => this.text(t, x, y, f, gr) }; for (const p of [...rand1].sort((a, b) => +(a === this.land) - +(b === this.land))) {
+      const sp = (p % REIHE) * CP, ze = ((p / REIHE) | 0) * CP, a = this.schirm(sp, ze); if (a.x > this.o.width || a.y > this.o.height || a.x + l < 0 || a.y + l < 0) continue; this.beschrieben = true;
+      landschild(s, p, this.land === p, this.schirm(sp + CP / 2, ze + CP / 2 + (s.karte.fund[p] ? 38 : hindernis(s, p) ? 34 : 10)), { l: Math.max(6 * d, a.x - zu), o: Math.max(16 * d, a.y - zu), r: Math.min(this.o.width - 6 * d, a.x + l + zu), u: Math.min(this.o.height - 6 * d, a.y + l + zu) }, this.sperren, leinen); g.textAlign = 'left';
+    } }
     if (s.z.feld) for (let p = 0; p < 9; p++) if (p !== HEIMAT && (s.frei(p) || s.angreifbar(p))) { const o = festung(p), m = this.schirm(o.x * F, (o.y + 1) * F - 112), q = PROVINZEN[p]!, frei = s.frei(p); if (m.x < -200 || m.y < -40 || m.x > this.o.width + 200 || m.y > this.o.height + 40) continue; g.textAlign = 'center'; this.text(q.burg, m.x, m.y, frei ? '#c8ff9a' : '#ffe9a8', gr * 1.2); if (!frei) this.text(s.z.feld.krieg?.p === p ? 'Wird belagert' : s.bestanden(p) ? 'Bereit zum Angriff' : `Prüfung: ${Math.min(q.ziel, q.wert(s))} von ${q.ziel}`, m.x, m.y + gr * 1.2, s.bestanden(p) ? '#ffd048' : '#d8ccff', gr); }
     if (this.bau && (this.fest || this.maus.da)) { const m = this.welt(this.maus.x, this.maus.y), bx = this.fest?.x ?? Math.floor(m.x / F - 0.5), by = this.fest?.y ?? Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), q = this.schirm((bx + 1) * F, by * F - 16); g.textAlign = 'center'; const k = s.lage(this.bau, bx, by) * (1 + s.traegerBei(bx, by)); this.text(nein ?? (DEF[this.bau].raus ? `${Math.round(k * 100)} %` : 'Hier bauen'), q.x, q.y, nein ? '#ff9a8a' : k >= 1.2 ? '#c8ff9a' : k >= 0.8 ? '#fff2a8' : '#ffc07a', gr * 1.25); }
     g.textAlign = 'left';

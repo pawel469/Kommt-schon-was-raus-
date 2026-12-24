@@ -1,6 +1,7 @@
 // Leisten, Reiter und Dialoge. Alles wird als Text beschrieben und nur dort geändert, wo sich etwas tut
 import { BURG_DACH, BURG_DORF, malBurg } from './huerden.ts';
-import { erobertText, feldzugZahl, kriegTafel, weltreichText } from './festtafel.ts';
+import { erobertText, feldzugZahl, koenigTafel, kriegTafel, rabeaTafel, weltreichText } from './festtafel.ts';
+import { PROVINZEN } from './festland.ts';
 import { ZIERDEN, dorfwunsch, zierLohn, zierStand } from './zierde.ts';
 import { zierdenbild } from './zierdenbild.ts';
 import { KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf, tippsAn } from './lehre.ts';
@@ -21,9 +22,19 @@ import { sage, uebersetze } from './sprache.ts';
 import { opt } from './optionen.ts';
 import { optionsRahmen, optionsText } from './optionstafel.ts';
 import { komfortDa, komfortTafel, stelleVon, stufenKnopf, stufenTipp, tippFuer } from './komfort.ts';
-import { burgbild, fundbild, hausbild, malbild, schiffbild, url } from './bilder.ts';
+import { burgbild, fundbild, hausbild, malbild, schiffbild, url, zeichen } from './bilder.ts';
+import type { Zeit } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
+import { ausruf, ausschnitt, schmuecke, stimmung } from './tafelbild.ts';
+import { fahnen, faltknopf, waehleOffen } from './faehnchen.ts';
+import type { Anliegen } from './faehnchen.ts';
+import { ruht, stemple } from './regung.ts';
+import type { Feld } from './landschild.ts';
+import { FALL_DAUER } from './reich.ts';
+import { roemisch, unheilVon } from './unheil.ts';
+import { unheilzeichen } from './unheilbild.ts';
+import { gefaehrteVon } from './gefaehrten.ts';
 import { berichtText } from './bericht.ts';
 import type { Bericht } from './bericht.ts';
 import { schutz, schutzZahl, unheilTafel } from './unheiltafel.ts';
@@ -32,13 +43,14 @@ import { pruefHinweis, pruefTafel } from './pruefungstafel.ts';
 import { pruefungenOffen, verbot } from './pruefungen.ts';
 import { BEUTE, ERSTE, GEGNER, WESEN_PLUS } from './gegner.ts';
 import { wesenbild } from './gegnerbild.ts';
+import { freundkopf } from './gefaehrtenbild.ts';
 import { gefaehrten, helferzeile, wartetTafel } from './gefaehrtentafel.ts';
 import { freundZahl } from './gefaehrten.ts';
 import { schatzkammer } from './schatztafel.ts';
 import { schatzZahl } from './trophaeen.ts';
 import { rabeakopf } from './wesenbild.ts';
 import { GAESTE, GAST_PLUS, gastVon, richtung } from './gast.ts';
-import { boden, gastbild, marthe, reiterbild, sinnbild } from './szenen.ts';
+import { boden, gastbild, gastkopf, marthe, marthekopf, reiterbild, sinnbild } from './szenen.ts';
 import { ideensinn, baumtext, ideenZahl } from './baumtafel.ts';
 import { baumOffen, ort } from './baumort.ts';
 import { baumtor } from './baumbild.ts';
@@ -74,37 +86,43 @@ const zahl = (n: number): string => (n ? `<i>${n}</i>` : '');
 let winkt: Element | null = null;
 /** Lässt den Knopf leuchten, der jetzt weiterhilft, oder den Reiter, hinter dem er steckt */
 export function winke(l: Lage, knopf?: string, reiter?: string): void {
-  const e = knopf ? document.querySelector(reiter && (l.reiter !== reiter || opt.schmal) ? `[data-reiter=${reiter}]` : knopf) : null; if (e !== winkt) { winkt?.classList.remove('winkt'); if (e?.closest('#inhalt')) e.scrollIntoView({ block: 'nearest' }); winkt = e; } e?.classList.add('winkt');
+  const e = knopf ? document.querySelector(reiter && (l.reiter !== reiter || opt.schmal) ? `[data-reiter=${reiter}]` : knopf) ?? (knopf.includes('stellen') ? document.querySelector('[data-fahne^=wesen]') : null) : null; if (e !== winkt) { winkt?.classList.remove('winkt'); if (e?.closest('#inhalt')) e.scrollIntoView({ block: 'nearest' }); winkt = e; } e?.classList.add('winkt');
 }
 /** Die Waren liegen in Gruppen. Genaue Mengen klappen auf, wenn man mit der Maus darüberfährt; ein Klick hält sie offen */
 const GRUPPEN: [string, Ware[]][] = [['Baustoffe', ['holz', 'stein', 'brett', 'ton', 'ziegel', 'glas']], ['Essen', ['brot', 'korn']], ['Stoffe', ['tuch', 'wolle']], ['Metall', ['eisen', 'stahl', 'kohle', 'erz']], ['Schätze', ['muenze', 'gold', 'schmuck', 'kristall']], ['Heer', ['staerke']]];
 export const LOSE = 4; // so viele Waren stehen am Anfang noch einzeln da
 let offeneGruppe = '';
 export const klappe = (g: string): void => { offeneGruppe = offeneGruppe === g ? '' : g; };
+/** Was die Leiste gerade zeigt. Große Sprünge zählen kurz hoch, statt umzuspringen */
+const sicht = new Map<Ware, number>(); let sichtSpiel: Spiel | null = null, zaehlt = false, zaehlUhr = 0;
+function zeigt(s: Spiel, w: Ware): number { const n = s.z.w[w]; if (sichtSpiel !== s) { sicht.clear(); sichtSpiel = s; } const v = sicht.get(w); if (v === undefined || ruht() || Math.abs(n - v) <= Math.max(1, n * 0.02)) { sicht.set(w, n); return n; } zaehlt = true; return v; }
+/** Läuft mit jedem Bild mit, schreibt aber nur, solange eine Zahl unterwegs ist */
+export function zaehle(s: Spiel, dt: number): void { if (!zaehlt || (zaehlUhr += dt) < 0.045) return; zaehlUhr = 0; zaehlt = false; for (const [w, v] of sicht) sicht.set(w, v + (s.z.w[w] - v) * 0.45); setze('oben', vorrat(s)); }
 function vorrat(s: Spiel): string {
   const z = s.z, da = WAREN.filter((w) => w === 'holz' || w === 'stein' || z.w[w] > 0 || TYPEN.some((t) => DEF[t].raus?.[w] && s.zahl(t))), rate = (w: Ware): string => { const r = s.rate[w]; return `<small class="${Math.abs(r) < 0.05 ? 'null' : r < 0 ? 'minus' : ''}">${Math.abs(r) < 0.05 ? '±0' : jeSek(r)}</small>`; };
-  const einzeln = (icon: string, menge: string, unten: string, titel: string): string => `<div class="ware" title="${titel}">${icon}<b>${menge}</b>${unten}</div>`, leute = einzeln(bild('leute'), `${s.arbeiter()} / ${s.leute()}`, '<small class="null">Leute</small>', 'Beschäftigte und alle Leute. Wohnhäuser bringen neue');
+  const einzeln = (icon: string, menge: string, unten: string, titel: string, w = ''): string => `<div class="ware" title="${titel}" data-ware="${w}">${icon}<b>${menge}</b>${unten}</div>`, leute = einzeln(bild('leute'), `${s.arbeiter()} / ${s.leute()}`, '<small class="null">Leute</small>', 'Beschäftigte und alle Leute. Wohnhäuser bringen neue');
   const bleibt: [string, string, string][] = [...(z.steineJe ? [[bild('grenzstein'), 'Grenzsteine', kurz(z.steine)] as [string, string, string]] : []), ...(s.hafenOffen() ? [[perle(), 'Perlen', kurz(Math.floor(z.hafen.perlen))] as [string, string, string]] : []), ...(s.kontorOffen() ? [[siegel(), 'Siegel', kurz(z.siegel)] as [string, string, string]] : [])];
-  if (da.length <= LOSE) return da.map((w) => einzeln(bild(w), kurz(z.w[w]), `<small class="null">${WNAME[w]}</small>${Math.abs(s.rate[w]) < 0.05 ? '' : rate(w)}`, WNAME[w])).join('') + leute + bleibt.map(([i, n, m]) => einzeln(i, m, `<small class="null">${n}</small>`, n)).join('');
+  if (da.length <= LOSE) return da.map((w) => einzeln(bild(w), kurz(zeigt(s, w)), `<small class="null">${WNAME[w]}</small>${Math.abs(s.rate[w]) < 0.05 ? '' : rate(w)}`, WNAME[w], w)).join('') + leute + bleibt.map(([i, n, m]) => einzeln(i, m, `<small class="null">${n}</small>`, n)).join('');
   // In der Leiste stehen so viele Mengen, wie der Platz erlaubt (stil.css), alle zusammen klappen darunter auf
   const gruppe = (name: string, knopf: string, zeilen: string, sinkt = false): string => `<div class="gruppe${offeneGruppe === name ? ' offen' : ''}${sinkt ? ' sinkt' : ''}"><button class="ware" data-gruppe="${name}" aria-label="${name}" aria-expanded="${offeneGruppe === name}">${knopf}</button><div class="mengen"><h3>${name}</h3>${zeilen}</div></div>`;
-  return GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, hat.map((w) => `<span class="${weniger(w) ? 'minus' : ''}">${bild(w)}<b>${kurz(z.w[w])}</b></span>`).join(''), hat.map((w) => `<div>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }).join('')
+  return GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, hat.map((w) => `<span class="${weniger(w) ? 'minus' : ''}" data-ware="${w}">${bild(w)}<b>${kurz(zeigt(s, w))}</b></span>`).join(''), hat.map((w) => `<div>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }).join('')
     + leute + (bleibt.length ? gruppe('Erbe', bleibt.map(([i, , m]) => `<span>${i}<b>${m}</b></span>`).join(''), bleibt.map(([i, n, m]) => `<div>${i}<span>${n}</span><b>${m}</b></div>`).join('') + `<p>${z.pruef ? 'Gilt nur hier' : 'Bleibt für immer'}</p>`) : '');
 }
 export function male(s: Spiel, l: Lage): void {
-  const z = s.z, farbe = STAEMME[z.stamm]!.farbe, winter = s.winter();
+  const z = s.z, farbe = STAEMME[z.stamm]!.farbe, winter = s.winter(), tobt = !!z.kampf?.tobt; schmuecke(farbe, jahreszeit(s)); stimmung(l.reiter);
   setze('oben', vorrat(s));
 
-  const q = ZIELE[z.ziel]; if (z.pruef) setze('ziel', pruefTafel(s)); else if (z.insel) setze('ziel', inselTafel(s) + rufTafel(s)); else setze('ziel', (q && tippsAn(s) && z.lauf === 1 && z.ziel < LEHRZIELE ? lehrtafel(s) : q ? `<div class="tafel">${zielkopf(`Ziel ${z.ziel + 1} von ${ZIELE.length}`, lohnText(q.lohn))}<b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s) + zierTafel(s) + rufTafel(s));
+  const alle = anliegen(s), offen = waehleOffen(alle), tafel = offen && !(l.wahl && !offen.eilt && (offen.wo === 'ziel' || (offen.wo === 'fall' && $('buehne').clientWidth < 330 * (document.body.classList.contains('gross') ? 2.3 : 2.05)))) ? offen : null, /* neben dem gewählten Haus ist nicht immer Platz */ an = (wo: Anliegen['wo']): string => (tafel?.wo === wo ? tafel.html : ''), unten = tobt ? rufTafel(s) : an('ziel'); setze('fahnen', fahnen(alle.filter((q) => q !== tafel)));
+  const q = ZIELE[z.ziel]; if (z.pruef) setze('ziel', pruefTafel(s) + unten); else if (z.insel) setze('ziel', inselTafel(s) + unten); else setze('ziel', (q && tippsAn(s) && z.lauf === 1 && z.ziel < LEHRZIELE ? lehrtafel(s) : q ? `<div class="tafel">${zielkopf(`Ziel ${z.ziel + 1} von ${ZIELE.length}`, lohnText(q.lohn))}<b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s) + unten);
 
-  const fest = OHNE_WINTER.includes(z.insel) || z.insel === 'nord', t = fest ? 0 : z.zeit % JAHR, name = z.insel === 'bluete' ? 'Ewiger Frühling' : z.insel === 'grotte' ? 'Ewige Nacht' : z.insel === 'nord' ? 'Ewiger Winter' : fest ? 'Sommer' : winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!, kreis = `conic-gradient(#fff 0 ${(t / JAHR) * 100}%, transparent 0), conic-gradient(#8ad45a 0 25%, #f6be35 0 50%, #d9682f 0 75%, #a8cbe8 0)`;
-  let bl = `<div class="tafel" title="${fest ? 'Hier wechseln die Jahreszeiten nicht' : s.mild() && winter ? 'Der erste Winter ist mild, alle arbeiten weiter' : winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}">${fest ? '' : `<div class="uhr" style="background:conic-gradient(#2a1b2666 0 ${((t / JAHR) * 100).toFixed(0)}%, transparent 0),${kreis.slice(kreis.indexOf('conic', 5))}"></div>`}<div>${name}${!s.dunkel() && l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : s.zahl('backhaus') + s.zahl('fischer') ? 'Hungrig: es fehlt Nahrung' : 'Mit Nahrung geht es schneller'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
+  const fest = OHNE_WINTER.includes(z.insel) || z.insel === 'nord', t = fest ? 0 : z.zeit % JAHR, name = z.insel === 'bluete' ? 'Ewiger Frühling' : z.insel === 'grotte' ? 'Ewige Nacht' : z.insel === 'nord' ? 'Ewiger Winter' : fest ? 'Sommer' : winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!;
+  let bl = `<div class="tafel" title="${fest ? 'Hier wechseln die Jahreszeiten nicht' : s.mild() && winter ? 'Der erste Winter ist mild, alle arbeiten weiter' : winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}">${fest ? '' : `<div class="uhr"><i style="rotate:${Math.round((t < WINTER ? (t / WINTER) * 0.75 : 0.75 + ((t - WINTER) / (JAHR - WINTER)) * 0.25) * 360)}deg"></i></div>`}<div>${name}${!s.dunkel() && l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : s.zahl('backhaus') + s.zahl('fischer') ? 'Hungrig: es fehlt Nahrung' : 'Mit Nahrung geht es schneller'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
   const bebt = s.beben(), rest = 180 - (z.zeit % 180); if (z.insel === 'feuer') bl += `<div class="tafel ${bebt === 1 ? 'rot' : bebt ? 'glut' : ''}">${bebt === 1 ? `Es bebt! Alles ruht noch ${Math.ceil(rest - 40)} s` : bebt ? `Der Berg glüht: ×3, noch ${Math.ceil(rest)} s` : `Nächstes Beben in ${Math.ceil(z.zeit < 120 ? 120 - z.zeit : rest - 60)} s`}</div>`;
   if (!s.warm()) bl += '<div class="tafel rot">Zu kalt! Holz fehlt zum Heizen, alles halb so schnell</div>';
   for (const b of z.schub) if (b.bis > z.zeit) bl += `<div class="tafel ${b.k < 1 ? 'rot' : 'glut'}">${b.was === 'alles' ? 'Alles' : DEF[b.was].name}: ×${String(b.k).replace('.', ',')}, noch ${Math.ceil(b.bis - z.zeit)} s</div>`;
   if (s.zahl('steinkreis')) { const an = z.zeit < z.segenBis, w = Math.ceil(z.segenAb - z.zeit); bl += `<button class="knopf" data-tu="segen" ${w > 0 ? 'disabled' : ''}>${an ? `Segen: ${Math.ceil(z.segenBis - z.zeit)} s` : w > 0 ? `Segen in ${w} s` : `Segen rufen (×${s.segenKraft()})`}</button>`; }
   if (gabeDa(s)) { const g = gabeVon(s), an = Math.ceil(festRest(s)), w = Math.ceil(gabeWarten(s)); bl += `<button class="knopf zwei" data-tu="gabe" title="${g.text}" ${w > 0 ? 'disabled' : ''}>${an ? `${g.name}: ${an} s` : w > 0 ? `${g.name} in ${w} s` : g.name}</button>`; }
-  setze('lage', bl); setze('fall', festRuf(s) + gastTafel(s) + fallTafel(s) || wartetTafel(s)); setze('unheil', wesenTafel(s) + kriegTafel(s) + unheilTafel(s));
+  setze('lage', bl); setze('fall', an('fall')); setze('unheil', tobt ? wesenTafel(s) : an('unheil'));
 
   document.body.classList.toggle('kampf', !!z.kampf?.tobt && !z.kampf.aus);
 
@@ -113,9 +131,26 @@ export function male(s: Spiel, l: Lage): void {
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
   const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['schatz', 'Schatz', schatzZahl(s)], ['erfolge', 'Erfolge', freundZahl(s)], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => { if (l.reiter === id) setze('reitername', n); return `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}" aria-label="${n}">${reiterbild(id)}<span>${n}</span>${zahl(k)}</button>`; }).join(''));
   setze('klapp', `<button data-tu="klapp" aria-expanded="${!opt.schmal}" aria-label="${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'}"><em></em><span>${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'} (Tab)</span></button>`); $('ziel').className = opt.zielzu ? 'zu' : '';
-  setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? pruefHinweis(s) + reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'schatz' ? schatzkammer(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s));
+  setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? pruefHinweis(s) + reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'schatz' ? schatzkammer(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s)); if (l.reiter === 'bauen') stempleNeues(s);
   $('inhalt').className = 'r-' + l.reiter; setze('haus', l.wahl ? haustafel(s, l.wahl) : ''); ordneOben(); zeigeTipp(s, l);
 }
+
+const jahreszeit = (s: Spiel): Zeit => (s.winter() ? 3 : s.z.insel === 'bluete' ? 0 : OHNE_WINTER.includes(s.z.insel) ? 1 : (Math.min(2, Math.floor((s.z.zeit % JAHR) / (WINTER / 3))) as Zeit));
+/** Alles, was gerade etwas vom Spieler will. Höchstens eines davon steht als Tafel da, siehe faehnchen.ts */
+function anliegen(s: Spiel): Anliegen[] {
+  const z = s.z, l: Anliegen[] = [], dazu = (id: string, rang: number, wo: Anliegen['wo'], titel: string, b: HTMLCanvasElement, farbe: string, html: string, mehr: Partial<Anliegen> = {}): void => { if (html) l.push({ id, rang, wo, titel, bild: b, farbe, html: mehr.eilt ? html : html.replace(/^(<div class="tafel[^>]*>)/, '$1' + faltknopf), ...mehr }); }; if (z.kampf?.tobt) return l;
+  if (z.kampf && !z.kampf.aus) dazu('wesen' + z.kampf.nr, 68, 'unheil', GEGNER[z.kampf.nr]!.name, ausschnitt(wesenbild(z.kampf.nr, 0)), '#c8503a', wesenTafel(s));
+  const u = z.unheil, f = z.feld, k = f?.krieg, r = f?.rabea, wut = s.tobt(); if (u) dazu('unheil' + (wut ? '!' : ''), wut ? 100 : 82, 'unheil', `${unheilVon(u.id).name} ${roemisch(u.stufe)}`, ausschnitt(unheilzeichen(u.id)), '#8a3a4a', unheilTafel(s), { eilt: wut }); else if (s.schaeden()) dazu('schaden', 35, 'unheil', s.schaeden() === 1 ? 'Ein Haus ist beschädigt' : `${s.schaeden()} Häuser sind beschädigt`, zeichen('holz'), '#8a6a4a', unheilTafel(s));
+  if (r?.zug || r?.besetzt) dazu(r.zug ? 'rabeazug' : 'rabea', r.zug ? 95 : 45, 'unheil', 'Rabea', ausschnitt(rabeakopf(), 20, true), '#6a52a8', rabeaTafel(s), { eilt: !!r.zug });
+  if (k) dazu(k.ausfall ? 'ausfall' : 'krieg', k.ausfall ? 100 : 75, 'unheil', k.ausfall ? 'Ausfall!' : `Belagerung: ${PROVINZEN[k.p]!.burg}`, zeichen('staerke'), '#a5603a', kriegTafel(s), { eilt: !!k.ausfall }); dazu('koenig', 30, 'unheil', 'Der Nebelkönig', zeichen('staerke'), '#6a52a8', koenigTafel(s));
+  const g = z.gast && gastVon(z.gast.id), neu = z.freunde.neu && gefaehrteVon(z.freunde.neu.id), rat = ruf(s), w = dorfwunsch(s); if (z.fall) dazu('fall' + z.fall.id, 80, 'fall', 'Begebenheit', ausruf(), '#c98a3c', fallTafel(s), { rest: (z.fall.bis - z.zeit) / FALL_DAUER });
+  if (g) dazu('gast' + g.id, 72, 'fall', `Besuch am Tor: ${g.name}`, ausschnitt(gastkopf(g.id), 20, true), '#5a8a4a', gastTafel(s)); if (neu) dazu('freund' + neu.id, 66, 'fall', `${neu.name}, ${neu.beruf}`, ausschnitt(freundkopf(neu.id), 20, true), '#c86a7a', wartetTafel(s));
+  dazu('fest' + z.fest.n, 40, 'fall', 'Dorffest!', zeichen('schmuck'), '#e0a030', festRuf(s)); if (rat) dazu('ruf' + rat.id, 65, 'ziel', 'Marthe', ausschnitt(marthekopf(), 20, true), '#3a7a5a', rufTafel(s)); if (w) dazu('wunsch' + w.id, 10, 'ziel', `Dorfwunsch ${z.zier.da.length + 1} von ${ZIERDEN.length}`, ausschnitt(zierdenbild(w.id)), '#4a8a94', zierTafel(s));
+  return l;
+}
+/** Gebäude, die im Menü neu dazugekommen sind, stempeln sich ein */
+let gekannt = new Set<string>(), gekanntVon: Spiel | null = null;
+function stempleNeues(s: Spiel): void { const l = [...document.querySelectorAll<HTMLElement>('#inhalt .karte.bau[data-art]')], alt = gekanntVon === s ? gekannt : null; gekanntVon = s; gekannt = new Set(l.map((e) => e.dataset.art!)); if (alt) l.filter((e) => !alt.has(e.dataset.art!)).forEach((e, i) => stemple(e, i * 90)); }
 
 /** Vorschau neben dem Knopf zum Aufwerten, über dem die Maus steht */
 function zeigeTipp(s: Spiel, l: Lage): void {
@@ -132,10 +167,14 @@ export function angehalten(hier: () => void, menue: () => void): void { dialog(`
 
 /** Die Tafeln am oberen Rand weichen einander aus: Die mittlere rückt neben das Ziel, die Jahreszeit bei Platzmangel darunter */
 function ordneOben(): void {
-  const f = $('fall'), h = $('haus'), b = $('meldungen'), eng = $('buehne').clientWidth < 1300; b.style.left = eng && h.offsetWidth ? h.offsetWidth + 20 + 'px' : ''; b.style.bottom = eng && f.offsetHeight ? f.offsetHeight + 24 + 'px' : ''; // Meldungen verdecken weder das gewählte Haus noch eine Begebenheit
-  const u = $('unheil'), l = $('lage'), w = $('buehne').clientWidth, z = $('ziel'); if (document.body.classList.contains('kampf')) u.style.removeProperty('--platz'); else u.style.setProperty('--platz', w - z.offsetLeft - z.offsetWidth - 18 + 'px'); const m = u.offsetWidth; if (!m || document.body.classList.contains('kampf')) { u.style.left = l.style.top = ''; return; }
-  const x = Math.max(w / 2, Math.min(z.offsetLeft + z.offsetWidth + 8 + m / 2, w - 8 - m / 2)); u.style.left = Math.round(x) + 'px'; l.style.top = x + m / 2 + 10 > w - 12 - l.offsetWidth ? u.offsetTop + u.offsetHeight + 8 + 'px' : '';
+  const f = $('fall'), h = $('haus'), b = $('meldungen'), eng = $('buehne').clientWidth < 1300; b.style.left = eng && h.offsetWidth ? h.offsetWidth + 20 + 'px' : ''; const neben = f.offsetHeight > 0 && $('buehne').clientWidth - f.offsetWidth - h.offsetWidth > 330; b.style.right = eng && neben ? f.offsetWidth + 20 + 'px' : ''; b.style.bottom = eng && f.offsetHeight && !neben ? f.offsetHeight + 24 + 'px' : ''; // Meldungen verdecken weder das gewählte Haus noch eine Begebenheit
+  const u = $('unheil'), l = $('lage'), w = $('buehne').clientWidth, z = $('ziel'), tief = z.offsetWidth > 0 && w - z.offsetLeft - z.offsetWidth < 300 * (document.body.classList.contains('gross') ? 1.12 : 1); $('fahnen').style.top = ''; if (document.body.classList.contains('kampf')) u.style.removeProperty('--platz'); else u.style.setProperty('--platz', Math.floor((tief ? w : w - z.offsetLeft - z.offsetWidth) / (document.body.classList.contains('gross') ? 1.12 : 1)) - 18 + 'px'); const m = u.offsetWidth; const unter = (): void => { $('fahnen').style.top = l.offsetTop + l.offsetHeight + 14 + 'px'; messe(); }; if (!m || document.body.classList.contains('kampf')) { u.style.left = u.style.top = u.style.bottom = l.style.top = ''; unter(); return; }
+  if (tief) { u.style.left = '50%'; u.style.top = 'auto'; u.style.bottom = '12px'; l.style.top = ''; b.style.bottom = u.offsetHeight + 24 + 'px'; unter(); return; } u.style.top = u.style.bottom = ''; // neben dem Ziel ist es zu eng: nach unten
+  const x = Math.max(w / 2, Math.min(z.offsetLeft + z.offsetWidth + 8 + m / 2, w - 8 - m / 2)); u.style.left = Math.round(x) + 'px'; l.style.top = x + m / 2 + 18 > w - 12 - l.offsetWidth ? u.offsetTop + u.offsetHeight + 8 + 'px' : ''; unter();
 }
+/** Wo Tafeln stehen, in Bildpunkten der Karte. Dort weichen die Schilder aus */
+export const sperren: Feld[] = [];
+function messe(): void { const b = $('buehne').getBoundingClientRect(), d = devicePixelRatio || 1; sperren.length = 0; for (const e of document.querySelectorAll('#ziel > *, #lage > *, #haus > *, #fall > *, #unheil > *, #fahnen > *')) { const r = e.getBoundingClientRect(); if (r.width) sperren.push({ l: (r.left - b.left - 8) * d, o: (r.top - b.top - 8) * d, r: (r.right - b.left + 8) * d, u: (r.bottom - b.top + 8) * d }); } }
 /** Was die Meisterschaft dieser Gebäudeart bringt */
 const meisterText = (s: Spiel, t: Typ): string => { const m = s.meister(t), p = Math.round((s.meisterKraft(t) - 1) * 100), st = s.startStufe(t); return m ? `+${p} %${t === 'haus' ? ' Leute' : ''}${st > 1 ? `, neue ab Stufe ${st}` : ''}` : 'noch keine'; };
 const meisterZeile = (s: Spiel, t: Typ): string => t === 'steinkreis' || !s.z.meister[t] ? '' : `<div class="meister" title="Meisterschaft bleibt für immer, auch nach einem Neuanfang. Jeder Bau und jede Stufe zählt."><b>Meister ${s.meister(t)}</b><div class="balken"><i style="width:${Math.floor(s.meisterWeg(t) * 100)}%"></i></div><span>${meisterText(s, t)}</span></div>`;
@@ -205,7 +244,7 @@ function lehrtafel(s: Spiel): string {
 }
 /** Der Dorfwunsch unter dem Ziel: klein, damit das Ziel die Hauptsache bleibt */
 function zierTafel(s: Spiel): string {
-  const q = dorfwunsch(s); if (!q || s.z.kampf?.tobt || ruf(s)) return ''; const [hat, n] = zierStand(s), gib = q.wunsch.a === 'gib' ? q.wunsch.w : null;
+  const q = dorfwunsch(s); if (!q || s.z.kampf?.tobt) return ''; const [hat, n] = zierStand(s), gib = q.wunsch.a === 'gib' ? q.wunsch.w : null;
   return `<div class="tafel dorfwunsch"><span class="ding"><img src="${url(zierdenbild(q.id))}" style="width:${zierdenbild(q.id).width * Math.max(1, Math.min(3, Math.floor(Math.min(56 / zierdenbild(q.id).width, 72 / zierdenbild(q.id).height))))}px" alt=""></span><div><small><span>Dorfwunsch ${s.z.zier.da.length + 1} von ${ZIERDEN.length}</span><span>${Object.entries(zierLohn(s)).map(([w, m]) => `<span class="preis">${bild(w as Ware)}+${kurz(m)}</span>`).join(' ')}</span></small><p>${q.bitte}</p>${gib ? `<button class="knopf gruen" data-tu="dorfgabe" ${hat < n ? 'disabled' : ''}>Schenken <span class="preis">${bild(gib)}${kurz(n)}</span></button>` : `<div class="balken" title="${hat} von ${n}"><i style="width:${Math.round((hat / n) * 100)}%"></i></div>`}</div></div>`;
 }
 function rufTafel(s: Spiel): string { const r = ruf(s); return r && (!s.z.kampf?.tobt || r.id === 'angriff') ? `<div class="tafel lehre ruf"><div class="rede">${marthe()}<p>${r.text}</p></div><button class="knopf" data-ruf="${r.id}">Verstanden</button></div>` : ''; }
@@ -260,8 +299,20 @@ function haustafel(s: Spiel, h: Haus): string {
     + helferzeile(s, h) + `<div class="knopfe"><button class="knopf weg" data-tu="weg">Abreißen</button>${komfortDa(s) && s.zahl(h.typ) > 1 ? `<button class="knopf zwei breit" data-tu="naechstes">Nächstes Haus: ${stelleVon(s, h)} von ${s.zahl(h.typ)}</button>` : ''}</div></div>`;
 }
 
-export const stille = (): void => { $('meldungen').innerHTML = ''; };
-export function melde(text: string, nein = false): void { const m = $('meldungen'), d = document.createElement('div'); if (nein) d.className = 'nein'; text = sage(text); d.textContent = text; for (const q of [...m.children]) if (q.textContent === text) q.remove(); m.append(d); while (m.children.length > 3) m.firstChild!.remove(); setTimeout(() => d.remove(), (nein ? 1200 : 3000) + text.length * (nein ? 25 : 35)); }
+/** Meldungen: klein, höchstens zwei auf einmal. Gleiche zählen hoch, der Rest wartet, bis Platz ist */
+interface Meldung { text: string; nein: boolean; mal: number; bis: number; e: HTMLElement | null }
+let post: Meldung[] = [], postUhr = 0;
+export const stille = (): void => { post = []; clearTimeout(postUhr); $('meldungen').innerHTML = ''; };
+export function melde(text: string, nein = false): void {
+  text = sage(text); const da = post.find((q) => q.text === text), dauer = (nein ? 1300 : 2600) + text.length * (nein ? 25 : 32);
+  if (da) { da.mal++; if (da.e) { da.bis = performance.now() + dauer; da.e.querySelector('i')!.textContent = '×' + da.mal; stemple(da.e.querySelector('i')); } } else { const m = { text, nein, mal: 1, bis: 0, e: null }; if (nein) { for (const q of post) if (q.nein && q.e) q.bis = 0; const i = post.findIndex((q) => !q.e); post.splice(i < 0 ? post.length : i, 0, m); } else post.push(m); } // eine Absage gilt der letzten Handlung und wartet nicht
+  stelleZu();
+}
+function stelleZu(): void {
+  clearTimeout(postUhr); const jetzt = performance.now(); post = post.filter((q) => { if (q.e && q.bis <= jetzt) { q.e.remove(); return false; } return true; }); let n = post.filter((q) => q.e).length; const wartet = post.length - n;
+  for (const q of post) { if (q.e || n > 1) continue; const d = document.createElement('div'); if (q.nein) d.className = 'nein'; d.append(q.text, document.createElement('i')); if (q.mal > 1) d.lastElementChild!.textContent = '×' + q.mal; q.e = d; q.bis = jetzt + ((q.nein ? 1300 : 2600) + q.text.length * (q.nein ? 25 : 32)) * (wartet > 3 ? 0.65 : 1); $('meldungen').append(d); n++; }
+  const naechste = Math.min(...post.filter((q) => q.e).map((q) => q.bis)); if (naechste < Infinity) postUhr = window.setTimeout(stelleZu, Math.max(30, naechste - jetzt));
+}
 
 let aufWahl = 0, inselWahl = '';
 export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'), titel = (): string => d.querySelector('h1, h2')?.textContent ?? '', vorher = titel(), stelle = d.querySelector('.tafel')?.scrollTop ?? 0; d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; uebersetze(d); d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus({ preventScroll: true }); if (html && titel() === vorher) d.querySelector('.tafel')!.scrollTop = stelle; }

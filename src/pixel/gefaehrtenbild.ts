@@ -5,7 +5,8 @@ import { freundIn, gefaehrteVon, wunschVon, wunschWeit } from './gefaehrten.ts';
 import type { Spiel } from './regeln.ts';
 
 const F = 16;
-export const freundbild = (id: string): string => { const q = gefaehrteVon(id)!, [haut, haar, kleid, hut, hutfarbe, x] = q.sieht; return `<img class="marthe" src="${url(gesicht({ haut, haar, kleid, hut, hutfarbe, bart: x.includes('b'), lang: x.includes('l'), brille: x.includes('c') }))}" alt="${q.name}">`; };
+export const freundkopf = (id: string): HTMLCanvasElement => { const q = gefaehrteVon(id)!, [haut, haar, kleid, hut, hutfarbe, x] = q.sieht; return gesicht({ haut, haar, kleid, hut, hutfarbe, bart: x.includes('b'), lang: x.includes('l'), brille: x.includes('c') }); };
+export const freundbild = (id: string): string => { const q = gefaehrteVon(id)!; return `<img class="marthe" src="${url(freundkopf(id))}" alt="${q.name}">`; };
 /** Was jeder in der Hand hält, 7 breit und 14 hoch */
 const DING: Record<string, readonly string[]> = {
   alwin: ['  bbb', ' b  s', 'b   s', 'b   s', 'b   s', ' b  s', '  bbb'], brida: [' ggggg', ' ggggg', '   b', '   b', '   b', '   b', '   b'], hinnerk: ['bsssss', 'b    s', 'b    s', 'b    f', 'b   ff', 'b    f', 'b'],

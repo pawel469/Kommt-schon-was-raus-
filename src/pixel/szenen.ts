@@ -52,8 +52,10 @@ const LEUTE: Record<Reiter, Kopf> = {
 };
 
 /** Marthe führt durch die Lehrzeit */
-export const marthe = (): string => `<img class="marthe" src="${url(gesicht({ haut: '#f4c79a', haar: '#a5563a', kleid: '#3a7a5a', hut: 'krempe', hutfarbe: '#c98a3c', lang: true, brille: true }))}" alt="Marthe">`;
-export const gastbild = (id: string): string => { const q = gastVon(id)!, [haut, haar, kleid, hut, hutfarbe, x] = q.sieht; return `<img class="marthe" src="${url(gesicht({ haut, haar, kleid, hut, hutfarbe, bart: x.includes('b'), lang: x.includes('l'), brille: x.includes('c') }))}" alt="${q.name}">`; };
+export const marthekopf = (): HTMLCanvasElement => gesicht({ haut: '#f4c79a', haar: '#a5563a', kleid: '#3a7a5a', hut: 'krempe', hutfarbe: '#c98a3c', lang: true, brille: true });
+export const marthe = (): string => `<img class="marthe" src="${url(marthekopf())}" alt="Marthe">`;
+export const gastkopf = (id: string): HTMLCanvasElement => { const [haut, haar, kleid, hut, hutfarbe, x] = gastVon(id)!.sieht; return gesicht({ haut, haar, kleid, hut, hutfarbe, bart: x.includes('b'), lang: x.includes('l'), brille: x.includes('c') }); };
+export const gastbild = (id: string): string => `<img class="marthe" src="${url(gastkopf(id))}" alt="${gastVon(id)!.name}">`;
 // ---------- Was sie sagen ----------
 /** Zuerst das, was gerade zählt, danach ein wenig Geplauder */
 export function sprueche(s: Spiel, r: Reiter): string[] {

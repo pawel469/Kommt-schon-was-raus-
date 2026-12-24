@@ -24,6 +24,9 @@ import type { Seite } from './titel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
+import { baueTafeln } from './tafelbild.ts';
+import { falte, oeffne, vergiss } from './faehnchen.ts';
+import { fliege, hakeAb, ruht } from './regung.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
@@ -94,7 +97,7 @@ function verbinde(): void {
     if (seite) return; // das Dorf hinter dem Startmenü bleibt still
     if (art === 'hirsch') { Ui.melde('Ein goldener Hirsch! Schnell anklicken'); geraeusch('hirsch'); }
     else if (art === 'huerde') { Ui.melde(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#c98a4a', '#fff2a8', '#7cc850'], 40, 1.8); geraeusch('fund'); }
-    else if (art === 'ziel') { geraeusch('ziel'); const n = s.z.ziel, k = kapitel(n), lernt = tippsAn(s) && s.z.lauf === 1; if (lernt && n === LEHRZIELE) { s.z.gelernt.push('gesell'); Ui.gesellenbrief(); geraeusch('sieg'); } else Ui.melde(lernt && n < LEHRZIELE && KAPITEL[k]!.ab === n ? `Kapitel ${k + 1}: ${KAPITEL[k]!.name}` : 'Geschafft! Lohn: ' + Object.entries(ZIELE.find((q) => q.text === d!.text)!.lohn).map(([w, m]) => `+${kurz(m)} ${WNAME[w as Ware]}`).join(', ')); }
+    else if (art === 'ziel') { geraeusch('ziel'); const n = s.z.ziel, k = kapitel(n), lernt = tippsAn(s) && s.z.lauf === 1; if (lernt && n === LEHRZIELE) { s.z.gelernt.push('gesell'); Ui.gesellenbrief(); geraeusch('sieg'); } else { const lohn = ZIELE.find((q) => q.text === d!.text)!.lohn, zu = hakeAb(d!.text!, lohn); if (lernt && n < LEHRZIELE && KAPITEL[k]!.ab === n) Ui.melde(`Kapitel ${k + 1}: ${KAPITEL[k]!.name}`); else if (!zu) Ui.melde('Geschafft! Lohn: ' + Object.entries(lohn).map(([w, m]) => `+${kurz(m)} ${WNAME[w as Ware]}`).join(', ')); } }
     else if (art === 'erfolg') { Ui.melde('Erfolg: ' + d!.text + ' (+3 %)'); geraeusch('erfolg'); }
     else if (art === 'aufgabe') { const a = AUFGABEN.find((q) => q.id === s.z.aufgabe)!; Ui.melde(`${a.name} geschafft! Für immer: ${a.lohn}`); geraeusch('sieg'); }
     else if (art === 'heimkehr') { Ui.melde(d!.text!); geraeusch('heimkehr'); welt.segel(true); }
@@ -102,7 +105,7 @@ function verbinde(): void {
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
     else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
     else if (art === 'fall') geraeusch('fall');
-    else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …', true); }
+    else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …'); }
     else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
     else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!); sichere(); }
     else if (art === 'trophaee') Ui.melde(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
@@ -116,9 +119,9 @@ function verbinde(): void {
     else if (art === 'befreit') { geraeusch('sieg'); Ui.melde(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
     else if (art === 'wegfrei') { geraeusch('sieg'); Ui.wegfrei(); sichere(); }
     else if (art === 'verloren') { geraeusch('getroffen'); schlagen = false; sichere(); }
-    else if (art === 'gast') { geraeusch('fall'); Ui.melde('Besuch am Tor: ' + d!.text); }
+    else if (art === 'gast') geraeusch('fall'); // Tafel oder Fähnchen sagen, wer da ist
     else if (art === 'gastweg') { geraeusch('erfolg'); Ui.melde(d!.text!); welt.spritz(45.5 * F, 47 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 26, 1.2); }
-    else if (art === 'fest') { geraeusch('stern'); Ui.melde('Dein Dorf will feiern!'); }
+    else if (art === 'fest') geraeusch('stern');
     else if (art === 'zierde') { const q = zierdeVon(d!.text!)!; geraeusch('fall'); if (d!.x !== undefined) welt.spritz(d!.x * F + 8, d!.y! * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 24, 1.2); Ui.melde(`${q.name}! „${q.dank}“`); }
     else if (art === 'freundda') { geraeusch('fall'); Ui.melde(d!.text!); }
     else if (art === 'freundneu') { geraeusch('erfolg'); welt.spritz(44.4 * F, 47.5 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 30, 1.3); Ui.dialog(einzugText(d!.text!), () => Ui.dialog(null)); }
@@ -148,7 +151,7 @@ function verbinde(): void {
 }
 verbinde();
 let da = reiterDa(s), winter = s.winter();
-function neuesSpiel(q: Spiel): void { seite = null; welt.schau = false; Ui.titel(null); Ui.stille(); s = q; da = reiterDa(s); winter = s.winter(); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
+function neuesSpiel(q: Spiel): void { seite = null; welt.schau = false; Ui.titel(null); Ui.stille(); vergiss(); s = q; da = reiterDa(s); winter = s.winter(); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
 let gesperrt = false; let voll = false; const sichere = (): void => { if (seite || gesperrt || pruefen || !wacht()) return; const text = s.speichere(), geht = leg(platz, text); if (geht) letzter = text; if (!geht && !voll) Ui.melde('Der Browser kann nicht speichern. Sichere den Spielstand unter „Mehr“ als Text'); voll = !geht; };
 
 // ---------- Ein Spielstand, ein Fenster ----------
@@ -198,7 +201,7 @@ function sammle(x: number, y: number): boolean {
   if (griffe.voll) { welt.sage(x * F + 8, y * F - 20, 'Volltreffer!', undefined, '#ffd048', true); welt.spritz(x * F + 8, y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.5); welt.stoss(2); geraeusch('fund', 0.7); }
   if (griffe.rausch) { Ui.melde('Voller Schwung! Das ganze Dorf packt mit an'); geraeusch('erfolg'); welt.stoss(3); }
   welt.ruettle(y * B + x); welt.sage(x * F + 8 + (Math.random() - 0.5) * 10, y * F - 8, '+' + kurz(z), zeichen(w), schwung.voll > 0 ? '#ffb040' : schwung.v >= 66 ? '#ffe08a' : undefined);
-  const holz = n === EICHE || n === TANNE; welt.spritz(x * F + 8, y * F + 4, holz ? ['#7cc850', '#c98d52', '#4f9f3c'] : n === FELS || n === ADER ? ['#dcd8cc', '#8f8790'] : ['#f04a5a', '#72bd42'], 6);
+  const holz = n === EICHE || n === TANNE; welt.spritz(x * F + 8, y * F + 4, holz ? ['#7cc850', '#c98d52', '#4f9f3c'] : n === FELS || n === ADER ? ['#dcd8cc', '#8f8790'] : ['#f04a5a', '#72bd42'], 6); { const q = welt.schirm(x * F + 8, y * F), k = devicePixelRatio || 1, r = c.getBoundingClientRect(); fliege(w, r.left + q.x / k, r.top + q.y / k); }
   const jetzt = performance.now(); folge = jetzt - zuletzt < 500 ? folge + 1 : 0; zuletzt = jetzt; geraeusch(s.leerBis(x, y) && holz ? 'baumfall' : holz ? 'holz' : n === FELS || n === ADER ? 'stein' : 'beere', 0.8, pan(x) * 0.6, folge); return true;
 }
 const schwung = neuerSchwung(); let schwungText = '';
@@ -301,7 +304,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; finger.weg(); });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */
-function spruehe(x: number, y: number): void { if (opt.ruhig) return; for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
+function spruehe(x: number, y: number): void { if (ruht()) return; for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
 /** Ein Schlag gegen das Naturwesen, höchstens zwölf je Sekunde */
 function schlage(x: number, y: number): void { const t = performance.now(), k = s.z.kampf; if (!k?.tobt || t - letzterSchlag < 80) return; letzterSchlag = t; schlagZeit = 0.3; const o = wesenort(s), h = s.hieb(); welt.treffer = 0.09; welt.sage(o.x + Math.random() * 30 - 15, o.y - 34, s.durch() > 0 ? '-' + (h * s.durch() < 10 ? (h * s.durch()).toFixed(1).replace('.', ',') : kurz(h * s.durch())) : 'verfehlt', undefined, s.durch() < 1 ? '#c8c8dc' : '#ff9a8a'); s.schlage(); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 /** Ein Ziel des Angriffs wegklicken */
@@ -330,6 +333,8 @@ document.addEventListener('focusin', (e) => { const id = (e.target as Element).c
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('button'); if (!b || b.disabled || b.closest('#dialog')) return; wecke(); const d = b.dataset; if (d.m) { menue(d.m); return; } if (b.matches('#inhalt .knopf')) { freue(); spruehe(e.clientX, e.clientY); }
   if (d.reiter) { zeigeReiter(d.reiter as Reiter); geraeusch('reiter'); }
+  else if (d.fahne) { waehle(null); oeffne(d.fahne); geraeusch('reiter'); }
+  else if (d.tu === 'falte') { falte(); geraeusch('klick'); }
   else if (d.tu === 'klapp') { klappeMenue(); geraeusch('klick'); }
   else if (d.tu === 'zielklapp') { opt.zielzu = !opt.zielzu; merkeOpt(); geraeusch('klick'); }
   else if (d.ruf) { s.z.gelernt.push(d.ruf); geraeusch('klick'); }
@@ -478,7 +483,7 @@ function bild(jetzt: number): void {
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null); if (!seite) rueckNach(Math.min(dt, 0.1));
   if (seite) { zeigeBauleiste(); rahme(); welt.x += Math.sin(jetzt / 9000) * 34; welt.y += Math.sin(jetzt / 13000) * 16; welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
-  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); } zeigeBauleiste();
+  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); } zeigeBauleiste();
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }
@@ -487,4 +492,4 @@ addEventListener('pagehide', () => { sichere(); if (!seite && !gesperrt && !prue
 addEventListener('pointerdown', wecke); addEventListener('keydown', wecke); richteEin(wecke);
 rahme();
 if (pruefen) Object.assign(window as unknown as Record<string, unknown>, { spiel: s, welt, lage: l, malen: male, zeige: () => Ui.male(s, l), sprachen: { stelle: sprich, tafel: setzeTafel, fehlt } });
-tapeziere(); void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);
+tapeziere(); baueTafeln(); void document.fonts.load('20px Pixel'); requestAnimationFrame(bild);
