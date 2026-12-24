@@ -1,10 +1,10 @@
 // Wie jedes Volk baut: Wände, Dächer, Türen, Fenster, Turmhauben, Hüte und die Burg in sechs Ausbaustufen.
 // Rotbuchen: Blockhaus mit spitzem Giebel. Blauwasser: weißer Putz unter Bootsdächern. Goldähren: Lehm unter dickem Stroh.
 // Heidekraut: dunkler Stein mit Treppengiebeln und Kristallen. Unbekannte Farben bauen neutral mit Fachwerk.
-import { ton } from './bilder.ts';
-import type { Maler } from './bilder.ts';
 import { STAEMME } from './daten.ts';
 import { zufall } from './karte.ts';
+import { ton } from './maler.ts';
+import type { Maler } from './maler.ts';
 
 export interface Wand { hell: string; mittel: string; dunkel: string; art: 'fach' | 'stein' | 'holz' }
 export const FACH: Wand = { hell: '#fff0cc', mittel: '#ecd3a0', dunkel: '#b98d62', art: 'fach' }, STEINW: Wand = { hell: '#dcd5c4', mittel: '#b3aba0', dunkel: '#7c7580', art: 'stein' }, HOLZW: Wand = { hell: '#c98d52', mittel: '#a56a3a', dunkel: '#6f4229', art: 'holz' };

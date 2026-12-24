@@ -15,6 +15,7 @@ import type { Haus } from './regeln.ts';
 import { Bildwelt } from './zeichnen.ts';
 import { dicht, hausbild, zeichen } from './bilder.ts';
 import { rasterZeichen } from './teile.ts';
+import { variante } from './hausbilder.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
@@ -209,7 +210,7 @@ function feld(px: number, py: number): { x: number; y: number; ernte: boolean } 
 /** Das vorderste Haus unter der Maus: Es zählt die ganze Figur bis zur Turmspitze, dazu die Standfläche */
 function hausBei(px: number, py: number): Haus | undefined {
   const m = welt.welt(px, py), farbe = STAEMME[s.z.stamm]!.farbe, winter = s.winter(); let vorn: Haus | undefined;
-  for (const h of s.z.haeuser) { const x = m.x - h.x * F + 1, u = (h.y + 2) * F + 1 - m.y; if (x < 0 || x >= 34 || u <= 0 || u > 90 || (vorn && vorn.y >= h.y)) continue; const b = hausbild(h.typ, farbe, winter, 0, wuchs(h.st)); if ((u <= 33 && x >= 1 && x < 33) || dicht(b, x, b.height - u)) vorn = h; }
+  for (const h of s.z.haeuser) { const x = m.x - h.x * F + 1, u = (h.y + 2) * F + 1 - m.y; if (x < 0 || x >= 34 || u <= 0 || u > 90 || (vorn && vorn.y >= h.y)) continue; const b = hausbild(h.typ, farbe, winter, 0, wuchs(h.st), variante(h.typ, h.id)); if ((u <= 33 && x >= 1 && x < 33) || dicht(b, x, b.height - u)) vorn = h; }
   return vorn ?? s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F) + 1); // knapp darüber gilt auch, dort steht der Pfeil
 }
 
