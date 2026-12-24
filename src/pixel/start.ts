@@ -96,6 +96,7 @@ welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * (devicePixelRatio 
 
 const nein = (g: string | null): boolean => { if (g) { Ui.melde(g, true); geraeusch('nein'); return true; } return false; };
 let gleich = false; const male = (): void => { gleich = true; };
+let geschieht = false; // nur was im Dorf geschieht, kommt in die Chronik, nicht „Ton aus“
 function verbinde(): void {
   s.ereignis = (art, d) => {
     if (seite) return; // das Dorf hinter dem Startmenü bleibt still
@@ -134,7 +135,7 @@ function verbinde(): void {
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
     else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
     else if (art === 'tobt') geraeusch('unheil');
-    else if (art === 'meister') { if (d!.text!.includes(',')) { Ui.melde(d!.text!); geraeusch('erfolg'); } } // nur, wenn neue Gebäude jetzt höher beginnen
+    else if (art === 'meister') { s.notiere(d!.text!); } // steht still in der Chronik
     else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }
     else if (art === 'getroffen') { Ui.melde(d!.text!); geraeusch('getroffen'); sichere(); }
     else if (art === 'belagerung') { Ui.melde(d!.text!); geraeusch('warnung'); welt.x = d!.x! * F; welt.y = (d!.y! - 2.5) * F; }
@@ -152,8 +153,9 @@ function verbinde(): void {
     else if (art === 'gewonnen') { geraeusch('sieg'); Ui.gewonnen(s); }
     else { Ui.melde(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'land'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
   };
+  const f = s.ereignis; s.ereignis = (art, d) => { const vor = geschieht; geschieht = !seite && art !== 'hirsch'; try { f(art, d); } finally { geschieht = vor; } };
 }
-verbinde();
+Ui.setzeMerker((text) => { if (geschieht) s.notiere(text); }); verbinde();
 let da = reiterDa(s), winter = s.winter();
 function neuesSpiel(q: Spiel): void { seite = null; welt.schau = false; Ui.titel(null); Ui.stille(); vergiss(); s = q; da = reiterDa(s); winter = s.winter(); verbinde(); l.wahl = l.bau = welt.bau = null; welt.wechsle(s); male(); sichere(); if (pruefen) (window as unknown as Record<string, unknown>).spiel = s; }
 let gesperrt = false; let voll = false; const sichere = (): void => { if (seite || gesperrt || pruefen || !wacht()) return; const text = s.speichere(), geht = leg(platz, text); if (geht) letzter = text; if (!geht && !voll) Ui.melde('Der Browser kann nicht speichern. Sichere den Spielstand unter „Mehr“ als Text'); voll = !geht; };
@@ -367,6 +369,7 @@ document.addEventListener('click', (e) => {
   else if (d.menge) { opt.menge = +d.menge; merkeOpt(); geraeusch('klick'); }
   else if (d.spring) { const t = d.spring as Typ, h = springZu(s, t, l.wahl); if (h) zeigeHaus(h); else { document.querySelector(`[data-bau=${t}]`)?.scrollIntoView({ block: 'center' }); wunschBau(t); } }
   else if (d.erfolg) { Ui.zeigeAbzeichen(d.erfolg); geraeusch('klick'); }
+  else if (d.tu === 'chronik') { Ui.klappeChronik(); geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
   else if (d.bau) wunschBau(d.bau as Typ);
   else if (d.stufe) werteArtAuf(d.stufe as Typ);

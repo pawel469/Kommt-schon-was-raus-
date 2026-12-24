@@ -2825,4 +2825,9 @@ export const EN: Record<string, string> = {
   "Fast geschafft": "Almost there",
   "Alle Abzeichen": "All badges",
   "Klick ein Abzeichen an, um mehr zu erfahren.": "Click a badge to learn more.",
+  "Hier kannst du später nachlesen, was geschehen ist.": "Here you can read later what has happened.",
+  "Weniger zeigen": "Show less",
+  "Alles zeigen": "Show all",
+  "Chronik": "Chronicle",
+  "Holz und Stein sammeln": "gather wood and stone",
 };

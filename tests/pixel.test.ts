@@ -1,4 +1,5 @@
 // Regeln des Pixelspiels
+import { CHRONIK } from '../src/pixel/regeln.ts';
 import { LESEZEIT, neuesAm, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
 import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
 import { Wache } from '../src/pixel/fenster.ts'; import { plane } from '../src/pixel/komfort.ts'; import { opt } from '../src/pixel/optionen.ts';
@@ -578,4 +579,10 @@ test('Tafeln, die von allein aufgehen, machen sich nach der Lesezeit klein', (k)
 
 test('Reiterzahl: nur, was seit dem letzten Blick neu ist', () => {
   vergiss(); assert.equal(neuesAm('x', 3, false), 3); assert.equal(neuesAm('x', 3, true), 0); assert.equal(neuesAm('x', 3, false), 0); assert.equal(neuesAm('x', 5, false), 2); assert.equal(neuesAm('x', 1, false), 0); assert.equal(neuesAm('x', 2, false), 1); vergiss();
+});
+
+test('Chronik: das Neueste zuerst, nichts doppelt, höchstens vierzig, zieht mit um und übersteht das Speichern', () => {
+  const s = reich(); s.z.chronik = []; s.notiere('a'); s.notiere('a'); s.notiere('b'); assert.deepEqual(s.z.chronik.map((q) => q[1]), ['b', 'a']); assert.deepEqual(lade(s.speichere())!.z.chronik, s.z.chronik);
+  for (let i = 0; i < 60; i++) s.notiere('n' + i); assert.equal(s.z.chronik.length, CHRONIK); assert.equal(s.z.chronik[0]![1], 'n59');
+  const alt = JSON.parse(s.speichere()) as Record<string, unknown>; delete alt.chronik; assert.deepEqual(lade(JSON.stringify(alt))!.z.chronik, []); alt.chronik = [[1, 'x'], 'kaputt', [2]]; assert.deepEqual(lade(JSON.stringify(alt))!.z.chronik, [[1, 'x']]);
 });

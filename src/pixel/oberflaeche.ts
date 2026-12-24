@@ -294,14 +294,21 @@ function erfolge(s: Spiel): string {
   const karte = (e: Erfolg): string => `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(weit(e) * 100)}%"></i></div>`}</div>`;
   const nah = ERFOLGE.filter((e) => !da(e.id)).map((e) => [e, weit(e)] as const).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e]) => karte(e)).join(''), wahl = ERFOLGE.find((e) => e.id === abzeichen);
   return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>`
-    + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2><div class="abzeichen">${wahl ? karte(wahl) : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>` + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
+    + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2>${wahl ? '' : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="abzeichen">${wahl ? karte(wahl) : ''}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>` + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
 }
 const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 /** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */
 const steuerung = (): string => amFinger() ? tasten([['Tippen', 'sammeln und auswählen'], ['Halten', 'weiter sammeln'], ['Wischen', 'Karte bewegen'], ['Zwei Finger', 'näher und weiter'], ['Karte antippen', 'zeigt die Beschreibung'], ['Fahne unten links', 'Preise für neues Land']])
-  : tasten([['Klick, halten', 'sammeln'], ['Ziehen, WASD', 'Karte bewegen'], ['Mausrad', 'näher und weiter'], ['Umschalt', 'beim Bauen gleich noch eins'], ['1–9', 'Gebäude aus der Liste'], ['U', 'gewähltes Haus aufwerten'], ['Leertaste', 'Segen'], ['G', 'Gabe deines Volkes'], ['N, Doppelklick', 'nächstes Haus dieser Art'], ['B', 'Baum des Wissens'], ['L', 'Preise für neues Land'], ['Tab', 'Menü ein- und ausklappen'], ['O', 'Optionen'], ['M', 'Ton aus und an'], ['Esc', 'abbrechen, dann Startmenü']]);
+  : tasten([['Klick, halten', 'Holz und Stein sammeln'], ['Ziehen, WASD', 'Karte bewegen'], ['Mausrad', 'näher und weiter'], ['Umschalt', 'beim Bauen gleich noch eins'], ['1–9', 'Gebäude aus der Liste'], ['U', 'gewähltes Haus aufwerten'], ['Leertaste', 'Segen'], ['G', 'Gabe deines Volkes'], ['N, Doppelklick', 'nächstes Haus dieser Art'], ['B', 'Baum des Wissens'], ['L', 'Preise für neues Land'], ['Tab', 'Menü ein- und ausklappen'], ['O', 'Optionen'], ['M', 'Ton aus und an'], ['Esc', 'abbrechen, dann Startmenü']]);
+let ganzeChronik = false;
+export const klappeChronik = (): void => { ganzeChronik = !ganzeChronik; };
+/** Was zuletzt geschah, zum Nachlesen. Erst die letzten sechs, auf Wunsch alles */
+function chronik(s: Spiel): string {
+  const l = s.z.chronik, jetzt = s.z.dauer + s.z.zeit; if (!l.length) return '<p class="klein">Hier kannst du später nachlesen, was geschehen ist.</p>';
+  return `<dl class="tasten chronik">${l.slice(0, ganzeChronik ? l.length : 6).map(([t, text]) => `<dt>${dauer(Math.max(0, jetzt - t))}</dt><dd>${text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</dd>`).join('')}</dl>${l.length > 6 ? `<div class="knopfe" style="margin-bottom:12px"><button class="knopf zwei breit" data-tu="chronik">${ganzeChronik ? 'Weniger zeigen' : 'Alles zeigen'}</button></div>` : ''}`;
+}
 function menue(s: Spiel): string {
-  const z = s.z; return `<div class="knopfe" style="margin-bottom:12px"><button class="knopf breit" data-tu="optionen">Optionen</button><button class="knopf zwei breit" data-tu="titel">Zum Startmenü</button></div><h2 class="kopf">Steuerung</h2>${steuerung()}`
+  const z = s.z; return `<div class="knopfe" style="margin-bottom:12px"><button class="knopf breit" data-tu="optionen">Optionen</button><button class="knopf zwei breit" data-tu="titel">Zum Startmenü</button></div><h2 class="kopf">Chronik</h2>${chronik(s)}<h2 class="kopf">Steuerung</h2>${steuerung()}`
     + `<h2 class="kopf">Dein Volk</h2><p class="klein">${STAEMME[z.stamm]!.name}: ${STAEMME[z.stamm]!.text}${z.pruef ? '<br>Du bist in einer Prüfung. Deine Reise wartet daheim auf dich.' : `<br>Insel Nummer ${z.lauf}, seit ${dauer(z.zeit)}<br>Ruhm ${kurz(z.ruhm)}, alles arbeitet ${kurz(s.global() / 0.35)}-fach<br>Vollendete Grenzmale: ${z.siege}`}</p>`
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }
@@ -318,8 +325,11 @@ function haustafel(s: Spiel, h: Haus): string {
 interface Meldung { text: string; nein: boolean; mal: number; bis: number; e: HTMLElement | null }
 let post: Meldung[] = [], postUhr = 0;
 export const stille = (): void => { post = []; clearTimeout(postUhr); $('meldungen').innerHTML = ''; };
+let merker: (text: string) => void = () => {};
+/** Wohin gute Nachrichten zum Nachlesen gehen */
+export const setzeMerker = (f: (text: string) => void): void => { merker = f; };
 export function melde(text: string, nein = false): void {
-  text = sage(text); const da = post.find((q) => q.text === text), dauer = (nein ? 1300 : 2600) + text.length * (nein ? 25 : 32);
+  if (!nein) merker(text); text = sage(text); const da = post.find((q) => q.text === text), dauer = (nein ? 1300 : 2600) + text.length * (nein ? 25 : 32);
   if (da) { da.mal++; if (da.e) { da.bis = performance.now() + dauer; da.e.querySelector('i')!.textContent = '×' + da.mal; stemple(da.e.querySelector('i')); } } else { const m = { text, nein, mal: 1, bis: 0, e: null }; if (nein) { for (const q of post) if (q.nein && q.e) q.bis = 0; const i = post.findIndex((q) => !q.e); post.splice(i < 0 ? post.length : i, 0, m); } else post.push(m); } // eine Absage gilt der letzten Handlung und wartet nicht
   stelleZu();
 }

@@ -1,6 +1,6 @@
 // Das Leben in den Menüs: über jeder Tafel eine kleine Bühne, auf der jemand wohnt, arbeitet und etwas zu sagen hat
 import { sinnzeichen, zeichenFuer } from './sinnzeichen.ts';
-import { sage } from './sprache.ts';
+import { sage, sprache } from './sprache.ts';
 import { DEF, STAEMME, nacht } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
 import { INSELN } from './reich.ts';
@@ -156,12 +156,12 @@ const BUEHNE: Record<Reiter, (g: G, s: Spiel, t: number, farbe: string, d: numbe
   },
 };
 
-let zuletzt = 0, start = 0, wer: Reiter | '' = '', satz = 0, sprichtBis = 0, freut = 0, text = ''; const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let zuletzt = 0, start = 0, wer: Reiter | '' = '', satz = 0, sprichtBis = 0, freut = 0, text = '', zunge = ''; const ruhig = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Freut sich kurz, wenn etwas gelungen ist */
 export const freue = (): void => { freut = performance.now() + 700; };
 export function spieleSzene(s: Spiel, reiter: Reiter, nachtAn: boolean, jetzt = performance.now()): void {
   const c = document.getElementById('szene') as HTMLCanvasElement | null, p = document.getElementById('spruch'); if (!c || !p) return;
-  if (reiter !== wer) { wer = reiter; start = jetzt; satz = 0; zuletzt = 0; sprichtBis = 0; }
+  if (reiter !== wer || zunge !== sprache()) { wer = reiter; zunge = sprache(); start = jetzt; satz = 0; zuletzt = 0; sprichtBis = 0; }
   if (jetzt - zuletzt < 90 || (ruhig && zuletzt)) return; zuletzt = jetzt;
   if (c.width !== B) { c.width = B; c.height = H; } const g = c.getContext('2d')!, t = (jetzt - start) / 1000 + 4; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   const l = sprueche(s, reiter), nr = Math.floor((t - 4) / 11); if (!sprichtBis || nr !== satz) { satz = nr; text = sage(l[nr % l.length]!); sprichtBis = jetzt + 400 + text.length * 45; if (p.textContent !== text) p.textContent = text; }

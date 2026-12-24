@@ -2825,4 +2825,9 @@ export const ES: Record<string, string> = {
   "Fast geschafft": "Casi conseguido",
   "Alle Abzeichen": "Todas las insignias",
   "Klick ein Abzeichen an, um mehr zu erfahren.": "Haz clic en una insignia para saber más.",
+  "Hier kannst du später nachlesen, was geschehen ist.": "Aquí podrás leer más tarde lo que ha ocurrido.",
+  "Weniger zeigen": "Mostrar menos",
+  "Alles zeigen": "Mostrar todo",
+  "Chronik": "Crónica",
+  "Holz und Stein sammeln": "recoger madera y piedra",
 };

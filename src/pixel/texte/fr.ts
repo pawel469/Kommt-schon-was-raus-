@@ -2825,4 +2825,9 @@ export const FR: Record<string, string> = {
   "Fast geschafft": "Presque réussi",
   "Alle Abzeichen": "Tous les insignes",
   "Klick ein Abzeichen an, um mehr zu erfahren.": "Clique sur un insigne pour en savoir plus.",
+  "Hier kannst du später nachlesen, was geschehen ist.": "Ici, tu pourras relire plus tard ce qui s’est passé.",
+  "Weniger zeigen": "Afficher moins",
+  "Alles zeigen": "Tout afficher",
+  "Chronik": "Chronique",
+  "Holz und Stein sammeln": "récolter bois et pierre",
 };
