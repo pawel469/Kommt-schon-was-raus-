@@ -68,7 +68,7 @@ export const arten = (s: Spiel): Set<Typ> => new Set(s.z.haeuser.map((h) => h.ty
 export function verbot(s: Spiel, t: Typ): Antwort { if (!regelt(s, 'daecher') || t === 'haus') return null; const da = arten(s); return da.size >= ARTEN && !da.has(t) ? 'Nur drei Arten zugleich: Reiße erst eine andere ganz ab' : null; }
 
 // ---------- Was die Gaben bewirken ----------
-export const traegerWeit = (z: Stand): number => WEIT[rang(z, 'nacht')]!, schulStufen = (z: Stand): number => 2 * rang(z, 'fuenfzehn'), mehrAuftraege = (z: Stand): number => rang(z, 'kassen');
+export const traegerWeit = (z: Stand): number => WEIT[rang(z, 'nacht')]! * (z.ruine?.wahl === 'weit' ? 2 : 1), schulStufen = (z: Stand): number => 2 * rang(z, 'fuenfzehn'), mehrAuftraege = (z: Stand): number => rang(z, 'kassen');
 export function siegesfest(z: Stand): void { const r = rang(z, 'jagd'); if (r) z.schub.push({ was: 'alles', k: 2, bis: z.zeit + FEST[r]! }); }
 /** Beim Neuanfang: mehr Land und die ersten drei Häuser */
 export function startgabe(s: Spiel): void {

@@ -7,7 +7,7 @@ export function luecken(saat: number, ueber = 120): { l: Luecke[]; min: number }
   while (!(s.wegFrei() && s.ertrag() >= 8) && t < 14400) {
     if (s.z.kampf?.tobt) wehre(s, 4); if (t % 5 === 0) zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 2; i++) s.schritt(0.5); s.sekunde(); t++;
     const z = s.z, st = z.haeuser.reduce((a, h) => a + h.st, 0) + z.haeuser.length; if (st !== kauf) { kauf = st; kaeufe++; }
-    const m = [z.ziel, z.mal, z.land.length, z.forsch.length, z.zaehl.auftrag, z.zaehl.fall, z.erfolge.length, z.zaehl.gast, z.zier.da.length, z.freunde.da.length, z.freunde.da.map((f) => f.kap).join('')].join();
+    const m = [z.ziel, z.mal, z.land.length, z.forsch.length, z.zaehl.auftrag, z.zaehl.fall, z.erfolge.length, z.zaehl.gast, z.zier.da.length, z.freunde.da.length, z.freunde.da.map((f) => f.kap).join(''), (z.ruine?.st ?? 0) + (z.ruine?.wahl ? 1 : 0)].join();
     if (m !== marke) { if (t - neu > ueber) l.push({ ab: neu, dauer: t - neu, ziel: `${z.ziel} ${ZIELE[z.ziel]?.text ?? ''}`, kaeufe, stand: `${marke} -> ${m} | Lauf ${z.lauf} Häuser ${z.haeuser.length} Leute ${s.arbeiter()}/${s.leute()} ${Object.entries(z.w).filter(([, n]) => n >= 1).map(([w, n]) => w + ' ' + Math.round(n) + '(' + (s.rate[w as never] as number).toFixed(1) + ')').join(' ')}` }); marke = m; neu = t; kaeufe = 0; }
   }
   return { l, min: t / 60 };

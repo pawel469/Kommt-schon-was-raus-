@@ -23,6 +23,7 @@ import type { Glied } from './wege.ts';
 import { legeFreunde } from './gefaehrtenbild.ts';
 import { Leben } from './leben.ts';
 import { legeZierden, zierlichter } from './zierdenbild.ts';
+import { legeRuine, ruinenlicht } from './ruinenbild.ts';
 import { gastVon } from './gast.ts';
 import { TAKT, hausstellen, phase, variante } from './hausbilder.ts';
 import { landschild } from './landschild.ts';
@@ -64,7 +65,7 @@ const markenbilder: HTMLCanvasElement[] = []; const marken = (n: number): HTMLCa
 
 export class Bildwelt {
   s: Spiel; c: HTMLCanvasElement; o: HTMLCanvasElement; zoom = 3; x = 45 * F; y = 45 * F; // Kameramitte in Weltpixeln
-  bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; /** Am Finger: der angetippte Bauplatz */ fest: { x: number; y: number } | null = null; wahl: Haus | null = null; land = -1;
+  bau: Typ | null = null; maus = { x: 0, y: 0, da: false }; /** Am Finger: der angetippte Bauplatz */ fest: { x: number; y: number } | null = null; wahl: Haus | null = null; ruine = false; land = -1;
   private go: CanvasRenderingContext2D; /** Das Bild selbst, ein Punkt je Weltpixel. Es hängt in der Seite, das Vergrößern macht der Browser */ private klein = Bi.leinwand(8, 8); private g = this.klein.getContext('2d', { alpha: false })!; private wo = ''; private pfeilbild = Bi.leinwand(8, 8); private pfeilWo = ''; private grund = new Map<string, HTMLCanvasElement>(); private wege = new Map<number, HTMLCanvasElement | null>();
   private leute: Figur[] = []; private funken: Funke[] = []; private schrift: Schrift[] = []; t = 0; burgAb = -9; private stand = ''; private uhr = 0; private wackel = new Map<number, number>(); private neu = new Map<number, number>();
   treffer = 0; /** Zeigt an allem käuflichen Land die Preise. Sonst steht nur am Stück unter der Maus ein Schild und dort, wohin der Pfeil weist */ schilder = false; /** Wo Tafeln über der Karte liegen, in Bildpunkten: Dort stehen keine Schilder */ sperren: Feld[] = [];
@@ -360,6 +361,7 @@ export class Bildwelt {
       const gx = 45.5 * F + 2, gy = 48 * F; this.schatten(gx, gy, 4); leg(48, () => { g.drawImage(Bi.leutebild(gq.sieht[2], gq.sieht[4], gq.sieht[5].includes('l'), 0, false, false), gx - 6, gy - 16); const ay = gy - 27 + (Math.floor(this.t * 3) % 2); g.fillStyle = '#2a1b26'; g.fillRect(gx - 2, ay - 1, 5, 10); g.fillStyle = '#ffd048'; g.fillRect(gx - 1, ay, 3, 5); g.fillRect(gx - 1, ay + 6, 3, 2); });
       if (gq.bitte.a === 'such') { const was = gq.bitte.was, fx = gast.x * F + 8, fy = gast.y * F + 13, vieh = was === 'schaf' || was === 'huhn'; if (vieh) this.schatten(fx, fy, 5); leg(gast.y, () => { if (vieh) { const b = Bi.viehbild(was === 'schaf' ? 0 : 2, Math.floor(this.t * 2) % 2, Math.sin(this.t * 0.4) < 0); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height + 2)); } else { const b = was === 'rolle' ? Bi.rolle() : Bi.ring(); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height)); } }); if (Math.random() < dt * (z.zeit - gast.ab > 25 ? 6 : 1.5)) this.funken.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - Math.random() * 12, vx: 0, vy: -7, t: 0.8, f: '#fff2a8', schwer: false }); }
     }
+    if (z.ruine) { const p = stueckVon(z.ruine.x, z.ruine.y); legeRuine(g, leg, s, this.t, opt.ruhig, winter, this.ruine, meins.has(p) ? (b) => b : rand1.has(p) ? (b) => fernbild(b, fern(p)) : null); }
     legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
     // Ein seltenes Tier steht still, dreht sich ab und zu um und macht einen kleinen Satz
     if (z.tier) { const q = z.tier, u = this.t + q.x * 3.7, links = Math.floor(u / 5) % 2 === 1, satz = u % 5 < 0.35 ? Math.round(Math.sin((u % 5) / 0.35 * Math.PI) * 4) : 0, X = q.x * F + 8, Y = q.y * F + 14; this.schatten(X, Y, 6); leg(q.y, () => g.drawImage(tierbild(q.id, u % 2.4 < 0.5 ? 1 : 0, links), X - 11, Y - 18 - satz)); }
@@ -441,6 +443,7 @@ export class Bildwelt {
       for (const [x, y, r, f] of festlichter(s)) licht(x, y, r, f);
       for (const [x, y] of schutzlichter(s)) licht(x, y, 26, '#ff9a4a');
       for (const [x, y] of zierlichter(s)) licht(x, y, 40, '#ffd070');
+      for (const [x, y, f] of ruinenlicht(s)) licht(x, y, 40, f);
       for (const [x, y, r, f] of this.leben.lichter()) licht(x, y, r, f);
       licht(45 * F, 44 * F, 58, '#ffc46a'); licht(45 * F, 46 * F, 26, '#ffc46a', 0.7); if (s.z.mal >= s.malStufen()) licht(48 * F, 45 * F - 6, 46 + Math.min(12, s.z.feuer) * 6, '#ffe08a'); for (const q of this.segler) licht(q.x, q.y, 34, '#ffc46a', Math.min(1, q.t / 2, (9 - q.t) / 2));
       this.leute.forEach((p, i) => { if (i % 2 && !(p.ruhe > 0 && !p.stufe)) licht(p.x, p.y - 7, 13, '#ffb85a', 0.8); }); for (const b of this.boote) licht(b.x, b.y - 2, 20, '#ffc46a', 0.9); if (s.z.hirsch) licht(s.z.hirsch.x * F + 8, s.z.hirsch.y * F + 6, 30, '#ffe27a');
