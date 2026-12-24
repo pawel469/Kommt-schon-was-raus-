@@ -8,7 +8,7 @@ import { FALL_DAUER, INSELN, KONTOR, KRONE_MAL, REICH_PLUS, STERN_PLUS, inselVon
 import type { Insel, Wahl } from './reich.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
-import { balken, bild, dauer, perle, preis, siegel, stern, uhr, zielkopf } from './teile.ts';
+import { bauwerk, balken, bild, dauer, perle, preis, siegel, stern, uhr, zielkopf } from './teile.ts';
 import { kundenbild, sinnbild } from './szenen.ts';
 import { url } from './bilder.ts';
 import { GEGNER, wesenVon } from './gegner.ts';
@@ -42,9 +42,9 @@ export function inselTafel(s: Spiel): string {
   const q = s.insel()!, z = s.z; return `<div class="tafel aufgabe">${zielkopf(s.angeschlossen(q.id) ? 'Insel im Reich' : 'Fremde Insel', `${q.zeichen.replace(/^(Der|Die|Das) (.)/, (_, a, b: string) => b.toUpperCase())}: ${Math.min(z.mal, q.stufen)} von ${q.stufen}`)}<b>${q.name}</b><span class="klein">${q.regel}</span><ul class="wuensche">${q.wuensche.map((w, i) => { const da = s.wunschDa(i); return `<li>${stern(da)}<span>${w.text}${da ? '' : balken(s.erfuellt(w.wenn))}</span></li>`; }).join('')}</ul></div>`;
 }
 export function zeichenTafel(s: Spiel): string {
-  if (s.z.feld && s.z.mal < s.malStufen()) return `<h2 class="kopf">${FESTLAND.zeichen}</h2><div class="mal"><img src="${url(wahrzeichen('fest', s.z.mal, 9, STAEMME[s.z.stamm]!.farbe))}" alt=""><p class="klein">${s.z.mal} von 9 Abschnitten. Er wächst mit jeder eroberten Festung, das letzte Stück fehlt bis zum Sieg über den Nebelkönig. Jeder Abschnitt macht alle Arbeit anderthalbmal so schnell.</p></div>`;
+  if (s.z.feld && s.z.mal < s.malStufen()) return `<h2 class="kopf">${FESTLAND.zeichen}</h2><div class="mal">${bauwerk(...[s.z.mal, 9].map((n) => url(wahrzeichen('fest', n, 9, STAEMME[s.z.stamm]!.farbe))) as [string, string])}<p class="klein">${s.z.mal} von 9 Abschnitten. Er wächst mit jeder eroberten Festung, das letzte Stück fehlt bis zum Sieg über den Nebelkönig. Jeder Abschnitt macht alle Arbeit anderthalbmal so schnell.</p></div>`;
   const q = s.insel()!, z = s.z, m = s.malPreis(), neu = !s.angeschlossen(q.id);
-  return `<h2 class="kopf">${q.zeichen}</h2><div class="mal"><img src="${url(wahrzeichen(q.id, z.mal, q.stufen, STAEMME[z.stamm]!.farbe))}" alt=""><p class="klein">${m ? `Abschnitt ${z.mal + 1} von ${q.stufen}. Jeder macht alle Arbeit anderthalbmal so schnell. ${neu ? `Steht alles, gehört ${q.name} zu deinem Reich. Lohn: ${q.gabe}, ${q.steine} Grenzsteine und alles ${pz(REICH_PLUS)} schneller, für immer.` : 'Steht alles, bringt der Aufbruch doppelt so viele Grenzsteine.'}` : `Es steht! Du kannst zur nächsten Insel aufbrechen oder noch Wünsche erfüllen. Das Leuchtfeuer macht jede Stufe alle Arbeit schneller${z.feuer ? `, jetzt Stufe ${z.feuer}` : ''}.`}</p></div>`;
+  return `<h2 class="kopf">${q.zeichen}</h2><div class="mal">${bauwerk(...[z.mal, q.stufen].map((n) => url(wahrzeichen(q.id, n, q.stufen, STAEMME[z.stamm]!.farbe))) as [string, string])}<p class="klein">${m ? `Abschnitt ${z.mal + 1} von ${q.stufen}. Jeder macht alle Arbeit anderthalbmal so schnell. ${neu ? `Steht alles, gehört ${q.name} zu deinem Reich. Lohn: ${q.gabe}, ${q.steine} Grenzsteine und alles ${pz(REICH_PLUS)} schneller, für immer.` : 'Steht alles, bringt der Aufbruch doppelt so viele Grenzsteine.'}` : `Es steht! Du kannst zur nächsten Insel aufbrechen oder noch Wünsche erfüllen. Das Leuchtfeuer macht jede Stufe alle Arbeit schneller${z.feuer ? `, jetzt Stufe ${z.feuer}` : ''}.`}</p></div>`;
 }
 
 // ---------- Kontor ----------

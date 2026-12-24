@@ -22,3 +22,6 @@ export const balken = (v: number): string => `<div class="balken"><i style="widt
 export const zielkopf = (links: string, rechts: string): string => `<button class="zielkopf" data-tu="zielklapp" aria-expanded="${!opt.zielzu}" title="${opt.zielzu ? 'Aufklappen' : 'Zuklappen'}"><span>${links}</span><span>${rechts}</span></button>`;
 export const uhr = (n: number): string => { const m = Math.floor(n / 60), h = Math.floor(m / 60), q = (k: number): string => String(k).padStart(2, '0'); return h ? `${h}:${q(m % 60)}:${q(Math.floor(n % 60))}` : `${m}:${q(Math.floor(n % 60))}`; };
 export const dauer = (s: number): string => s >= 3600 ? `${Math.floor(s / 3600)} Std. ${Math.floor((s % 3600) / 60)} Min.` : s >= 60 ? `${Math.floor(s / 60)} Min.` : `${Math.floor(s)} Sek.`;
+
+/** Ein Bauwerk im Entstehen: Dahinter steht blass, was es einmal wird */
+export const bauwerk = (jetzt: string, fertig: string): string => `<span class="bauwerk">${jetzt === fertig ? '' : `<img class="umriss" src="${fertig}" alt="">`}<img src="${jetzt}" alt=""></span>`;

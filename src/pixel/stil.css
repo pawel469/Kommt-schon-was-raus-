@@ -226,3 +226,5 @@ body.finger .gruppe:not(.offen):hover .mengen, body.finger #tipp { display: none
 .chronik dt { color: var(--matt); font-weight: 400; font-size: 13px; white-space: nowrap; }
 /* Kaufkarten: der Knopf steht neben dem Text, nicht darunter */
 .karte.klein-bild.kauf { grid-template-columns: calc(var(--z2) + 8px) minmax(0, 1fr) auto; align-items: start; } .karte.kauf > img { grid-row: 1 / 3; } .karte.kauf > h3, .karte.kauf > p { grid-column: 2; } .karte.kauf > .knopfe { grid-column: 3; grid-row: 1 / 3; align-self: center; margin: 0; width: auto; min-width: 66px; } .karte.kauf .knopf { width: 100%; flex-direction: column; gap: 1px; padding: 4px 8px 7px; } .wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mal { align-items: center; } .bauwerk { display: grid; flex: none; } .bauwerk img { grid-area: 1 / 1; } .bauwerk .umriss { filter: brightness(0); opacity: .16; }
+.karte.zu { align-content: start; } @media (max-aspect-ratio: 1/1) { .baumtor { height: 116px; overflow: hidden; } .baumtor img { height: 100%; object-fit: cover; object-position: 50% 55%; } }
