@@ -401,9 +401,9 @@ export class Spiel {
   // ---------- Preise ----------
   zahl(t: Typ): number { let n = 0; for (const h of this.z.haeuser) if (h.typ === t) n++; return n; }
   offen(t: Typ): boolean { const n = DEF[t].nach; if (!this.bekannt(t)) return false; return !n || this.zahl(n) > 0 || this.zahl(t) > 0; }
-  preis(t: Typ): Menge { return mal(DEF[t].kosten, this.lehrgeld() * this.idee('neu') * 0.94 ** (this.z.erbe.preis ?? 0) * this.neuWachs() ** this.zahl(t)); }
+  preis(t: Typ): Menge { return mal(DEF[t].kosten, this.lehrgeld() * this.idee('neu') * 0.9 ** (this.z.erbe.preis ?? 0) * this.neuWachs() ** this.zahl(t)); }
   /** Preis für n weitere Stufen */
-  stufenPreis(h: Haus, n = 1): Menge { let s = 0; for (let i = 0; i < n; i++) s += STUFE_WACHS ** (h.st - 1 + i); return mal(DEF[h.typ].kosten, this.lehrgeld() * this.idee('stufe') * 0.96 ** (this.z.erbe.stufe ?? 0) * STUFE_ANTEIL * s); }
+  stufenPreis(h: Haus, n = 1): Menge { let s = 0; for (let i = 0; i < n; i++) s += STUFE_WACHS ** (h.st - 1 + i); return mal(DEF[h.typ].kosten, this.lehrgeld() * this.idee('stufe') * 0.92 ** (this.z.erbe.stufe ?? 0) * STUFE_ANTEIL * s); }
   /** Wie viele Stufen gehen sich aus, höchstens 100 */
   stufenDrin(h: Haus): number { let n = 0; while (n < 100 && h.st + n < this.hoechstStufe() && this.reicht(this.stufenPreis(h, n + 1))) n++; return n; }
   landPreis(p: number): Menge {

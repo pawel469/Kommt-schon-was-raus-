@@ -31,6 +31,7 @@ import { baueTafeln } from './tafelbild.ts';
 import { falte, oeffne, vergiss } from './faehnchen.ts';
 import { beginneMenueleben, neueSeite } from './menueleben.ts';
 import { achteAuf, fliege, gleite, hakeAb, ruht } from './regung.ts';
+import { nurNotiz, sagtWachsen } from './ruhe.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
@@ -108,12 +109,13 @@ let geschieht = false; // nur was im Dorf geschieht, kommt in die Chronik, nicht
 function verbinde(): void {
   s.ereignis = (art, d) => {
     if (seite) return; // das Dorf hinter dem Startmenü bleibt still
+    const sag = (t: string): void => { if (nurNotiz(s, art)) s.notiere(t); else Ui.melde(t); }; // Alltag steht still in der Chronik
     if (art === 'hirsch') { Ui.melde('Ein goldener Hirsch! Schnell anklicken'); geraeusch('hirsch'); }
-    else if (art === 'huerde') { Ui.melde(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#c98a4a', '#fff2a8', '#7cc850'], 40, 1.8); geraeusch('fund'); }
+    else if (art === 'huerde') { sag(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#c98a4a', '#fff2a8', '#7cc850'], 40, 1.8); geraeusch('fund'); }
     else if (art === 'ziel') { geraeusch('ziel'); const n = s.z.ziel, k = kapitel(n), lernt = tippsAn(s) && s.z.lauf === 1; if (lernt && n === LEHRZIELE) { s.z.gelernt.push('gesell'); Ui.gesellenbrief(); geraeusch('sieg'); } else { const lohn = ZIELE.find((q) => q.text === d!.text)!.lohn, zu = hakeAb(d!.text!, lohn); if (lernt && n < LEHRZIELE && KAPITEL[k]!.ab === n) Ui.melde(`Kapitel ${k + 1}: ${KAPITEL[k]!.name}`); else if (!zu) Ui.melde('Geschafft! Lohn: ' + Object.entries(lohn).map(([w, m]) => `+${kurz(m)} ${WNAME[w as Ware]}`).join(', ')); } }
     else if (art === 'erfolg') { Ui.melde('Erfolg: ' + d!.text + ' (+3 %)'); geraeusch('erfolg'); }
     else if (art === 'aufgabe') { const a = AUFGABEN.find((q) => q.id === s.z.aufgabe)!; Ui.melde(`${a.name} geschafft! Für immer: ${a.lohn}`); geraeusch('sieg'); }
-    else if (art === 'heimkehr') { Ui.melde(d!.text!); geraeusch('heimkehr'); welt.segel(true); }
+    else if (art === 'heimkehr') { sag(d!.text!); geraeusch('heimkehr'); welt.segel(true); }
     else if (art === 'ablegen') welt.segel(false);
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
     else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
@@ -121,7 +123,7 @@ function verbinde(): void {
     else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …'); }
     else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
     else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!); sichere(); }
-    else if (art === 'trophaee') Ui.melde(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
+    else if (art === 'trophaee') sag(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
     else if (art === 'paar') { geraeusch('fund'); Ui.melde(d!.text!); }
     else if (art === 'angriff') geraeusch('warnung', 0.5);
     else if (art === 'treffer') { geraeusch('getroffen', 0.7); welt.spritz(d!.x! * F, d!.y! * F, ['#ff6a4a', '#ffd048', '#8f8790'], 26, 1.4); }
@@ -137,7 +139,7 @@ function verbinde(): void {
     else if (art === 'fest') geraeusch('stern');
     else if (art === 'zierde') { const q = zierdeVon(d!.text!)!; geraeusch('fall'); if (d!.x !== undefined) welt.spritz(d!.x * F + 8, d!.y! * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 24, 1.2); Ui.melde(`${q.name}! „${q.dank}“`); }
     else if (art === 'ruine') { geraeusch(d!.text === '3' ? 'erfolg' : 'bauen'); welt.spritz(d!.x! * F, d!.y! * F, ['#e8d5a8', '#c9a878', '#fff2a8'], d!.text === '3' ? 34 : 20, 1.2); } // man steht davor und sieht es
-    else if (art === 'freundda') { geraeusch('fall'); Ui.melde(d!.text!); }
+    else if (art === 'freundda') { geraeusch('fall'); sag(d!.text!); }
     else if (art === 'freundneu') { geraeusch('erfolg'); welt.spritz(44.4 * F, 47.5 * F, ['#ffd048', '#ff9fb8', '#fff2a8'], 30, 1.3); Ui.dialog(einzugText(d!.text!), () => Ui.dialog(null)); }
     else if (art === 'freundkapitel') { geraeusch('erfolg'); Ui.dialog(kapitelText(s, d!.text!), () => Ui.dialog(null)); }
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
@@ -160,7 +162,7 @@ function verbinde(): void {
     else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
     else if (art === 'krone') { geraeusch('sieg'); waehleInsel(''); Ui.finale(s); }
     else if (art === 'gewonnen') { geraeusch('sieg'); Ui.gewonnen(s); }
-    else { Ui.melde(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'land'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
+    else { sag(d!.text!); geraeusch(art === 'sieg' ? 'sieg' : 'land'); welt.spritz(d!.x! * F, d!.y! * F, ['#ffd048', '#fff2a8', '#ffffff'], 40, 1.6); }
   };
   const f = s.ereignis; s.ereignis = (art, d) => { const vor = geschieht; geschieht = !seite && art !== 'hirsch'; try { f(art, d); } finally { geschieht = vor; } };
 }
@@ -193,7 +195,7 @@ function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; welt.fest = null
 function waehle(h: Haus | null): void { if (h && schautZu) return; if (h && h !== l.wahl) welt.federe(h); l.wahl = welt.wahl = h; l.ruine = welt.ruine = false; male(); }
 function zeigeRuine(): void { if (schautZu) return; const an = !l.ruine; waehle(null); l.ruine = welt.ruine = an; geraeusch('klick'); male(); }
 const ruineHier = (x: number, y: number): boolean => { const m = welt.welt(x, y); return ruineMein(s) && !s.z.kampf?.tobt && ruineBei(s, m.x, m.y); };
-function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
+function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { if (sagtWachsen(s)) Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
 function gabe(): void {
   if (nein(rufeGabe(s, (m, orte) => {
     const farbe = STAEMME[s.z.stamm]!.farbe; for (const [x, y] of orte.slice(0, 60)) { welt.ruettle(y * B + x); welt.spritz(x * F + 8, y * F + 4, [farbe, '#ffd048', '#ffffff'], orte.length > 25 ? 5 : 12); }
@@ -524,7 +526,7 @@ function bild(jetzt: number): void {
   if (seite) { zeigeBauleiste(); fahre(jetzt); welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
   schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
-  if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
+  if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); if (winter) Ui.melde(s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen'); else if (!nurNotiz(s, 'tau')) Ui.melde('Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }
 addEventListener('pagehide', () => { sichere(); if (!seite && !gesperrt && !pruefen) wache.geh(platz); }); document.addEventListener('visibilitychange', () => { if (document.hidden) sichere(); lautlos(); }); addEventListener('blur', lautlos); addEventListener('focus', lautlos); for (const a of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(a, frische);
