@@ -233,3 +233,6 @@ body.finger .gruppe:not(.offen):hover .mengen, body.finger #tipp { display: none
 .damals { display: block; width: 100%; margin: 3px 0 6px; padding: 0; border: 3px solid #fffaf0; outline: 2px solid var(--rand); } .damals img { display: block; width: 100%; aspect-ratio: 8 / 4; object-fit: cover; }
 #baum { overflow: hidden; } @media (max-aspect-ratio: 1/1) { .baumkopf { left: calc(var(--l) + 14px); top: calc(14px - var(--o)); } .baumzu { right: calc(var(--l) + 14px); top: calc(16px - var(--o)); } .baumzu.los { right: calc(var(--l) + 14px); bottom: calc(18px - var(--o)); } .baumwink { left: calc(var(--l) + 14px); bottom: calc(18px - var(--o)); width: 420px; } .baumkarte, .baumkarte.rechts, .erbe .baumkarte.rechts { left: calc(var(--l) + 14px); right: auto; bottom: calc(18px - var(--o)); width: 480px; } }
 .ast { --zg: var(--az, 16px); } body:not(.finger) .nurfinger, body.finger .nurmaus { display: none; }
+#reiter button:not([data-reiter=schutz]) i { border-image-source: var(--siegel-gold); color: var(--tinte); }
+.karte.kauf > .knopfe.unten { grid-column: 1 / -1; grid-row: auto; width: auto; margin-top: 7px; }
+.karte.schutz > p + p { grid-column: 2 / -1; } .karte.schutz > img { grid-row: 1 / 4; } .karte.schutz > h3 { grid-column: 2 / -1; } .karte.schutz > .knopfe:not(.unten) { grid-row: 2; align-self: start; }
