@@ -98,7 +98,7 @@ body.kampf #ziel { top: auto; bottom: 12px; right: 12px; align-items: center; } 
 /* Die Knöpfe langer Dialoge bleiben unten stehen */
 #dialog .tafel > .mitte:last-child { position: sticky; bottom: -24px; margin: 0 -20px -16px; padding: 10px 20px 14px; background: var(--papier) 0 0 / 192px 192px; }
 /* Sprachwahl */
-.sprachen { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 12px; } .sprachen button { font: inherit; font-size: 17px; padding: 4px 10px; border: 3px solid var(--rand); background: #fff3d8; color: #2a1b26; cursor: pointer; } .sprachen button.an { background: #ffd96a; box-shadow: 0 0 0 2px #f6be35; } .sprachen button:hover { filter: brightness(1.06); }
+.sprachen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; } .sprachen button { font: inherit; font-size: 17px; padding: 4px 10px; border: 3px solid var(--rand); background: #fff3d8; color: #2a1b26; cursor: pointer; } .sprachen button.an { background: #ffd96a; box-shadow: 0 0 0 2px #f6be35; } .sprachen button:hover { filter: brightness(1.06); }
 
 /* Optionen */
 #dialog .optionen { width: 900px; } #dialog .optionen h1 { font-size: 46px; } .spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 34px; margin-bottom: 14px; } .sprache:has(#sprachwahl:empty) { display: none; } .optionen .kopf { margin-top: 10px; }
@@ -263,6 +263,7 @@ body.ansicht > .geschafft, body.ansicht > .flug { display: none; }
 #stube { background: var(--karte) 0 0 / 192px 192px; }
 .karte.bau .knopf { padding: 1px 7px 3px; } .karte.bau .preis { gap: 3px; } .karte.bau > div:not(.knopfe) { column-gap: 7px; } #haus .knopf { padding-inline: 9px; }
 #unheil .tafel span { text-wrap: balance; }
+.inseln .ding { display: grid; place-items: center; height: 56px; } .inseln .ding img { width: 44px !important; height: 44px !important; margin: 0; }
 .inseln:not(.pruefwahl) button { display: flex; flex-direction: column; justify-content: flex-start; }
 .karte.fernregal { display: block; background: #e2c896; } .fernregal h3 { margin-bottom: 6px; color: var(--matt); } .fernregal div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .fernregal i { padding: 4px 0 2px; background: #d9c08c; border-bottom: 4px solid #96602c; } .fernregal img { width: 32px; height: 32px; margin: 0 auto; filter: brightness(0) opacity(.3); image-rendering: pixelated; }
 .schutz h3 { flex-wrap: wrap; gap: 2px 8px; } .schutz h3 .punkte { flex: none; }

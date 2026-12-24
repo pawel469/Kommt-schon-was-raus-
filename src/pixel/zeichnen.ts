@@ -220,7 +220,7 @@ export class Bildwelt {
 
   // ---------- Effekte ----------
   spritz(x: number, y: number, f: string[], n = 8, kraft = 1): void { if (opt.ruhig || this.funken.length > 400) return; for (let i = 0; i < n; i++) this.funken.push({ x, y, vx: (Math.random() - 0.5) * 60 * kraft, vy: (-30 - Math.random() * 50) * kraft, t: 0.5 + Math.random() * 0.4, f: f[(Math.random() * f.length) | 0]!, schwer: true }); }
-  sage(x: number, y: number, text: string, bild?: HTMLCanvasElement, f = '#fff6da', gross = false): void { if (!opt.zahlen && !gross) return; if (this.schrift.length > 60) this.schrift.shift(); this.schrift.push({ x, y, t: 0, text, bild, f, gross }); }
+  sage(x: number, y: number, text: string, bild?: HTMLCanvasElement, f = '#fff6da', gross = false): void { if (this.schau || (!opt.zahlen && !gross)) return; if (this.schrift.length > 60) this.schrift.shift(); this.schrift.push({ x, y, t: 0, text, bild, f, gross }); }
   /** Alle Leute hüpfen */ jubel = false; private wumms = 0;
   stoss(k: number): void { if (!opt.ruhig) this.wumms = Math.max(this.wumms, k); }
   /** Eine Rakete platzt zur Kugel */
