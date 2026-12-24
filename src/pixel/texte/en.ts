@@ -2829,4 +2829,6 @@ export const EN: Record<string, string> = {
   "Alles zeigen": "Show all",
   "Chronik": "Chronicle",
   "Holz und Stein sammeln": "gather wood and stone",
+  "{0} Gebäude, {1}": "{0} buildings, {1}",
+  "Album": "Album",
 };

@@ -1,0 +1,25 @@
+// Album: Verlässt man eine Insel, bleibt eine Ansichtskarte des Dorfs zurück. Je Ort eine, die neueste gilt.
+import { AUFGABEN } from './daten.ts';
+import { inselVon } from './reich.ts';
+import type { Spiel } from './regeln.ts';
+import { dauer } from './teile.ts';
+
+export interface Ansicht { id: string; ort: string; zeit: number; haeuser: number; bild: string }
+export const ALBUM_AB = 5; // Häuser: Ein leerer Strand ist keine Karte wert
+const BILD = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+/** Name und Kennung des Orts, an dem man gerade ist */
+export function ort(s: Spiel, album: Ansicht[]): [string, string] {
+  const z = s.z, q = inselVon(z.insel) ?? AUFGABEN.find((a) => a.id === z.aufgabe); return q ? [q.id, q.name] : album.some((k) => k.id === 'erste') ? ['ruhig', 'Ruhige Insel'] : ['erste', 'Erste Insel'];
+}
+/** Die Karte zum Dorf, wie es jetzt ist. null: noch zu klein oder in einer Prüfung */
+export function karte(s: Spiel, album: Ansicht[], bild: () => string): Ansicht | null {
+  if (s.z.pruef || s.z.haeuser.length < ALBUM_AB) return null; const [id, name] = ort(s, album); return { id, ort: name, zeit: s.z.zeit, haeuser: s.z.haeuser.length, bild: bild() };
+}
+export const klebeEin = (album: Ansicht[], k: Ansicht): Ansicht[] => [...album.filter((q) => q.id !== k.id), k];
+/** Aus dem Speicher: Kaputtes fällt weg */
+export function liesAlbum(text: string | null): Ansicht[] {
+  try { const l = JSON.parse(text ?? '[]') as Ansicht[]; return Array.isArray(l) ? l.filter((k) => k && typeof k.id === 'string' && typeof k.ort === 'string' && !/[<>&]/.test(k.ort) && Number.isFinite(k.zeit) && Number.isFinite(k.haeuser) && typeof k.bild === 'string' && BILD.test(k.bild)) : []; } catch { return []; }
+}
+const zeile = (k: Ansicht): string => `${k.haeuser} Gebäude, ${dauer(k.zeit)}`;
+export const albumTafel = (album: Ansicht[]): string => (album.length ? `<h2 class="kopf">Album</h2><div class="album">${album.map((k, i) => `<button data-ansicht="${i}"><img src="${k.bild}" alt=""><b>${k.ort}</b></button>`).join('')}</div>` : '');
+export const ansichtText = (k: Ansicht): string => `<div class="ansicht"><img src="${k.bild}" alt=""><b>${k.ort}</b><small>${zeile(k)}</small></div><div class="knopfe"><button class="knopf breit" data-w="ok">Zurück</button></div>`;

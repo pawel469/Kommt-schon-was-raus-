@@ -278,6 +278,12 @@ export class Bildwelt {
     const meins = new Set(z.land), kauf = new Set<number>(); for (let p = 0; p < REIHE * REIHE; p++) if (s.kaufbar(p)) kauf.add(p); const rand1 = new Set(kauf); if (z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p)) for (const q of stuecke(p)) rand1.add(q);
     return (this.land_ = { meins, rand1, kauf });
   }
+  /** Ansichtskarte: das Dorf bei Tag rund um die Burg, ein Punkt je Weltpixel */
+  ansicht(b = 240, h = 150): string {
+    const vor = [this.x, this.y, this.zoom, this.nachtAn] as const, k = Bi.leinwand(b, h); this.x = 45 * F; this.y = 44.5 * F; this.zoom = 2; this.nachtAn = false; this.stand = '';
+    for (let i = 0; i < 40; i++) { this.zeichne(0); if (!this.offen.size && !this.umbau) break; }
+    k.getContext('2d')!.drawImage(this.klein, (this.klein.width - b) >> 1, (this.klein.height - h) >> 1, b, h, 0, 0, b, h); [this.x, this.y, this.zoom, this.nachtAn] = vor; this.zeichne(0); return k.toDataURL();
+  }
   zeichne(dt: number): void {
     this.t += dt; if (opt.ruhig) this.funken.length = 0; if (!opt.wetter) this.nass = this.wehe.length = 0; const s = this.s, z = s.z, d = devicePixelRatio || 1, W = Math.round(this.c.clientWidth * d), H = Math.round(this.c.clientHeight * d); if (!W || !H) return;
     const lb = Math.ceil(W / this.zoom / 2) * 2 + 4, lh = Math.ceil(H / this.zoom / 2) * 2 + 4; /* zwei Punkte Rand zum Schweben */ if (this.klein.width !== lb || this.klein.height !== lh) { this.klein.width = lb; this.klein.height = lh; }

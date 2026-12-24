@@ -7,6 +7,7 @@ Stand: 24.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
+- Chronik der letzten 40 Meldungen, Album mit Ansichtskarten (`album.ts`), Abzeichenregal, flache Kaufkarten
 - 82 Erfolge, Naturbuch mit 20 Tierarten (`tierbuch.ts`, `tierbild.ts`), acht Prüfungen, acht Gefährten, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
 - Nach dem Grenzmal: Leuchtfeuer ohne Ende, Hafen mit Fahrten, Perlen, Werft und zwölf Fundstücken (`src/pixel/hafen.ts`), sechs weitere Ziele
@@ -54,6 +55,7 @@ Stand: 24.12.2026
 - Safari und ein echtes iPad sind ungeprüft, der Fingertest läuft in Chromium
 - Mit Gefährten und Prüfungen (drei Saaten): 5,3 bis 5,5 Stunden, vier Niederlagen auf der ersten Insel. Längste Strecke ohne neues Ziel: vier bis zehn Minuten auf der ersten Insel, danach unter drei
 - Mit längeren Jahreszeiten und selteneren Festen, Besuchen und Begebenheiten: 4,8 bis 5,5 Stunden (fünf Saaten), erste Insel 36 bis 57 Minuten, keine Sackgasse
+- Mit seltenerem Unheil und kleiner Beute am Anfang (drei Saaten): 5,1 bis 5,4 Stunden, erste Insel 50 bis 53 Minuten, keine Sackgasse. Längste Strecke ohne neues Ziel: 185 bis 320 Sekunden auf der ersten Insel, danach höchstens 265. Die Hilfe schweigt höchstens gut zwei Minuten (zwölf Saaten)
 - Mit Hürden, Burgmaß und Dorffest (drei Saaten): 4,8 Stunden, erste Insel 38 bis 48 Minuten, keine Sackgasse
 - Früher gemessen, mit Burgausbau, Volksgaben und Trophäen (drei Saaten): 5,5 bis 6,1 Stunden, vier Niederlagen gegen die ersten Naturwesen, höchstens 80 Sekunden Leerlauf am Stück auf dem Festland
 - Im Kampf liegen bei allen 18 Gegnern alle Ziele frei, gemessen bei drei Fenstergrößen, auch mit der höchsten Burg

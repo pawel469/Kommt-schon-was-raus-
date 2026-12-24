@@ -21,6 +21,7 @@ import { bild as sinnbild } from './teile.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
+import { ansichtText, karte, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
@@ -55,6 +56,10 @@ const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruef
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, schreib = (k: string, v: string): boolean => { try { localStorage.setItem(k, v); return true; } catch { return false; /* ohne Speicher spielt man eben so */ } };
 const fach = (n: number): string => SCHLUESSEL + (n > 1 ? '-' + n : ''), ablage = new Map<string, string>(); // im Prüfmodus bleibt alles im Arbeitsspeicher
 const hol = (n: number): string | null => (pruefen ? ablage.get(fach(n)) ?? null : lies(fach(n))), leg = (n: number, t: string | null): boolean => { if (pruefen) { if (t) ablage.set(fach(n), t); else ablage.delete(fach(n)); } else if (t) return schreib(fach(n), t); else try { localStorage.removeItem(fach(n)); } catch { /* ohne Speicher gibt es nichts zu löschen */ } return true; };
+/** Das Album liegt neben dem Spielstand, damit der klein bleibt. Passt es nicht mehr in den Speicher, gilt es nur bis zum Schließen */
+let album: Ansicht[] = []; const albumfach = (n: number): string => fach(n) + '-album';
+const holAlbum = (n: number): void => { album = liesAlbum(pruefen ? ablage.get(albumfach(n)) ?? null : lies(albumfach(n))); Ui.zeigeAlbum(album); };
+function legeAlbum(l: Ansicht[], n = platz): void { if (n === platz) { album = l; Ui.zeigeAlbum(l); } if (pruefen) ablage.set(albumfach(n), JSON.stringify(l)); else if (l.length) schreib(albumfach(n), JSON.stringify(l)); else try { localStorage.removeItem(albumfach(n)); } catch { /* ohne Speicher */ } }
 const staende = (): ReturnType<typeof schau>[] => Array.from({ length: PLAETZE }, (_, i) => schau(i + 1, hol(i + 1)));
 /** Auf welchem Platz gespielt wird, und welche Seite des Startmenüs offen ist (null: es wird gespielt) */
 let platz = Math.max(1, Math.min(PLAETZE, +(lies('grenzstein-platz') ?? 1) || 1)), seite: Seite | null = 'start';
@@ -368,6 +373,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'naechstes' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
   else if (d.menge) { opt.menge = +d.menge; merkeOpt(); geraeusch('klick'); }
   else if (d.spring) { const t = d.spring as Typ, h = springZu(s, t, l.wahl); if (h) zeigeHaus(h); else { document.querySelector(`[data-bau=${t}]`)?.scrollIntoView({ block: 'center' }); wunschBau(t); } }
+  else if (d.ansicht) { geraeusch('klick'); const k = album[+d.ansicht]; if (k) Ui.dialog(ansichtText(k), () => Ui.dialog(null)); }
   else if (d.erfolg) { Ui.zeigeAbzeichen(d.erfolg); geraeusch('klick'); }
   else if (d.tu === 'chronik') { Ui.klappeChronik(); geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
@@ -385,7 +391,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'zu') waehle(null);
   else if (d.tu === 'weg' && l.wahl) { const h = l.wahl, weg = (): void => { if (s.z.haeuser.includes(h) && !nein(s.reisseAb(h))) { welt.stuerze(h); geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }; if (opt.frage) Ui.frage(`${DEF[h.typ].name} auf Stufe ${h.st} wirklich abreißen?`, 'Abreißen', weg); else weg(); }
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
-  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'bauen'; sichere(); }, d.ziel, pruefungen);
+  else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { const k = karte(s, album, () => welt.ansicht()); if (nein(s.neuanfang(st, undefined, auf, insel))) return; if (k) legeAlbum(klebeEin(album, k)); neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'bauen'; sichere(); }, d.ziel, pruefungen);
   else if (d.pruef === 'wahl') { geraeusch('klick'); pruefungen(); }
   else if (d.pruef === 'weiter') pruefWeiter();
   else if (d.pruef === 'heim') { if (s.z.pruef?.fertig) pruefHeim(); else Ui.frage('Prüfung abbrechen? Daheim ist alles noch da. Diese Prüfung beginnt beim nächsten Mal von vorn.', 'Abbrechen und heim', pruefHeim); }
@@ -417,7 +423,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { const q = e.target as HTMLInputElement, k = q.dataset.laut as Laut | 'gesamt' | undefined; if (!k) return; laut[k] = +q.value; laut.stumm = false; wecke(); merke(); frische(); });
 document.addEventListener('change', (e) => { const q = e.target as HTMLInputElement, k = q.dataset.laut; if (!k) return; geraeusch(k === 'natur' ? 'holzfaeller' : k === 'musik' ? '' : 'ziel'); q.blur(); });
-const willkommen = (danach: () => void = zeigeTitel): void => Ui.willkommen(s.z.stamm, (st, lehre) => { s.z.stamm = st; s.z.lehre = lehre; if (lehre && !opt.tipps) { opt.tipps = true; merkeOpt(); } if (gesperrt) { gesperrt = false; wache.nimm(platz); schreib('grenzstein-platz', String(platz)); } wecke(); geraeusch('neu'); male(); sichere(); }, danach);
+const willkommen = (danach: () => void = zeigeTitel): void => Ui.willkommen(s.z.stamm, (st, lehre) => { s.z.stamm = st; s.z.lehre = lehre; legeAlbum([]); if (lehre && !opt.tipps) { opt.tipps = true; merkeOpt(); } if (gesperrt) { gesperrt = false; wache.nimm(platz); schreib('grenzstein-platz', String(platz)); } wecke(); geraeusch('neu'); male(); sichere(); }, danach);
 
 // ---------- Startmenü ----------
 function rahme(): void { welt.schau = true; const d = devicePixelRatio || 1; welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * d) / 270))); welt.y = 44 * F; welt.x = 45 * F - (innerWidth * d * 0.17) / welt.zoom; }
@@ -429,7 +435,7 @@ function zeigeTitel(trotzdem = false): void { if (!wacht()) return; if (!seite &
 function spiele(n: number): void { uebernimm(n, () => ladePlatz(n)); }
 function ladePlatz(n: number): void {
   const q = lade(hol(n) ?? ''); if (!q) { nein('Dieser Spielstand lässt sich nicht lesen'); return; } const weg = (Date.now() - q.z.gesehen) / 1000;
-  platz = n; schreib('grenzstein-platz', String(n)); neuesSpiel(q); welt.x = welt.y = 45 * F; geraeusch('neu'); if (weg > 20) nachholen(weg);
+  platz = n; schreib('grenzstein-platz', String(n)); holAlbum(n); neuesSpiel(q); welt.x = welt.y = 45 * F; geraeusch('neu'); if (weg > 20) nachholen(weg);
 }
 function beginne(n: number): void { const vorher = platz; platz = n; gesperrt = true; // bis das Spiel wirklich losgeht, bleibt der alte Stand unberührt
   neuesSpiel(new Spiel()); welt.y = 45 * F; welt.x = 45 * F - 110 / Math.max(2, welt.zoom); willkommen(() => { gesperrt = false; platz = vorher; seite = 'start'; hinter(kulisse()); }); }
@@ -440,7 +446,7 @@ function menue(was: string): void {
   else if (w === 'lade') spiele(+n!);
   else if (w === 'neu' && n && da[+n - 1]) Ui.frage(`Platz ${n} wirklich ersetzen? Der alte Spielstand ist dann weg.`, 'Ersetzen', () => beginne(+n));
   else if (w === 'neu') { const frei = n ? +n - 1 : da.findIndex((q) => !q); if (frei < 0) seite = 'neu'; else beginne(frei + 1); }
-  else if (w === 'weg') Ui.frage(`Spielstand auf Platz ${n} wirklich löschen?`, 'Löschen', () => { leg(+n!, null); hinter(kulisse()); });
+  else if (w === 'weg') Ui.frage(`Spielstand auf Platz ${n} wirklich löschen?`, 'Löschen', () => { leg(+n!, null); legeAlbum([], +n!); hinter(kulisse()); });
   else if (w === 'optionen') { zeigeOptionen(); return; }
   male();
 }

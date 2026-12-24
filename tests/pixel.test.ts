@@ -1,4 +1,5 @@
 // Regeln des Pixelspiels
+import { ALBUM_AB, albumTafel, karte, klebeEin, liesAlbum } from '../src/pixel/album.ts';
 import { CHRONIK } from '../src/pixel/regeln.ts';
 import { LESEZEIT, neuesAm, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
 import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
@@ -590,4 +591,11 @@ test('Chronik: das Neueste zuerst, nichts doppelt, höchstens vierzig, zieht mit
 test('Beute fängt auf der allerersten Insel klein an und wächst auf den vollen Wert', () => {
   const s = new Spiel(neuerStand(4)), voll = (zeit: number, lauf: number): number => { s.z.zeit = zeit; s.z.lauf = lauf; return s.lohn(1e5).holz! / s.brutto('holz') / 1e5; }; s.z.w.holz = 1e6; const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null);
   const nah = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-6, `${a} statt ${b}`); nah(voll(0, 2), 1); nah(voll(0, 1), 0.3); assert.ok(voll(700, 1) > voll(300, 1)); nah(voll(1600, 1), 1);
+});
+
+test('Album: eine Karte je Ort, die neueste gilt, Kaputtes fällt beim Laden weg', () => {
+  const s = reich(), png = 'data:image/png;base64,AAAA'; assert.equal(karte(s, [], () => png), null); for (let i = 0; i < ALBUM_AB; i++) { const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null); } s.z.insel = ''; s.z.aufgabe = ''; const eins = karte(s, [], () => png)!; assert.equal(eins.id, 'erste'); let l = klebeEin([], eins);
+  assert.equal(karte(s, l, () => png)!.id, 'ruhig'); s.z.insel = 'bluete'; l = klebeEin(l, karte(s, l, () => png)!); s.z.zeit += 60; l = klebeEin(l, karte(s, l, () => png)!); assert.deepEqual(l.map((k) => k.ort), ['Erste Insel', 'Blütental']); assert.equal(l[1]!.zeit, s.z.zeit);
+  assert.deepEqual(liesAlbum(JSON.stringify(l)), l); assert.deepEqual(liesAlbum(JSON.stringify([...l, null, { id: 'x' }, { ...l[0], bild: 'x" onerror="y' }, { ...l[0], ort: '<b>' }])), l); assert.deepEqual(liesAlbum('kaputt'), []); assert.deepEqual(liesAlbum(null), []); assert.equal(albumTafel([]), '');
+  s.z.haeuser.length = 2; assert.equal(karte(s, l, () => png), null);
 });
