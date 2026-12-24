@@ -30,7 +30,7 @@ export const KARTEN: Karte[] = [
 export const RANGNAME = ['Geschenk', 'Selten', 'Golden'] as const;
 /** n: so viele Feste waren schon. wahl: diese Geschenke liegen gerade bereit */
 export interface Fest { n: number; ab: number; wahl: string[]; hat: Record<string, number> }
-export const neuesFest = (): Fest => ({ n: 0, ab: 0, wahl: [], hat: {} });
+export const neuesFest = (): Fest => ({ n: 0, ab: 240, wahl: [], hat: {} }); // am Anfang eines Laufs erst einmal bauen
 const karteVon = (id: string): Karte | undefined => KARTEN.find((k) => k.id === id);
 export { karteVon };
 /** So viele Stufen müssen alle Gebäude zusammen haben, damit das nächste Fest kommt */

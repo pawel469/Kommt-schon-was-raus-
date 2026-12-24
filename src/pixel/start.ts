@@ -134,7 +134,7 @@ function verbinde(): void {
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
     else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
     else if (art === 'tobt') geraeusch('unheil');
-    else if (art === 'meister') { Ui.melde(d!.text!); geraeusch('erfolg'); }
+    else if (art === 'meister') { if (d!.text!.includes(',')) { Ui.melde(d!.text!); geraeusch('erfolg'); } } // nur, wenn neue Gebäude jetzt höher beginnen
     else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }
     else if (art === 'getroffen') { Ui.melde(d!.text!); geraeusch('getroffen'); sichere(); }
     else if (art === 'belagerung') { Ui.melde(d!.text!); geraeusch('warnung'); welt.x = d!.x! * F; welt.y = (d!.y! - 2.5) * F; }

@@ -17,7 +17,7 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'hand3', name: 'Unermüdlich', text: 'Sammle 10 000-mal von Hand', bild: 'holz', n: 10000, wert: zaehl('hand') },
   { id: 'hirsch1', name: 'Goldenes Geweih', text: 'Fange einen goldenen Hirsch', bild: 'muenze', n: 1, wert: zaehl('hirsch') },
   { id: 'hirsch2', name: 'Fährtenleser', text: 'Fange 10 goldene Hirsche', bild: 'muenze', n: 10, wert: zaehl('hirsch') },
-  { id: 'hirsch3', name: 'Freund des Waldes', text: 'Fange 50 goldene Hirsche', bild: 'muenze', n: 50, wert: zaehl('hirsch') },
+  { id: 'hirsch3', name: 'Freund des Waldes', text: 'Fange 25 goldene Hirsche', bild: 'muenze', n: 25, wert: zaehl('hirsch') },
   { id: 'platz', name: 'Bester Platz', text: 'Baue an einem Platz mit 200 %', bild: 'land', n: 200, wert: (s) => s.besteLage() * 100 },
   { id: 'stufe1', name: 'Meisterwerk', text: 'Bringe ein Gebäude auf Stufe 25', bild: 'brett', n: 25, wert: stufe },
   { id: 'stufe2', name: 'Weithin bekannt', text: 'Bringe ein Gebäude auf Stufe 75', bild: 'brett', n: 75, wert: stufe },

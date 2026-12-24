@@ -397,7 +397,7 @@ export class Spiel {
   /** Wie viele Stufen gehen sich aus, höchstens 100 */
   stufenDrin(h: Haus): number { let n = 0; while (n < 100 && h.st + n < this.hoechstStufe() && this.reicht(this.stufenPreis(h, n + 1))) n++; return n; }
   landPreis(p: number): Menge {
-    const n = (this.z.feld ? this.z.land.filter((q) => provinzVon(q) === HEIMAT).length : this.z.land.length) - 1, k = 0.8 ** (this.z.erbe.karte ?? 0) * this.idee('land') * (this.kann('klein') ? 0.5 : 1) * (this.da('ring') ? 0.5 : 1) * (gabeVonFreund(this.z, 'jorinde') ? 0.9 : 1) * this.lehrgeld(), m: Menge = { holz: 60 * 2.05 ** n * k, stein: 25 * 2.05 ** n * k };
+    const n = (this.z.feld ? this.z.land.filter((q) => provinzVon(q) === HEIMAT).length : this.z.land.length) - 1, k = 0.8 ** (this.z.erbe.karte ?? 0) * this.idee('land') * (this.kann('klein') ? 0.5 : 1) * (this.da('ring') ? 0.5 : 1) * (gabeVonFreund(this.z, 'jorinde') ? 0.9 : 1) * this.lehrgeld(), billig = [0.5, 0.75][n] ?? 1, m: Menge = { holz: 60 * 2.05 ** n * k * billig, stein: 25 * 2.05 ** n * k * billig }; // die ersten beiden Stücke gibt es günstiger
     if (n >= 4 && (this.zahl('markt') || this.z.w.muenze >= 1)) m.muenze = 25 * 2 ** (n - 4) * k;
     if (this.karte.fund[p] === 3) m.staerke = 40 * 12 ** (ringVon(p) - 2) * k;
     return runde(m);
@@ -507,7 +507,7 @@ export class Spiel {
   }
   /** Ist hier gerade abgeerntet? */
   leerBis(x: number, y: number): boolean { return (this.z.ernte[y * B + x]?.[1] ?? 0) > this.z.zeit; }
-  fangeHirsch(): Menge | null { if (!this.z.hirsch) return null; this.z.hirsch = null; this.plus1('hirsch'); this.hier1('hirsch'); const m = this.lohn(60 * (1 + (this.z.erbe.hirsch ?? 0) * 0.75) * hirschMal(this.z)); this.gib(m); return m; }
+  fangeHirsch(): Menge | null { if (!this.z.hirsch) return null; this.z.hirsch = null; this.plus1('hirsch'); this.hier1('hirsch'); const m = this.lohn(120 * (1 + (this.z.erbe.hirsch ?? 0) * 0.75) * hirschMal(this.z)); this.gib(m); return m; }
 
   // ---------- Leistung ----------
   segenKraft(): number { return this.da('grotte') ? 6 : 3; }
@@ -567,9 +567,9 @@ export class Spiel {
     const z = this.z, e = z.erbe.hirsch ?? 0;
     if (z.hirsch && z.zeit > z.hirsch.bis) z.hirsch = null;
     if (!z.hirsch && z.zeit > z.hirschAb) {
-      z.hirschAb = z.zeit + (150 + Math.random() * 120) * 0.8 ** e * hirschRuhe(z);
+      z.hirschAb = z.zeit + (300 + Math.random() * 240) * (z.feld ? 0.5 : 1) * 0.8 ** e * hirschRuhe(z);
       const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0);
-      if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + (gabeVonFreund(z, 'alwin') ? 32 : 16) }; this.ereignis('hirsch', { x, y }); }
+      if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + (gabeVonFreund(z, 'alwin') ? 44 : 22) }; this.ereignis('hirsch', { x, y }); }
     }
     if (z.kampf?.tobt) { if (z.fall) z.fall.bis++; } else if (!z.pruef) { this.losFall(); this.losGast(); } pruefSekunde(this); if (!z.pruef) freundeZeit(this); zierZeit(this); festZeit(this); tierZeit(this); if (!z.kampf) this.losUnheil(); this.losKampf(); if (z.feld) { this.rabeaZieht(); this.gegenRabea(0.002 * this.meister('kaserne')); } if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
     if (this.zahl('markt') && !z.pruef && z.auftraege.length < this.auftragZahl() && z.zeit > z.auftragAb) { const a = this.neuerAuftrag(); if (a) { z.auftraege.push(a); z.auftragAb = z.zeit + 20; } }
@@ -643,7 +643,7 @@ const leer = (): Record<Ware, number> => Object.fromEntries(WAREN.map((w) => [w,
 export const mal = (m: Menge, k: number): Menge => runde(Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n * k])) as Menge);
 const runde = (m: Menge): Menge => Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n < 1000 ? Math.ceil(n) : Math.ceil(n / 10 ** (Math.floor(Math.log10(n)) - 2)) * 10 ** (Math.floor(Math.log10(n)) - 2)])) as Menge;
 export function neuerStand(saat: number): Stand {
-  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, vor: [], mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 100, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, freunde: neueFreunde(), zier: neueZier(), fest: neuesFest(), rast: false, rueck: null, natur: {}, tier: null };
+  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, vor: [], mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 240, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, freunde: neueFreunde(), zier: neueZier(), fest: neuesFest(), rast: false, rueck: null, natur: {}, tier: null };
 }
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];

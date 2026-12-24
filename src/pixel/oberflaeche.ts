@@ -7,7 +7,7 @@ import { PROVINZEN } from './festland.ts';
 import { ZIERDEN, dorfwunsch, zierLohn, zierStand } from './zierde.ts';
 import { zierdenbild } from './zierdenbild.ts';
 import { KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf, tippsAn } from './lehre.ts';
-import { STEUERUNG_FINGER, amFinger } from './finger.ts';
+import { amFinger } from './finger.ts';
 import { titelText } from './titel.ts';
 import type { Eintrag, Seite } from './titel.ts';
 import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
@@ -289,9 +289,12 @@ function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
   return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
 }
-const steuerung = `<p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>1 bis 9: Gebäude aus der Liste wählen<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, G: Gabe deines Volkes<br>N oder Doppelklick auf ein Haus: zum nächsten dieser Art<br>Tab: Menü ein- und ausklappen<br>O: Optionen<br>Esc: abbrechen, dann Startmenü<br>M: Ton aus und an<br>L: Preise für neues Land zeigen<br>${STEUERUNG_FINGER}</p>`;
+const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+/** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */
+const steuerung = (): string => amFinger() ? tasten([['Tippen', 'sammeln und auswählen'], ['Halten', 'weiter sammeln'], ['Wischen', 'Karte bewegen'], ['Zwei Finger', 'näher und weiter'], ['Karte antippen', 'zeigt die Beschreibung'], ['Fahne unten links', 'Preise für neues Land']])
+  : tasten([['Klick, halten', 'sammeln'], ['Ziehen, WASD', 'Karte bewegen'], ['Mausrad', 'näher und weiter'], ['Umschalt', 'beim Bauen gleich noch eins'], ['1–9', 'Gebäude aus der Liste'], ['U', 'gewähltes Haus aufwerten'], ['Leertaste', 'Segen'], ['G', 'Gabe deines Volkes'], ['N, Doppelklick', 'nächstes Haus dieser Art'], ['B', 'Baum des Wissens'], ['L', 'Preise für neues Land'], ['Tab', 'Menü ein- und ausklappen'], ['O', 'Optionen'], ['M', 'Ton aus und an'], ['Esc', 'abbrechen, dann Startmenü']]);
 function menue(s: Spiel): string {
-  const z = s.z; return `<div class="knopfe" style="margin-bottom:12px"><button class="knopf breit" data-tu="optionen">Optionen</button><button class="knopf zwei breit" data-tu="titel">Zum Startmenü</button></div><h2 class="kopf">Steuerung</h2>${steuerung}`
+  const z = s.z; return `<div class="knopfe" style="margin-bottom:12px"><button class="knopf breit" data-tu="optionen">Optionen</button><button class="knopf zwei breit" data-tu="titel">Zum Startmenü</button></div><h2 class="kopf">Steuerung</h2>${steuerung()}`
     + `<h2 class="kopf">Dein Volk</h2><p class="klein">${STAEMME[z.stamm]!.name}: ${STAEMME[z.stamm]!.text}${z.pruef ? '<br>Du bist in einer Prüfung. Deine Reise wartet daheim auf dich.' : `<br>Insel Nummer ${z.lauf}, seit ${dauer(z.zeit)}<br>Ruhm ${kurz(z.ruhm)}, alles arbeitet ${kurz(s.global() / 0.35)}-fach<br>Vollendete Grenzmale: ${z.siege}`}</p>`
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }
@@ -328,7 +331,7 @@ const staemme = (): string => `<div class="staemme">${STAEMME.map((v, i) => `<bu
 export function willkommen(start: number, fertig: (stamm: number, lehre: boolean) => void, zurueck: () => void): void {
   aufWahl = start; let lehre = true; const zeig = (): void => dialog(`<h2 class="mittig">Ein neuer Anfang</h2><p style="text-align:center">Eine leere Insel, ein Beil und ein paar Bäume. Welches Volk führst du?</p>${staemme()}<div class="einfuehrung"><button data-w="mit" class="${lehre ? 'an' : ''}">${marthe()}<span><b>Mit Einführung</b>Marthe erklärt die erste Insel Schritt für Schritt</span></button><button data-w="ohne" class="${lehre ? '' : 'an'}"><span><b>Ohne Einführung</b>Du kennst dich aus und findest alles selbst</span></button></div><div class="mitte"><button class="knopf" data-w="los">Los geht’s</button><button class="knopf zwei" data-w="nein">Zurück</button></div>`, (w) => { if (w === 'los') { dialog(null); fertig(aufWahl, lehre); return; } if (w === 'nein') { dialog(null); zurueck(); return; } if (w === 'mit' || w === 'ohne') lehre = w === 'mit'; else aufWahl = +w.slice(5); zeig(); }); zeig();
 }
-export function titel(seite: Seite | null, staende: (Eintrag | null)[] = [], letzter = 1): void { document.body.classList.toggle('titel', !!seite); const h = seite ? titelText(seite, staende, letzter, steuerung) : ''; setze('titel', h); }
+export function titel(seite: Seite | null, staende: (Eintrag | null)[] = [], letzter = 1): void { document.body.classList.toggle('titel', !!seite); const h = seite ? titelText(seite, staende, letzter, steuerung()) : ''; setze('titel', h); }
 /** Aufbruch: mit welchem Volk, auf welche Insel? wohin: vorgewählte fremde Insel */
 export function neuanfang(s: Spiel, fertig: (stamm: number, aufgabe: string, insel: string) => void, wohin = '', pruefungen: () => void = () => {}): void {
   const e = s.ertrag(), fern = neueInseln(s).filter((q) => s.reichOffen() && q.id !== s.z.insel), vor = inselVon(wohin); if (vor && !fern.includes(vor)) fern.unshift(vor); aufWahl = s.z.stamm; inselWahl = wohin ? '+' + wohin : '';

@@ -54,7 +54,6 @@ let finger = false;
 /** Zuletzt mit dem Finger oder Stift bedient? */
 export const amFinger = (): boolean => finger;
 export const istFinger = (e: Event): boolean => (e as PointerEvent).pointerType === 'touch' || (e as PointerEvent).pointerType === 'pen';
-export const STEUERUNG_FINGER = 'Finger: Tippen oder halten sammelt, Wischen bewegt die Karte, zwei Finger zoomen';
 
 /** Knöpfe zum Bauen: Mit dem Finger gibt es kein Darüberfahren, also erst ansehen, dann bestätigen */
 export class Bauleiste {
