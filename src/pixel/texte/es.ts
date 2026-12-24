@@ -3148,4 +3148,7 @@ export const ES: Record<string, string> = {
   "{0} Eisen einlagern": "almacena {0} de hierro",
   "{0} Münzen sparen": "ahorra {0} monedas",
   "Nebenbei:": "De paso:",
+  "{0} Bretter zurücklegen": "reserva {0} tablas",
+  "{0} Stein zurücklegen, ein Stollen will Halt": "reserva {0} de piedra, una galería necesita apoyo",
+  "{0} Kohle einlagern, danach Hände waschen": "almacena {0} de carbón y luego lávate las manos",
 };

@@ -3148,4 +3148,7 @@ export const FR: Record<string, string> = {
   "{0} Eisen einlagern": "stocke {0} fer",
   "{0} Münzen sparen": "économise {0} pièces",
   "Nebenbei:": "Au passage :",
+  "{0} Bretter zurücklegen": "mets {0} planches de côté",
+  "{0} Stein zurücklegen, ein Stollen will Halt": "mets {0} pierres de côté, une galerie a besoin d’appui",
+  "{0} Kohle einlagern, danach Hände waschen": "stocke {0} charbons, puis lave-toi les mains",
 };

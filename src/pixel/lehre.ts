@@ -45,6 +45,8 @@ export const ETAPPEN: Partial<Record<number, Etappe[]>> = {
   7: [{ text: 'Fünf Häuser, dann heißt es offiziell Dorf', wenn: { a: 'haeuser', n: 5 } }, { text: '100 Holz zurücklegen und nicht gleich verbauen', wenn: { a: 'ware', w: 'holz', n: 100 } }],
   8: [{ text: '60 Korn einlagern', wenn: { a: 'ware', w: 'korn', n: 60 } }, { text: 'Bauernhof auf Stufe 3, so ein Ofen ist verfressen', wenn: { a: 'hoch', t: 'hof', n: 3 } }, { text: '120 Korn einlagern, die Mäuse essen mit', wenn: { a: 'ware', w: 'korn', n: 120 } }],
   12: [{ text: 'Sägewerk auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'saegewerk', n: 2 } }, { text: 'Backhaus auf Stufe 2, der Duft lockt Träger an', wenn: { a: 'hoch', t: 'backhaus', n: 2 } }],
+  17: [{ text: '45 Bretter zurücklegen', wenn: { a: 'ware', w: 'brett', n: 45 } }, { text: '160 Stein zurücklegen, ein Stollen will Halt', wenn: { a: 'ware', w: 'stein', n: 160 } }],
+  18: [{ text: '40 Kohle einlagern, danach Hände waschen', wenn: { a: 'ware', w: 'kohle', n: 40 } }, { text: '110 Bretter zurücklegen', wenn: { a: 'ware', w: 'brett', n: 110 } }],
   19: [{ text: 'Kohlemine auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'kohlemine', n: 2 } }, { text: 'Erzmine auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'erzmine', n: 2 } }, { text: 'Markt auf Stufe 2, die Schmelze kostet Münzen', wenn: { a: 'hoch', t: 'markt', n: 2 } }],
   20: [{ text: 'Platz für 32 Leute, so ein Stein ist schwer', wenn: { a: 'leute', n: 32 } }, { text: '200 Eisen einlagern', wenn: { a: 'ware', w: 'eisen', n: 200 } }, { text: '800 Münzen sparen', wenn: { a: 'ware', w: 'muenze', n: 800 } }],
 };

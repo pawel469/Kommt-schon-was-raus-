@@ -3148,4 +3148,7 @@ export const EN: Record<string, string> = {
   "{0} Eisen einlagern": "Store {0} iron",
   "{0} Münzen sparen": "Save {0} coins",
   "Nebenbei:": "On the side:",
+  "{0} Bretter zurücklegen": "put aside {0} planks",
+  "{0} Stein zurücklegen, ein Stollen will Halt": "put aside {0} stone, a mine needs support",
+  "{0} Kohle einlagern, danach Hände waschen": "store {0} coal, then wash your hands",
 };
