@@ -77,7 +77,12 @@ export class Bildwelt {
   zeit(): Zeit { if (OHNE_WINTER.includes(this.s.z.insel)) return this.s.z.insel === 'bluete' ? 0 : 1; const q = this.s.z.zeit % JAHR; return this.s.winter() ? 3 : (Math.min(2, Math.floor(q / (WINTER / 3))) as Zeit); }
   /** Bildschirmpunkt (CSS) → Weltpixel und umgekehrt */
   welt(px: number, py: number): { x: number; y: number } { const d = devicePixelRatio || 1; return { x: this.x + ((px - this.c.clientWidth / 2) * d) / this.zoom, y: this.y + ((py - this.c.clientHeight / 2) * d) / this.zoom }; }
-  schirm(x: number, y: number): { x: number; y: number } { return { x: (Math.round(x) - Math.round(this.x)) * this.zoom + this.o.width / 2, y: (Math.round(y) - Math.round(this.y)) * this.zoom + this.o.height / 2 }; }
+  schirm(x: number, y: number): { x: number; y: number } { return { x: (Math.round(x) - this.raste(this.x)) * this.zoom + this.o.width / 2, y: (Math.round(y) - this.raste(this.y)) * this.zoom + this.o.height / 2 }; }
+  /** Die Kamera steht auf ganzen Bildschirmpunkten, nicht auf ganzen Weltpixeln: So gleitet die Karte, statt zu springen */
+  private raste(v: number): number { return Math.round(v * this.zoom) / this.zoom; }
+  private mitte = [0, 0]; private schwebt = '';
+  /** Rückt das fertige Bild um den Rest zurecht. Kostet fast nichts und darf deshalb auch zwischen zwei gemalten Bildern laufen */
+  schwebe(): void { const k = this.zoom / (devicePixelRatio || 1), t = `translate(${(this.mitte[0]! - this.raste(this.x)) * k}px,${(this.mitte[1]! - this.raste(this.y)) * k}px)`; if (t !== this.schwebt) { this.schwebt = t; this.klein.style.transform = t; } }
 
   // ---------- Boden ----------
   /** Was gerade in Häppchen entsteht: eine Bodenkachel oder die Auflage darüber */
@@ -274,10 +279,10 @@ export class Bildwelt {
   }
   zeichne(dt: number): void {
     this.t += dt; if (opt.ruhig) this.funken.length = 0; if (!opt.wetter) this.nass = this.wehe.length = 0; const s = this.s, z = s.z, d = devicePixelRatio || 1, W = Math.round(this.c.clientWidth * d), H = Math.round(this.c.clientHeight * d); if (!W || !H) return;
-    const lb = Math.ceil(W / this.zoom / 2) * 2, lh = Math.ceil(H / this.zoom / 2) * 2; if (this.klein.width !== lb || this.klein.height !== lh) { this.klein.width = lb; this.klein.height = lh; }
+    const lb = Math.ceil(W / this.zoom / 2) * 2 + 4, lh = Math.ceil(H / this.zoom / 2) * 2 + 4; /* zwei Punkte Rand zum Schweben */ if (this.klein.width !== lb || this.klein.height !== lh) { this.klein.width = lb; this.klein.height = lh; }
     if (this.o.width !== W || this.o.height !== H) { this.o.width = W; this.o.height = H; this.schildAb = -9; }
-    { const wo = `left:${Math.round(W / 2 - (lb / 2) * this.zoom) / d}px;top:${Math.round(H / 2 - (lh / 2) * this.zoom) / d}px;width:${(lb * this.zoom) / d}px;height:${(lh * this.zoom) / d}px`; if (wo !== this.wo) { this.wo = wo; this.klein.style.cssText = 'right:auto;bottom:auto;pointer-events:none;' + wo; } }
-    const rand = 20; this.x = Math.max(-rand, Math.min(B * F + rand, this.x)); this.y = Math.max(-rand, Math.min(B * F + rand, this.y));
+    { const wo = `left:${Math.round(W / 2 - (lb / 2) * this.zoom) / d}px;top:${Math.round(H / 2 - (lh / 2) * this.zoom) / d}px;width:${(lb * this.zoom) / d}px;height:${(lh * this.zoom) / d}px`; if (wo !== this.wo) { this.wo = wo; this.schwebt = ''; this.klein.style.cssText = 'right:auto;bottom:auto;pointer-events:none;will-change:transform;' + wo; } }
+    const rand = 20; this.x = Math.max(-rand, Math.min(B * F + rand, this.x)); this.y = Math.max(-rand, Math.min(B * F + rand, this.y)); this.mitte = [Math.round(this.x), Math.round(this.y)]; this.schwebe();
     const zeit = this.zeit(), winter = zeit === 3, farbe = STAEMME[z.stamm]!.farbe, neu = z.haeuser.length + ':' + z.nr + ':' + z.land.length + ':' + winter;
     if (neu !== this.stand) { this.stand = neu; this.besetze(); this.belebe(new Set(z.land)); }
     const g = this.g, x0 = Math.round(this.x) - lb / 2 + (this.wumms > 0.4 ? Math.round(Math.sin(this.t * 70) * this.wumms) : 0), y0 = Math.round(this.y) - lh / 2 + (this.wumms > 0.4 ? Math.round(Math.cos(this.t * 83) * this.wumms) : 0); this.wumms *= 0.86; g.setTransform(1, 0, 0, 1, 0, 0); const insel = z.insel, fa = winter ? undefined : FARBEN[insel], bebt = s.beben() === 1; g.fillStyle = winter ? '#4f94c4' : fa?.wasser[6] ?? '#3484c0'; g.fillRect(0, 0, lb, lh); if (bebt && !opt.ruhig) g.translate(Math.round(Math.sin(this.t * 47) * 1.6), Math.round(Math.cos(this.t * 39) * 1.6)); g.translate(-x0, -y0);
@@ -466,7 +471,7 @@ export class Bildwelt {
   private schreibe(dt: number, rand1: Set<number>, d: number): void {
     const g = this.go, s = this.s, gr = Math.round(20 * d); this.zeigePfeil(d);
     // Stehen nur Schilder da und ruht die Karte, reicht viermal je Sekunde
-    const wo = Math.round(this.x) + '.' + Math.round(this.y) + '.' + this.zoom + '.' + this.land + this.schilder + this.pfeil + '.' + this.schau + !!s.z.kampf + rand1.size + '.' + s.z.land.length, still = !this.schrift.length && !this.bau && wo === this.schildWo && this.t - this.schildAb < 0.25; if (still) { this.erzaehle(dt, d); return; } this.schildWo = wo; this.schildAb = this.schrift.length || this.bau ? -9 : this.t;
+    const wo = this.raste(this.x) + '.' + this.raste(this.y) + '.' + this.zoom + '.' + this.land + this.schilder + this.pfeil + '.' + this.schau + !!s.z.kampf + rand1.size + '.' + s.z.land.length, still = !this.schrift.length && !this.bau && wo === this.schildWo && this.t - this.schildAb < 0.25; if (still) { this.erzaehle(dt, d); return; } this.schildWo = wo; this.schildAb = this.schrift.length || this.bau ? -9 : this.t;
     if (this.beschrieben) { g.clearRect(0, 0, this.o.width, this.o.height); this.beschrieben = false; } g.imageSmoothingEnabled = false; g.textBaseline = 'middle';
     const pf = this.pfeil, zeigt = pf ? Math.floor(pf[1] * F / CP) * REIHE + Math.floor(pf[0] * F / CP) : -1; if (!this.schau && !s.z.kampf) { const l = CP * this.zoom, zu = 14 * this.zoom, leinen = { g, d, text: (t: string, x: number, y: number, f: string, gr: number) => this.text(t, x, y, f, gr) }; for (const p of [...rand1].filter((q) => this.schilder || q === this.land || q === zeigt).sort((a, b) => +(a === this.land) - +(b === this.land))) {
       const sp = (p % REIHE) * CP, ze = ((p / REIHE) | 0) * CP, a = this.schirm(sp, ze); if (a.x > this.o.width || a.y > this.o.height || a.x + l < 0 || a.y + l < 0) continue; this.beschrieben = true;
