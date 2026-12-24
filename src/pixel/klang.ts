@@ -1,7 +1,6 @@
 // Alle Klänge entstehen im Browser, es gibt keine Tondateien. Die Noten kommen aus musik.ts
 import { FORM, STUECKE, noten, tonhoehe, weise } from './musik.ts';
 import type { Lage, Note } from './musik.ts';
-import { opt } from './optionen.ts';
 
 export const laut = { gesamt: 100, musik: 60, ton: 70, natur: 60, stumm: false }; // 0 bis 100
 export type Laut = 'musik' | 'ton' | 'natur';
@@ -176,12 +175,12 @@ export const ARBEIT = new Set(['holzfaeller', 'steinbruch', 'saegewerk', 'schmel
 
 // ---------- Das eine Klangwerk des Spiels ----------
 let werk: Klangwerk | null = null, live: AudioContext | null = null;
-/** Browser erlauben Ton erst nach einem Klick oder Tastendruck */
+/** Browser erlauben Ton erst nach einem Klick oder Tastendruck. Kommt man auf dem iPad aus dem Hintergrund zurück, steht er auf „interrupted“ und braucht den nächsten Tipp */
 export function wecke(): void {
-  if (live) { if (live.state === 'suspended' && !(opt.still && document.hidden)) void live.resume(); return; }
+  if (live) { if (live.state !== 'running' && live.state !== 'closed' && !document.hidden) void live.resume().catch(() => {}); return; }
   try { live = new AudioContext(); werk = new Klangwerk(live); werk.stelle(); setInterval(() => { if (live!.state === 'running' && !laut.stumm && laut.musik) werk!.spiele(live!.currentTime + 1.4); }, 300); } catch { live = null; werk = null; }
 }
 export const stelle = (): void => werk?.stelle();
-export const pausiere = (p: boolean): void => { if (live) void (p ? live.suspend() : live.resume()); };
+export const pausiere = (p: boolean): void => { if (live) void (p ? live.suspend() : live.resume()).catch(() => {}); };
 export function geraeusch(art: string, g = 1, pan = 0, n = 0): void { if (werk && live!.state === 'running' && !laut.stumm && laut[ARBEIT.has(art) ? 'natur' : 'ton'] && g > 0.04) werk.geraeusch(art, g, pan, n); }
 export function umgebung(u: Umgebung): void { if (werk && live!.state === 'running') werk.umgebung(u); }

@@ -2725,4 +2725,10 @@ export const EN: Record<string, string> = {
   "{0}: Baue zuerst die Burg aus": "{0}: upgrade the castle first",
   "Ausbau {0} von {1}": "Stage {0} of {1}",
   "Dieser Abschnitt braucht zuerst: {0}": "This section first needs: {0}",
+  "Finger: Tippen oder halten sammelt, Wischen bewegt die Karte, zwei Finger zoomen": "Finger: tap or hold to gather, swipe to move the map, two fingers to zoom",
+  "Tippe auf einen Platz": "Tap a spot",
+  "Oder halte den Finger auf den Gegner": "Or hold your finger on the opponent",
+  "Leg das Spiel auf den Home-Bildschirm": "Add the game to your Home Screen",
+  "Text ist kopiert": "Text copied",
+  "Markiert: Jetzt kopieren": "Selected: copy it now",
 };

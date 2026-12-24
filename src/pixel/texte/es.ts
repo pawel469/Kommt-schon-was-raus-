@@ -2725,4 +2725,10 @@ export const ES: Record<string, string> = {
   "{0}: Baue zuerst die Burg aus": "{0}: amplía antes el castillo",
   "Ausbau {0} von {1}": "Ampliación {0} de {1}",
   "Dieser Abschnitt braucht zuerst: {0}": "Esta sección necesita antes: {0}",
+  "Finger: Tippen oder halten sammelt, Wischen bewegt die Karte, zwei Finger zoomen": "Dedo: toca o mantén para recolectar, desliza para mover el mapa, dos dedos para acercar o alejar",
+  "Tippe auf einen Platz": "Toca un lugar",
+  "Oder halte den Finger auf den Gegner": "O mantén el dedo sobre el rival",
+  "Leg das Spiel auf den Home-Bildschirm": "Añade el juego a la pantalla de inicio",
+  "Text ist kopiert": "Texto copiado",
+  "Markiert: Jetzt kopieren": "Seleccionado: cópialo ahora",
 };

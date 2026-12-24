@@ -2725,4 +2725,10 @@ export const FR: Record<string, string> = {
   "{0}: Baue zuerst die Burg aus": "{0} : agrandis d’abord le château",
   "Ausbau {0} von {1}": "Étape {0} sur {1}",
   "Dieser Abschnitt braucht zuerst: {0}": "Cette section demande d’abord : {0}",
+  "Finger: Tippen oder halten sammelt, Wischen bewegt die Karte, zwei Finger zoomen": "Doigt : touche ou maintiens pour récolter, glisse pour déplacer la carte, deux doigts pour zoomer",
+  "Tippe auf einen Platz": "Touche un emplacement",
+  "Oder halte den Finger auf den Gegner": "Ou garde le doigt sur l’adversaire",
+  "Leg das Spiel auf den Home-Bildschirm": "Ajoute le jeu à l’écran d’accueil",
+  "Text ist kopiert": "Texte copié",
+  "Markiert: Jetzt kopieren": "Sélectionné : copie-le maintenant",
 };

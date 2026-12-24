@@ -48,7 +48,7 @@ export function kampffeld(s: Spiel): { l: number; o: number; r: number; u: numbe
   const o = wesenort(s), w = GEGNER[s.z.kampf!.nr]!, c = wesenbild(s.z.kampf!.nr, 0); return { l: Math.min(o.x - Math.max(c.width / 2, w.angriffe.some((a) => a.wo === 'wesen') ? 60 : 0) - 8, 41 * F), o: Math.min(39.2 * F, 46 * F - 4 - BURG_H[s.z.burg]!, o.y - c.height - (w.fliegt ? 32 : 14)), r: 52.5 * F, u: 51.8 * F };
 }
 /** Das Ziel unter der Maus, das am dringendsten ist */
-export const dingBei = (s: Spiel, x: number, y: number): Ding | undefined => (s.z.kampf?.dinge ?? []).filter((d) => { const o = dingort(s, d), r = d.n > 4 ? 30 : 19; return Math.hypot(o.x - x, o.y - y) < r; }).sort((a, b) => a.bis - b.bis)[0];
+export const dingBei = (s: Spiel, x: number, y: number, mehr = 0): Ding | undefined => (s.z.kampf?.dinge ?? []).filter((d) => { const o = dingort(s, d), r = d.n > 4 ? 30 : 19; return Math.hypot(o.x - x, o.y - y) < r + mehr; }).sort((a, b) => a.bis - b.bis)[0];
 
 export function maleWesen(g: CanvasRenderingContext2D, s: Spiel, t: number, treffer: number): void {
   const k = s.z.kampf; if (!k) return; const w = GEGNER[k.nr]!, weg0 = k.dinge.some((d) => w.angriffe[d.a]!.bild === 'huegel'), stuermt = k.dinge.find((d) => w.angriffe[d.a]!.bild === 'ansturm'), { x, y } = wesenort(s), geht = k.tobt && k.weg < 1, beisst = k.tobt && k.weg >= 1 && !k.aus, stoss = stuermt ? Math.sin(t * 26) * 3 - 10 : beisst ? Math.max(0, Math.sin(t * 6)) * 9 : 0, c = wesenbild(k.nr, Math.floor(t * (w.fliegt ? 7 : geht || stuermt ? 6 : 1.6)) % 2), h = c.height, hoch = w.fliegt ? 14 + Math.sin(t * 2.4) * 4 : 0;
