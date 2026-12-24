@@ -16,6 +16,7 @@ import { Bildwelt } from './zeichnen.ts';
 import { dicht, hausbild, zeichen } from './bilder.ts';
 import { rasterZeichen } from './teile.ts';
 import { variante } from './hausbilder.ts';
+import { bild as sinnbild } from './teile.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
@@ -26,7 +27,7 @@ import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
 import { baueTafeln } from './tafelbild.ts';
 import { falte, oeffne, vergiss } from './faehnchen.ts';
-import { fliege, hakeAb, ruht } from './regung.ts';
+import { achteAuf, fliege, gleite, hakeAb, ruht } from './regung.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
@@ -71,7 +72,8 @@ liesOptionen(lies('grenzstein-optionen'));
 const zeigeOpt = (): void => { for (const k of ['gross', 'ruhig', 'schmal'] as const) document.body.classList.toggle(k, opt[k]); }, merkeOpt = (): void => { zeigeOpt(); rasterZeichen(); schreib('grenzstein-optionen', JSON.stringify(opt)); };
 zeigeOpt(); rasterZeichen(); addEventListener('resize', rasterZeichen);
 /** Öffnet einen Reiter und klappt das Menü dafür auf */
-function zeigeReiter(r: Reiter): void { l.reiter = r; if (opt.schmal) klappeMenue(); document.getElementById('inhalt')!.scrollTop = 0; }
+achteAuf('haus', 0, 26); achteAuf('fall', 0, 26); achteAuf('unheil', 0, -18);
+function zeigeReiter(r: Reiter): void { if (r !== l.reiter) gleite(document.getElementById('inhalt'), 12, 0); l.reiter = r; if (opt.schmal) klappeMenue(); document.getElementById('inhalt')!.scrollTop = 0; }
 let perMaus = true; // zuletzt geklickt und nicht mit Umschalt+Tab durch die Knöpfe gegangen
 function klappeMenue(): void { opt.schmal = !opt.schmal; merkeOpt(); }
 const lautlos = (): void => pausiere(opt.still && (document.hidden || !document.hasFocus())), tipps = (): boolean => (seite ? opt.tipps : tippsAn(s)), frische = (): void => Ui.frischeOptionen(l.nacht, tipps());
@@ -175,7 +177,7 @@ function pruefWeiter(): void { if (!nein(naechsterRang(s))) { geraeusch('ziel');
 function pruefHeim(): void { if (nein(kehreZurueck(s))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'reich'; Ui.melde('Willkommen daheim! Deine Leute haben fleißig weitergearbeitet'); }
 function pruefungen(): void { pruefWahl(s, Ui.dialog, (id, volk) => { if (nein(trittAn(s, id, volk))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'bauen'; Ui.melde('Die Prüfung beginnt!'); }); }
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; welt.fest = null; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
-function waehle(h: Haus | null): void { l.wahl = welt.wahl = h; male(); }
+function waehle(h: Haus | null): void { if (h && h !== l.wahl) welt.federe(h); l.wahl = welt.wahl = h; male(); }
 function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
 function gabe(): void {
   if (nein(rufeGabe(s, (m, orte) => {
@@ -247,7 +249,7 @@ const finger = new Finger({
     const [cx, cy] = seitlich(x, y); if (greif(x, y, cx, cy, l.bau ? 0 : rand())) { schlagen = false; return; }
     if (l.bau) { const m = welt.welt(x, y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), v = welt.fest; if (v && Math.abs(v.x - bx) < 2 && Math.abs(v.y - by) < 2) baueHier(v.x, v.y); else { welt.fest = { x: bx, y: by }; geraeusch('klick'); } return; }
     if (pfluecke(x, y, false)) return; const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1;
-    if (p >= 0 && s.kaufbar(p) && s.z.land.length >= 4 && welt.land !== p && !hausBei(x, y) && !s.z.kampf?.tobt) { welt.land = p; geraeusch('klick'); return; } // erst den Preis zeigen, den man mit der Maus beim Darüberfahren sieht
+    if (p >= 0 && s.kaufbar(p) && welt.land !== p && !hausBei(x, y) && !s.z.kampf?.tobt) { welt.land = p; geraeusch('klick'); return; } // erst den Preis zeigen, den man mit der Maus beim Darüberfahren sieht
     welt.land = -1; tippe(x, y, cx, cy, false);
   },
 });
@@ -277,7 +279,7 @@ function tippe(x: number, y: number, cx: number, cy: number, nochEins: boolean):
   const gruss = welt.tippe(x, y); if (gruss) geraeusch(gruss[0], gruss[1], pan(fx) * 0.5, gruss[2]);
   if (!s.z.kampf?.tobt && !s.tobt() && freundBei(s, m.x, m.y)) { zeigeReiter('erfolge'); geraeusch('klick'); waehle(null); return; }
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(cx, cy, 2); return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
-  if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
+  if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(cx, cy, 2); return; } waehleProvinz(q); zeigeReiter('reich'); geraeusch('klick'); male(); return; } }
   if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { zeigeReiter('bauen'); geraeusch('klick'); waehle(null); return; }
   waehle(null);
@@ -296,6 +298,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
   else if (/^Tab$/.test(e.code) && !e.shiftKey && (perMaus || !(e.target as Element).matches('button'))) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
   else if (e.code === 'KeyM') stumm();
+  else if (e.code === 'KeyL') zeigeLand();
   else if (e.code === 'KeyB' && da.includes('forschung')) zeigeBaum('wissen');
   else if (e.code === 'KeyN' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
   else if (e.code === 'KeyG' && gabeDa(s)) gabe();
@@ -323,6 +326,9 @@ function zeigeFest(): void { if (!s.z.fest.wahl.length) return; geraeusch('reite
 function feiere(dt: number): void { if (feuerwerk <= 0) { welt.jubel = false; return; } const vor = Math.floor(feuerwerk * 3); feuerwerk -= dt; welt.jubel = true; if (Math.floor(feuerwerk * 3) !== vor) { const f = [['#ffd048', '#fff2a8'], ['#ff7a8a', '#ffd0d8'], ['#7ad4ec', '#e0f8ff'], ['#c090f0', '#f0dcff'], ['#a8e46c', '#f0ffd0']][(Math.random() * 5) | 0]!; welt.rakete(45 * F + (Math.random() - 0.5) * 220, 42 * F - Math.random() * 90, f); if (vor % 3 === 0) geraeusch('fund', 0.35); } }
 
 // ---------- Die beiden Bäume ----------
+/** Die Preise für neues Land bleiben versteckt, bis jemand sie sehen will */
+function zeigeLand(): void { welt.schilder = !welt.schilder; geraeusch('klick'); landknopf(); }
+function landknopf(): void { const e = document.getElementById('landknopf')!, da = !s.z.kampf && !s.z.feld && s.z.land.length < 81 && !seite; if (!e.firstChild) { e.innerHTML = sinnbild('land'); e.title = 'Preise für neues Land (L)'; e.setAttribute('aria-label', 'Preise für neues Land (L)'); } if (e.hidden === da) e.hidden = !da; e.classList.toggle('an', welt.schilder); }
 function zeigeBaum(art: 'wissen' | 'erbe'): void { if (s.z.kampf?.tobt) { nein('Erst muss der Kampf entschieden sein'); return; } waehle(null); waehleBau(null); oeffneBaum(art); geraeusch(art === 'wissen' ? 'reiter' : 'neu'); male(); }
 function kaufeAst(id: string): void { baumort.zeigt = id; const erbe = baumort.art === 'erbe'; if (nein(erbe ? s.kaufeErbe(id) : s.erforsche(id))) { male(); return; } geraeusch(erbe ? 'erfolg' : 'wissen'); treibe(id); sichere(); male(); }
 /** Der neue Lauf beginnt: Das Boot legt ab */
@@ -343,6 +349,7 @@ document.addEventListener('click', (e) => {
   else if (d.ziel && !d.tu) { const n = +d.ziel; Ui.zielwahl.auf = Ui.zielwahl.auf === n ? -1 : n; geraeusch('klick'); }
   else if (d.tu === 'zeig') { const w = Ui.zielwahl; w.zeig = w.zeig === w.auf ? -1 : w.auf; pfeilZiel = ''; geraeusch('klick'); hilf(); }
   else if (d.ast) kaufeAst(d.ast);
+  else if (d.tu === 'landpreise') zeigeLand();
   else if (d.tu === 'baum' || d.tu === 'erinnerung') zeigeBaum(d.tu === 'baum' ? 'wissen' : 'erbe');
   else if (d.tu === 'baumzu') { schliesseBaum(); geraeusch('reiter'); }
   else if (d.tu === 'aufbruch') brichAuf();
@@ -369,7 +376,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'segen') segen();
   else if (d.tu === 'gabe') gabe();
   else if (d.tu === 'zu') waehle(null);
-  else if (d.tu === 'weg' && l.wahl) { const h = l.wahl, weg = (): void => { if (s.z.haeuser.includes(h) && !nein(s.reisseAb(h))) { geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }; if (opt.frage) Ui.frage(`${DEF[h.typ].name} auf Stufe ${h.st} wirklich abreißen?`, 'Abreißen', weg); else weg(); }
+  else if (d.tu === 'weg' && l.wahl) { const h = l.wahl, weg = (): void => { if (s.z.haeuser.includes(h) && !nein(s.reisseAb(h))) { welt.stuerze(h); geraeusch('abriss'); welt.spritz((h.x + 1) * F, (h.y + 1) * F, ['#a5683a', '#e8d5a8', '#8f8790'], 26); waehle(null); } }; if (opt.frage) Ui.frage(`${DEF[h.typ].name} auf Stufe ${h.st} wirklich abreißen?`, 'Abreißen', weg); else weg(); }
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
   else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { if (nein(s.neuanfang(st, undefined, auf, insel))) return; neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'bauen'; sichere(); }, d.ziel, pruefungen);
   else if (d.pruef === 'wahl') { geraeusch('klick'); pruefungen(); }
@@ -484,7 +491,7 @@ function bild(jetzt: number): void {
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null); if (!seite) rueckNach(Math.min(dt, 0.1));
   if (seite) { zeigeBauleiste(); rahme(); welt.x += Math.sin(jetzt / 9000) * 34; welt.y += Math.sin(jetzt / 13000) * 16; welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
-  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); horche(0.25); } zeigeBauleiste();
+  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); Ui.melde(winter ? (s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen') : 'Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
 }

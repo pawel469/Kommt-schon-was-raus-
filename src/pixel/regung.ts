@@ -15,6 +15,11 @@ if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
 /** Etwas Neues im Menü: Es fällt wie ein Stempel aufs Papier */
 export function stemple(e: Element | null, warte = 0): void { if (e && !ruht()) e.animate([{ scale: '1.35', rotate: '-4deg', opacity: 0 }, { scale: '.95', rotate: '1deg', opacity: 1, offset: 0.6 }, { scale: '1', rotate: '0deg', opacity: 1 }], { duration: 340, delay: warte, easing: 'ease-in', fill: 'backwards' }); }
 
+/** Eine Tafel oder Seite gleitet herein, von dx, dy her */
+export function gleite(e: Element | null, dx = 0, dy = 10): void { if (e && !ruht()) e.animate([{ translate: `${dx}px ${dy}px`, opacity: 0.2 }, { translate: '0 0', opacity: 1 }], { duration: 170, easing: 'ease-out' }); }
+/** Meldet sich, sobald in einem leeren Bereich etwas erscheint, und lässt es hereingleiten */
+export function achteAuf(id: string, dx: number, dy: number): void { const e = document.getElementById(id); if (!e) return; let da = e.childElementCount; new MutationObserver(() => { const n = e.childElementCount; if (n && !da) gleite(e, dx, dy); da = n; }).observe(e, { childList: true }); }
+
 const sichtbar = (e: Element | null): e is HTMLElement => !!e && e.getClientRects().length > 0;
 /** Wo in der Leiste liegt die Ware? Steht sie gerade nicht einzeln da, zählt ihre Gruppe */
 function platz(w: Ware): HTMLElement | null { const l = [...document.querySelectorAll(`#oben [data-ware=${w}]`)], e = l.find(sichtbar) ?? l[0]?.closest('.gruppe') ?? null; return sichtbar(e) ? e : null; }

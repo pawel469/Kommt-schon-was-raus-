@@ -20,8 +20,8 @@ const WAENDE: Record<Wand['art'], Wand>[] = [
   { fach: { hell: '#ffe2a4', mittel: '#eabd74', dunkel: '#b57c42', art: 'fach' }, holz: { hell: '#f6cf8c', mittel: '#d9a45c', dunkel: '#9a6434', art: 'holz' }, stein: { hell: '#fff0c4', mittel: '#e2c68c', dunkel: '#ab8752', art: 'stein' } },
   { fach: { hell: '#b4aec4', mittel: '#8a849c', dunkel: '#565068', art: 'stein' }, holz: { hell: '#a09ab2', mittel: '#787290', dunkel: '#4c465e', art: 'stein' }, stein: { hell: '#9c96ae', mittel: '#6e6884', dunkel: '#443e56', art: 'stein' } },
 ];
-export function wand(m: Maler, x: number, y: number, b: number, h: number, w0: Wand, v = -1): void {
-  const w = v < 0 ? w0 : WAENDE[v]![w0.art]; m.r(x, y, b, h, w.mittel).r(x, y, b, 2, w.dunkel).r(x + b - 2, y, 2, h, w.dunkel).r(x, y + 2, 1, h - 2, w.hell);
+export function wand(m: Maler, x: number, y: number, b: number, h: number, w0: Wand, v = -1, putz = ''): void {
+  let w = v < 0 ? w0 : WAENDE[v]![w0.art]; if (putz) w = { art: w.art, hell: mische(w.hell, putz, 0.3), mittel: mische(w.mittel, putz, 0.3), dunkel: mische(w.dunkel, putz, 0.3) }; m.r(x, y, b, h, w.mittel).r(x, y, b, 2, w.dunkel).r(x + b - 2, y, 2, h, w.dunkel).r(x, y + 2, 1, h - 2, w.hell);
   if (v === 0 && w.art === 'holz') { for (let j = 1; j < h; j += 3) { m.r(x, y + j, b, 1, w.hell).r(x, y + j + 2, b, 1, w.dunkel); const l = (j / 3) % 2 < 1 ? 1 : 0; m.r(x - l, y + j, 2 + l, 2, '#eec98a').p(x, y + j + 1, '#a8713f').r(x + b - 2, y + j, 2 + l, 2, '#c99350').p(x + b - 1, y + j + 1, '#7d4b2d'); } return; }
   if (v === 1 && w.art === 'fach') { m.r(x, y + h - 4, b, 4, '#5a93bc').r(x, y + h - 4, b, 1, '#8fc4dc').r(x, y + h - 1, b, 1, '#38648c').r(x + b - 2, y, 2, h - 4, '#c4d4dc'); return; }
   if (v === 2 && w.art !== 'stein') { for (let i = 0; i < (b * h) / 14; i++) { const p = x + 2 + zufall(i, b, h) * (b - 5), q = y + 2 + zufall(i, h, 3) * (h - 4); m.r(p, q, 2, 1, i % 2 ? w.hell : w.dunkel); } m.r(x, y, 2, h, '#a8703c').r(x + b - 2, y, 2, h, '#7d4b2d').r(x, y + h - 2, b, 2, '#c08a4c'); return; }

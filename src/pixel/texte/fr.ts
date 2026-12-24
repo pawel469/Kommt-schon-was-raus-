@@ -2730,5 +2730,8 @@ export const FR: Record<string, string> = {
   "Die Bretter sind für deine Forschung.": "Les planches sont pour tes recherches.",
   "Klicke auf Bäume oder halte sie gedrückt: {0} Holz": "Clique sur les arbres ou maintiens-les enfoncés : {0} bois",
   "Klick auf einen Baum oder halt ihn einfach gedrückt.": "Clique sur un arbre ou maintiens-le enfoncé.",
-  "An den Schildern rund um dein Land siehst du den Preis.": "Les panneaux autour de ta terre indiquent le prix.",
+  "Preise für neues Land (L)": "Prix des nouvelles terres (L)",
+  "L: Preise für neues Land zeigen": "L : afficher le prix des nouvelles terres",
+  "Geh an den Rand deines Landes, dann siehst du den Preis.": "Va au bord de ta terre pour voir le prix.",
+  "Die Fahne unten links zeigt alle Preise.": "Le drapeau en bas à gauche affiche tous les prix.",
 };

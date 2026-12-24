@@ -31,6 +31,7 @@ Stand: 24.12.2026
 - Hürden im Land, Burg als Höchstmaß für Häuser und Grenzmal, drei freie Ziele, ein Feld Abstand (`src/pixel/huerden.ts`)
 - Wissensbaum und Erinnerungsbaum (`baumort.ts`, `baumplan.ts`), Dorffest (`fest.ts`, `festwahl.ts`), Dorfwünsche (`zierde.ts`), Bericht nach einer Pause (`bericht.ts`)
 - 30 Gebäude mit eigenem Umriss und Spielarten (`hausbilder.ts`, `bauteile.ts`), neue Warenzeichen (`warenbild.ts`), schlanke Leiste und einklappbares Menü
+- Drei bis neun Spielarten je Gebäude, Landpreise nur auf Wunsch (Fahnenknopf, Taste L), kleine Auftritte auf der Karte (`faellt`, `waechst`, `truemmer`, `wecke` in `zeichnen.ts`)
 - Dorfleben mit Kleinkram, Tieren und Tageslicht (`leben.ts`), neue Tafeln, Fähnchen und Schilder (`tafelbild.ts`, `faehnchen.ts`, `landschild.ts`, `regung.ts`), Klicktest `node tests/pixel-neues.mjs`
 - Naturvarianten, Wegenetz und weiche Ränder (`naturbild.ts`, `wege.ts`, `bodenbild.ts`), Boden entsteht in kleinen Häppchen; Leinwände brauchen 21 bis 30 MB
 - Fingerbedienung für das iPad und schnelleres Zeichnen (`finger.ts`), Test `node tests/pixel-finger.mjs`

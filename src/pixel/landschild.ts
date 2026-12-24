@@ -1,4 +1,4 @@
-// Holzschilder auf der Karte: neues Land, Dörfer, Bewachtes und Hindernisse. Klein aus der Ferne, mit Preisen erst, wenn man näher kommt oder zahlen kann
+// Holzschilder auf der Karte: neues Land, Dörfer, Bewachtes und Hindernisse. Sie erscheinen nur auf Wunsch (Fahnenknopf, Taste L), sonst allein am Stück unter Maus oder Finger
 import type { Ware } from './daten.ts';
 import { Maler, ton, zeichen } from './bilder.ts';
 import { hindernis } from './huerden.ts';

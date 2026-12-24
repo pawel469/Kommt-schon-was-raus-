@@ -2730,5 +2730,8 @@ export const EN: Record<string, string> = {
   "Die Bretter sind für deine Forschung.": "The planks are for your research.",
   "Klicke auf Bäume oder halte sie gedrückt: {0} Holz": "Click trees or press and hold them: {0} wood",
   "Klick auf einen Baum oder halt ihn einfach gedrückt.": "Click a tree, or just press and hold it.",
-  "An den Schildern rund um dein Land siehst du den Preis.": "The signs around your land show the price.",
+  "Preise für neues Land (L)": "Prices for new land (L)",
+  "L: Preise für neues Land zeigen": "L: show prices for new land",
+  "Geh an den Rand deines Landes, dann siehst du den Preis.": "Go to the edge of your land to see the price.",
+  "Die Fahne unten links zeigt alle Preise.": "The flag at the bottom left shows all prices.",
 };

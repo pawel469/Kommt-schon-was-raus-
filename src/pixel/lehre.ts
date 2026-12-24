@@ -19,7 +19,7 @@ export const LEHREN: string[] = [
   'Fast jedes Haus braucht auch Stein. Ein Steinbruch gehört dicht an die Felsen. Bis er steht, kannst du auf Felsen klicken.',
   'Jedes Gebäude braucht Leute, und die brauchen ein Dach. Ist keiner mehr frei, hilft immer ein Wohnhaus.',
   'Aufwerten ist oft besser als neu bauen: Jede Stufe bringt mehr und braucht keine neuen Leute. Klick dazu ein Haus an.',
-  'Es wird eng! An den Schildern rund um dein Land siehst du den Preis. Zeichen zeigen, wo etwas Besonderes liegt.',
+  'Es wird eng! Geh an den Rand deines Landes, dann siehst du den Preis. Die Fahne unten links zeigt alle Preise. Zeichen zeigen, wo etwas Besonderes liegt.',
   'Kluge Köpfe sparen Arbeit. Unter „Wissen“ wirkt jede Idee auf alle Häuser einer Art, solange du auf dieser Insel bist.',
   'Jetzt wird für später gesorgt: Ein Bauernhof baut Korn an. Er mag freie Wiese um sich, also stell ihn nicht mitten ins Dorf.',
   'Korn allein macht nicht satt. Das Backhaus braucht Korn und macht Nahrung daraus. Satte Leute arbeiten schneller, überall.',

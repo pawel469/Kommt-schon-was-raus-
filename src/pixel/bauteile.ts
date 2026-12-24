@@ -11,24 +11,32 @@ type Drei = readonly [string, string, string];
 /** giebel: spitz von vorn, sattel: lang von der Seite, walm: Zelt mit breitem First, scheune: geknickt, spitz: hohle Zipfelmütze, kuppel, tonne, links und rechts: Schleppdach, dort hoch, zahn: Fabrikdach */
 export type Form = 'giebel' | 'sattel' | 'walm' | 'scheune' | 'spitz' | 'kuppel' | 'tonne' | 'links' | 'rechts' | 'zahn';
 
+/** Der Zug gibt demselben Gebäude ein anderes Dach. Die neue Form deckt stets fast dieselbe Fläche, damit Schlot und Fenster sitzen */
+const TAUSCH: Partial<Record<Form, readonly [Form, Form]>> = { giebel: ['scheune', 'walm'], sattel: ['walm', 'sattel'], walm: ['sattel', 'walm'], scheune: ['walm', 'tonne'], spitz: ['giebel', 'spitz'] };
+const LAUB = ['#7cc04c', '#4f9a3c', '#357a38'] as const;
 export class Bau {
   m: Feld; boden: Feld; rauch: [number, number][] = []; licht: [number, number] = [17, 30];
-  farbe: string; w: boolean; ph: number; gr: number; v: number; art: number;
-  constructor(farbe: string, winter: boolean, ph: number, gr: number, v: number, h: number, oy: number, art = 0) { this.art = art; this.farbe = farbe; this.w = winter; this.ph = ph; this.gr = gr; this.v = v; this.m = new Feld(34, h, oy); this.boden = new Feld(34, h, oy); }
+  farbe: string; w: boolean; ph: number; gr: number; v: number; art: number; /** 0 schlicht, 1 bewachsen, 2 geflickt mit Gaube */ zug: number;
+  constructor(farbe: string, winter: boolean, ph: number, gr: number, v: number, h: number, oy: number, art = 0, zug = 0) { this.art = art; this.zug = zug; this.farbe = farbe; this.w = winter; this.ph = ph; this.gr = gr; this.v = v; this.m = new Feld(34, h, oy); this.boden = new Feld(34, h, oy); }
   /** Wert der Wuchsstufe aus einer Liste; die letzte Angabe gilt weiter */
   je(...a: number[]): number { return a[Math.min(this.gr, a.length - 1)]!; }
   get bild(): number { return this.ph & 1; }
   /** Alles in f wird eine eigene Lage mit dunklem Rand */
   lage(f: (m: Feld) => void): void { const m = this.m; m.lage((n) => { this.m = n; f(n); this.m = m; }); }
-  wand(x: number, y: number, b: number, h: number, art: Wand): void { wand(this.m, x, y, b, h, art, this.v); }
+  wand(x: number, y: number, b: number, h: number, art: Wand): void {
+    const { m, zug, w } = this; wand(m, x, y, b, h, art, this.v, ['', '#e8b04a', '#e08a7a'][zug]!); if (b < 9 || h < 8) return;
+    if (zug === 1) { const links = (b + h) % 2 === 0, bis = Math.min(h - 1, 8 + this.gr * 3); for (let j = 0; j < bis; j++) { const l = 1 + Math.round((1 - j / bis) * 3 + zufall(j, b, 31) * 2); for (let i = 0; i < l; i++) { const z = zufall(i, j, b + 7); if (z < 0.14) continue; m.p(links ? x + i : x + b - 1 - i, y + h - 1 - j, w ? (z > 0.7 ? '#ffffff' : '#8a7a62') : z > 0.93 ? '#ff9ac0' : LAUB[z > 0.62 ? 0 : z > 0.32 ? 1 : 2]!); } } } // Efeu mit ein paar Blüten
+    if (zug === 2) { m.r(x, y + h - 4, b, 4, '#a39c98').r(x, y + h - 4, b, 1, '#d6cfc2').r(x, y + h - 1, b, 1, '#6b6573'); for (let i = 2 + (b % 3); i < b - 1; i += 5) m.r(x + i, y + h - 3, 1, 2, '#6b6573'); } // steinerner Sockel
+  }
   tuer(x: number, y: number): void { tuer(this.m, x, y, this.v); }
   fenster(x: number, y: number): void { fenster(this.m, x, y, this.v, this.gr >= 6); }
   schmuck(x: number, y: number): void { schmuck(this.m, x, y, this.v, this.gr >= 6); }
   haube(mx: number, y: number, r: number, f: string): number { return haube(this.m, mx, y, r, f, this.w, this.v, this.gr >= 6); }
   /** Dach in b × h Punkten, y ist oben. Schindeln, Planken, Stroh oder Schiefer je nach Volk, die Form gehört zum Gebäude */
-  dach(x: number, y: number, b: number, h: number, form: Form, f0: string): void {
+  dach(x: number, y: number, b: number, h: number, form0: Form, f0: string): void {
+    const zug = b >= 14 ? this.zug : 0, form = (zug && TAUSCH[form0]?.[zug - 1]) || form0;
     const { m, v, gr, w } = this, dick = form === 'links' || form === 'rechts' ? 7 : 99, saat = b * 3 + h, rund = v === 1 ? 1.75 : v === 2 ? 1.35 : 1;
-    let f = this.art ? ton(f0, this.art === 1 ? 1.16 : 0.84) : f0; if (!gr) f = mische(f, '#8a7a62', 0.35); f = v === 2 ? mische('#e8bc58', f, 0.6) : v === 3 ? mische(f, '#4a4660', 0.3) : f;
+    let f = this.art ? ton(f0, this.art === 1 ? 1.16 : 0.84) : f0; if (zug) f = zug === 1 ? mische(f, '#3f7a52', 0.34) : mische(f, '#d8924a', 0.42); if (!gr) f = mische(f, '#8a7a62', 0.35); f = v === 2 ? mische('#e8bc58', f, 0.6) : v === 3 ? mische(f, '#4a4660', 0.3) : f;
     const hoch = (t: number): number => { const a = Math.abs(2 * t - 1); switch (form) {
       case 'giebel': return a ** rund; case 'sattel': return Math.max(0, (a - 1 + 5 / b) * (b / 5)) ** (v === 2 ? 2 : 1); case 'walm': return Math.max(0, (a - 0.42) / 0.58) ** (v === 1 ? 1.5 : 1);
       case 'scheune': return a < 0.62 ? (a / 0.62) * 0.42 : 0.42 + ((a - 0.62) / 0.38) * 0.58; case 'spitz': return 1 - (1 - a) ** 1.7; case 'kuppel': return 1 - Math.sqrt(1 - Math.min(1, a) ** 2); case 'tonne': return 1 - Math.sqrt(1 - a ** 3.4);
@@ -44,14 +52,19 @@ export class Bau {
         const kante = j - o;
         if (v === 2 && kante < 3) c = (i + j) % 4 < 2 ? ton(this.farbe, 1.2) : ton(this.farbe, 0.85); else if (v === 0 && kante < 2 && li !== re) c = kante ? BALKEN : HELL; else if (v === 1 && (kante < 1 || j === bis - 1)) c = kante ? '#bcd0da' : '#ffffff'; else if (v === 3 && kante < 2) c = kante ? '#6e6884' : '#c4bcd4'; else if (kante < 1) c = ton(f, 1.45);
         if (schatten !== 1) c = ton(c, schatten); if (kante < schnee) c = schatten < 1 ? '#cbdcec' : '#fbfdff';
+        if (zug === 1 && !w && kante >= 1 && zufall((i / 3) | 0, (k / 2) | 0, saat + 5) > 0.95 - (1 - t) * 0.1) c = LAUB[(i + j) % 3 ? 1 : 0]!; // Moos
+        if (zug === 2 && kante > 2 && kante >= schnee && zufall((q / 5) | 0, (k / (reihe * 2)) | 0, saat + 9) > 0.84) c = k % reihe === reihe - 1 ? '#8a5a34' : i % 2 ? '#c98d52' : '#d9a066'; // geflickt mit frischen Brettern
         if (gr >= 6 && j === bis - 1) c = GOLD; m.p(x + i, y + j, c);
       }
     }
+    if (zug === 2 && gr >= 2 && h >= 13 && dick === 99 && (form === 'walm' || form === 'sattel')) { const u = x + (b >> 1) - 4, o = y + (h >> 1) - 2; m.r(u + 1, o + 1, 6, 6, '#7d4b2d').r(u + 2, o + 2, 4, 4, NACHT).r(u + 3, o + 2, 2, 4, '#ffd96a').r(u, o, 8, 2, ton(f, 0.62)).r(u + 1, o - 1, 6, 1, w ? '#ffffff' : ton(f, 1.4)).r(u + 2, o - 2, 4, 1, w ? '#ffffff' : ton(f, 1.4)); } // Gaube
     if (v === 0 && form !== 'zahn' && dick === 99 && b > 13) for (const s of form === 'giebel' || form === 'spitz' ? [x + (b >> 1)] : []) for (let i = 0; i < 3; i++) m.p(s - 1 + i, y - i, HELL).p(s - i, y - i, LATTE);
   }
   /** Runder Körper: r nennt die halbe Breite zwischen oben (0) und unten (1). fuge: alle so viele Reihen eine Mörtelfuge */
   rund(mx: number, y0: number, y1: number, r: (t: number) => number, f: readonly string[], fuge = 4): void {
-    for (let y = y0; y < y1; y++) { const b = r((y - y0) / Math.max(1, y1 - y0 - 1)); for (let x = -Math.round(b); x < Math.round(b); x++) { const naht = fuge && ((y + 80) % fuge === fuge - 1 || (x + 60 + (((y + 80) / fuge) | 0) * 3) % 6 === 0), s = x < -b * 0.4 ? 0 : x < b * 0.42 ? 1 : 2; this.m.p(mx + x, y, naht ? ton(f[s]!, 0.8) : f[s]!); } }
+    const g = this.zug ? f.map((q) => mische(q, this.zug === 1 ? '#a8a08c' : '#f0c890', 0.3)) : f;
+    for (let y = y0; y < y1; y++) { const b = r((y - y0) / Math.max(1, y1 - y0 - 1)); for (let x = -Math.round(b); x < Math.round(b); x++) { const naht = fuge && ((y + 80) % fuge === fuge - 1 || (x + 60 + (((y + 80) / fuge) | 0) * 3) % 6 === 0), s = x < -b * 0.4 ? 0 : x < b * 0.42 ? 1 : 2; this.m.p(mx + x, y, naht ? ton(g[s]!, 0.8) : g[s]!); }
+      if (this.zug === 1 && y > y1 - 11 - this.gr) for (let i = 0; i < 4; i++) { const z = zufall(i, y + 90, 17); if (z > 0.3 + i * 0.14) this.m.p(mx + Math.round(b) - 1 - i, y, this.w ? (z > 0.7 ? '#ffffff' : '#8a7a62') : LAUB[(z * 9 | 0) % 3]!); } }
   }
   /** Schornstein mit Kranz; oben entsteht Rauch */
   schlot(x: number, y: number, b: number, unten: number, f: readonly string[] = ZIEGEL, raucht = true): void { this.m.r(x, y, b, unten - y, f[1]!).r(x, y, 1, unten - y, f[0]!).r(x + b - 1, y, 1, unten - y, f[2]!); for (let j = y + 3; j < unten; j += 4) this.m.r(x, j, b, 1, f[2]!); this.m.r(x - 1, y, b + 2, 2, this.w ? '#ffffff' : f[0]!).r(x - 1, y + 1, b + 2, 1, f[2]!).r(x + 1, y, b - 2, 1, NACHT); if (raucht) this.rauch.push([x + b / 2, y]); }

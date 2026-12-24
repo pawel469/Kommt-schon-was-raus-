@@ -20,15 +20,16 @@ export const hausstellen = (t: Typ, farbe: string, gr: number, art: number): Ste
 /** Welches Bild der Bewegung gerade dran ist; nr versetzt gleiche Häuser gegeneinander */
 export const phase = (t: Typ, zeit: number, nr: number): number => { const q = TAKT[t]; return q ? Math.floor(zeit * q[1] + nr) % q[0] : 0; };
 
-/** So viele Spielarten hat ein Gebäude: andere Dachtönung, gespiegelt, anderes Beiwerk. Seltenes hat nur eine */
+/** So viele Grundbilder hat ein Gebäude: andere Dachtönung, gespiegelt, anderes Beiwerk. Dazu kommen drei Züge aus dem Baukasten: schlicht, bewachsen, geflickt mit Gaube. Zusammen sind es drei bis neun Spielarten */
 export const VARIANTEN: Partial<Record<Typ, number>> = {
   haus: 3, holzfaeller: 3, steinbruch: 3, hof: 3, saegewerk: 3, backhaus: 3, markt: 3, traeger: 2, fischer: 2, kohlemine: 2, erzmine: 2, goldmine: 2, schmelze: 2, kaserne: 2, schaeferei: 2, weberei: 2, koehler: 2, lehmgrube: 2, ziegelei: 2, glashuette: 2, goldschmied: 2, stahlwerk: 2, kristallhuette: 2,
 };
+const ZUEGE = 3;
 /** Die Spielart hängt fest an der Nummer des Hauses */
-export const variante = (t: Typ, id: number): number => id % (VARIANTEN[t] ?? 1);
+export const variante = (t: Typ, id: number): number => id % ((VARIANTEN[t] ?? 1) * ZUEGE);
 
 export function maleHaus(t: Typ, farbe: string, winter: boolean, ph: number, gr: number, art: number): HTMLCanvasElement {
-  const oy = gr ? 38 : 8, h = 46 + oy, k = new Bau(farbe, winter, ph, gr, volk(farbe), h, oy, art); MALE[t](k); const um = art === 1; if (um) { k.m.spiegle(); k.boden.spiegle(); } k.m.rand().schatten(k.boden, 30); k.m.unter(k.boden);
+  const oy = gr ? 38 : 8, h = 46 + oy, n = VARIANTEN[t] ?? 1, k = new Bau(farbe, winter, ph, gr, volk(farbe), h, oy, art % n, (art / n) | 0); MALE[t](k); const um = k.art === 1; if (um) { k.m.spiegle(); k.boden.spiegle(); } k.m.rand().schatten(k.boden, 30); k.m.unter(k.boden);
   const seite = (x: number): number => (um ? 34 - x : x); stellen.set(t + farbe + gr + art, { rauch: k.rauch.map(([x, y]) => [seite(x), 46 - y]), licht: [seite(k.licht[0]), 46 - k.licht[1]] }); return k.m.bild();
 }
 const pfad = (k: Bau, mx = 17, my = 38, rx = 17, ry = 7, f?: string): void => trampelpfad(k.boden, mx, my, rx, ry, k.gr >= 5 ? 2 : k.gr >= 3 ? 1 : 0, k.w, f);
