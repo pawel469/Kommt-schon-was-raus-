@@ -325,7 +325,7 @@ export class Spiel {
   schaden(): number { const u = this.z.unheil; return u ? (1 - (0.6 * Math.min(this.schutz(u.id), u.stufe)) / u.stufe) * (1 - HILFT * u.hilf) : 0; }
   private unheilZeit(dt: number): void {
     const z = this.z, u = z.unheil; if (!u || z.zeit < u.ab) return; if (z.zeit - dt < u.ab) this.ereignis('tobt', { text: unheilVon(u.id).name }); if (this.haelt()) u.kraft = Math.max(0, u.kraft - dt / (this.koenigDa() ? 80 / this.wucht() : 40));
-    if (u.kraft > 0 && z.zeit < u.bis) return; const d = unheilVon(u.id), k = this.schaden(); z.unheil = null; z.unheilAb = z.zeit + (420 + Math.random() * 240) * (z.lauf > 1 ? 1 : 1.5) / (z.pruef ? OFT : 1);
+    if (u.kraft > 0 && z.zeit < u.bis) return; const d = unheilVon(u.id), k = this.schaden(); z.unheil = null; z.unheilAb = z.zeit + (672 + Math.random() * 384) * (z.lauf > 1 ? 1 : 1.5) * (z.pruef ? 1 / OFT : gemach()); // gut elf bis knapp achtzehn Minuten
     if (this.koenigDa()) { this.nachPhase(u.kraft <= 0, k); if (u.kraft <= 0) return; }
     if (u.kraft <= 0) {
       siegesfest(z); if (z.pruef) this.hier1('sieg'); const neu = u.stufe > this.besiegt(u.id), steine = z.pruef ? 25 : (neu ? u.stufe * (u.id === 'drache' ? 25 : 2) : 0) + this.notgroschen(u.stufe); if (neu) z.besiegt[u.id] = u.stufe; z.steine += steine; z.steineJe += steine; const l = this.lohn(120); this.gib(l);

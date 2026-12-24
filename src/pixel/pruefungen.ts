@@ -25,7 +25,7 @@ export const PRUEFUNGEN: Pruefung[] = [
   { id: 'daecher', name: 'Drei Dächer', regel: 'Nur drei Gebäudearten zugleich, Wohnhäuser zählen nicht mit', tipp: 'Wer eine Art ganz abreißt, darf eine andere bauen.', saat: 14, ziel: (n) => `Lagere ${n} Bretter`, wenn: (n) => ({ a: 'ware', w: 'brett', n }), stufen: [20000, 60000, 180000], gabe: 'Vorausbau', lohn: (r) => `Jede neue Insel beginnt mit Holzfäller, Steinbruch und Wohnhaus auf Stufe ${DACH[r]}` },
   { id: 'nacht', name: 'Lange Nacht', regel: 'Es wird nie hell. Nur nah an der Burg und bei Trägerhäusern arbeitet man voll, im Dunkeln nur zu einem Viertel', tipp: 'Trägerhäuser bringen Licht. Baue erst eines, dann den Rest darum herum.', saat: 15, ziel: (n) => `Besitze ${n} Stücke Land`, wenn: (n) => ({ a: 'land', n }), stufen: [10, 13, 15], gabe: 'Helle Laternen', lohn: (r) => `Trägerhäuser helfen ${String(WEIT[r]).replace('.', ',')} statt 6,5 Felder weit` },
   { id: 'kassen', name: 'Leere Kassen', regel: 'Es gibt keine Märkte und keine Münzen', tipp: 'Baue zuerst aus, was Holz und Stein bringt. Neues Land kostet hier keine Münzen.', saat: 16, ziel: (n) => `Bringe ein Wohnhaus auf Stufe ${n}`, wenn: (n) => ({ a: 'hoch', t: 'haus', n }), stufen: [29, 31, 33], mit: { holz: 400, stein: 200 }, gabe: 'Mehr Schreiber', lohn: (r) => (r === 1 ? 'Im Kontor hängt ein Auftrag mehr aus' : `Im Kontor hängen ${r} Aufträge mehr aus`) },
-  { id: 'jagd', name: 'Wilde Jagd', regel: 'Unheil kommt fünfmal so oft. Jeder Sieg bringt 25 Grenzsteine, die nur hier gelten', tipp: 'Kaufe unter „Schutz“ nach, was als Nächstes größer wird.', saat: 17, ziel: (n) => `Bezwinge ${n}-mal ein Unheil`, wenn: () => null, stufen: [3, 5, 7], gabe: 'Siegesfest', lohn: (r) => `Nach jedem bezwungenen Unheil arbeitet alles ${FEST[r]} Sekunden lang doppelt so schnell` },
+  { id: 'jagd', name: 'Wilde Jagd', regel: 'Unheil kommt achtmal so oft. Jeder Sieg bringt 25 Grenzsteine, die nur hier gelten', tipp: 'Kaufe unter „Schutz“ nach, was als Nächstes größer wird.', saat: 17, ziel: (n) => `Bezwinge ${n}-mal ein Unheil`, wenn: () => null, stufen: [3, 5, 7], gabe: 'Siegesfest', lohn: (r) => `Nach jedem bezwungenen Unheil arbeitet alles ${FEST[r]} Sekunden lang doppelt so schnell` },
   { id: 'fuenfzehn', name: 'Fünfzehn Stufen', regel: 'Gebäude wachsen höchstens bis Stufe 15', tipp: 'Hier hilft nur Breite: mehr Land, mehr Häuser, mehr Wissen.', saat: 18, ziel: (n) => `Besitze ${n} Gebäude`, wenn: (n) => ({ a: 'haeuser', n }), stufen: [44, 54, 60], gabe: 'Gute Schule', lohn: (r) => `Neue Gebäude beginnen ${r * 2} Stufen höher` },
 ];
 export const pruefungVon = (id: string): Pruefung | undefined => PRUEFUNGEN.find((p) => p.id === id);
@@ -61,7 +61,7 @@ export function heilePruefung(z: Stand): Stand | null {
 }
 
 // ---------- Die Sonderregeln. regeln.ts fragt hier nach ----------
-export const DUNKEL = 0.25, SCHEIN = 9, HOCH = 15, OFT = 5, ARTEN = 3;
+export const DUNKEL = 0.25, SCHEIN = 9, HOCH = 15, OFT = 8, ARTEN = 3;
 /** In der Langen Nacht: Steht hier ein Licht? */
 export const licht = (s: Spiel, t: Typ, x: number, y: number): number => (!regelt(s, 'nacht') || t === 'traeger' || Math.hypot(x - 44, y - 44) <= SCHEIN || s.traegerBei(x, y) > 0 ? 1 : DUNKEL);
 export const arten = (s: Spiel): Set<Typ> => new Set(s.z.haeuser.map((h) => h.typ).filter((t) => t !== 'haus'));

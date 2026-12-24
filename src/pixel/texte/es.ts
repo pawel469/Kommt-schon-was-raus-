@@ -2128,7 +2128,7 @@ export const ES: Record<string, string> = {
   "Im Kontor hängt ein Auftrag mehr aus": "En la Lonja cuelga un encargo más",
   "Im Kontor hängen {0} Aufträge mehr aus": "En la Lonja cuelgan {0} encargos más",
   "Wilde Jagd": "Cacería salvaje",
-  "Unheil kommt fünfmal so oft.": "Las calamidades llegan cinco veces más a menudo.",
+  "Unheil kommt achtmal so oft.": "Las calamidades llegan ocho veces más a menudo.",
   "Jeder Sieg bringt {0} Grenzsteine, die nur hier gelten": "Cada victoria da {0} mojones que solo valen aquí",
   "Kaufe unter „Schutz“ nach, was als Nächstes größer wird.": "En «Defensa», compra contra lo que crecerá después.",
   "Bezwinge {0}-mal ein Unheil": "Vence una calamidad {0} veces",

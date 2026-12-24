@@ -80,7 +80,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
   - Bezwingen kann es nur, wer im Reiter „Schutz“ genug dauerhaften Schutz gekauft hat, bezahlt mit Grenzsteinen. Stufe des Schutzes mindestens gleich Stufe des Unheils: Der Sieg ist sicher, Klicken macht ihn schneller.
   - Reicht der Schutz nicht, ist der Kampf nicht zu gewinnen. Klicken und halber Schutz mildern nur den Schaden: Häuser stehen 2,5 Minuten still, höchstens ein Viertel einiger Vorräte geht verloren. Reparieren geht sofort gegen Holz und Stein. Kein Haus geht je verloren.
   - Jeder Sieg weckt die nächste Stufe und macht alles für immer 8 % schneller. Wer bereit ist, kann das Unheil selbst herausfordern.
-  - Auf der ersten Insel kommt es frühestens nach 20 Minuten und ist dort nie zu bezwingen. Wer nicht da ist, wird verschont.
+  - Auf der ersten Insel kommt es frühestens nach 20 Minuten und ist dort nie zu bezwingen. Zwischen zweien liegen dort 17 bis 26 Minuten, später 11 bis 18. Wer nicht da ist, wird verschont.
 - **Meisterschaft:** Jeder Bau und jede Stufe zählt für die Gebäudeart, über alle Inseln und für immer. Rang r braucht 20 × r × r Stufen, höchstens Rang 20. Je Rang schafft die Art 10 % mehr (Wohnhäuser 2 % mehr Leute), alle vier Ränge beginnen neue Gebäude eine Stufe höher.
 - **Völker sehen verschieden aus:** Rotbuchen bauen Blockhäuser mit spitzen Giebeln und Geweihen, Blauwasser weiße Häuser mit Bootsdächern, runden Fenstern und Leuchttürmen, Goldähren Lehmhäuser unter dickem Stroh, Heidekraut dunkle Steinhäuser mit Treppengiebeln und Kristallen. Auch Burg, Kleidung, Hüte und Grenzpfosten sind je Volk eigen (`src/pixel/baustil.ts`).
 - **Wachsende Häuser:** Auf Stufe 3, 8, 15, 25, 40 und 60 ändert ein Gebäude sein Bild: erst bunt mit Laterne, dann größer mit neuen Anbauten, zuletzt mit Fahne und Gold.
@@ -194,7 +194,7 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 | Drei Dächer | nur drei Gebäudearten | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
 | Lange Nacht | voll arbeitet man nur im Licht | 10, 13, 15 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
 | Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 29, 31, 33 | 1, 2, 3 Aufträge mehr |
-| Wilde Jagd | Unheil fünfmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |
+| Wilde Jagd | Unheil achtmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |
 | Fünfzehn Stufen | Gebäude nur bis Stufe 15 | 44, 54, 60 Gebäude | neue Gebäude 2, 4, 6 Stufen höher |
 
 - Die Reise wird beim Antreten ganz weggelegt (`pruef.heim`) und beim Heimkehren wieder hervorgeholt. Daheim wird solange weitergearbeitet wie bei geschlossenem Spiel, kein Vorrat wird kleiner. Abbrechen kostet nichts.
@@ -206,7 +206,7 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 ## Sprachen, Optionen und Komfort
 
 - Das Spiel gibt es auf Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start gilt die Sprache des Browsers, sonst Englisch. Umschalten geht im Startmenü und in den Optionen, auch mitten im Spiel. Der Name Grenzstein bleibt überall gleich.
-- Optionen (Startmenü, Reiter „Mehr“ oder Taste O) gelten für alle Spielstände: Lautstärke gesamt, Musik, Geräusche, Natur und Arbeit, Ruhe im Hintergrund; Vollbild, Schriftgröße, weniger Bewegung, Wetter, Tag und Nacht, Zahlen über den Häusern; ausgeschriebene Zahlen, Nachfrage beim Abreißen, Marthes Tipps; Feste und Besuch normal oder selten (doppelte Pausen für Feste, Besuch, Hirsche und Begebenheiten).
+- Optionen (Startmenü, Reiter „Mehr“ oder Taste O) gelten für alle Spielstände: Lautstärke gesamt, Musik, Geräusche, Natur und Arbeit, Ruhe im Hintergrund; Vollbild, Schriftgröße, weniger Bewegung, Wetter, Tag und Nacht, Zahlen über den Häusern; ausgeschriebene Zahlen, Nachfrage beim Abreißen, Marthes Tipps; Feste und Besuch normal oder selten (doppelte Pausen für Feste, Besuch, Hirsche, Begebenheiten und Unheil).
 - Läuft ein Spielstand in zwei Fenstern, übernimmt das jüngere. Das ältere sichert vorher und hält an.
 - Beim Aufwerten wählt man 1, 10 oder alle Stufen. Die Stufen gehen an die niedrigsten Häuser der Art, die Karte zeigt vorher, was es bringt. „Was gerade bremst“ nennt fehlende Waren und führt zum passenden Haus.
 

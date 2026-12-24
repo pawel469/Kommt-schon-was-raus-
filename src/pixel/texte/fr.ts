@@ -2128,7 +2128,7 @@ export const FR: Record<string, string> = {
   "Im Kontor hängt ein Auftrag mehr aus": "Une commande de plus au comptoir",
   "Im Kontor hängen {0} Aufträge mehr aus": "{0} commandes de plus au comptoir",
   "Wilde Jagd": "Chasse sauvage",
-  "Unheil kommt fünfmal so oft.": "Les fléaux arrivent cinq fois plus souvent.",
+  "Unheil kommt achtmal so oft.": "Les fléaux arrivent huit fois plus souvent.",
   "Jeder Sieg bringt {0} Grenzsteine, die nur hier gelten": "Chaque victoire rapporte {0} bornes valables ici seulement",
   "Kaufe unter „Schutz“ nach, was als Nächstes größer wird.": "Sous « Protection », achète contre ce qui grandira ensuite.",
   "Bezwinge {0}-mal ein Unheil": "Surmonte un fléau {0} fois",

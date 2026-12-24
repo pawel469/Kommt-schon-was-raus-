@@ -2128,7 +2128,7 @@ export const EN: Record<string, string> = {
   "Im Kontor hängt ein Auftrag mehr aus": "One more order is posted at the office",
   "Im Kontor hängen {0} Aufträge mehr aus": "{0} more orders are posted at the office",
   "Wilde Jagd": "Wild Hunt",
-  "Unheil kommt fünfmal so oft.": "Calamities come five times as often.",
+  "Unheil kommt achtmal so oft.": "Calamities come eight times as often.",
   "Jeder Sieg bringt {0} Grenzsteine, die nur hier gelten": "Every victory brings {0} border stones that only count here",
   "Kaufe unter „Schutz“ nach, was als Nächstes größer wird.": "Under “Defense”, buy against whatever grows next.",
   "Bezwinge {0}-mal ein Unheil": "Overcome a calamity {0} times",
