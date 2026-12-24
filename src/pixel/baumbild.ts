@@ -33,21 +33,21 @@ function* bogen(plan: Record<string, Zweig>, q: Zweig, id: string): Generator<[n
   const a = plan[q.an]; if (!a) return; const l = Math.hypot(q.x - a.x, q.y - a.y), n = Math.ceil(l), stamm = id[0] === '_', kx = a.x + (q.x - a.x) * (stamm ? 0.5 : 0.55) + (stamm ? 4 : 0), ky = stamm ? (a.y + q.y) / 2 : a.y + (q.y - a.y) * 0.12 + 4, kind = stamm ? q.dick * 0.74 : Math.max(1.6, q.dick * 0.5);
   for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; yield [u * u * a.x + 2 * u * t * kx + t * t * q.x, u * u * a.y + 2 * u * t * ky + t * t * q.y, (q.dick * u + kind * t) / 2]; }
 }
-function holz(g: G, plan: Record<string, Zweig>, p: readonly string[], fuss: number): void {
+function* holz(g: G, plan: Record<string, Zweig>, p: readonly string[], fuss: number): Generator<void, void> {
   const alle = Object.entries(plan).filter(([, q]) => q.an), f = plan._fuss!;
   for (const [i, dx, dy] of [[0, -46, 10], [1, -24, 15], [2, 26, 15], [3, 50, 9], [4, 4, 14]] as const) for (let k = 0; k <= 20; k++) { const t = k / 20, w = 7 * (1 - t) + 1.5; rund(g, p[3]!, f.x + dx * t, f.y - 22 + (22 + dy) * Math.sqrt(t) + i % 2, w + 1); }
-  for (const [id, q] of alle) for (const [x, y, d] of bogen(plan, q, id)) rund(g, p[3]!, x, y, d + 1.3);
+  for (const [id, q] of alle) { for (const [x, y, d] of bogen(plan, q, id)) rund(g, p[3]!, x, y, d + 1.3); yield; }
   for (const [dx, dy] of [[-46, 10], [-24, 15], [26, 15], [50, 9], [4, 14]] as const) for (let k = 0; k <= 20; k++) { const t = k / 20, w = 7 * (1 - t) + 1.5; rund(g, dx > 0 ? p[2]! : p[1]!, f.x + dx * t, f.y - 22 + (22 + dy) * Math.sqrt(t), w); }
-  for (const [id, q] of alle) for (const [x, y, d] of bogen(plan, q, id)) rund(g, p[2]!, x, y, d);
-  for (const [id, q] of alle) for (const [x, y, d] of bogen(plan, q, id)) if (d > 1) rund(g, p[1]!, x - d * 0.28, y - d * 0.2, d * 0.62);
+  for (const [id, q] of alle) { for (const [x, y, d] of bogen(plan, q, id)) rund(g, p[2]!, x, y, d); yield; }
+  for (const [id, q] of alle) { for (const [x, y, d] of bogen(plan, q, id)) if (d > 1) rund(g, p[1]!, x - d * 0.28, y - d * 0.2, d * 0.62); yield; }
   for (const [id, q] of alle) { let i = 0; for (const [x, y, d] of bogen(plan, q, id)) { i++; if (d > 2.4 && zufall(i, q.x, 3) < 0.45) { const o = (zufall(i, q.y, 8) - 0.6) * d * 1.3; r(g, o < 0 ? p[0]! : p[3]!, x + o, y, id[0] === '_' ? 1 : 3, id[0] === '_' ? 3 : 1); } } }
   if (fuss) { rund(g, p[3]!, f.x + 3, f.y - 46, 7, 1.3); rund(g, '#1a1020', f.x + 4, f.y - 45, 5, 1.3); } // ein Astloch, darin wohnt jemand
 }
 /** wie: 0 kahl, 1 voll belaubt */
-function laub(g: G, plan: Record<string, Zweig>, wie: (id: string) => number, leuchtet: boolean): void {
+function* laub(g: G, plan: Record<string, Zweig>, wie: (id: string) => number, leuchtet: boolean): Generator<void, void> {
   const alle = Object.entries(plan).filter(([id]) => id[0] !== '_').sort((a, b) => a[1].y - b[1].y);
   for (const [id, q] of alle) {
-    const w = wie(id), p = laubVon(plan, id); let i = 0;
+    yield; const w = wie(id), p = laubVon(plan, id); let i = 0;
     if (w <= 0) { for (const [x, y] of bogen(plan, q, id)) { i++; if (i > 14 && i % 11 === 0) { const s = zufall(i, q.x, 9) < 0.5 ? -1 : 1; r(g, plan === ERINNERUNG ? '#4a4080' : '#6b4630', x, y - 3 * s, 1, 3); r(g, p[1]!, x, y - 4 * s, 2, 2); } } continue; }
     if (leuchtet) { g.globalAlpha = 0.1 + 0.08 * w; for (const k of [34, 26, 19]) rund(g, p[1]!, q.x, q.y, k); g.globalAlpha = 1; }
     for (const [x, y] of bogen(plan, q, id)) { i++; if (i > 12 && i % 13 === 0) { const c = bueschel(p, 7, i + q.x); g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2 - 3)); } }
@@ -80,10 +80,18 @@ function stein(g: G, x: number, y: number, h: number): void { r(g, '#1a1a3c', x 
 function boot(g: G): void { g.save(); g.translate(300, 8); r(g, '#101640', 168, 330, 44, 3); for (let i = 0; i < 9; i++) r(g, i ? '#7a5048' : '#c08a68', 167 + i * 1.2, 320 + i, 46 - i * 2.4, 1); r(g, '#3a2440', 166, 319, 48, 1); r(g, '#5a3c48', 189, 288, 2, 32); for (let i = 0; i < 22; i++) r(g, i % 6 ? '#d8d0e8' : '#a8a0c8', 192, 290 + i, 2 + i * 0.8, 1); r(g, '#ffd95c', 211, 311, 4, 5); r(g, '#3a2440', 210, 309, 6, 2); g.globalAlpha = 0.2; rund(g, '#ffd95c', 213, 313, 13); g.globalAlpha = 1; g.restore(); }
 
 /** Das ruhende Bild. steine: so viele Grenzsteine stehen um den Erinnerungsbaum, höchstens zwölf */
-export function baumbild(art: Baumart, wie: (id: string) => number, steine = 0): HTMLCanvasElement {
+export function baumbild(art: Baumart, wie: (id: string) => number, steine = 0): HTMLCanvasElement { return ende(baumbau(art, wie, steine)); }
+const ende = <T>(a: Generator<void, T>): T => { for (;;) { const q = a.next(); if (q.done) return q.value; } };
+/** Ort und Stamm ohne Laub, sie bleiben gleich, wenn ein Zweig austreibt */
+const kahl = new Map<Baumart, { steine: number; c: HTMLCanvasElement }>();
+function* baumbau(art: Baumart, wie: (id: string) => number, steine: number): Generator<void, HTMLCanvasElement> {
+  let q = kahl.get(art); if (q?.steine !== Math.min(12, steine)) { q = { steine: Math.min(12, steine), c: yield* stammbau(art, steine) }; kahl.set(art, q); } yield;
+  const [c, g] = leinwand(BB, BH); g.drawImage(q!.c, 0, 0); yield* laub(g, planVon(art), wie, art === 'erbe'); return c;
+}
+function* stammbau(art: Baumart, steine: number): Generator<void, HTMLCanvasElement> {
   const [c, g] = leinwand(BB, BH), plan = planVon(art);
-  if (art === 'wissen') { tag(g); holz(g, plan, ['#d8a068', '#a86c40', '#7c4a30', '#3a2028'], 1); lesestelle(g); laub(g, plan, wie, false); }
-  else { nachtbild(g); boot(g); for (let i = 0; i < Math.min(6, steine); i++) stein(g, 236 + i * 11 - (i % 2) * 3, 312 + (i % 3) * 4, 12 + (i % 2) * 3); holz(g, plan, ['#b8a8e0', '#7a68b0', '#50427e', '#1c1840'], 1); for (let i = 6; i < Math.min(12, steine); i++) stein(g, 350 + (i - 6) * 11, 314 + (i % 3) * 4, 12 + (i % 2) * 3); laub(g, plan, wie, true); }
+  if (art === 'wissen') { tag(g); yield; yield* holz(g, plan, ['#d8a068', '#a86c40', '#7c4a30', '#3a2028'], 1); lesestelle(g); }
+  else { nachtbild(g); yield; boot(g); for (let i = 0; i < Math.min(6, steine); i++) stein(g, 236 + i * 11 - (i % 2) * 3, 312 + (i % 3) * 4, 12 + (i % 2) * 3); yield* holz(g, plan, ['#b8a8e0', '#7a68b0', '#50427e', '#1c1840'], 1); for (let i = 6; i < Math.min(12, steine); i++) stein(g, 350 + (i - 6) * 11, 314 + (i % 3) * 4, 12 + (i % 2) * 3); }
   return c;
 }
 /** Himmel über und Boden unter dem Bild. Im Hochformat reicht der Schirm weiter als das Bild, dort geht das Land einfach weiter */
@@ -106,7 +114,10 @@ export function umland(art: Baumart): HTMLCanvasElement {
   return c;
 }
 /** Kleiner Ausschnitt für den Knopf im Menü */
-export function baumtor(art: Baumart): HTMLCanvasElement { const [c, g] = leinwand(150, 48), q = baumbild(art, () => 0.7); g.drawImage(q, 95, 20, 450, 144, 0, 0, 150, 48); return c; }
+const tore = new Map<Baumart, HTMLCanvasElement>();
+export const baumtor = (art: Baumart): HTMLCanvasElement => ende(torbau(art));
+/** Dasselbe in kleinen Schritten, zum Vormalen */
+export function* torbau(art: Baumart): Generator<void, HTMLCanvasElement> { let c = tore.get(art); if (c) return c; const q = yield* baumbau(art, () => 0.7, 0); let g: G; [c, g] = leinwand(150, 48); g.drawImage(q, 95, 20, 450, 144, 0, 0, 150, 48); tore.set(art, c); return c; }
 /** Was sich bewegt: Blätter und Schmetterlinge am Tag, Glühwürmchen, Funkeln und Lichter auf dem Wasser bei Nacht */
 export function saftweg(g: G, art: Baumart, id: string, t: number): void {
   const plan = planVon(art), kette: string[] = []; for (let k = id; k && plan[k]!.an; k = plan[k]!.an) kette.unshift(k); const p = kette.flatMap((k) => [...bogen(plan, plan[k]!, k)]), n = Math.min(1, t / 0.7) * p.length;

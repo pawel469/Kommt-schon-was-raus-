@@ -63,9 +63,10 @@ function jahresrad(): Maler {
   const m = new Maler(20, 20), F = [['#8ad45a', '#b4ec84'], ['#f6be35', '#ffe07a'], ['#d9682f', '#f2935a'], ['#a8cbe8', '#ffffff']]; for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const u = x - 9.5, v = y - 9.5, r = Math.hypot(u, v); if (r > 9.9) continue; const q = u >= 0 ? (v < 0 ? 0 : 1) : v < 0 ? 3 : 2; m.p(x, y, r > 8.9 ? RAND : r > 7 ? (u + v < 0 ? '#c98a4a' : '#7a4c36') : r > 6.2 ? RAND : zufall(x, y, 9) > 0.75 ? F[q]![1]! : F[q]![0]!); }
   return m.r(12, 5, 1, 3, '#ff9fc0').r(11, 6, 3, 1, '#ff9fc0').p(12, 6, '#ffe07a').r(12, 12, 2, 2, '#fff6d0').p(6, 13, '#8a3a20').p(7, 12, '#8a3a20').r(6, 5, 1, 3, '#5a8ab8').r(5, 6, 3, 1, '#5a8ab8');
 }
-/** Fähnchen am Rand: Stoff an einer Stange */
+const stoffe = new Map<string, HTMLCanvasElement>();
+/** Fähnchen am Rand: Stoff an einer Stange. Je Farbe nur einmal gemalt */
 export function wimpel(f: string): HTMLCanvasElement {
-  const m = new Maler(26, 30), h = ton(f, 1.25), d = ton(f, 0.72); m.r(2, 3, 21, 20, f); for (let x = 2; x < 23; x++) { const t = Math.abs(x - 12) >> 1; m.r(x, 22, 1, 1 + t, f).p(x, 22 + t, d); } m.r(2, 3, 1, 23, h).r(22, 3, 1, 23, d).r(2, 5, 21, 1, h).r(4, 7, 1, 14, d + '80').r(20, 7, 1, 14, d + '80'); m.rand(); m.r(0, 1, 26, 3, RAND).r(0, 1, 25, 2, '#a5703f').r(0, 1, 25, 1, '#d8a060'); for (const x of [4, 12, 20]) m.r(x, 1, 1, 4, RAND); return m.c;
+  const da = stoffe.get(f); if (da) return da; const m = new Maler(26, 30), h = ton(f, 1.25), d = ton(f, 0.72); m.r(2, 3, 21, 20, f); for (let x = 2; x < 23; x++) { const t = Math.abs(x - 12) >> 1; m.r(x, 22, 1, 1 + t, f).p(x, 22 + t, d); } m.r(2, 3, 1, 23, h).r(22, 3, 1, 23, d).r(2, 5, 21, 1, h).r(4, 7, 1, 14, d + '80').r(20, 7, 1, 14, d + '80'); m.rand(); m.r(0, 1, 26, 3, RAND).r(0, 1, 25, 2, '#a5703f').r(0, 1, 25, 1, '#d8a060'); for (const x of [4, 12, 20]) m.r(x, 1, 1, 4, RAND); stoffe.set(f, m.c); return m.c;
 }
 
 // ---------- Jeder Reiter hat seine eigene Stimmung ----------

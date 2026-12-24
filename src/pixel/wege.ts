@@ -11,7 +11,7 @@ const mitte = (k: number): [number, number] => { const x = k % B, y = (k / B) | 
 export function* wegenetz(s: Spiel): Generator<void, Glied[]> {
   const mein = new Uint8Array(REIHE * REIHE); for (const p of s.z.land) mein[p] = 1; const { boden, natur } = s.karte, zu = new Uint8Array(B * B), zier = new Set(s.z.zier.da.map((q) => q.y * B + q.x));
   for (const h of s.z.haeuser) for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) zu[(h.y + v) * B + h.x + u] = 1;
-  const frei = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < B && y < B && !zu[y * B + x] && mein[stueckVon(x, y)] === 1 && boden[y * B + x]! > FLACH && !s.inBurg(x, y);
+  const geht = new Uint8Array(B * B), /* je Feld einmal nachgesehen, 1: ja, 2: nein */ frei = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < B && y < B && (geht[y * B + x] ||= !zu[y * B + x] && mein[stueckVon(x, y)] === 1 && boden[y * B + x]! > FLACH && !s.inBurg(x, y) ? 1 : 2) === 1;
   const weit = new Int32Array(B * B).fill(1e9), her = new Int32Array(B * B).fill(-1), fach: number[][] = [[]]; for (const x of [44, 45]) if (frei(x, 46)) { weit[46 * B + x] = 0; fach[0]!.push(46 * B + x); }
   for (let d = 0; d < fach.length; d++) { if (d % 6 === 0) yield; for (const k of fach[d] ?? []) { if (weit[k] !== d) continue; const x = k % B, y = (k / B) | 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if ((!u && !v) || !frei(x + u, y + v) || (u && v && !(frei(x + u, y) && frei(x, y + v)))) continue; const q = (y + v) * B + x + u, n = natur[q]!, w = d + (u && v ? 14 : 10) + (n && n !== BLUME ? 26 : 0) + (boden[q] === BERG ? 9 : 0) + (zier.has(q) ? 30 : 0) + ((zufall(x + u, y + v, 73) * 7) | 0); if (w < weit[q]!) { weit[q] = w; her[q] = k; (fach[w] ??= []).push(q); } } } }

@@ -68,20 +68,28 @@ const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
 /** Gleicht den Bestand an den neuen Text an, ohne Knöpfe unter der Maus auszutauschen */
 function gleiche(alt: Node, neu: Node): void {
-  const a = [...alt.childNodes], n = [...neu.childNodes];
-  n.forEach((q, i) => {
-    const p = a[i]; if (!p) { alt.appendChild(q); return; }
-    if (p.nodeType !== q.nodeType || p.nodeName !== q.nodeName) { alt.replaceChild(q, p); return; }
-    if (q.nodeType === 3) { if (p.nodeValue !== q.nodeValue) p.nodeValue = q.nodeValue; return; }
-    const e = p as Element, f = q as Element; for (const x of [...e.attributes]) if (!f.hasAttribute(x.name)) e.removeAttribute(x.name); for (const x of [...f.attributes]) if (e.getAttribute(x.name) !== x.value) e.setAttribute(x.name, x.value);
-    if (e.nodeName !== 'TEXTAREA') gleiche(e, f);
-  });
-  for (let i = n.length; i < a.length; i++) alt.removeChild(a[i]!);
+  const a = [...alt.childNodes], n = [...neu.childNodes]; n.forEach((q, i) => passe(alt, a[i], q)); for (let i = n.length; i < a.length; i++) alt.removeChild(a[i]!);
 }
-const zuletzt = new Map<string, string>();
-function setze(id: string, html: string): void { if (zuletzt.get(id) === html) return; zuletzt.set(id, html); const t = document.createElement('template'); t.innerHTML = html.replace(/(\d) %(?!<\/b>)/g, '$1\u00a0%'); uebersetze(t.content); gleiche($(id), t.content); }
+function passe(alt: Node, p: Node | undefined, q: Node): void {
+  if (!p) { alt.appendChild(q); return; } if (p.isEqualNode(q)) return; // meistens hat sich nichts geändert, das sieht der Browser viel schneller als wir
+  if (p.nodeType !== q.nodeType || p.nodeName !== q.nodeName) { alt.replaceChild(q, p); return; }
+  if (q.nodeType === 3) { if (p.nodeValue !== q.nodeValue) p.nodeValue = q.nodeValue; return; }
+  const e = p as Element, f = q as Element; for (const x of e.getAttributeNames()) if (!f.hasAttribute(x)) e.removeAttribute(x); for (const x of f.getAttributeNames()) { const v = f.getAttribute(x)!; if (e.getAttribute(x) !== v) e.setAttribute(x, v); }
+  if (e.nodeName !== 'TEXTAREA') gleiche(e, f);
+}
+const zuletzt = new Map<string, string>(), stuecke = new Map<string, { html: string; n: number }[]>();
+const lies = (html: string): DocumentFragment => { const t = document.createElement('template'); t.innerHTML = html.replace(/(\d) %(?!<\/b>)/g, '$1\u00a0%'); uebersetze(t.content); return t.content; };
+/** Lange Listen kommen in Stücken, jedes aus ganzen Elementen. Dann wird nur gelesen und angeglichen, was sich wirklich geändert hat */
+function setze(id: string, html: string | string[]): void {
+  if (typeof html === 'string') { if (zuletzt.get(id) === html) return; zuletzt.set(id, html); stuecke.delete(id); gleiche($(id), lies(html)); return; }
+  const e = $(id), alt = stuecke.get(id); zuletzt.delete(id);
+  if (alt?.length === html.length && alt.reduce((n, q) => n + q.n, 0) === e.childNodes.length) {
+    let i = 0, gut = true; for (let j = 0; j < html.length && gut; j++) { const q = alt[j]!; if (q.html !== html[j]) { const f = [...lies(html[j]!).childNodes]; if (f.length !== q.n) gut = false; else { f.forEach((x, k) => passe(e, e.childNodes[i + k], x)); q.html = html[j]!; } } i += q.n; } if (gut) return;
+  }
+  const alles = document.createDocumentFragment(); stuecke.set(id, html.map((h) => { const f = lies(h), n = f.childNodes.length; alles.append(f); return { html: h, n }; })); gleiche(e, alles);
+}
 /** Nach einem Sprachwechsel wird alles neu geschrieben */
-export const neuSprechen = (): void => { zuletzt.clear(); };
+export const neuSprechen = (): void => { zuletzt.clear(); stuecke.clear(); };
 
 const jeSek = (n: number): string => `${n < 0 ? '−' : '+'}${kurz(Math.abs(n))}/s`;
 
@@ -104,15 +112,15 @@ const sicht = new Map<Ware, number>(); let sichtSpiel: Spiel | null = null, zaeh
 function zeigt(s: Spiel, w: Ware): number { const n = s.z.w[w]; if (sichtSpiel !== s) { sicht.clear(); sichtSpiel = s; } const v = sicht.get(w); if (v === undefined || ruht() || Math.abs(n - v) <= Math.max(1, n * 0.02)) { sicht.set(w, n); return n; } zaehlt = true; return v; }
 /** Läuft mit jedem Bild mit, schreibt aber nur, solange eine Zahl unterwegs ist */
 export function zaehle(s: Spiel, dt: number): void { if (!zaehlt || (zaehlUhr += dt) < 0.045) return; zaehlUhr = 0; zaehlt = false; for (const [w, v] of sicht) sicht.set(w, v + (s.z.w[w] - v) * 0.45); setze('oben', vorrat(s)); }
-function vorrat(s: Spiel): string {
+function vorrat(s: Spiel): string[] {
   const z = s.z, da = WAREN.filter((w) => w === 'holz' || w === 'stein' || z.w[w] > 0 || TYPEN.some((t) => DEF[t].raus?.[w] && s.zahl(t))), rate = (w: Ware): string => { const r = s.rate[w]; return `<small class="${Math.abs(r) < 0.05 ? 'null' : r < 0 ? 'minus' : ''}">${Math.abs(r) < 0.05 ? '±0' : jeSek(r)}</small>`; };
   const einzeln = (icon: string, menge: string, unten: string, titel: string, w = ''): string => `<div class="ware" title="${titel}" data-ware="${w}">${icon}<b>${menge}</b>${unten}</div>`, leute = einzeln(bild('leute'), `${s.arbeiter()} / ${s.leute()}`, '<small class="null">Leute</small>', 'Beschäftigte und alle Leute. Wohnhäuser bringen neue');
   const bleibt: [string, string, string][] = [...(z.steineJe ? [[bild('grenzstein'), 'Grenzsteine', kurz(z.steine)] as [string, string, string]] : []), ...(s.hafenOffen() ? [[perle(), 'Perlen', kurz(Math.floor(z.hafen.perlen))] as [string, string, string]] : []), ...(s.kontorOffen() ? [[siegel(), 'Siegel', kurz(z.siegel)] as [string, string, string]] : [])];
-  if (da.length <= LOSE) return da.map((w) => einzeln(bild(w), kurz(zeigt(s, w)), `<small class="null">${WNAME[w]}</small>${Math.abs(s.rate[w]) < 0.05 ? '' : rate(w)}`, WNAME[w], w)).join('') + leute + bleibt.map(([i, n, m]) => einzeln(i, m, `<small class="null">${n}</small>`, n)).join('');
+  if (da.length <= LOSE) return da.map((w) => einzeln(bild(w), kurz(zeigt(s, w)), `<small class="null">${WNAME[w]}</small>${Math.abs(s.rate[w]) < 0.05 ? '' : rate(w)}`, WNAME[w], w)).concat(leute, bleibt.map(([i, n, m]) => einzeln(i, m, `<small class="null">${n}</small>`, n)));
   // In der Leiste stehen so viele Mengen, wie der Platz erlaubt (stil.css), alle zusammen klappen darunter auf
   const gruppe = (name: string, knopf: string, zeilen: string, sinkt = false): string => `<div class="gruppe${offeneGruppe === name ? ' offen' : ''}${sinkt ? ' sinkt' : ''}"><button class="ware" data-gruppe="${name}" aria-label="${name}" aria-expanded="${offeneGruppe === name}">${knopf}</button><div class="mengen"><h3>${name}</h3>${zeilen}</div></div>`;
-  return GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, hat.map((w) => `<span class="${weniger(w) ? 'minus' : ''}" data-ware="${w}">${bild(w)}<b>${kurz(zeigt(s, w))}</b></span>`).join(''), hat.map((w) => `<div>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }).join('')
-    + leute + (bleibt.length ? gruppe('Erbe', bleibt.map(([i, , m]) => `<span>${i}<b>${m}</b></span>`).join(''), bleibt.map(([i, n, m]) => `<div>${i}<span>${n}</span><b>${m}</b></div>`).join('') + `<p>${z.pruef ? 'Gilt nur hier' : 'Bleibt für immer'}</p>`) : '');
+  return [...GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, hat.map((w) => `<span class="${weniger(w) ? 'minus' : ''}" data-ware="${w}">${bild(w)}<b>${kurz(zeigt(s, w))}</b></span>`).join(''), hat.map((w) => `<div>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }),
+    leute, (bleibt.length ? gruppe('Erbe', bleibt.map(([i, , m]) => `<span>${i}<b>${m}</b></span>`).join(''), bleibt.map(([i, n, m]) => `<div>${i}<span>${n}</span><b>${m}</b></div>`).join('') + `<p>${z.pruef ? 'Gilt nur hier' : 'Bleibt für immer'}</p>`) : '')];
 }
 export function male(s: Spiel, l: Lage): void {
   const z = s.z, farbe = STAEMME[z.stamm]!.farbe, winter = s.winter(), tobt = !!z.kampf?.tobt; schmuecke(farbe, jahreszeit(s)); stimmung(l.reiter);
@@ -133,9 +141,9 @@ export function male(s: Spiel, l: Lage): void {
   document.body.classList.toggle('kampf', !!z.kampf?.tobt && !z.kampf.aus);
 
   // Reiter mit der Zahl der Dinge, die seit dem letzten Blick möglich geworden sind
-  const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && !verbot(s, y) && s.arbeiter() + DEF[y].leute <= s.leute()).length + (s.burgPreis() && s.reicht(s.burgPreis()!) && !(s.lehrzeit() < 1 && z.ziel < 4) ? 1 : 0), kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
+  const wach = s.arbeiter(), volk = s.leute(), kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && !verbot(s, y) && wach + DEF[y].leute <= volk).length + (s.burgPreis() && s.reicht(s.burgPreis()!) && !(s.lehrzeit() < 1 && z.ziel < 4) ? 1 : 0), kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
-  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['schatz', 'Schatz', schatzZahl(s)], ['erfolge', 'Erfolge', freundZahl(s)], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => { if (l.reiter === id) setze('reitername', n); return `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}" aria-label="${n}">${reiterbild(id)}<span>${n}</span>${zahl(neuesAm(id, k, l.reiter === id && !opt.schmal))}</button>`; }).join(''));
+  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['schatz', 'Schatz', schatzZahl(s)], ['erfolge', 'Erfolge', freundZahl(s)], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => { if (l.reiter === id) setze('reitername', n); return `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}" aria-label="${n}">${reiterbild(id)}<span>${n}</span>${zahl(neuesAm(id, k, l.reiter === id && !opt.schmal))}</button>`; }));
   setze('klapp', `<button data-tu="klapp" aria-expanded="${!opt.schmal}" aria-label="${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'}"><em></em><span>${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'} (Tab)</span></button>`); $('ziel').className = opt.zielzu ? 'zu' : '';
   setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? tischHinweis(s) + pruefHinweis(s) + reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'schatz' ? schatzkammer(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s)); if (l.reiter === 'bauen') stempleNeues(s);
   $('inhalt').className = 'r-' + l.reiter; setze('haus', l.wahl ? haustafel(s, l.wahl) : l.ruine ? ruinentafel(s) : ''); ordneOben(); zeigeTipp(s, l);
@@ -174,7 +182,7 @@ export function angehalten(hier: () => void, menue: () => void): void { dialog(`
 /** Die Tafeln am oberen Rand weichen einander aus: Die mittlere rückt neben das Ziel, die Jahreszeit bei Platzmangel darunter */
 function ordneOben(): void {
   const f = $('fall'), h = $('haus'), b = $('meldungen'), eng = $('buehne').clientWidth < 1300; b.style.left = eng && h.offsetWidth ? h.offsetWidth + 20 + 'px' : ''; const neben = f.offsetHeight > 0 && $('buehne').clientWidth - f.offsetWidth - h.offsetWidth > 330; b.style.right = eng && neben ? f.offsetWidth + 20 + 'px' : ''; b.style.bottom = eng && f.offsetHeight && !neben ? f.offsetHeight + 24 + 'px' : ''; // Meldungen verdecken weder das gewählte Haus noch eine Begebenheit
-  const u = $('unheil'), l = $('lage'), w = $('buehne').clientWidth, z = $('ziel'), tief = z.offsetWidth > 0 && w - z.offsetLeft - z.offsetWidth < 300 * (document.body.classList.contains('gross') ? 1.12 : 1); $('fahnen').style.top = ''; if (document.body.classList.contains('kampf')) u.style.removeProperty('--platz'); else u.style.setProperty('--platz', Math.floor((tief ? w : w - z.offsetLeft - z.offsetWidth) / (document.body.classList.contains('gross') ? 1.12 : 1)) - 18 + 'px'); const m = u.offsetWidth, sitz = z.offsetWidth > 0 && z.offsetLeft + z.offsetWidth + l.offsetWidth + 8 > w ? z.offsetTop + z.offsetHeight + 12 + 'px' : ''; /* auf ganz schmalen Schirmen rutscht das Schild unter das Ziel */ const unter = (): void => { $('fahnen').style.top = l.offsetTop + l.offsetHeight + 14 + 'px'; messe(); }; if (!m || document.body.classList.contains('kampf')) { u.style.left = u.style.top = u.style.bottom = ''; l.style.top = sitz; unter(); return; }
+  const u = $('unheil'), l = $('lage'), w = $('buehne').clientWidth, z = $('ziel'), tief = z.offsetWidth > 0 && w - z.offsetLeft - z.offsetWidth < 300 * (document.body.classList.contains('gross') ? 1.12 : 1); if (document.body.classList.contains('kampf')) u.style.removeProperty('--platz'); else u.style.setProperty('--platz', Math.floor((tief ? w : w - z.offsetLeft - z.offsetWidth) / (document.body.classList.contains('gross') ? 1.12 : 1)) - 18 + 'px'); const m = u.offsetWidth, sitz = z.offsetWidth > 0 && z.offsetLeft + z.offsetWidth + l.offsetWidth + 8 > w ? z.offsetTop + z.offsetHeight + 12 + 'px' : ''; /* auf ganz schmalen Schirmen rutscht das Schild unter das Ziel */ const unter = (): void => { $('fahnen').style.top = l.offsetTop + l.offsetHeight + 14 + 'px'; messe(); }; if (!m || document.body.classList.contains('kampf')) { u.style.left = u.style.top = u.style.bottom = ''; l.style.top = sitz; unter(); return; }
   if (tief) { u.style.left = '50%'; u.style.top = 'auto'; u.style.bottom = '12px'; l.style.top = sitz; b.style.bottom = u.offsetHeight + 24 + 'px'; unter(); return; } u.style.top = u.style.bottom = ''; // neben dem Ziel ist es zu eng: nach unten
   const x = Math.max(w / 2, Math.min(z.offsetLeft + z.offsetWidth + 8 + m / 2, w - 8 - m / 2)); const knapp = x + m / 2 + 18 > w - 12 - l.offsetWidth; l.style.top = ''; u.style.left = Math.round(knapp ? w - 8 - m / 2 : x) + 'px'; if (knapp) u.style.top = l.offsetTop + l.offsetHeight + 14 + 'px'; $('fahnen').style.top = (knapp ? u.offsetTop + u.offsetHeight : l.offsetTop + l.offsetHeight) + 14 + 'px'; messe(); // ist es eng, hängt die Tafel unter dem Jahreszeitenschild, das Schild selbst bleibt immer an seinem Platz
 }
@@ -201,19 +209,19 @@ function kartenTipp(s: Spiel): { ort: DOMRect; text: string; links: boolean } | 
   const t = id as Typ, d = DEF[t], leute = s.arbeiter() + d.leute <= s.leute(); return { ort, links: true, text: `<h3>${d.name}</h3><p>${d.text}${eigenText(t)}</p>${leute ? '' : '<p class="rot">Leute fehlen: Wohnhaus bauen</p>'}${s.meister(t) ? meisterZeile(s, t) : ''}${finger ? stufenTipp(s, t, opt.menge) : ''}` };
 }
 /** Eine flache Zeile je Gebäudeart: Bild, Name, Preis und die Knöpfe */
-function bauen(s: Spiel, l: Lage, farbe: string, winter: boolean): string {
-  const da = sichtbar(s), naechste = TYPEN.find((t) => !s.offen(t) && s.bekannt(t)), eigen = eigenbau(s.z.stamm), burg = burgkarte(s, farbe, winter); let h = komfortTafel(s, opt.menge) + (s.burgPreis() ? burg : '');
+function bauen(s: Spiel, l: Lage, farbe: string, winter: boolean): string[] {
+  const da = sichtbar(s), wach = s.arbeiter(), alle = s.leute(), naechste = TYPEN.find((t) => !s.offen(t) && s.bekannt(t)), eigen = eigenbau(s.z.stamm), burg = burgkarte(s, farbe, winter), h = [komfortTafel(s, opt.menge), s.burgPreis() ? burg : ''];
   da.forEach((t) => {
-    const d = DEF[t], n = s.zahl(t), p = s.preis(t), voll = !!d.hoechstens && n >= d.hoechstens, leute = s.arbeiter() + d.leute <= s.leute(), nein = verbot(s, t);
-    h += `<div class="karte bau" data-art="${t}"><img style="background-image:url(${boden(winter, d.lage === 'wasser')})" src="${url(hausbild(t, farbe, winter))}" alt=""><h3>${d.name} <span>${n ? n + '×' : 'neu'}</span></h3><div>${voll ? '<span class="klein">Steht schon</span>' : nein ? `<span class="klein">${nein}</span>` : leute ? preis(s, p) : '<span class="preis fehlt">Leute fehlen</span>'}</div>`
-      + `<div class="knopfe">${voll ? '' : `<button class="knopf" data-bau="${t}" ${s.reicht(p) && leute && !nein ? '' : 'disabled'}>${l.bau === t ? 'Abbrechen' : 'Bauen'}</button>`}${stufenKnopf(s, t, opt.menge)}</div></div>`;
+    const d = DEF[t], n = s.zahl(t), p = s.preis(t), voll = !!d.hoechstens && n >= d.hoechstens, leute = wach + d.leute <= alle, nein = verbot(s, t);
+    h.push(`<div class="karte bau" data-art="${t}"><img style="background-image:url(${boden(winter, d.lage === 'wasser')})" src="${url(hausbild(t, farbe, winter))}" alt=""><h3>${d.name} <span>${n ? n + '×' : 'neu'}</span></h3><div>${voll ? '<span class="klein">Steht schon</span>' : nein ? `<span class="klein">${nein}</span>` : leute ? preis(s, p) : '<span class="preis fehlt">Leute fehlen</span>'}</div>`
+      + `<div class="knopfe">${voll ? '' : `<button class="knopf" data-bau="${t}" ${s.reicht(p) && leute && !nein ? '' : 'disabled'}>${l.bau === t ? 'Abbrechen' : 'Bauen'}</button>`}${stufenKnopf(s, t, opt.menge)}</div></div>`);
   });
   const zu = (t: Typ, titel: string): string => `<div class="karte bau zu"><img src="${url(hausbild(t, farbe, false))}" alt=""><h3>${titel}</h3><p>Baue zuerst: ${DEF[DEF[t].nach!].name}</p></div>`;
-  if (naechste) h += zu(naechste, 'Noch verborgen'); if (eigen !== naechste && !s.offen(eigen) && s.zahl('haus') && s.bekannt(DEF[eigen].nach!)) h += zu(eigen, 'Nur für dein Volk');
-  return s.burgPreis() ? h : h + burg;
+  if (naechste) h.push(zu(naechste, 'Noch verborgen')); if (eigen !== naechste && !s.offen(eigen) && s.zahl('haus') && s.bekannt(DEF[eigen].nach!)) h.push(zu(eigen, 'Nur für dein Volk'));
+  if (!s.burgPreis()) h.push(burg); return h;
 }
 const tor = (art: 'wissen' | 'erbe', name: string, zeile: string): string => `<button class="baumtor ${art}" data-tu="${art === 'wissen' ? 'baum' : 'erinnerung'}"><img src="${torbild(art)}" alt=""><span><b>${name}</b>${zeile}</span></button>`;
-let torSeite = ''; const torbild = (art: 'wissen' | 'erbe'): string => (art === 'wissen' ? (torSeite ||= url(baumtor('wissen'))) : (torNacht ||= url(baumtor('erbe')))); let torNacht = '';
+const torbild = (art: 'wissen' | 'erbe'): string => url(baumtor(art));
 function wissen(s: Spiel): string {
   const alle = FORSCHUNG.filter((f) => s.forschbar(f.id)), gabel = alle.some((f) => f.gabel && !s.z.erbe.gabel), offen = alle.filter((f) => !f.gabel || s.z.erbe.gabel).sort((a, b) => +s.reicht(s.ideenPreis(b.id)) - +s.reicht(s.ideenPreis(a.id))).slice(0, 5);
   return tor('wissen', 'Baum des Wissens', `${s.z.forsch.length} von ${ideenZahl(s)} gelernt.`) + (gabel ? '<p class="klein entweder">Am Baum wartet eine Weggabelung. Welchen Weg gehst du?</p>' : '')

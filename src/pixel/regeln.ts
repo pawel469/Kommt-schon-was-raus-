@@ -86,15 +86,16 @@ export class Spiel {
     for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h));
   }
   traegerBei(x: number, y: number): number { let s = 0; const weit = traegerWeit(this.z); for (const h of this.z.haeuser) if (h.typ === 'traeger' && Math.hypot(h.x - x, h.y - y) <= weit) s += (0.25 + h.st * 0.01) * this.meisterKraft('traeger'); return s * traegerMal(this.z); }
-  /** Wie gut passt der Platz? 1 ist ordentlich */
-  lage(t: Typ, x: number, y: number): number {
+  /** Zählt dieses Feld für die Lage? */
+  private zaehlt(l: string, a: number, b: number): boolean {
+    const i = b * B + a, zu = this.belegt.has(i), na = zu ? 0 : this.karte.natur[i]!, bo = this.karte.boden[i]!;
+    return l === 'wald' ? na === EICHE || na === TANNE : l === 'fels' ? na === FELS : l === 'ader' ? na === ADER : l === 'wasser' ? bo <= FLACH : l === 'sand' ? bo === SAND && !zu : bo === GRAS && (na === 0 || na > ADER) && !zu && !this.inBurg(a, b);
+  }
+  /** Wie gut passt der Platz? 1 ist ordentlich. merk: je Feld 1, wenn es zählt, 2, wenn nicht; lohnt sich, wenn viele Plätze auf einmal gefragt sind */
+  lage(t: Typ, x: number, y: number, merk?: Uint8Array): number {
     const l = DEF[t].lage, pr = this.z.feld ? provinzBei(x, y) : -1, prov = pr < 0 ? 1 : this.besetzt(pr) ? 0.5 : PROVINZEN[pr]!.mal[t] ?? 1, hell = licht(this, t, x, y); if (!l) return prov * hell;
-    let n = 0; const r = l === 'wiese' ? 3 : 4, k = this.karte;
-    for (let b = y - r; b <= y + 1 + r; b++) for (let a = x - r; a <= x + 1 + r; a++) {
-      if (a < 0 || b < 0 || a >= B || b >= B) continue; const i = b * B + a, na = this.belegt.has(i) ? 0 : k.natur[i]!, bo = k.boden[i]!;
-      if (l === 'wald') n += na === EICHE || na === TANNE ? 1 : 0; else if (l === 'fels') n += na === FELS ? 1 : 0; else if (l === 'ader') n += na === ADER ? 1 : 0;
-      else if (l === 'wasser') n += bo <= FLACH ? 1 : 0; else if (l === 'sand') n += bo === SAND && !this.belegt.has(i) ? 1 : 0; else n += bo === GRAS && (na === 0 || na > ADER) && !this.belegt.has(i) && !this.inBurg(a, b) ? 1 : 0;
-    }
+    let n = 0; const r = l === 'wiese' ? 3 : 4, be = Math.min(B - 1, y + 1 + r), ae = Math.min(B - 1, x + 1 + r);
+    for (let b = Math.max(0, y - r); b <= be; b++) for (let a = Math.max(0, x - r); a <= ae; a++) if (merk ? (merk[b * B + a] ||= this.zaehlt(l, a, b) ? 1 : 2) === 1 : this.zaehlt(l, a, b)) n++;
     const q = l === 'wald' ? 0.4 + n * 0.07 : l === 'fels' ? 0.4 + n * 0.2 : l === 'ader' ? 0.4 + n * 0.17 : l === 'wasser' || l === 'sand' ? 0.4 + n * 0.035 : 0.3 + n * 0.022;
     return Math.max(wirkt(this.z, 'lage') ? 1.5 : 0, Math.min(2, Math.round(q * 100) / 100)) * prov * hell;
   }
@@ -115,10 +116,11 @@ export class Spiel {
   /** Bester freier Platz auf eigenem Land */
   besterPlatz(t: Typ): { x: number; y: number; g: number } | null {
     let best: { x: number; y: number; g: number } | null = null; const weit = traegerWeit(this.z), wem = t === 'traeger' ? this.z.haeuser.filter((h) => DEF[h.typ].raus).map((h) => [h.x, h.y, 1 / (1 + 4 * this.traegerBei(h.x, h.y))] as const) : []; // Träger gehören dorthin, wo sie den meisten helfen
+    const merk = new Uint8Array(B * B), kraft = this.meisterKraft('traeger'), mal = traegerMal(this.z), tr = this.z.haeuser.filter((h) => h.typ === 'traeger').map((h) => [h.x, h.y, (0.25 + h.st * 0.01) * kraft] as const), bei = (x: number, y: number): number => { let s = 0; for (const [u, v, k] of tr) if (Math.hypot(u - x, v - y) <= weit) s += k; return s * mal; }; // wie traegerBei, nur nicht für jeden Platz alle Häuser durchgehen
     for (const p of this.z.land) for (let k = 0; k < 100; k++) {
       const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if (this.baubar(t, x, y)) continue;
       let baum = 0; for (let d = 0; d < 4; d++) { const n = this.karte.natur[(y + (d >> 1)) * B + x + (d & 1)]!; if (n && n <= ADER) baum++; }
-      const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y) * (1 + this.traegerBei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
+      const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y, merk) * (1 + bei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
     }
     return best;
   }

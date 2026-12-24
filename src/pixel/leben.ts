@@ -37,36 +37,41 @@ const ECKEN: [string, number, number, number][] = [['beet', 3, 2, 3], ['huehner'
 
 export class Leben {
   private s!: Spiel; private k = ''; private seit = 0; private t = 0; private dt = 0; private zeit: Zeit = 0; private dinge: Ding[] = []; private flecken: Fleck[] = []; private leute: Mensch[] = []; private tiere: Tier[] = []; private voegel: Vogel[] = []; private vogelUhr = 2; private rauchend: Wolke[] = [];
-  private laternen: [number, number][] = []; private feuer: [number, number][] = []; private da = 1; private wach = 1; private finster = 0; private nass = 0; private huepf = new Map<object, number>(); private maus = { x: -1e4, y: -1e4 }; private eier: { x: number; y: number; t: number }[] = []; private zu = new Set<number>(); private bau = false;
+  private laternen: [number, number][] = []; private feuer: [number, number][] = []; private da = 1; private wach = 1; private finster = 0; private nass = 0; private huepf = new Map<object, number>(); private maus = { x: -1e4, y: -1e4 }; private eier: { x: number; y: number; t: number }[] = []; private zu = new Uint8Array(B * B); private bau = false;
   private wechsle(s: Spiel): void { this.s = s; this.k = ''; this.tiere = []; this.voegel = []; this.rauchend = []; this.eier = []; this.huepf.clear(); }
   /** Der Wind weht mal stärker, mal schwächer, immer nach rechts */
   wind(): number { return 7 + Math.sin(this.t * 0.13) * 4 + Math.sin(this.t * 0.41) * 2; }
 
   // ---------- Wo steht was? ----------
+  /** Was beim Ordnen je Feld schon nachgesehen ist, 0: noch nicht, 1: ja, 2: nein. Dieselben Felder werden dabei viele Male gefragt */
+  private platz = new Uint8Array(B * B); private bebaut = new Uint8Array(B * B);
+  private steht(x: number, y: number): boolean { const i = y * B + x; if (x < 0 || y < 0 || x >= B || y >= B) return !!this.s.hausAuf(x, y) || this.s.inBurg(x, y); return (this.bebaut[i] ||= this.s.hausAuf(x, y) || this.s.inBurg(x, y) ? 1 : 2) === 1; }
   private frei(x: number, y: number): boolean {
-    const s = this.s, i = y * B + x; if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1 || s.karte.boden[i]! < SAND || s.karte.boden[i]! > GRAS || this.zu.has(i) || s.hausAuf(x, y) || s.inBurg(x, y) || !s.mein(x, y)) return false;
-    const n = s.karte.natur[i]!; return !n || n === BLUME;
+    if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1) return false; const i = y * B + x, s = this.s, b = s.karte.boden[i]!, n = s.karte.natur[i]!;
+    return (this.platz[i] ||= b >= SAND && b <= GRAS && (!n || n === BLUME) && !this.steht(x, y) && s.mein(x, y) ? 1 : 2) === 1 && !this.zu[i];
   }
   /** Nichts darf hinter einem Haus oder der Burg verschwinden */
-  private offen(x: number, y: number, weit = 3): boolean { for (let j = 1; j <= weit; j++) if (this.s.hausAuf(x, y + j) || this.s.inBurg(x, y + j)) return false; const n = this.s.karte.natur[(y + 1) * B + x]; return n !== EICHE && n !== TANNE; }
+  private offen(x: number, y: number, weit = 3): boolean { for (let j = 1; j <= weit; j++) if (this.steht(x, y + j)) return false; const n = this.s.karte.natur[(y + 1) * B + x]; return n !== EICHE && n !== TANNE; }
   /** Ein freier Platz für eine Ecke in diesem Kästchen, bei gleicher Saat immer derselbe */
-  private suche(X: number, Y: number, e: readonly [string, number, number, number], q: number, pfadfeld: Set<number>): [number, number] | null {
-    let best: [number, number] | null = null, g = 9; for (let v = 0; v < 25; v++) { const x = X + (v % 5), y = Y + ((v / 5) | 0), k = zufall(v, q, this.s.z.saat % 99991); if (k >= g) continue; let ok = true; for (let b = 0; b < e[2] && ok; b++) for (let a = 0; a < e[1] && ok; a++) ok = this.frei(x + a, y + b) && !pfadfeld.has((y + b) * B + x + a) && (b < e[2] - 1 || this.offen(x + a, y + b, 2)); if (ok) { g = k; best = [x, y]; } } return best;
+  private suche(X: number, Y: number, e: readonly [string, number, number, number], q: number, pfadfeld: Uint8Array): [number, number] | null {
+    let best: [number, number] | null = null, g = 9; for (let v = 0; v < 25; v++) { const x = X + (v % 5), y = Y + ((v / 5) | 0), k = zufall(v, q, this.s.z.saat % 99991); if (k >= g) continue; let ok = true; for (let b = 0; b < e[2] && ok; b++) for (let a = 0; a < e[1] && ok; a++) ok = this.frei(x + a, y + b) && !pfadfeld[(y + b) * B + x + a] && (b < e[2] - 1 || this.offen(x + a, y + b, 2)); if (ok) { g = k; best = [x, y]; } } return best;
   }
   private ordne(weg: readonly (readonly number[])[]): void {
-    const s = this.s, z = s.z, sa = z.saat % 99991, alt = this.tiere; this.dinge = []; this.flecken = []; this.leute = []; this.laternen = []; this.feuer = []; this.zu.clear(); const sperre = (x: number, y: number): void => { this.zu.add(y * B + x); }, neu: Tier[] = [];
+    const s = this.s, z = s.z, sa = z.saat % 99991, alt = this.tiere; this.dinge = []; this.flecken = []; this.leute = []; this.laternen = []; this.feuer = []; this.zu.fill(0); this.platz.fill(0); this.bebaut.fill(0); const sperre = (x: number, y: number): void => { this.zu[y * B + x] = 1; }, neu: Tier[] = [];
     for (let y = 46; y < 49; y++) for (let x = 41; x < 50; x++) sperre(x, y); for (const q of z.zier.da) for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) sperre(q.x + u, q.y + v); // Burghof und Dorfwünsche behalten ihren Platz
     if (z.feld) for (let p = 0; p < 9; p++) if (p !== HEIMAT) { const f = festung(p); for (let v = -6; v < 6; v++) for (let u = -5; u < 5; u++) sperre(f.x + u, f.y + v); }
     const tier = (art: number, x: number, y: number, weit: number, n: number): void => { if (neu.length >= MAX.tiere) return; const da = alt.find((q) => q.art === art && q.hx === x && q.hy === y && !neu.includes(q)); neu.push(da ?? { x: x + (zufall(n, 1, 5) - 0.5) * weit, y: y + (zufall(n, 2, 5) - 0.5) * weit * 0.5, zx: x, zy: y, hx: x, hy: y, weit, ruhe: zufall(n, 3, 5) * 4, art, farbe: (zufall(x | 0, y | 0, n) * 6) | 0, links: n % 2 > 0, ph: n * 1.7, flucht: 0, huepf: 0, oft: 0 }); };
     const wer = (rolle: Rolle, x: number, y: number, dreh: boolean, n: number, blase = '', nr = 0, kind = false): void => { if (this.leute.length < MAX.leute) this.leute.push({ x, y, rolle, dreh, ph: zufall(n, 7, sa) * 9, nr, a: L.aussehen(n + sa, kind), k: n + sa + (kind ? 'k' : ''), blase, sx: x, sy: y }); };
     const pfad: [number, number][] = []; for (const q of weg) if (q.length < 4) pfad.push([q[0]!, q[1]!]); else for (let i = 0; i < 3; i++) pfad.push([(q[0]! + ((q[2]! - q[0]!) * i) / 2) / F, (q[1]! + ((q[3]! - q[1]!) * i) / 2) / F]); // Punkte in Feldern oder Wegstücke von a nach b in Weltpixeln
-    const pfadfeld = new Set(pfad.map(([x, y]) => Math.floor(y) * B + Math.floor(x)));
+    const pfadfeld = new Uint8Array(B * B); for (const [x, y] of pfad) pfadfeld[Math.floor(y) * B + Math.floor(x)] = 1;
     // Der Burghof bleibt leer, wird aber zum Dorfplatz: festgetretene Erde, spielende Kinder, ab und zu ein Schwatz
     const n0 = z.haeuser.length; if (n0) this.flecken.push({ x: 44.8 * F, y: 47.4 * F, b: n0 > 5 ? 112 : 78, h: n0 > 5 ? 36 : 26, art: sa % 3 }); if (n0 > 2) { for (let i = 0; i < 3; i++) wer('fang', 44.4 * F, 48.2 * F, false, 900 + i, i ? '' : 'stern', i, true); tier(2, 43 * F, 48.4 * F, 50, 900); } if (n0 > 6) { const leer = (x: number, y: number): boolean => !s.karte.natur[y * B + x] && !s.hausAuf(x, y), o = [48, 42].find((x) => [0, 1].every((u) => leer(x + u, 48) && leer(x + u, 49) && !s.hausAuf(x + u, 50))); if (o) { wer('schwatz', (o + 0.5) * F, 48.7 * F, false, 910, 'note', 0); wer('schwatz', (o + 1.4) * F, 48.8 * F, true, 911, 'herz', 1); } }
     // Die großen Ecken: je Kästchen von 5 × 5 Feldern höchstens eine und nur, wo schon jemand wohnt
-    const wohnt = (x: number, y: number): number => { let n = Math.hypot(x - 45, y - 45) < 8 ? 1 : 0; for (const h of z.haeuser) if (Math.hypot(h.x + 1 - x, h.y + 1 - y) < 6) n++; return n; }, plaetze: { x: number; y: number; w: number; q: number; n: number }[] = [];
+    const wohnt = new Uint16Array(324); for (let q = 0; q < 324; q++) if (((q % 18) * 5 - 42.5) ** 2 + (((q / 18) | 0) * 5 - 42.5) ** 2 < 64) wohnt[q] = 1;
+    for (const h of z.haeuser) for (let v = Math.max(0, Math.floor((h.y - 8) / 5)); v < 18 && v * 5 < h.y + 5; v++) for (let u = Math.max(0, Math.floor((h.x - 8) / 5)); u < 18 && u * 5 < h.x + 5; u++) if ((h.x - 1.5 - u * 5) ** 2 + (h.y - 1.5 - v * 5) ** 2 < 36) wohnt[v * 18 + u]!++; // jedes Haus zählt in den Kästchen, deren Mitte keine 6 Felder weit weg ist
+    const plaetze: { x: number; y: number; w: number; q: number; n: number }[] = [];
     for (let q = 0; q < 324; q++) {
-      const X = (q % 18) * 5, Y = ((q / 18) | 0) * 5, rang = zufall(q, sa, 21), n = wohnt(X + 2.5, Y + 2.5); if (!n || rang > 0.34 + n * 0.12) continue;
+      const X = (q % 18) * 5, Y = ((q / 18) | 0) * 5, rang = zufall(q, sa, 21), n = wohnt[q]!; if (!n || rang > 0.34 + n * 0.12) continue;
       let w = zufall(q, sa, 22) * ECKEN.reduce((a, e) => a + e[3], 0), i = 0; while (w > ECKEN[i]![3] && i < ECKEN.length - 1) w -= ECKEN[i++]![3];
       let best = this.suche(X, Y, ECKEN[i]!, q, pfadfeld); for (let v = 0; v < ECKEN.length && !best; v++) { i = (i + 1) % ECKEN.length; best = this.suche(X, Y, ECKEN[i]!, q, pfadfeld); }
       if (best) plaetze.push({ x: best[0], y: best[1], w: i, q, n: rang * 4 + Math.hypot(best[0] - 45, best[1] - 45) * 0.3 - Math.min(4, n) * 0.6 });
@@ -91,7 +96,7 @@ export class Leben {
     for (const h of z.haeuser) {
       const q = h.x * 91 + h.y, n = wuchs(h.st), l = NEBEN[h.typ]; if (!l.length) continue; const liste = l[(zufall(q, sa, 31) * l.length) | 0]!, erst = zufall(q, sa, 32) < 0.5 ? -1 : 1; if (h.typ === 'haus' && z.haeuser.length > 8 && zufall(q, sa, 33) < 0.25) continue; // manche Tür bleibt leer
       for (const [d, seite] of [[erst, true], [-erst, true], [erst, false], [-erst, false]] as const) { // am liebsten seitlich, sonst vorn an der Hausecke
-        const x = seite ? (d < 0 ? h.x - 1 : h.x + 2) : d < 0 ? h.x : h.x + 1, y = seite ? h.y + 1 : h.y + 2; if (!this.frei(x, y) || !this.offen(x, y, 2) || (!seite && pfadfeld.has(y * B + x + d))) continue; sperre(x, y); const mx = seite ? x * F + 8 : d < 0 ? h.x * F + 1 : (h.x + 2) * F - 1, my = seite ? (h.y + 2) * F - 3 : (h.y + 2) * F + 7, zahl = seite ? Math.min(liste.length, n > 0 ? 3 : 2) : Math.min(2, liste.length);
+        const x = seite ? (d < 0 ? h.x - 1 : h.x + 2) : d < 0 ? h.x : h.x + 1, y = seite ? h.y + 1 : h.y + 2; if (!this.frei(x, y) || !this.offen(x, y, 2) || (!seite && pfadfeld[y * B + x + d])) continue; sperre(x, y); const mx = seite ? x * F + 8 : d < 0 ? h.x * F + 1 : (h.x + 2) * F - 1, my = seite ? (h.y + 2) * F - 3 : (h.y + 2) * F + 7, zahl = seite ? Math.min(liste.length, n > 0 ? 3 : 2) : Math.min(2, liste.length);
         this.flecken.push({ x: mx - d, y: my, b: 26, h: 15, art: q % 3 });
         for (let i = 0; i < zahl; i++) { const id = liste[i]!; if (id === 'spaene') this.dinge.push({ x: mx - 1, y: my + 6, id, art: 'kram', n: 0 }); else this.dinge.push({ x: mx + (i === 0 ? -d * 2 : i === 1 ? d * 2 : -d * 5), y: my + (i === 0 ? -5 : i === 1 ? 3 : 5), id, art: 'kram', n: 0 }); }
         const tut: Rolle | '' = h.typ === 'holzfaeller' ? 'hacker' : ['schmelze', 'stahlwerk', 'runenschmiede'].includes(h.typ) ? 'schmied' : h.typ === 'kaserne' ? 'wache' : ''; if (tut && seite && this.frei(x + d, y)) { wer(tut, mx + d * 13, my + 4, d > 0, q); sperre(x + d, y); } break;
@@ -101,7 +106,7 @@ export class Leben {
       if (h.typ === 'fischer') { let best = 99, o: [number, number, boolean] | null = null; for (let v = -4; v < 7; v++) for (let u = -5; u < 8; u++) { const x = h.x + u, y = h.y + v, k = Math.hypot(u, v); if (k >= best || !this.frei(x, y)) continue; for (const d of [1, -1]) if (s.karte.boden[y * B + x + d]! <= FLACH && s.karte.boden[y * B + x + d * 2]! <= FLACH) { best = k; o = [x, y, d < 0]; } } if (o) { wer('angler', o[0] * F + (o[2] ? 5 : 11), o[1] * F + 13, o[2], q + 3, 'fisch'); sperre(o[0], o[1]); this.dinge.push({ x: o[0] * F + (o[2] ? 14 : 2), y: o[1] * F + 13, id: 'eimer', art: 'kram', n: 0 }); } }
     }
     // Laternen am Weg, mit Abstand
-    const viel = z.haeuser.length < 3 ? 0 : Math.min(MAX.laternen, 1 + Math.ceil(z.haeuser.length / 2)); for (const [x, y] of pfad) { if (this.laternen.length >= viel) break; for (const d of zufall(x * 9 | 0, y * 9 | 0, sa) < 0.5 ? [-1, 1] : [1, -1]) { const a = Math.floor(x) + d, b = Math.floor(y); if (this.laternen.some(([u, v]) => Math.hypot(u - a * F - 8, v - b * F - 14) < 5.5 * F) || pfadfeld.has(b * B + a) || !this.frei(a, b) || !this.offen(a, b, 2)) continue; sperre(a, b); this.laternen.push([a * F + 8, b * F + 14]); this.dinge.push({ x: a * F + 8, y: b * F + 14, id: 'laterne', art: 'kram', n: 0 }); break; } }
+    const viel = z.haeuser.length < 3 ? 0 : Math.min(MAX.laternen, 1 + Math.ceil(z.haeuser.length / 2)); for (const [x, y] of pfad) { if (this.laternen.length >= viel) break; for (const d of zufall(x * 9 | 0, y * 9 | 0, sa) < 0.5 ? [-1, 1] : [1, -1]) { const a = Math.floor(x) + d, b = Math.floor(y); if (this.laternen.some(([u, v]) => Math.hypot(u - a * F - 8, v - b * F - 14) < 5.5 * F) || pfadfeld[b * B + a] || !this.frei(a, b) || !this.offen(a, b, 2)) continue; sperre(a, b); this.laternen.push([a * F + 8, b * F + 14]); this.dinge.push({ x: a * F + 8, y: b * F + 14, id: 'laterne', art: 'kram', n: 0 }); break; } }
     this.tiere = neu;
   }
 

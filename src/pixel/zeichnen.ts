@@ -78,6 +78,8 @@ export class Bildwelt {
     this.s = s; this.c = c; this.o = o; this.go = o.getContext('2d')!; for (const q of [this.klein, this.pfeilbild]) { q.setAttribute('aria-hidden', 'true'); q.style.cssText = 'right:auto;bottom:auto;pointer-events:none'; } c.after(this.klein); o.after(this.pfeilbild); // #welt fängt nur die Finger und die Maus
   }
   wechsle(s: Spiel): void { this.s = s; for (const l of [this.grund, this.wege, this.auflagen]) { for (const q of l.values()) if (q) q.width = q.height = 0; l.clear(); } this.halb = null; this.umbau = null; this.faul.clear(); this.landStand = ''; this.netz = []; this.wegmarken.clear(); this.natur = []; this.pflanzen = new Map(); this.beet = new Map(); this.hain = []; this.druck = new Map(); this.pfosten = []; this.libellen = []; this.gewachsen = ''; raeumeNatur([]); this.vorratAb = ''; this.bald = 0; this.leute = []; this.boote = []; this.vieh = []; this.stand = ''; this.funken = []; this.schrift = []; this.x = this.y = 45 * F; this.wahl = null; this.neu.clear(); this.faellt.clear(); this.waechst.clear(); this.truemmer = []; this.federn.clear(); this.wach = { p: -1, ab: -9 }; }
+  /** Sekunden, bis die Karte ihre Farben wechselt. Das Jahr ist kein Vielfaches der Jahreszeit, darum erst den Tag im Jahr bestimmen */
+  bisWechsel(): number { const z = this.s.z, q = z.zeit % JAHR; return OHNE_WINTER.includes(z.insel) || this.s.winter() !== q >= WINTER ? Infinity : q < WINTER ? WINTER / 3 - (q % (WINTER / 3)) : JAHR - q; }
   zeit(): Zeit { if (OHNE_WINTER.includes(this.s.z.insel)) return this.s.z.insel === 'bluete' ? 0 : 1; const q = this.s.z.zeit % JAHR; return this.s.winter() ? 3 : (Math.min(2, Math.floor(q / (WINTER / 3))) as Zeit); }
   /** Bildschirmpunkt (CSS) → Weltpixel und umgekehrt */
   welt(px: number, py: number): { x: number; y: number } { const d = devicePixelRatio || 1; return { x: this.x + ((px - this.c.clientWidth / 2) * d) / this.zoom, y: this.y + ((py - this.c.clientHeight / 2) * d) / this.zoom }; }
@@ -206,7 +208,7 @@ export class Bildwelt {
   /** Malt voraus, was gleich gebraucht wird: erst was sich im Dorf geändert hat, dann die Kacheln am Bildrand, vor dem Wechsel der Jahreszeit auch die neuen und dazu Bäume und Häuser. Höchstens zwei Millisekunden je Bild, damit nichts ruckelt */
   private bevorrate(zeit: Zeit, pa: number, pe: number, qa: number, qe: number, klar: (p: number, q: number) => boolean): void {
     const bis = performance.now() + 1.8;
-    const z = this.s.z, wechselt = !OHNE_WINTER.includes(z.insel) && z.insel !== 'nord' && z.aufgabe !== 'winter', rest = WINTER / 3 - (z.zeit % (WINTER / 3)), bald = wechselt && rest < 40, naechste = ((zeit + 1) % 4) as Zeit, k = [zeit, pa, pe, qa, qe, this.gewachsen, this.faul.size, bald].join(); if (k === this.vorratAb) return;
+    const z = this.s.z, bald = this.bisWechsel() < 40, naechste = ((zeit + 1) % 4) as Zeit, k = [zeit, pa, pe, qa, qe, this.gewachsen, this.faul.size, bald].join(); if (k === this.vorratAb) return;
     const drin = (p: number, q: number): boolean => p >= 0 && q >= 0 && p < REIHE && q < REIHE;
     const male = (u: Zeit, w: number): boolean => { for (let q = qa - w; q <= qe + w; q++) for (let p = pa - w; p <= pe + w; p++) if (klar(p, q)) { if (!this.fuelle(p, q, u, drin(p, q), bis)) return false; } return true; };
     if (!male(zeit, 0) || !male(zeit, 1)) return; if (bald) { if (!male(naechste, 0)) return; const l = z.haeuser, farbe = STAEMME[z.stamm]!.farbe, weiss = naechste === 3, w = this.natur.length;

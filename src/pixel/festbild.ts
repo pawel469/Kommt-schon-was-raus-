@@ -14,23 +14,25 @@ const STIL: Record<string, [string, string, string, string]> = {
   feuer: ['#8a7c90', '#544a60', '#2c2636', '#d84a24'], ring: ['#fff6e4', '#f0c8a8', '#c08474', '#1f9cb0'], wald: ['#c89a64', '#8a5c38', '#54341f', '#3a8a44'], moor: ['#c0785a', '#8f4c3c', '#5a2e2c', '#6c7c3c'],
 };
 /** 104 × 104, der Fuß steht unten in der Mitte. fahne: Farbe der Herrschaft */
-export const festungsbild = (id: string, fahne: string, bild: number): HTMLCanvasElement => merke('f' + id + fahne + bild, () => {
-  const m = new Maler(104, 104), [h, n, d, dach] = STIL[id] ?? STIL.stein!, f = (v: number, y: number): string => (y % 5 === 4 ? d : v < 0.28 ? h : v < 0.74 ? n : d);
+export const festungsbild = (id: string, fahne: string, bild: number): HTMLCanvasElement => { const b = festungsbau(id, fahne, bild); for (;;) { const q = b.next(); if (q.done) return q.value; } };
+/** Dasselbe in kleinen Schritten, zum Vormalen */
+export function* festungsbau(id: string, fahne: string, bild: number): Generator<void, HTMLCanvasElement> {
+  const k = 'f' + id + fahne + bild, fertig = da.get(k); if (fertig) return fertig; const m = new Maler(104, 104), [h, n, d, dach] = STIL[id] ?? STIL.stein!, f = (v: number, y: number): string => (y % 5 === 4 ? d : v < 0.28 ? h : v < 0.74 ? n : d);
   const wand = (x: number, y: number, b: number, l: number): void => { for (let j = 0; j < l; j++) for (let i = 0; i < b; i++) m.p(x + i, y + j, (i + ((((y + j) / 5) | 0) % 2) * 4) % 8 === 7 && (y + j) % 5 !== 4 ? ton(f(i / b, 0), 0.86) : f(i / b, y + j)); };
   const zinnen = (x: number, y: number, b: number): void => { m.r(x - 1, y, b + 2, 3, n).r(x - 1, y, b + 2, 1, h).r(x - 1, y + 3, b + 2, 1, d); for (let i = -1; i < b; i += 6) m.r(x + i, y - 4, 4, 4, n).r(x + i, y - 4, 4, 1, h).r(x + i + 3, y - 3, 1, 3, d); };
   const haube = (mx: number, y: number, b: number, l: number): void => { for (let j = 0; j < l; j++) { const q = Math.round(((j + 1) / l) * b); for (let i = -q; i < q; i++) m.p(mx + i, y + j, j % 4 === 3 ? ton(dach, 0.66) : i < -q * 0.25 ? ton(dach, 1.35) : i < q * 0.5 ? dach : ton(dach, 0.76)); } };
   const wimpel = (x: number, y: number, g: number): void => { m.r(x, y, 1, 10 + g, '#5f3626'); for (let i = 0; i < 9 + g; i++) m.r(x + 1 + i, y + 1 + Math.round(Math.sin(i * 0.7 + bild * 1.6)), 1, 5 + (g >> 1) - (i > 7 ? 2 : 0), i % 5 === 0 ? ton(fahne, 1.35) : fahne); };
-  wand(38, 24, 28, 50); if (id === 'duenen' || id === 'ring') m.ball(52, 22, 14, 11, [ton(dach, 1.4), dach, ton(dach, 0.7)]).r(38, 24, 28, 2, h); else if (id === 'feuer' || id === 'stein') zinnen(38, 24, 28); else haube(52, 8, 18, 17); wimpel(52, 0, 4);
+  wand(38, 24, 28, 50); if (id === 'duenen' || id === 'ring') m.ball(52, 22, 14, 11, [ton(dach, 1.4), dach, ton(dach, 0.7)]).r(38, 24, 28, 2, h); else if (id === 'feuer' || id === 'stein') zinnen(38, 24, 28); else haube(52, 8, 18, 17); wimpel(52, 0, 4); yield;
   for (const x of [43, 57]) m.r(x, 34, 4, 7, '#2a1b26').r(x + 1, 35, 2, 5, '#ffd96a');
   for (const x of [22, 70]) { wand(x, 38, 12, 40); if (id === 'feuer' || id === 'stein') zinnen(x, 38, 12); else haube(x + 6, 26, 9, 13); m.r(x + 4, 48, 3, 6, '#2a1b26').r(x + 5, 49, 1, 4, '#ffd96a'); }
-  wand(12, 64, 80, 34); zinnen(12, 64, 80); for (const x of [2, 84]) { wand(x, 54, 18, 46); if (id === 'feuer' || id === 'stein') zinnen(x, 54, 18); else haube(x + 9, 40, 12, 15); m.r(x + 7, 68, 4, 8, '#2a1b26').r(x + 8, 69, 2, 6, '#ffd96a'); wimpel(x + 9, id === 'feuer' || id === 'stein' ? 40 : 32, 0); }
+  yield; wand(12, 64, 80, 34); zinnen(12, 64, 80); yield; for (const x of [2, 84]) { wand(x, 54, 18, 46); if (id === 'feuer' || id === 'stein') zinnen(x, 54, 18); else haube(x + 9, 40, 12, 15); m.r(x + 7, 68, 4, 8, '#2a1b26').r(x + 8, 69, 2, 6, '#ffd96a'); wimpel(x + 9, id === 'feuer' || id === 'stein' ? 40 : 32, 0); }
   m.ball(52, 82, 12, 12, [d, d, d]).r(40, 82, 24, 16, d).ball(52, 82, 9, 9, ['#2a1b26', '#2a1b26', '#2a1b26']).r(43, 82, 18, 18, '#2a1b26'); for (let i = 0; i < 18; i += 4) m.r(44 + i, 78, 2, 20, '#7a5238'); for (const y of [82, 89, 95]) m.r(43, y, 18, 1, '#9a9aa8');
   for (const x of [28, 68]) m.r(x, 72, 8, 18, fahne).r(x, 72, 1, 18, ton(fahne, 1.35)).r(x + 7, 72, 1, 18, ton(fahne, 0.7)).r(x + 3, 77, 2, 7, '#ffe9a8').r(x, 89, 2, 1, d).r(x + 6, 89, 2, 1, d);
   if (id === 'grotte') for (const [x, y] of [[8, 88], [94, 90], [34, 92]] as const) m.r(x, y, 4, 12, '#7fe8f0').r(x, y, 1, 12, '#ffffff').r(x + 3, y + 2, 1, 10, '#2f98b8').p(x + 1, y - 1, '#ffffff');
   if (id === 'wald') for (let i = 0; i < 26; i++) m.ball(4 + zufall(i, 1) * 94, 62 + zufall(i, 2) * 34, 3, 2.4, ['#7cc84a', '#3f9640', '#1f5c38']);
   if (id === 'nord') for (let i = 0; i < 80; i += 3) m.r(12 + i, 68, 1, 2 + zufall(i, 4) * 5, '#ffffff');
-  return m.rand().c;
-});
+  yield; const c = m.rand().c; da.set(k, c); return c;
+}
 /** Vorschaubild einer Provinz für die Feldzugkarte */
 export const provinzbild = (p: number, art: 'zu' | 'offen' | 'da', farbe: string, burg: HTMLCanvasElement): HTMLCanvasElement => merke('p' + p + art + farbe, () => {
   const q = PROVINZEN[p]!, m = new Maler(72, 58), W = FARBEN[q.id], gr = W?.gras ?? ['#e6eff8', '#f1f7fc', '#dbe7f3'], wa = W?.wasser ?? ['#ffffff', '#2f78b4', '#c4e4f2', '#acd6ea', '#acd6ea', '#4f94c4', '#4f94c4']; for (let y = 0; y < 58; y++) for (let x = 0; x < 72; x++) { const r = zufall((x / 3) | 0, (y / 2) | 0, p); m.p(x, y, r > 0.8 ? gr[1]! : r < 0.2 ? gr[2]! : gr[0]!); }

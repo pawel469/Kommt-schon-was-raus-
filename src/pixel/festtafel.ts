@@ -15,7 +15,7 @@ let gewaehlt = -1;
 export const waehleProvinz = (p: number): void => { gewaehlt = p; };
 const farbe = (s: Spiel): string => STAEMME[s.z.stamm]!.farbe, bereit = (s: Spiel, p: number): boolean => s.angreifbar(p) && s.bestanden(p);
 export const vorschlag = (s: Spiel): number => { const l = [0, 1, 2, 3, 5, 6, 7, 8]; return s.z.feld?.krieg?.p ?? l.find((p) => bereit(s, p)) ?? l.find((p) => s.angreifbar(p)) ?? HEIMAT; };
-const bildVon = (s: Spiel, p: number): string => url(provinzbild(p, p === HEIMAT || s.frei(p) ? 'da' : s.angreifbar(p) ? 'offen' : 'zu', farbe(s), p === HEIMAT ? burgbild(farbe(s), false, 0, 4) : festungsbild(PROVINZEN[p]!.id, s.frei(p) ? farbe(s) : NEBEL, 0)));
+export const bildVon = (s: Spiel, p: number): string => url(provinzbild(p, p === HEIMAT || s.frei(p) ? 'da' : s.angreifbar(p) ? 'offen' : 'zu', farbe(s), p === HEIMAT ? burgbild(farbe(s), false, 0, 4) : festungsbild(PROVINZEN[p]!.id, s.frei(p) ? farbe(s) : NEBEL, 0)));
 export const feldzugZahl = (s: Spiel): number => { const f = s.z.feld; return !f || f.krieg ? 0 : PROVINZEN.filter((_, p) => bereit(s, p) && s.reicht(s.kriegPreis(p))).length + (!s.koenigDa() && s.z.mal < s.malStufen() && !s.koenigFehlt().length && (f.geruestet || s.reicht(s.koenigPreis())) ? 1 : 0); };
 
 export function feldzug(s: Spiel): string {

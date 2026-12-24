@@ -16,7 +16,7 @@ const warenmaler = (w: Zeichen, klein: boolean): HTMLCanvasElement => { const [r
 export const zeichen = (w: Zeichen): HTMLCanvasElement => merke('w' + w, () => warenmaler(w, false));
 /** Eigene kleine Zeichnung für Träger auf der Karte und das Regal im Kontor */
 export const kleinzeichen = (w: Zeichen): HTMLCanvasElement => merke('k' + w, () => warenmaler(w, true));
-const quelle = new Map<HTMLCanvasElement, string>();
+const quelle = new WeakMap<HTMLCanvasElement, string>();
 export const url = (c: HTMLCanvasElement): string => { let u = quelle.get(c); if (!u) quelle.set(c, (u = c.toDataURL())); return u; };
 
 // ---------- Natur ----------

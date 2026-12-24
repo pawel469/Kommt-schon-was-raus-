@@ -101,5 +101,7 @@ export function richteEin(wecke: () => void): void {
 // ---------- Bildtakt ----------
 let regeBis = 0, letztes = 0;
 for (const a of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove']) if (typeof addEventListener !== 'undefined') addEventListener(a, () => { regeBis = performance.now() + 3000; }, { capture: true, passive: true });
+/** Hat gerade eben noch jemand etwas getan? */
+export const eben = (jetzt: number): boolean => jetzt < regeBis;
 /** Ist ein neues Bild dran? Höchstens 60 je Sekunde (neue iPads melden sich 120-mal), 30, wenn gerade niemand etwas tut */
 export function dran(jetzt: number, rege: boolean): boolean { if (jetzt - letztes < (rege || jetzt < regeBis ? 1000 / 60 : 1000 / 30) - 4 && jetzt >= letztes) return false; letztes = jetzt; return true; }

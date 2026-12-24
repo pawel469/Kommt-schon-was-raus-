@@ -28,6 +28,7 @@ import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './ge
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
 import { baueTafeln } from './tafelbild.ts';
+import { vormale } from './vormalen.ts';
 import { falte, oeffne, vergiss } from './faehnchen.ts';
 import { beginneMenueleben, neueSeite } from './menueleben.ts';
 import { achteAuf, fliege, gleite, hakeAb, ruht } from './regung.ts';
@@ -55,7 +56,7 @@ import { nimmAb, stelleAuf } from './trophaeen.ts';
 import { VORGABE, liesOptionen, opt } from './optionen.ts';
 import type { Schalter } from './optionen.ts';
 import { Wache } from './fenster.ts';
-import { Bauleiste, Finger, amFinger, dran, istFinger, richteEin, vollbild } from './finger.ts';
+import { Bauleiste, Finger, amFinger, dran, eben, istFinger, richteEin, vollbild } from './finger.ts';
 import { komfortDa, naechstes, plane, springZu } from './komfort.ts';
 
 const SCHLUESSEL = 'grenzstein-pixel', pruefen = location.search.includes('pruefen');
@@ -494,14 +495,14 @@ function horche(dt: number): void {
 }
 
 // ---------- Lauf ----------
-let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, wachUhr = 1;
+let luecke = 0; /* wann zuletzt ein Bild ausgelassen wurde */ let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, wachUhr = 1;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
 addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { if (/^Tab$/.test(e.code) && e.shiftKey) perMaus = false; }, true);
 /** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, nach zwanzig Sekunden ohne Fortschritt noch einmal, und nie gegen die Hand des Spielers */
 let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
-  const f = welt.pfeil, g = document.getElementById('fall')!.getBoundingClientRect(), k = f ? f.join() + (l.bau ?? '') + (g.height > 0) : ''; if (k !== pfeilZiel) { pfeilZiel = k; gleitet = k ? 2.5 : 0; } if (!f || gleitet <= 0) return; gleitet -= dt; if (zieh || halten || finger.aktiv || tasten.size) { gleitet = 0; return; }
+  const f = welt.pfeil; if (!f) { pfeilZiel = ''; gleitet = 0; return; } /* ohne Pfeil gibt es nichts zu messen */ const g = document.getElementById('fall')!.getBoundingClientRect(), k = f.join() + (l.bau ?? '') + (g.height > 0); if (k !== pfeilZiel) { pfeilZiel = k; gleitet = 2.5; } if (gleitet <= 0) return; gleitet -= dt; if (zieh || halten || finger.aktiv || tasten.size) { gleitet = 0; return; }
   const d = devicePixelRatio || 1, q = welt.schirm(f[0] * F, f[1] * F), r = document.getElementById('welt')!.getBoundingClientRect(), t = document.getElementById('ziel')!.getBoundingClientRect(), x = q.x / d, y = q.y / d, v = (dt * 520 * d) / welt.zoom, u = t.bottom - r.top + 70, w = t.right - r.left + 50; let dx = 0, dy = 0;
   if (x < w && y < u) { if (w - x < u - y) dx = -1; else dy = -1; } else if (['lage', 'unheil'].some((i) => { const e = document.getElementById(i)?.getBoundingClientRect(); return !!e?.height && x > e.left - r.left - 30 && x < e.right - r.left + 30 && y < e.bottom - r.top + 60; })) dy = -1; else if (g.height && x > g.left - r.left - 40 && y > g.top - r.top - 30) dy = 1; else { if (x < 60) dx = -1; if (x > r.width - 60) dx = 1; if (y < 110) dy = -1; if (y > r.height - 60) dy = 1; }
   if (dx || dy) { welt.x += dx * v; welt.y += dy * v; } else gleitet = 0;
@@ -522,7 +523,7 @@ function kampfblick(): void {
 }
 function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
-  requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) return; let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
+  requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) { luecke = jetzt; if (!seite && !baumOffen()) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); return; } let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = s.z.rast || Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
   if (schlagen && s.z.kampf?.tobt && (schlagZeit -= dt) <= 0) schlage(0, 0);
   if (s.z.kampf?.aus && !seite && !Ui.offenerDialog()) Ui.verloren(s, () => { Ui.dialog(null); const fremd = !!s.z.insel; if (nein(s.nochmal())) return; if (!fremd) neuesSpiel(s); l.reiter = 'bauen'; male(); sichere(); });
@@ -535,6 +536,7 @@ function bild(jetzt: number): void {
   schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); if (winter) Ui.melde(s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen'); else if (!nurNotiz(s, 'tau')) Ui.melde('Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
+  if (jetzt - luecke > 1000 && !eben(jetzt) && !zieh && !halten) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); // auf langsamen Geräten bleibt kein Bild aus, dann eben hier
 }
 addEventListener('pagehide', () => { sichere(); if (!seite && !gesperrt && !pruefen) wache.geh(platz); }); document.addEventListener('visibilitychange', () => { if (document.hidden) sichere(); lautlos(); }); addEventListener('blur', lautlos); addEventListener('focus', lautlos); for (const a of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(a, frische);
 // Auch ein geladenes Spiel klingt nach dem ersten Klick oder Tastendruck
