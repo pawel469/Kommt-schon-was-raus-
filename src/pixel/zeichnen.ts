@@ -16,6 +16,7 @@ import type { Haus, Spiel } from './regeln.ts';
 import { OHNE_WINTER, kurz } from './regeln.ts';
 import { FARBEN, wahrzeichen } from './fernbilder.ts';
 import { ballen, fernrand, schattenfleck, streue, wolkendecke } from './bodenbild.ts';
+import { bodenton, grund, legeFunde } from './bodenfund.ts';
 import { FERN, fernbild, male, naturbild, pfahlbild, raeumeNatur } from './naturbild.ts';
 import type { Fleck } from './naturbild.ts';
 import { wegbild, wegenetz } from './wege.ts';
@@ -55,7 +56,8 @@ const JX = new Int8Array(B * B), JY = new Int8Array(B * B), GLITZER = new Float6
 /** Gleiche Werte wie rausch(x / tx, y / ty, saat) für ein Rechteck ganzer Pixel, die Gitterpunkte stehen schon in einer Tabelle */
 function gitter(x0: number, y0: number, x1: number, y1: number, tx: number, ty: number, saat: number): (x: number, y: number) => number {
   const a0 = Math.floor(x0 / tx), b0 = Math.floor(y0 / ty), n = Math.floor(x1 / tx) - a0 + 2, m = Math.floor(y1 / ty) - b0 + 2, T = new Float64Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) T[j * n + i] = zufall(a0 + i, b0 + j, saat);
-  return (px, py) => { const x = px / tx, y = py / ty, a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), i = (b - b0) * n + a - a0, p = T[i]!, q = T[i + 1]!, r = T[i + n]!, w = T[i + n + 1]!; return (p + (q - p) * s) * (1 - t) + (r + (w - r) * s) * t; };
+  const tafel = (l0: number, l1: number, w: number, c0: number): [Int32Array, Float64Array] => { const I = new Int32Array(l1 - l0 + 1), S = new Float64Array(l1 - l0 + 1); for (let i = 0; i < I.length; i++) { const x = (l0 + i) / w, c = Math.floor(x), u = x - c; I[i] = c - c0; S[i] = u * u * (3 - 2 * u); } return [I, S]; }, [Ix, Sx] = tafel(x0, x1, tx, a0), [Iy, Sy] = tafel(y0, y1, ty, b0); // nur ganze Pixel von x0 bis x1 und y0 bis y1
+  return (px, py) => { const x = px - x0, y = py - y0, s = Sx[x]!, t = Sy[y]!, i = Iy[y]! * n + Ix[x]!, p = T[i]!, q = T[i + 1]!, r = T[i + n]!, w = T[i + n + 1]!; return (p + (q - p) * s) * (1 - t) + (r + (w - r) * s) * t; };
 }
 /** Farbe als Zahl, wie sie im Bildspeicher steht */
 const farbzahl = new Map<string, number>(); const zahlVon = (f: string): number => { let n = farbzahl.get(f); if (n === undefined) { const q = parseInt(f.slice(1), 16); farbzahl.set(f, (n = (0xff000000 | ((q & 255) << 16) | (q & 0xff00) | (q >> 16)) >>> 0)); } return n; };
@@ -100,31 +102,34 @@ export class Bildwelt {
     } yield; }
     // Einzelne Pixel und dünne Fetzen gehen an die Nachbarn: Es gilt, was im Umkreis überwiegt
     const a = roh.slice(), stimmen = [0, 0, 0, 0, 0]; for (let y = 1; y < M - 1; y++) { if (y % 4 === 0) yield; for (let x = 1; x < M - 1; x++) { const i = y * M + x, q = roh[i]!; if (roh[i - 1] === q && roh[i + 1] === q && roh[i - M] === q && roh[i + M] === q) continue; stimmen.fill(0); for (let v = -M; v <= M; v += M) for (let u = -1; u <= 1; u++) stimmen[roh[i + v + u]!]!++; let b = q; for (let n = 0; n < 5; n++) if (stimmen[n]! > stimmen[b]!) b = n; a[i] = b; } }
-    const at = (x: number, y: number): number => a[(y + R) * M + x + R]!, fest = !!this.s.z.feld, palette = (id: string, w: boolean) => { const Fa = w ? undefined : FARBEN[id]; const Wa = Fa?.wasser ?? ['#e6fbff', '#2f78b4', '#7fd8e6', '#6fd0e2', '#56bfdc', '#3c92cc', '#3484c0']; return { winter: w, P: Fa ?? BODEN[w ? 3 : zeit], Wa, Saum: mische(Wa[4]!, Wa[5]!, 0.5), Sa: Fa?.sand ?? ['#c9a566', '#f2dc9c', '#e8cd88'], Be: Fa?.berg ?? ['#4c4150', '#6f6270', '#5f5362', '#7b6d78', '#e0d8c8', '#d0c7b8', '#b4aaa2', '#a0969a', '#857a86'] }; }, alle = fest ? PROVINZEN.map((q, i) => palette(i === HEIMAT ? 'heim' : q.id, zeit === 3 || q.id === 'nord')) : [palette(this.s.z.insel, zeit === 3)]; let { winter, P, Wa, Saum, Sa, Be } = alle[0]!;
+    const at = (x: number, y: number): number => a[(y + R) * M + x + R]!, fest = !!this.s.z.feld, palette = (id: string, w: boolean) => { const Fa = w ? undefined : FARBEN[id]; const Wa = Fa?.wasser ?? ['#e6fbff', '#2f78b4', '#7fd8e6', '#6fd0e2', '#56bfdc', '#3c92cc', '#3484c0']; return { winter: w, P: Fa ?? BODEN[w ? 3 : zeit], Wa, Saum: mische(Wa[4]!, Wa[5]!, 0.5), Sa: Fa?.sand ?? ['#c9a566', '#f2dc9c', '#e8cd88'], Be: Fa?.berg ?? ['#4c4150', '#6f6270', '#5f5362', '#7b6d78', '#e0d8c8', '#d0c7b8', '#b4aaa2', '#a0969a', '#857a86'] }; }, art = (i: number): string => (!fest ? this.s.z.insel : i === HEIMAT ? '' : PROVINZEN[i]!.id), G = grund(netz, this.s.karte, ox, oy), alle = (fest ? PROVINZEN : [0]).map((_, i) => { const q = palette(art(i) || 'heim', zeit === 3 || (fest && art(i) === 'nord')); return { ...q, T: bodenton(art(i), zeit, q, G, at) }; }); let { winter, P, Wa, Saum, Sa, Be, T } = alle[0]!;
     for (let y = 0; y < CP; y++) { for (let x = 0; x < CP; x++) {
-      if (fest) { const u = (ox + x) / F, v = (oy + y) / F; ({ winter, P, Wa, Saum, Sa, Be } = alle[provinzBei(u + (rausch(u / 5, v / 5, sa + 91) - 0.5) * 5, v + (rausch(u / 5, v / 5, sa + 92) - 0.5) * 5)]!); }
+      if (fest) { const X = ox + x, Y = oy + y, u = X / F, v = Y / F; ({ winter, P, Wa, Saum, Sa, Be, T } = alle[provinzBei(u + (rausch(u / 5, v / 5, sa + 91) - 0.5) * 5 + (g3(X, Y) - 0.5) * 2.4 + (zufall(X >> 1, Y >> 1, 8) - 0.5) * 1.3, v + (rausch(u / 5, v / 5, sa + 92) - 0.5) * 5 + (g4(X, Y) - 0.5) * 2.4 + (zufall(X >> 1, Y >> 1, 9) - 0.5) * 1.3)]!); } // die Länder laufen fleckig ineinander
       const wx = ox + x, wy = oy + y, b = at(x, y), z = zufall(wx, wy, 5); let f: string;
       if (b <= FLACH) {
         const nah = at(x, y - 5) > FLACH ? 2 : at(x, y - 2) > FLACH || at(x - 3, y) > FLACH || at(x + 3, y) > FLACH || at(x, y + 3) > FLACH ? 1 : 0;
         if (at(x, y - 1) > FLACH || at(x - 1, y) > FLACH || at(x + 1, y) > FLACH || at(x, y + 1) > FLACH) f = winter ? '#ffffff' : Wa[0]!;
         else if (winter) { const r = g7a(wx, wy); f = b === FLACH || r > 0.45 ? (Math.abs(g8(wx, wy) - 0.5) < 0.018 ? '#ffffff' : r > 0.62 ? '#c4e4f2' : '#acd6ea') : '#4f94c4'; }
-        else f = nah === 2 ? Wa[1]! : nah ? Wa[2]! : b === FLACH && (at(x + 2, y) === TIEF || at(x - 2, y) === TIEF || at(x, y + 2) === TIEF || at(x, y - 2) === TIEF) ? Saum : b === FLACH ? (g7b(wx, wy) > 0.62 ? Wa[3]! : Wa[4]!) : g7c(wx, wy) > 0.6 ? Wa[5]! : Wa[6]!;
-      } else if (b === SAND) f = winter ? (z > 0.5 ? '#eef3f6' : '#e2eaf0') : z > 0.95 ? Sa[0]! : g9(wx, wy) > 0.55 ? Sa[1]! : Sa[2]!;
+        else f = nah === 2 ? Wa[1]! : nah ? Wa[2]! : b === FLACH && (at(x + 2, y) === TIEF || at(x - 2, y) === TIEF || at(x, y + 2) === TIEF || at(x, y - 2) === TIEF) ? Saum : b === FLACH ? T.flach(x, y, wx, wy, g7b(wx, wy) > 0.62 ? Wa[3]! : Wa[4]!) : g7c(wx, wy) > 0.6 ? Wa[5]! : Wa[6]!;
+      } else if (b === SAND) f = T.sand(x, y, wx, wy, z, winter ? (z > 0.5 ? '#eef3f6' : '#e2eaf0') : z > 0.97 ? Sa[0]! : g9(wx, wy) > 0.55 ? Sa[1]! : Sa[2]!);
       else if (b === BERG) {
         const h = (u: number, v: number): number => g13(u, v) * 0.65 + g14(u, v) * 0.35, l = h(wx, wy) - h(wx - 2, wy - 3);
         const tief = at(x, y + 6) !== BERG ? 2 : at(x, y + 3) !== BERG ? 1 : 0; const o = at(x, y - 1) !== BERG || at(x - 1, y) !== BERG;
         if (at(x, y + 1) !== BERG || at(x + 1, y) !== BERG) f = Be[0]!; else if (tief) f = z > 0.75 ? Be[1]! : (wx + (z * 2 | 0)) % 6 < 2 ? Be[2]! : Be[3]!;
-        else if (o) f = winter ? '#ffffff' : Be[4]!; else f = winter ? (l > 0.03 ? '#ffffff' : l > -0.045 ? '#e2ebf4' : l > -0.1 ? '#b8c6d8' : '#978f9c') : l > 0.07 ? Be[5]! : l > -0.02 ? Be[6]! : l > -0.09 ? Be[7]! : Be[8]!;
+        else if (o) f = winter ? '#ffffff' : Be[4]!; else f = T.fels(wx, wy, z, l);
       } else {
-        const r = g15(wx, wy) * 0.6 + g16(wx, wy) * 0.4 + (z - 0.5) * 0.06; f = r > 0.6 ? P.gras[1]! : r < 0.38 ? P.gras[2]! : P.gras[0]!;
-        const tu = zufall((wx / 5) | 0, (wy / 4) | 0, 6); if (tu > 0.86) { const u = wx % 5, v = wy % 4; if ((v === 0 && (u === 1 || u === 3)) || (v === 1 && u === 2)) f = P.tupf[0]!; if (v === 2 && u === 2) f = P.tupf[1]!; }
-        if (at(x, y - 3) === BERG) f = P.tupf[1]!; else if (at(x, y + 1) <= SAND || at(x + 1, y) <= SAND) f = P.tupf[1]!;
+        const gr = g15(wx, wy), r = gr * 0.6 + g16(wx, wy) * 0.4 + (z - 0.5) * 0.06; f = r > 0.6 ? P.gras[1]! : r < 0.38 ? P.gras[2]! : P.gras[0]!;
+        const tu = zufall((wx / 5) | 0, (wy / 4) | 0, 6); if (tu > 1.08 - gr * 0.42) { const u = wx % 5, v = wy % 4; if ((v === 0 && (u === 1 || u === 3)) || (v === 1 && u === 2)) f = P.tupf[0]!; if (v === 2 && u === 2) f = P.tupf[1]!; }
+        if (at(x, y - 3) === BERG) f = P.tupf[1]!; else if (at(x, y + 1) <= SAND || at(x + 1, y) <= SAND) f = P.tupf[1]!; else f = T.gras(x, y, wx, wy, z, f);
       }
       bunt[y * CP + x] = zahlVon(f);
     } yield; }
     g.putImageData(d, 0, 0); yield;
     // Blumen, Halme, Pilze und Steinchen gehören zum Boden und kosten später nichts mehr
-    if (drin) { const q = fest ? provinzBei((px + 0.5) * STK, (py + 0.5) * STK) : 0, id = fest ? (q === HEIMAT ? '' : PROVINZEN[q]!.id) : this.s.z.insel, f = fest ? alle[q]! : alle[0]!; yield* streue(g, this.s.karte, ox, oy, sa, zeit, id, f.P.tupf[0]!, f.P.tupf[1]!, f.winter, (x, y) => (x < ox - R || y < oy - R || x >= ox + CP + R || y >= oy + CP + R ? -1 : at(x - ox, y - oy))); }
+    if (drin) {
+      const q = fest ? provinzBei((px + 0.5) * STK, (py + 0.5) * STK) : 0, f = alle[q]!, sicht = (x: number, y: number): number => (x < ox - R || y < oy - R || x >= ox + CP + R || y >= oy + CP + R ? -1 : at(x - ox, y - oy));
+      yield* legeFunde(g, this.s.karte, ox, oy, sa, (x, y) => { const i = fest ? provinzBei(x, y) : 0; return { id: art(i), q: alle[i]! }; }, sicht); yield* streue(g, this.s.karte, ox, oy, sa, zeit, art(q), f.P.tupf[0]!, f.P.tupf[1]!, f.winter, f.Be, sicht);
+    }
     this.grund.set(k, c);
   }
   private netz: Glied[] = []; private wegmarken = new Map<number, string>();
