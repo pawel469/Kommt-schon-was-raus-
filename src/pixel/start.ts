@@ -21,7 +21,7 @@ import { bild as sinnbild } from './teile.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
-import { ansichtText, karte, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
+import { ansichtText, karte, zeigeAlbum, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
@@ -58,8 +58,8 @@ const fach = (n: number): string => SCHLUESSEL + (n > 1 ? '-' + n : ''), ablage 
 const hol = (n: number): string | null => (pruefen ? ablage.get(fach(n)) ?? null : lies(fach(n))), leg = (n: number, t: string | null): boolean => { if (pruefen) { if (t) ablage.set(fach(n), t); else ablage.delete(fach(n)); } else if (t) return schreib(fach(n), t); else try { localStorage.removeItem(fach(n)); } catch { /* ohne Speicher gibt es nichts zu löschen */ } return true; };
 /** Das Album liegt neben dem Spielstand, damit der klein bleibt. Passt es nicht mehr in den Speicher, gilt es nur bis zum Schließen */
 let album: Ansicht[] = []; const albumfach = (n: number): string => fach(n) + '-album';
-const holAlbum = (n: number): void => { album = liesAlbum(pruefen ? ablage.get(albumfach(n)) ?? null : lies(albumfach(n))); Ui.zeigeAlbum(album); };
-function legeAlbum(l: Ansicht[], n = platz): void { if (n === platz) { album = l; Ui.zeigeAlbum(l); } if (pruefen) ablage.set(albumfach(n), JSON.stringify(l)); else if (l.length) schreib(albumfach(n), JSON.stringify(l)); else try { localStorage.removeItem(albumfach(n)); } catch { /* ohne Speicher */ } }
+const holAlbum = (n: number): void => { album = liesAlbum(pruefen ? ablage.get(albumfach(n)) ?? null : lies(albumfach(n))); zeigeAlbum(album); };
+function legeAlbum(l: Ansicht[], n = platz): void { if (n === platz) { album = l; zeigeAlbum(l); } if (pruefen) ablage.set(albumfach(n), JSON.stringify(l)); else if (l.length) schreib(albumfach(n), JSON.stringify(l)); else try { localStorage.removeItem(albumfach(n)); } catch { /* ohne Speicher */ } }
 const staende = (): ReturnType<typeof schau>[] => Array.from({ length: PLAETZE }, (_, i) => schau(i + 1, hol(i + 1)));
 /** Auf welchem Platz gespielt wird, und welche Seite des Startmenüs offen ist (null: es wird gespielt) */
 let platz = Math.max(1, Math.min(PLAETZE, +(lies('grenzstein-platz') ?? 1) || 1)), seite: Seite | null = 'start';

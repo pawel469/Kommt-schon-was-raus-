@@ -6,6 +6,7 @@ import { ERFOLGE } from './erfolge.ts';
 import { inselbild, wahrzeichen } from './fernbilder.ts';
 import { FALL_DAUER, INSELN, KONTOR, KRONE_MAL, REICH_PLUS, STERN_PLUS, inselVon } from './reich.ts';
 import type { Insel, Wahl } from './reich.ts';
+import { damals } from './album.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 import { bauwerk, balken, bild, dauer, perle, preis, siegel, stern, uhr, zielkopf } from './teile.ts';
@@ -33,7 +34,7 @@ export function reich(s: Spiel): string {
 function karte(s: Spiel, q: Insel): string {
   const z = s.z, dort = z.insel === q.id, da = s.angeschlossen(q.id);
   if (!s.erreichbar(q)) { const fehlt = q.nach.filter((id) => !s.angeschlossen(id)); return `<div class="karte schmal zu"><h3>Unbekannte Insel</h3><p>${q.id === 'herz' ? `Diese Stelle ist auf allen Karten verschmiert. Es fehlen noch ${fehlt.length} Inseln in deinem Reich.` : `Den Weg kennt man auf: ${liste(fehlt.map((id) => (s.erreichbar(inselVon(id)!) ? inselVon(id)!.name : 'einer anderen unbekannten Insel')))}`}</p></div>`; }
-  return `<div class="karte schmal${da ? ' fertig' : ''}"><h3>${q.name}<span>${dort ? 'Hier bist du' : da ? 'Im Reich' : 'Neu'}</span></h3><p>${q.regel}.</p><p><b>${da ? 'Brachte' : 'Bringt'}:</b> ${q.gabe}${da ? '' : `, ${q.steine} Grenzsteine`}</p><p><b>Aufgabe:</b> ${q.zeichen}</p>${wesenVon(q.id).map((i) => `<p><b>Naturwesen:</b> ${z.wesen.includes(GEGNER[i]!.id) ? GEGNER[i]!.name + ', bezwungen' : dort && z.kampf ? GEGNER[i]!.name + ', lauert' : 'noch unbekannt'}</p>`).join('')}`
+  return `<div class="karte schmal${da ? ' fertig' : ''}"><h3>${q.name}<span>${dort ? 'Hier bist du' : da ? 'Im Reich' : 'Neu'}</span></h3>${damals(q.id)}<p>${q.regel}.</p><p><b>${da ? 'Brachte' : 'Bringt'}:</b> ${q.gabe}${da ? '' : `, ${q.steine} Grenzsteine`}</p><p><b>Aufgabe:</b> ${q.zeichen}</p>${wesenVon(q.id).map((i) => `<p><b>Naturwesen:</b> ${z.wesen.includes(GEGNER[i]!.id) ? GEGNER[i]!.name + ', bezwungen' : dort && z.kampf ? GEGNER[i]!.name + ', lauert' : 'noch unbekannt'}</p>`).join('')}`
     + `<ul class="wuensche">${q.wuensche.map((w, i) => `<li>${stern(z.sterne.includes(q.id + ':' + i))}<span>${w.text}</span></li>`).join('')}</ul>${dort ? '' : `<div class="knopfe"><button class="knopf ${da ? 'zwei ' : ''}breit" data-tu="fahr" data-ziel="${q.id}">${da ? 'Noch einmal besuchen' : 'Dorthin aufbrechen'}</button></div>`}</div>`;
 }
 /** Auf einer fremden Insel ersetzt diese Tafel das nächste Ziel */

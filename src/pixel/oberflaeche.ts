@@ -56,7 +56,7 @@ import { GAESTE, GAST_PLUS, gastVon, richtung } from './gast.ts';
 import { boden, eigenbild, gastbild, gastkopf, marthe, marthekopf, reiterbild, sinnbild } from './szenen.ts';
 import { ideensinn, baumtext, ideenZahl } from './baumtafel.ts';
 import { baumOffen, ort } from './baumort.ts';
-import { albumTafel } from './album.ts'; import type { Ansicht } from './album.ts';
+import { albumTafel } from './album.ts';
 import { baumtor } from './baumbild.ts';
 import { festRuf } from './festwahl.ts';
 import { bauwerk, balken, bild, dauer, perle, preis, siegel, uhr, zielkopf } from './teile.ts';
@@ -267,10 +267,9 @@ export function verloren(s: Spiel, dann: () => void): void {
 export function wegfrei(): void { dialog(`<div class="mitte">${wesenImg(3)}</div><h1>Der Weg ist frei!</h1><p>Der Alte Hain verneigt sich vor dir und tritt zur Seite. Auf dieser Insel hast du nun Ruhe. Auf jeder fremden Insel lebt aber ein eigenes Naturwesen, und keines greift so an wie das andere.</p><p>Der Hain lässt dir ein Andenken da. Du findest es unter „Schatz“.</p><p>Bau das Grenzmal fertig oder zieh weiter: Unter „Reich“ warten fremde Inseln.</p><div class="mitte"><button class="knopf" data-w="ok">Weiter</button></div>`, () => dialog(null)); }
 export function freundin(): void { dialog(`<div class="mitte"><img class="wesen" src="${url(rabeakopf())}" alt=""></div><h1>Rabea bleibt</h1><p>„Drei Jahre lang habe ich Mauern bewacht“, sagt sie und legt das Schwert hin. „Kein einziges Mal hat jemand gefragt, was dahinter ist.“ Korbinian, ihr Rabe, sitzt schon auf deinem Zaun und frisst Brot.</p><p>Rabea kämpft ab jetzt für dich: <b>Belagerungen gehen anderthalbmal so schnell, und im Kampf gegen den Nebelkönig hilft sie dir genauso.</b> Ihre Schanzen sind abgebaut, und ihr Helm liegt in deiner Schatzkammer.</p><div class="mitte"><button class="knopf" data-w="ok">Willkommen, Rabea!</button></div>`, () => dialog(null)); }
 /** Alle Gegner, die schon bezwungen sind. Die anderen bleiben Schatten */
-let album: Ansicht[] = [];
-export const zeigeAlbum = (l: Ansicht[]): void => { album = l; };
+
 function naturbuch(s: Spiel): string {
-  const n = artenZahl(s); return albumTafel(album) + `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
+  const n = artenZahl(s); return albumTafel() + `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
 }
 function wesenbuch(s: Spiel): string {
   const l = GEGNER.map((g, i) => ({ g, i })).filter(({ g }) => !/^rabea[12]$/.test(g.id)), n = l.filter(({ g }) => s.z.wesen.includes(g.id)).length;

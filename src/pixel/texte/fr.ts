@@ -2831,4 +2831,5 @@ export const FR: Record<string, string> = {
   "Holz und Stein sammeln": "récolter bois et pierre",
   "{0} Gebäude, {1}": "{0} bâtiments, {1}",
   "Album": "Album",
+  "Ansichtskarte": "Carte postale",
 };
