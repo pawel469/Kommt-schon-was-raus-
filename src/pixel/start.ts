@@ -333,7 +333,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'zielklapp') { opt.zielzu = !opt.zielzu; merkeOpt(); geraeusch('klick'); }
   else if (d.ruf) { s.z.gelernt.push(d.ruf); geraeusch('klick'); }
   else if (d.tu === 'titel') zeigeTitel();
-  else if (d.ziel) { const n = +d.ziel; Ui.zielwahl.auf = Ui.zielwahl.auf === n ? -1 : n; geraeusch('klick'); }
+  else if (d.ziel && !d.tu) { const n = +d.ziel; Ui.zielwahl.auf = Ui.zielwahl.auf === n ? -1 : n; geraeusch('klick'); }
   else if (d.tu === 'zeig') { const w = Ui.zielwahl; w.zeig = w.zeig === w.auf ? -1 : w.auf; pfeilZiel = ''; geraeusch('klick'); hilf(); }
   else if (d.ast) kaufeAst(d.ast);
   else if (d.tu === 'baum' || d.tu === 'erinnerung') zeigeBaum(d.tu === 'baum' ? 'wissen' : 'erbe');
