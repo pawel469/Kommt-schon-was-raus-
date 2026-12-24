@@ -4,7 +4,7 @@ import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, 
 import type { Feldzug } from './festland.ts';
 import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WEHR_PLUS, WESEN_PLUS, ZUG_ZEIT, klingeKraft, neueRivalin, turmKraft, wallKraft, wesenVon } from './gegner.ts';
 import type { Ding, Gegner, Kampf, Rivalin, Zug } from './gegner.ts';
-import { GAESTE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
+import { GAESTE, GAST_PAUSE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
 import type { Besuch } from './gast.ts';
 import { LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
 import { BURG_DACH, BURG_DORF, hindernis, malBurg } from './huerden.ts';
@@ -52,6 +52,7 @@ const STUFENKRAFT: number[] = []; // einmal ausgerechnet, gilt für immer
 export const OHNE_WINTER = ['bluete', 'duenen', 'ring', 'feuer', 'grotte', 'herz'];
 /** Was eine Pause gebracht hat. weg: so lange war man fort, sek: so lange wurde gearbeitet */
 export interface Rueckkehr { weg: number; sek: number; plus: Menge; perlen: number; funde: number; fahrten: number; erobert: number }
+const STILLE = 150; // Sekunden
 export class Spiel {
   z: Stand; karte: Karte; rate: Record<Ware, number> = leer(); // Änderung je Sekunde, fürs Anzeigen
   last = new Map<number, number>(); // Auslastung je Haus 0..1
@@ -260,22 +261,25 @@ export class Spiel {
     const z = this.z; for (let i = 0; i < 80; i++) { const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0); if (this.karte.boden[y * B + x]! >= SAND && !this.karte.natur[y * B + x] && !this.hausAuf(x, y) && !this.inBurg(x, y) && !this.imHof(x, y)) return [x, y]; }
     return null;
   }
+  /** Fest, Besuch und Begebenheit wollen alle etwas von einem. Nach jedem davon ist erst einmal Ruhe */
+  ungestoert(): boolean { const z = this.z; return !z.fall && z.zeit >= (z.hier.stillBis ?? 0); }
+  stoere(): void { this.z.hier.stillBis = this.z.zeit + STILLE; }
   private losGast(): void {
     const z = this.z, m = [z.ziel, z.mal, z.land.length, z.forsch.length, z.reich.length, z.gaeste.length, z.unheil ? 1 : 0].join(); if (m !== this.neues) { this.neues = m; this.neuAb = z.zeit; }
     if (z.gast) { const q = gastVon(z.gast.id); if (!q) z.gast = null; else if (q.bitte.a === 'such') { if (this.hausAuf(z.gast.x, z.gast.y)) { const o = this.versteck(); if (o) [z.gast.x, z.gast.y] = o; } } else if (q.bitte.a !== 'gib' && this.gastWeit() >= 1) this.gastGeht(); return; }
-    if (z.zeit - this.neuAb < GAST_RUHE || z.haeuser.length < 2 || z.fall || z.unheil || z.feld) return;
+    if (z.zeit - this.neuAb < GAST_RUHE || z.zeit < (z.hier.gastAb ?? 0) || !this.ungestoert() || z.haeuser.length < 2 || z.fall || z.unheil || z.feld) return;
     const q = GAESTE.find((g) => !z.gaeste.includes(g.id) && (g.bitte.a !== 'gib' || this.brutto(g.bitte.w) > 0)); if (!q) return; const b = q.bitte, o = b.a === 'such' ? this.versteck() : [0, 0]; if (!o) return;
-    z.gast = { id: q.id, ab: z.zeit, von: this.gastZaehler(b.a), n: b.a === 'such' ? 1 : b.a === 'gib' ? Math.ceil(Math.max(b.n, this.brutto(b.w) * b.sek)) : b.n, x: o[0]!, y: o[1]! }; this.ereignis('gast', { text: q.name });
+    z.gast = { id: q.id, ab: z.zeit, von: this.gastZaehler(b.a), n: b.a === 'such' ? 1 : b.a === 'gib' ? Math.ceil(Math.max(b.n, this.brutto(b.w) * b.sek)) : b.n, x: o[0]!, y: o[1]! }; z.hier.gastAb = z.zeit + GAST_PAUSE; this.stoere(); this.ereignis('gast', { text: q.name });
   }
-  private gastGeht(): void { const g = this.z.gast!, q = gastVon(g.id)!; this.gib(this.lohn(30)); this.z.gast = null; this.z.gaeste.push(q.id); this.ereignis('gastweg', { text: q.name.split(',')[0] + ': „' + q.dank + '“' }); }
+  private gastGeht(): void { const g = this.z.gast!, q = gastVon(g.id)!; this.gib(this.lohn(30)); this.z.gast = null; this.z.hier.gastAb = this.z.zeit + GAST_PAUSE; this.stoere(); this.z.gaeste.push(q.id); this.ereignis('gastweg', { text: q.name.split(',')[0] + ': „' + q.dank + '“' }); }
   /** Die Bitte erfüllen: Waren schenken */
   beschenke(): Antwort { const p = this.gastPreis(); if (!p) return 'Gerade wartet niemand'; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.gastGeht(); return null; }
   /** Die Fundsache wurde angeklickt */
   finde(): Antwort { const g = this.z.gast; if (!g || gastVon(g.id)?.bitte.a !== 'such') return 'Hier ist nichts verloren'; this.gastGeht(); return null; }
   private losFall(): void {
-    const z = this.z; if (z.fall && z.zeit > z.fall.bis) z.fall = null; if (z.fall || z.zeit < z.fallAb) return; z.fallAb = z.zeit + 200 + Math.random() * 200; if (z.haeuser.length < 8 || !this.zahl('markt')) return;
+    const z = this.z; if (z.fall && z.zeit > z.fall.bis) z.fall = null; if (z.fall || z.zeit < z.fallAb || !this.ungestoert()) return; z.fallAb = z.zeit + 540 + Math.random() * 360; if (z.haeuser.length < 8 || !this.zahl('markt')) return;
     const da = FAELLE.filter((f) => (!f.nur || f.nur === z.insel || (!!z.feld && (f.nur !== 'nord' || this.winter()))) && (!f.braucht || this.zahl(f.braucht)) && (!f.a.perlen && !f.b.perlen || this.hafenOffen())); let l = da.filter((f) => !z.faelle.includes(f.id)); if (!l.length) { z.faelle = []; l = da; }
-    const f = l.find((q) => q.nur && Math.random() < 0.5) ?? l[(Math.random() * l.length) | 0]!; z.faelle.push(f.id); z.fall = { id: f.id, bis: z.zeit + FALL_DAUER }; this.ereignis('fall', { text: f.text });
+    const f = l.find((q) => q.nur && Math.random() < 0.5) ?? l[(Math.random() * l.length) | 0]!; z.faelle.push(f.id); z.fall = { id: f.id, bis: z.zeit + FALL_DAUER }; this.stoere(); this.ereignis('fall', { text: f.text });
   }
   /** Zeitweiliger Schwung aus Begebenheiten und dem Fliegenden Aufbruch */
   schub(was: Typ | 'alles'): number { let k = 1; for (const q of this.z.schub) if (q.was === was && q.bis > this.z.zeit) k *= q.k; return k; }
@@ -508,7 +512,7 @@ export class Spiel {
   /** Der allererste Winter tut noch nicht weh */
   mild(): boolean { return this.z.lauf === 1 && this.z.zeit < JAHR && !this.hier('winter') && !this.da('nord'); }
   /** Es regnet ab und zu, aber nie im Winter. Das hilft den Feldern */
-  regen(): boolean { const b = Math.floor(this.z.zeit / 45), t = this.z.zeit % 45; return !this.winter() && !['duenen', 'feuer', 'grotte'].includes(this.z.insel) && t > 6 && t < 38 && zufall(this.z.saat % 9973, b, 77) > 0.68; }
+  regen(): boolean { const b = Math.floor(this.z.zeit / 120), t = this.z.zeit % 120; return !this.winter() && !['duenen', 'feuer', 'grotte'].includes(this.z.insel) && t > 20 && t < 100 && zufall(this.z.saat % 9973, b, 77) > 0.68; }
   /** Auf der ersten Insel lernen die Leute noch, jedes Ziel macht sie schneller */
   lehrzeit(): number { return this.z.lauf === 1 && !this.z.siege ? lehrtempo(this.zielZahl()) : 1; }
   /** Beim ersten Mal kostet alles mehr, mit jedem Ziel weniger */

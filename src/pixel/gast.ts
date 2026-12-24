@@ -1,7 +1,8 @@
 // Besuch am Burgtor: Kommt eine Weile nichts Neues, klopft jemand an und hat eine kleine Bitte
 import type { Ware } from './daten.ts';
 
-export const GAST_RUHE = 75; // so viele Sekunden ohne etwas Neues, bis jemand kommt
+export const GAST_RUHE = 180; // so viele Sekunden ohne etwas Neues, bis jemand kommt
+export const GAST_PAUSE = 900; // so viele Sekunden nach einem Besuch klopft niemand mehr an
 export const GAST_PLUS = 0.02; // so viel schneller macht jeder Eintrag im Gästebuch, für immer
 export type Fundsache = 'schaf' | 'huhn' | 'rolle' | 'ring';
 export type Bitte = { a: 'hand' | 'stufe' | 'bau'; n: number } | { a: 'gib'; w: Ware; n: number; sek: number } | { a: 'such'; was: Fundsache };

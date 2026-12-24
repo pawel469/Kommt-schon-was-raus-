@@ -17,7 +17,7 @@ export interface Pruef { id: string; rang: number; fertig: boolean; weg: number;
 
 export const PRUEFUNGEN_AB = 3, RAENGE = 3; // so viele fremde Inseln müssen zum Reich gehören
 const MITGIFT: Menge = { holz: 200, stein: 100 };
-const ERNTE = [0, 6, 4, 2], SCHMELZE = [0, 20, 40, 60], WEIT = [6.5, 8, 9.5, 11], DACH = [0, 3, 6, 10], FEST = [0, 30, 60, 90];
+const ERNTE = [0, 6, 4, 2], SCHMELZE = [0, 60, 120, 180], WEIT = [6.5, 8, 9.5, 11], DACH = [0, 3, 6, 10], FEST = [0, 30, 60, 90];
 export const PRUEFUNGEN: Pruefung[] = [
   { id: 'haende', name: 'Ohne Hände', regel: 'Von Hand sammeln geht nicht', tipp: 'Die Bretter sind für deine Forschung. Baue zuerst einen Holzfäller.', saat: 11, ziel: (n) => `Erforsche ${n} Dinge`, wenn: (n) => ({ a: 'forsch', n }), stufen: [10, 13, 15], mit: { holz: 600, stein: 300, brett: 8000 }, gabe: 'Fleißige Lehrlinge', lohn: (r) => `Steht ein Holzfäller, sammelt alle ${ERNTE[r]} Sekunden jemand für dich von Hand` },
   { id: 'frost', name: 'Ewiger Frost', regel: 'Es bleibt immer Winter, Höfe und Fischer schaffen wenig', tipp: 'Viele Höfe und Backhäuser gleichen den Frost aus. Winterkorn hilft.', saat: 12, ziel: (n) => `Lagere ${n} Nahrung`, wenn: (n) => ({ a: 'ware', w: 'brot', n }), stufen: [40000, 200000, 800000], gabe: 'Schneeschmelze', lohn: (r) => `Kommt der Frühling, arbeitet alles ${SCHMELZE[r]} Sekunden lang doppelt so schnell` },

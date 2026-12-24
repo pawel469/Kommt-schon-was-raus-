@@ -54,8 +54,10 @@ export const MARKEN = [10, 20, 30, 40, 50, 75, 100, 150, 200]; // bei diesen Stu
 export const WUCHS = [3, 8, 15, 25, 40, 60]; // bei diesen Stufen wächst das Gebäude sichtbar
 export const wuchs = (st: number): number => WUCHS.filter((n) => st >= n).length;
 /** Wie dunkel ist es? 0 heißt Tag, 1 tiefe Nacht. Nur fürs Bild, zwei Nächte je Jahr */
-export const nacht = (zeit: number): number => { const t = (zeit + 10) % 120; return t < 78 ? 0 : t < 88 ? (t - 78) / 10 : t < 110 ? 1 : (120 - t) / 10; };
-export const JAHR = 240, WINTER = 180; // Sekunden; danach ist Winter
+/** Ein Tag samt Nacht in Sekunden. tagzeit läuft darin immer von 0 bis 120, dunkel wird es ab 78 */
+export const TAG = 300, tagzeit = (zeit: number): number => (((zeit + 25) % TAG) / TAG) * 120;
+export const nacht = (zeit: number): number => { const t = tagzeit(zeit); return t < 78 ? 0 : t < 88 ? (t - 78) / 10 : t < 110 ? 1 : (120 - t) / 10; };
+export const JAHR = 1080, WINTER = 900; // Sekunden: dreimal fünf Minuten, danach drei Minuten Winter
 
 export interface Forschung { id: string; name: string; text: string; kosten: Menge; nach?: string; ab?: Typ; mal?: Partial<Record<Typ, number>>; hand?: number; alles?: number;
   /** Weggabelung: Von zwei Ideen mit derselben Gabel kann man je Insel nur eine lernen */ gabel?: number;
@@ -68,7 +70,7 @@ export const FORSCHUNG: Forschung[] = [
   { id: 'netz', name: 'Feine Netze', text: 'Fischer dreimal so schnell', kosten: { holz: 4400, brett: 380 }, ab: 'fischer', mal: { fischer: 3 } },
   { id: 'ofen', name: 'Steinofen', text: 'Backhäuser doppelt so schnell', kosten: { stein: 5000, brett: 670 }, ab: 'backhaus', mal: { backhaus: 2 } },
   { id: 'gatter', name: 'Gattersäge', text: 'Sägewerke doppelt so schnell', kosten: { stein: 5500, brett: 1300 }, ab: 'saegewerk', mal: { saegewerk: 2 } },
-  { id: 'hand2', name: 'Kräftige Schwünge', text: 'Von Hand sammelst du das Fünffache', kosten: { brett: 2200, muenze: 590 }, nach: 'hand1', hand: 5 },
+  { id: 'hand2', name: 'Kräftige Schwünge', text: 'Von Hand sammelst du das Fünffache, und ganz selten gelingt ein Volltreffer', kosten: { brett: 2200, muenze: 590 }, nach: 'hand1', hand: 5 },
   { id: 'waage', name: 'Ehrliche Waagen', text: 'Märkte doppelt so einträglich', kosten: { brett: 5900, muenze: 2000 }, ab: 'markt', mal: { markt: 2 } },
   { id: 'karren', name: 'Handkarren', text: 'Alles arbeitet ein Viertel schneller', kosten: { brett: 13000, muenze: 5200 }, ab: 'traeger', alles: 1.25 },
   { id: 'axt2', name: 'Zweimannsägen', text: 'Holzfäller dreimal so schnell', kosten: { brett: 24000, muenze: 10000 }, nach: 'axt', ab: 'markt', mal: { holzfaeller: 3 } },
@@ -76,7 +78,7 @@ export const FORSCHUNG: Forschung[] = [
   { id: 'stollen', name: 'Stützbalken', text: 'Beide Minen doppelt so schnell', kosten: { brett: 74000, muenze: 31000 }, ab: 'erzmine', mal: { kohlemine: 2, erzmine: 2 } },
   { id: 'balg', name: 'Großer Blasebalg', text: 'Schmelzen doppelt so schnell', kosten: { stein: 410000, eisen: 6500 }, ab: 'schmelze', mal: { schmelze: 2 } },
   { id: 'winterkorn', name: 'Winterkorn', text: 'Höfe und Fischer arbeiten auch im Winter voll', kosten: { korn: 430000, muenze: 87000 }, ab: 'markt' },
-  { id: 'hand3', name: 'Helfende Hände', text: 'Jeder Handgriff bringt zusätzlich eine Sekunde deiner Produktion', kosten: { muenze: 220000, eisen: 8600 }, nach: 'hand2' },
+  { id: 'hand3', name: 'Helfende Hände', text: 'Jeder Handgriff bringt zusätzlich eine Sekunde deiner Produktion. Wer lange sammelt, kommt in Schwung', kosten: { muenze: 220000, eisen: 8600 }, nach: 'hand2' },
   { id: 'pflug2', name: 'Dreifelderwirtschaft', text: 'Höfe und Backhäuser dreimal so schnell', kosten: { muenze: 480000, eisen: 29000 }, nach: 'pflug', mal: { hof: 3, backhaus: 3 } },
   { id: 'drill', name: 'Schildwall', text: 'Kasernen dreimal so schnell', kosten: { muenze: 1000000, eisen: 76000 }, ab: 'kaserne', mal: { kaserne: 3 } },
   { id: 'gilde', name: 'Gilden', text: 'Sägewerke und Märkte dreimal so schnell', kosten: { muenze: 2700000, eisen: 170000 }, nach: 'waage', mal: { saegewerk: 3, markt: 3 } },

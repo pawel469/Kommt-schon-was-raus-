@@ -12,7 +12,7 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 
 - **Der Platz zählt.** Ein Holzfäller zwischen vielen Bäumen schafft viel mehr als einer auf der Wiese. Trägerhäuser machen alles im Umkreis schneller. Beim Setzen steht der Wert in Prozent dabei.
 - **Das Land wächst mit.** Die Insel hat 81 Stücke. Neues Land öffnet Wald, Berg und Ufer, manche Stücke bergen Truhen, Dörfer oder Räuberlager.
-- **Jahreszeiten.** Ein Jahr dauert vier Minuten. In der letzten ruhen Höfe und Fischer, Holzfäller und Schmelzen sind fleißiger.
+- **Jahreszeiten.** Frühling, Sommer und Herbst dauern je fünf Minuten, der Winter drei. Ein Tag dauert fünf Minuten, Regen kommt in Schauern von gut einer Minute. Im Winter ruhen Höfe und Fischer, Holzfäller und Schmelzen sind fleißiger.
 
 ## Regeln in Kürze
 
@@ -94,6 +94,8 @@ Der übliche Kreislauf, aber auf einer echten Karte: sammeln, bauen, aufwerten, 
 - **Dorfleben:** Jedes Haus hat passenden Kleinkram neben sich, dazu gibt es Gemüsebeete, Wäscheleinen, Marktstände und Pferche. Leute hacken, angeln, fegen, füttern und schwatzen, Hunde, Katzen, Hühner und Schweine laufen frei. Beim Bauen macht alles Platz (`src/pixel/leben.ts`, Bilder in `lebenbild.ts`). Wolkenschatten, Morgen- und Abendlicht und Wind geben jeder Stunde ihre Stimmung.
 - **Natur:** Bäume, Felsen, Büsche und Hürden gibt es in vielen Formen (`src/pixel/naturbild.ts`). Wege verbinden die Häuser zu einem Netz (`wege.ts`), Boden, Ufer und Grenzen des Landes laufen weich aus (`bodenbild.ts`). Alles Aufrechte wird nach dem Fuß geordnet, damit sich nichts falsch überdeckt.
 - **Tafeln:** Papier mit gerissenem Rand, Holzrahmen mit Efeu, Laub oder Schnee je nach Jahreszeit (`src/pixel/tafelbild.ts`). Neben dem Ziel ist höchstens eine Tafel offen, alles andere hängt als Fähnchen am Rand (`faehnchen.ts`). Es gibt höchstens zwei Meldungen zugleich. Knöpfe federn, Waren fliegen in die Leiste, geschaffte Ziele bekommen einen Haken (`regung.ts`). „Weniger Bewegung“ schaltet das ab.
+- **Ruhe zwischen Ereignissen:** Fest, Besuch und Begebenheit kommen nie zugleich, dazwischen liegen mindestens zweieinhalb Minuten (`ungestoert`, `stoere`). Feste: frühestens alle neun Minuten (die ersten drei alle viereinhalb), Besucher: frühestens 15 Minuten nach dem letzten, Begebenheiten: alle 9 bis 15 Minuten. Dafür sind die Geschenke der Feste stärker.
+- **Schwung und Volltreffer verdient man sich:** Volltreffer gibt es erst mit der Idee „Kräftige Schwünge“ (1,5 %, später 2,5 %, im vollen Schwung 6 %), Schwung erst mit „Helfende Hände“, und er füllt sich langsam.
 - **Gleitende Kamera:** Gemalt wird in ganzen Spielpixeln, das fertige Bild wird aber um den Rest verschoben (`welt.schwebe`). Fahrt und Schieben laufen dadurch in einzelnen Bildschirmpunkten.
 - **Eigene Zeichen:** Ideen, Erbe, Werft, Kontor und Erfolge haben eigene Zeichen (`sinnzeichen.ts`). Waren stehen nur dort, wo wirklich Waren gemeint sind.
 - **Leben in den Menüs:** Beim Seitenwechsel blättern sich die Karten nacheinander auf und die Balken füllen sich. Zahlen hüpfen, wenn eine Stufe dazukommt, ein Knopf leuchtet auf, sobald man ihn sich leisten kann, Geschafftes und Neues hebt sich hervor. Fenster, Startmenü und Warenliste öffnen sich mit einer kurzen Bewegung. Nichts dauert länger als eine halbe Sekunde, und jeder Knopf reagiert sofort.
@@ -185,7 +187,7 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 | Prüfung | Regel | Ziel je Rang | Gabe je Rang |
 |---|---|---|---|
 | Ohne Hände | kein Sammeln von Hand | 10, 13, 15 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
-| Ewiger Frost | immer Winter | 40.000, 200.000, 800.000 Nahrung | Frühling beginnt mit 20, 40, 60 s doppeltem Tempo |
+| Ewiger Frost | immer Winter | 40.000, 200.000, 800.000 Nahrung | Frühling beginnt mit 60, 120, 180 s doppeltem Tempo |
 | Kleines Land | höchstens 9 Stücke Land | Platz für 350, 430, 480 Leute | 1, 2, 3 Stücke Land mehr am Start |
 | Drei Dächer | nur drei Gebäudearten | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
 | Lange Nacht | voll arbeitet man nur im Licht | 10, 13, 15 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |

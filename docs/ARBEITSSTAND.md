@@ -53,6 +53,7 @@ Stand: 24.12.2026
 - Prüfungen dauern je Rang meist 5 bis 8, 10 bis 14 und 14 bis 22 Minuten; „Drei Dächer“ ist für Rotbuchen etwa doppelt so schnell. Mit allen Gaben dauert die Hauptreise etwa ein Zehntel kürzer
 - Safari und ein echtes iPad sind ungeprüft, der Fingertest läuft in Chromium
 - Mit Gefährten und Prüfungen (drei Saaten): 5,3 bis 5,5 Stunden, vier Niederlagen auf der ersten Insel. Längste Strecke ohne neues Ziel: vier bis zehn Minuten auf der ersten Insel, danach unter drei
+- Mit längeren Jahreszeiten und selteneren Festen, Besuchen und Begebenheiten: 4,8 bis 5,5 Stunden (fünf Saaten), erste Insel 36 bis 57 Minuten, keine Sackgasse
 - Mit Hürden, Burgmaß und Dorffest (drei Saaten): 4,8 Stunden, erste Insel 38 bis 48 Minuten, keine Sackgasse
 - Früher gemessen, mit Burgausbau, Volksgaben und Trophäen (drei Saaten): 5,5 bis 6,1 Stunden, vier Niederlagen gegen die ersten Naturwesen, höchstens 80 Sekunden Leerlauf am Stück auf dem Festland
 - Im Kampf liegen bei allen 18 Gegnern alle Ziele frei, gemessen bei drei Fenstergrößen, auch mit der höchsten Burg

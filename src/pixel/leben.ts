@@ -1,7 +1,7 @@
 // Leben im Dorf: Kleinkram an den Häusern, kleine Ecken dazwischen, Leute bei der Arbeit, Tiere, Rauch, Wolkenschatten und warmes Licht.
 // Alles nur fürs Auge: Wo etwas steht, folgt fest aus Ort und Saat, es blockiert nichts und weicht, sobald dort gebaut wird.
 import type { Typ } from './daten.ts';
-import { JAHR, WINTER, wuchs } from './daten.ts';
+import { JAHR, WINTER, tagzeit, wuchs } from './daten.ts';
 import { HEIMAT, festung } from './festland.ts';
 import { B, BLUME, EICHE, FLACH, GRAS, SAND, TANNE, zufall } from './karte.ts';
 import * as L from './lebenbild.ts';
@@ -203,7 +203,7 @@ export class Leben {
   private glanz: { k: string; c: HTMLCanvasElement } | null = null;
   /** Goldenes Licht am Morgen und am Abend. Liegt über allem, auch über der Dämmerung */
   licht(g: G, x0: number, y0: number, lb: number, lh: number, nachtAn: boolean): void {
-    if (!nachtAn || this.nass > 0.6 || this.s.dunkel()) return; const t = (this.s.z.zeit + 10) % 120, winter = this.s.z.zeit % JAHR >= WINTER, morgen = t > 112 ? (t - 112) / 8 : t < 14 ? 1 - t / 14 : 0, abend = t > 58 && t < 90 ? Math.min(1, (t - 58) / 14, (90 - t) / 8) : 0, k = Math.max(morgen, abend) * (1 - this.nass); if (k < 0.02) return;
+    if (!nachtAn || this.nass > 0.6 || this.s.dunkel()) return; const t = tagzeit(this.s.z.zeit), winter = this.s.z.zeit % JAHR >= WINTER, morgen = t > 112 ? (t - 112) / 8 : t < 14 ? 1 - t / 14 : 0, abend = t > 58 && t < 90 ? Math.min(1, (t - 58) / 14, (90 - t) / 8) : 0, k = Math.max(morgen, abend) * (1 - this.nass); if (k < 0.02) return;
     const n = [lb, lh, abend > morgen].join(); if (this.glanz?.k !== n) { const c = this.glanz?.c ?? leinwand(lb, lh); c.width = lb; c.height = lh; c.getContext('2d')!.drawImage(L.sonnenlicht(abend > morgen), 0, 0, lb, lh); this.glanz = { k: n, c }; } // einmal weich aufgezogen, danach nur noch kopiert
     g.globalAlpha = k * (winter ? 0.2 : 0.3); g.drawImage(this.glanz.c, x0, y0); g.globalAlpha = 1;
   }
