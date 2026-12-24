@@ -86,6 +86,25 @@ export function baumbild(art: Baumart, wie: (id: string) => number, steine = 0):
   else { nachtbild(g); boot(g); for (let i = 0; i < Math.min(6, steine); i++) stein(g, 236 + i * 11 - (i % 2) * 3, 312 + (i % 3) * 4, 12 + (i % 2) * 3); holz(g, plan, ['#b8a8e0', '#7a68b0', '#50427e', '#1c1840'], 1); for (let i = 6; i < Math.min(12, steine); i++) stein(g, 350 + (i - 6) * 11, 314 + (i % 3) * 4, 12 + (i % 2) * 3); laub(g, plan, wie, true); }
   return c;
 }
+/** Himmel über und Boden unter dem Bild. Im Hochformat reicht der Schirm weiter als das Bild, dort geht das Land einfach weiter */
+export const RAND = 250;
+export function umland(art: Baumart): HTMLCanvasElement {
+  const H = BH + RAND * 2, u = RAND + BH, [c, g] = leinwand(BB, H), tags = art === 'wissen'; r(g, tags ? '#5cb4ec' : '#0c1034', 0, 0, BB, H);
+  if (tags) {
+    r(g, '#4aa4e4', 0, 0, BB, 90); for (let x = 0; x < BB; x += 2) { r(g, '#5cb4ec', x, 88, 1, 1); r(g, '#4aa4e4', x + 1, 91, 1, 1); if (x % 4 === 0) r(g, '#4aa4e4', x, 94, 1, 1); }
+    for (const [x, y, b] of [[214, 92, 58], [418, 128, 78], [250, 196, 66], [120, 150, 60], [540, 70, 64], [372, 40, 50]] as const) wolke(g, x, y, b);
+    for (let i = 0; i < 6; i++) { const x = 296 + i * 13, y = 168 - Math.abs(i - 2) * 5; r(g, '#3a5a80', x, y, 3, 1); r(g, '#3a5a80', x + 3, y + 1, 2, 1); r(g, '#3a5a80', x + 5, y, 3, 1); } // Vögel ziehen vorbei
+    r(g, '#6cbc48', 0, u - 40, BB, H); for (let y = u; y < H; y++) if (y > u + 60 + zufall(y, 9, 1) * 60) r(g, '#62b042', 0, y, BB, 1);
+    for (let i = 0; i < 2200; i++) { const x = zufall(i, 1, 6) * BB, y = u - 6 + zufall(i, 2, 6) * (RAND + 6), k = i % 7; if (k < 4) r(g, '#56a43e', x, y, 3, 1); else if (k < 6) { r(g, '#8ed45a', x, y, 1, 3); r(g, '#8ed45a', x + 2, y + 1, 1, 2); } else if (i % 3 === 0) { r(g, ['#ffd048', '#ff9fc8', '#ffffff', '#e8604c'][(x | 0) % 4]!, x, y, 3, 3); r(g, '#fff6c0', x + 1, y + 1, 1, 1); } }
+    for (const [x, y, q] of [[236, u + 34, 13], [420, u + 62, 17], [286, u + 104, 11], [386, u + 128, 14], [150, u + 58, 16], [510, u + 30, 12]] as const) { rund(g, '#4a943880', x + 2, y + q * 0.6, q + 5, 0.3); g.drawImage(bueschel(GRUEN, q, x), x - q - 3, y - q - 3); } // Büsche
+    for (const [x, y] of [[262, u + 44], [352, u + 46], [440, u + 98], [318, u + 134]] as const) { r(g, '#2a4a2c60', x - 6, y + 4, 14, 2); rund(g, '#6a5a68', x, y, 5, 0.8); rund(g, '#a89aa4', x - 1, y - 1, 4, 0.7); }
+  } else {
+    for (let i = 0; i < 150; i++) { const x = zufall(i, 1, 7) * BB, y = zufall(i, 2, 7) * RAND, k = i % 19 ? 1 : 2; r(g, i % 9 ? '#8a94d0' : '#fffbe0', x, y, k, k); if (k > 1) { r(g, '#fffbe080', x - 2, y, 6, 1); r(g, '#fffbe080', x, y - 2, 1, 6); } }
+    r(g, '#1a2454', 0, u - 20, BB, H); for (let y = u; y < H; y++) { if (y > u + 90 + zufall(y, 9, 1) * 40) r(g, '#141c46', 0, y, BB, 1); if (y % 3 === 0) for (let i = 0; i < 7; i++) r(g, (y - u) % 2 ? '#2a3874' : '#3c4c8c', zufall(i, y, 3) * BB, y, 8 + zufall(i, y, 4) * 22, 1); }
+  }
+  const plan = planVon(art); g.save(); g.translate(0, RAND); holz(g, plan, tags ? ['#d8a068', '#a86c40', '#7c4a30', '#3a2028'] : ['#b8a8e0', '#7a68b0', '#50427e', '#1c1840'], 1); g.restore(); // damit die Wurzeln nicht am Bildrand enden
+  return c;
+}
 /** Kleiner Ausschnitt für den Knopf im Menü */
 export function baumtor(art: Baumart): HTMLCanvasElement { const [c, g] = leinwand(150, 48), q = baumbild(art, () => 0.7); g.drawImage(q, 95, 20, 450, 144, 0, 0, 150, 48); return c; }
 /** Was sich bewegt: Blätter und Schmetterlinge am Tag, Glühwürmchen, Funkeln und Lichter auf dem Wasser bei Nacht */

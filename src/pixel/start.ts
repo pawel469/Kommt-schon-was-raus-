@@ -123,7 +123,7 @@ function verbinde(): void {
     else if (art === 'fund') { Ui.melde('Fundstück: ' + d!.text + '!'); geraeusch('fund'); }
     else if (art === 'stern') { Ui.melde('Wunsch erfüllt: ' + d!.text); geraeusch('stern'); }
     else if (art === 'fall') geraeusch('fall');
-    else if (art === 'gegner') { geraeusch('warnung'); Ui.melde(d!.text! + ' …'); }
+    else if (art === 'gegner') { geraeusch('warnung'); s.notiere(d!.text!); } // die Tafel sagt schon alles
     else if (art === 'kampf') { geraeusch('unheil'); waehleBau(null); waehle(null); const o = wesenort(s); welt.x = (o.x + 45 * F) / 2; welt.y = 46 * F; }
     else if (art === 'kampfsieg') { geraeusch('sieg'); Ui.melde(d!.text!); sichere(); }
     else if (art === 'trophaee') sag(`Neue Trophäe: ${d!.text}! Sieh unter „Schatz“ nach`);
@@ -147,7 +147,7 @@ function verbinde(): void {
     else if (art === 'freundkapitel') { geraeusch('erfolg'); Ui.dialog(kapitelText(s, d!.text!), () => Ui.dialog(null)); }
     else if (art === 'folge') { Ui.melde(d!.text!); geraeusch('folge'); }
     else if (art === 'beben') { Ui.melde('Der Berg bebt! Gleich danach geht alles dreimal so schnell'); geraeusch('beben'); }
-    else if (art === 'unheil') { Ui.melde(d!.text! + ' …'); geraeusch('warnung'); }
+    else if (art === 'unheil') { s.notiere(d!.text!); geraeusch('warnung'); }
     else if (art === 'tobt') geraeusch('unheil');
     else if (art === 'meister') { s.notiere(d!.text!); } // steht still in der Chronik
     else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }

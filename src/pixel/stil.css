@@ -175,7 +175,7 @@ h2.kopf::after { content: ''; position: absolute; z-index: -1; left: calc(100% -
 }
 .zeile { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; margin: 8px 0; } .zeile > img { width: 48px; height: 40px; object-fit: contain; } .zeile b { display: block; font-size: 21px; line-height: 1.1; } .zeile span { font-size: 18px; } .zeile .balken { margin-top: 4px; } .weiter { background: #dfe6f6; border: 3px solid var(--rand); padding: 4px 14px 8px; margin: 12px 0 16px; }
 /* Die beiden großen Bäume */
-#baum { display: none; position: fixed; inset: 0; z-index: 8; background: #0c1034; align-items: center; justify-content: center; } #baum.auf { display: flex; } #baum.wissen { background: #56a43e linear-gradient(#5cb4ec 50%, #56a43e 50%); } #baum.erbe { background: linear-gradient(#0c1034 50%, #1a2454 50%); }
+#baum { display: none; position: fixed; inset: 0; z-index: 8; background: #0c1034; align-items: center; justify-content: center; } #baum.auf { display: flex; } #baum.wissen { background: #62b042 linear-gradient(#4aa4e4 50%, #62b042 50%); } #baum.erbe { background: linear-gradient(#0c1034 50%, #141c46 50%); }
 #baumblatt { position: relative; flex: none; } #baumblatt canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #baumtafel { position: absolute; inset: 0; color: #fff6e0; }
 .ast { position: absolute; width: calc(24px * var(--k)); height: calc(24px * var(--k)); transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; --r: #5a3630; --g: #f6e3bc; background: var(--g); clip-path: polygon(12.5% 0, 87.5% 0, 87.5% 12.5%, 100% 12.5%, 100% 87.5%, 87.5% 87.5%, 87.5% 100%, 12.5% 100%, 12.5% 87.5%, 0 87.5%, 0 12.5%, 12.5% 12.5%); box-shadow: inset 0 0 0 calc(2px * var(--k)) var(--rand), inset 0 0 0 calc(4px * var(--k)) var(--r); }
 .ast img { width: 58%; height: 58%; object-fit: contain; } .ast i { font-style: normal; font-size: 1em; color: #d8c8f0; } .ast b { position: absolute; right: 12%; bottom: 10%; font-size: .72em; line-height: .8; color: #fff; background: var(--rand); padding: 1px 3px 3px; }
@@ -258,3 +258,17 @@ body.ansicht > .geschafft, body.ansicht > .flug { display: none; }
 .ortzettel { display: grid; grid-template-columns: 66px 1fr; gap: 12px; align-items: center; min-height: 92px; } .ortzettel .andenken { width: 66px; height: 66px; }
 .gelegt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 7px 0 4px; } .gelegt button { padding: 0; line-height: 0; border: 2px solid transparent; } .gelegt .an { border-color: var(--gold); } .gelegt img { width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; } .wirkt { margin-bottom: 6px; } .wirkt > b { font-size: 17px; }
 .funde { list-style: none; padding: 0; margin: 4px 0 6px; } .funde li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 17px; line-height: 1.05; } .funde img { width: 48px; image-rendering: pixelated; } .funde .andenken { width: 44px; height: 44px; justify-self: center; } #ziel .funde b { display: block; } .ortzettel b { font-size: 20px; margin-right: 10px; } .funde em, .ortzettel em { font-style: normal; font-size: 15px; color: var(--matt); }
+/* Feinschliff: was beim Durchspielen störte */
+#baumblatt #baumfern { inset: auto 0; top: calc(-250 / 360 * 100%); height: calc(860 / 360 * 100%); }
+#stube { background: var(--karte) 0 0 / 192px 192px; }
+.karte.bau .knopf { padding: 1px 7px 3px; } .karte.bau .preis { gap: 3px; } .karte.bau > div:not(.knopfe) { column-gap: 7px; } #haus .knopf { padding-inline: 9px; }
+#unheil .tafel span { text-wrap: balance; }
+.inseln:not(.pruefwahl) button { display: flex; flex-direction: column; justify-content: flex-start; }
+.karte.fernregal { display: block; background: #e2c896; } .fernregal h3 { margin-bottom: 6px; color: var(--matt); } .fernregal div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .fernregal i { padding: 4px 0 2px; background: #d9c08c; border-bottom: 4px solid #96602c; } .fernregal img { width: 32px; height: 32px; margin: 0 auto; filter: brightness(0) opacity(.3); image-rendering: pixelated; }
+@media (max-aspect-ratio: 1/1) { .seekarte { min-height: calc(min(400px, 100vw - 24px) * 1.16); } .karte.fernregal { grid-column: 1 / -1; } .fernregal div { grid-template-columns: repeat(12, 1fr); } }
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) { #inhalt > .seekarte { grid-column: 1; } #inhalt > .seekarte + .karte { align-self: start; } }
+@media (max-width: 860px) { #oben { gap: 0; } .ware { padding-inline: 3px; } .gruppe > .ware { gap: 4px; } }
+@media (pointer: coarse) {
+  .knopf, .karte.bau .knopf, .ware, .mengenwahl button, .helfer button, .sprachen button, .zielzeile, .regler input { min-height: 44px; } .helfer button { width: 44px; } .zielkopf { min-height: 36px; } .zielzeile { align-items: center; } #klapp button { height: 44px; } .falte::before { inset: -10px -9px; } .regler input { height: 44px; }
+  .regal { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .ast:not(.fremd) { width: max(calc(24px * var(--k)), min(44px, calc(34px * var(--k)))); height: max(calc(24px * var(--k)), min(44px, calc(34px * var(--k)))); }
+}

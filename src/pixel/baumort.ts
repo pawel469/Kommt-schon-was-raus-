@@ -1,5 +1,5 @@
 // Der Ort der beiden Bäume: öffnen, malen, leuchten lassen und wieder schließen. Rechnet nichts, das macht regeln.ts
-import { BB, BH, baumbild, baumleben, planVon, saftweg } from './baumbild.ts';
+import { BB, BH, baumbild, baumleben, planVon, saftweg, umland } from './baumbild.ts';
 import type { Baumart } from './baumbild.ts';
 import { laubdichte } from './baumtafel.ts';
 import type { Spiel } from './regeln.ts';
@@ -11,7 +11,7 @@ const e = (id: string): HTMLElement => document.getElementById(id)!;
 /** Hochkant zählt nur, wie weit die Zweige reichen: Himmel an den Seiten darf aus dem Bild ragen */
 const breite = (art: Baumart): number => Math.max(...Object.values(planVon(art)).map((p) => Math.abs(p.x - BB / 2))) + 20;
 export const baumOffen = (): boolean => !!ort.art;
-export function oeffneBaum(art: Baumart): void { ort.art = art; ort.zeigt = ort.gelesen = ''; gemalt = ''; saft = null; blende = 0; e('baum').className = 'auf ' + art; }
+export function oeffneBaum(art: Baumart): void { ort.art = art; (e('baumfern') as HTMLCanvasElement).getContext('2d')!.drawImage(umland(art), 0, 0); ort.zeigt = ort.gelesen = ''; gemalt = ''; saft = null; blende = 0; e('baum').className = 'auf ' + art; }
 export function schliesseBaum(): void { ort.art = null; e('baum').className = ''; }
 /** Ein Lichtstrom läuft vom Fuß des Baums bis zu diesem Zweig, erst dann treibt er aus */
 export function treibe(id: string): void { saft = { id, t: 0 }; }
