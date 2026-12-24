@@ -14,7 +14,7 @@ import { kundenbild, sinnbild } from './szenen.ts';
 import { url } from './bilder.ts';
 import { GEGNER, wesenVon } from './gegner.ts';
 
-const HEIM = { x: 50, y: 92 }, pz = (n: number): string => Math.round(n * 100) + ' %', liste = (l: string[]): string => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
+const HEIM = { x: 50, y: 89 }, pz = (n: number): string => Math.round(n * 100) + ' %', liste = (l: string[]): string => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 const sterne = (s: Spiel, q: Insel): number => q.wuensche.filter((_, i) => s.z.sterne.includes(q.id + ':' + i)).length;
 let gewaehlt = '';
 export const waehleInsel = (id: string): void => { gewaehlt = id; };
@@ -26,7 +26,7 @@ export function reich(s: Spiel): string {
   const z = s.z, w0 = dieInsel(s), w = w0.id === 'fest' ? INSELN[INSELN.length - 1]! : w0, da = z.reich.length, inseln = INSELN.filter((q) => s.angeschlossen(q.id)).length; let linien = '';
   for (const q of INSELN) if (q.id !== 'herz' || s.erreichbar(q)) for (const v of q.id === 'herz' ? ['ring', 'nord', 'moor', 'duenen'] : q.nach.length ? q.nach : ['']) { const a = inselVon(v) ?? HEIM; linien += `<line x1="${a.x}" y1="${a.y}" x2="${q.x}" y2="${q.y}" class="${s.erreichbar(q) ? 'frei' : ''}"/>`; }
   let h = `${z.feld ? feldzug(s) : ''}${festBanner(s)}<h2 class="kopf">Dein Reich: ${inseln} von ${INSELN.length} Inseln</h2><div class="seekarte"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linien}</svg><span class="ort" style="left:${HEIM.x}%;top:${HEIM.y}%"><img src="${url(inselbild('heim', 'da'))}" alt="">Heimat</span>`
-    + INSELN.map((q) => { const offen = s.erreichbar(q), dort = z.insel === q.id; return `<button class="ort${offen ? '' : ' wolke'}${w.id === q.id ? ' an' : ''}${dort ? ' hier' : ''}" data-insel="${q.id}" style="left:${q.x}%;top:${q.y}%"><img src="${url(inselbild(q.id, s.angeschlossen(q.id) ? 'da' : offen ? 'offen' : 'zu'))}" alt="">${offen ? q.name : '???'}</button>`; }).join('') + '</div>';
+    + INSELN.map((q) => { const offen = s.erreichbar(q), dort = z.insel === q.id; return `<button class="ort${offen ? '' : ' wolke'}${w.id === q.id ? ' an' : ''}${dort ? ' hier' : ''}" data-insel="${q.id}" style="left:clamp(38px,${q.x}%,calc(100% - 38px));top:${q.y}%"><img src="${url(inselbild(q.id, s.angeschlossen(q.id) ? 'da' : offen ? 'offen' : 'zu'))}" alt="">${offen ? q.name : '???'}</button>`; }).join('') + '</div>';
   h += karte(s, w);
   const k = (s.z.krone ? KRONE_MAL : 1) * WELT_MAL ** z.weltreich; h += `<p class="klein">Jede Insel im Reich: alles ${pz(REICH_PLUS)} schneller. Jeder erfüllte Wunsch: ein Stern, alles ${pz(STERN_PLUS)} schneller. Bisher ${z.sterne.length} von ${STERNE} Sternen. Zusammen arbeitet alles <b>${kurz((1 + REICH_PLUS) ** da * (1 + STERN_PLUS * z.sterne.length) * k)}-mal</b> so schnell.</p>`;
   return h;
