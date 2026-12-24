@@ -2821,4 +2821,6 @@ export const ES: Record<string, string> = {
   "Ton aus und an": "sonido sí o no",
   "Esc": "Esc",
   "abbrechen, dann Startmenü": "cancelar, luego menú inicial",
+  "Feste und Besuch": "Fiestas y visitas",
+  "Selten: doppelt so lange Pausen": "Pocas: pausas el doble de largas",
 };

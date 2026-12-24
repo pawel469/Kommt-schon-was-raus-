@@ -2821,4 +2821,6 @@ export const EN: Record<string, string> = {
   "Ton aus und an": "sound off and on",
   "Esc": "Esc",
   "abbrechen, dann Startmenü": "cancel, then start menu",
+  "Feste und Besuch": "Feasts and visitors",
+  "Selten: doppelt so lange Pausen": "Rare: breaks twice as long",
 };

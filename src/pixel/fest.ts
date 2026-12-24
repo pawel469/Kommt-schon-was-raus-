@@ -1,5 +1,6 @@
 // Dorffeste: Wächst das Dorf, wird gefeiert, und man wählt eins von drei Geschenken. Sie gelten nur für diesen Lauf, so wird jeder anders.
 // Dazu der Schwung beim Sammeln von Hand und die Volltreffer
+import { gemach } from './optionen.ts';
 import { zufall } from './karte.ts';
 import type { Typ } from './daten.ts';
 import type { Spiel, Stand } from './regeln.ts';
@@ -53,7 +54,7 @@ export function festZeit(s: Spiel): void {
 }
 /** Was man bekommen hat, auch das aus der Wundertüte. null: so ein Geschenk liegt nicht da */
 export function waehleGeschenk(s: Spiel, id: string): Karte[] | null {
-  const f = s.z.fest; if (!f.wahl.includes(id)) return null; const ids = id === 'wunder' ? [id, ...ziehe(s, 2, 50)] : [id]; f.wahl = []; f.n++; f.ab = s.z.zeit + (f.n < 3 ? FEST_PAUSE / 2 : FEST_PAUSE); s.plus1('fest');
+  const f = s.z.fest; if (!f.wahl.includes(id)) return null; const ids = id === 'wunder' ? [id, ...ziehe(s, 2, 50)] : [id]; f.wahl = []; f.n++; f.ab = s.z.zeit + (f.n < 3 ? FEST_PAUSE / 2 : FEST_PAUSE) * gemach(); s.plus1('fest');
   for (const q of ids) { const k = karteVon(q)!; f.hat[q] = (f.hat[q] ?? 0) + 1; if (k.sofort) s.gib(s.lohn(k.sofort)); if (k.schub) s.z.schub.push({ was: 'alles', k: k.schub[0], bis: s.z.zeit + k.schub[1] }); }
   s.z.schub.push({ was: 'alles', k: 1.5, bis: s.z.zeit + 30 }); return ids.map((q) => karteVon(q)!);
 }

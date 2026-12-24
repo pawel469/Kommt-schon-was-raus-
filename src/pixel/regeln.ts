@@ -1,5 +1,5 @@
 // Die Spielregeln ohne Bild und Ton. Zustand ist reines JSON, die Karte entsteht aus der Saat neu.
-import { opt } from './optionen.ts';
+import { gemach, opt } from './optionen.ts';
 import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
 import type { Feldzug } from './festland.ts';
 import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WEHR_PLUS, WESEN_PLUS, ZUG_ZEIT, klingeKraft, neueRivalin, turmKraft, wallKraft, wesenVon } from './gegner.ts';
@@ -266,21 +266,21 @@ export class Spiel {
   }
   /** Fest, Besuch und Begebenheit wollen alle etwas von einem. Nach jedem davon ist erst einmal Ruhe */
   ungestoert(): boolean { const z = this.z; return !z.fall && z.zeit >= (z.hier.stillBis ?? 0); }
-  stoere(): void { this.z.hier.stillBis = this.z.zeit + STILLE; }
+  stoere(): void { this.z.hier.stillBis = this.z.zeit + STILLE * gemach(); }
   private losGast(): void {
     const z = this.z, m = [z.ziel, z.mal, z.land.length, z.forsch.length, z.reich.length, z.gaeste.length, z.unheil ? 1 : 0].join(); if (m !== this.neues) { this.neues = m; this.neuAb = z.zeit; }
     if (z.gast) { const q = gastVon(z.gast.id); if (!q) z.gast = null; else if (q.bitte.a === 'such') { if (this.hausAuf(z.gast.x, z.gast.y)) { const o = this.versteck(); if (o) [z.gast.x, z.gast.y] = o; } } else if (q.bitte.a !== 'gib' && this.gastWeit() >= 1) this.gastGeht(); return; }
     if (z.zeit - this.neuAb < GAST_RUHE || z.zeit < (z.hier.gastAb ?? 0) || !this.ungestoert() || z.haeuser.length < 2 || z.fall || z.unheil || z.feld) return;
     const q = GAESTE.find((g) => !z.gaeste.includes(g.id) && (g.bitte.a !== 'gib' || this.brutto(g.bitte.w) > 0)); if (!q) return; const b = q.bitte, o = b.a === 'such' ? this.versteck() : [0, 0]; if (!o) return;
-    z.gast = { id: q.id, ab: z.zeit, von: this.gastZaehler(b.a), n: b.a === 'such' ? 1 : b.a === 'gib' ? Math.ceil(Math.max(b.n, this.brutto(b.w) * b.sek)) : b.n, x: o[0]!, y: o[1]! }; z.hier.gastAb = z.zeit + GAST_PAUSE; this.stoere(); this.ereignis('gast', { text: q.name });
+    z.gast = { id: q.id, ab: z.zeit, von: this.gastZaehler(b.a), n: b.a === 'such' ? 1 : b.a === 'gib' ? Math.ceil(Math.max(b.n, this.brutto(b.w) * b.sek)) : b.n, x: o[0]!, y: o[1]! }; z.hier.gastAb = z.zeit + GAST_PAUSE * gemach(); this.stoere(); this.ereignis('gast', { text: q.name });
   }
-  private gastGeht(): void { const g = this.z.gast!, q = gastVon(g.id)!; this.gib(this.lohn(30)); this.z.gast = null; this.z.hier.gastAb = this.z.zeit + GAST_PAUSE; this.stoere(); this.z.gaeste.push(q.id); this.ereignis('gastweg', { text: q.name.split(',')[0] + ': „' + q.dank + '“' }); }
+  private gastGeht(): void { const g = this.z.gast!, q = gastVon(g.id)!; this.gib(this.lohn(30)); this.z.gast = null; this.z.hier.gastAb = this.z.zeit + GAST_PAUSE * gemach(); this.stoere(); this.z.gaeste.push(q.id); this.ereignis('gastweg', { text: q.name.split(',')[0] + ': „' + q.dank + '“' }); }
   /** Die Bitte erfüllen: Waren schenken */
   beschenke(): Antwort { const p = this.gastPreis(); if (!p) return 'Gerade wartet niemand'; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.gastGeht(); return null; }
   /** Die Fundsache wurde angeklickt */
   finde(): Antwort { const g = this.z.gast; if (!g || gastVon(g.id)?.bitte.a !== 'such') return 'Hier ist nichts verloren'; this.gastGeht(); return null; }
   private losFall(): void {
-    const z = this.z; if (z.fall && z.zeit > z.fall.bis) z.fall = null; if (z.fall || z.zeit < z.fallAb || !this.ungestoert()) return; z.fallAb = z.zeit + 540 + Math.random() * 360; if (z.haeuser.length < 8 || !this.zahl('markt')) return;
+    const z = this.z; if (z.fall && z.zeit > z.fall.bis) z.fall = null; if (z.fall || z.zeit < z.fallAb || !this.ungestoert()) return; z.fallAb = z.zeit + (540 + Math.random() * 360) * gemach(); if (z.haeuser.length < 8 || !this.zahl('markt')) return;
     const da = FAELLE.filter((f) => (!f.nur || f.nur === z.insel || (!!z.feld && (f.nur !== 'nord' || this.winter()))) && (!f.braucht || this.zahl(f.braucht)) && (!f.a.perlen && !f.b.perlen || this.hafenOffen())); let l = da.filter((f) => !z.faelle.includes(f.id)); if (!l.length) { z.faelle = []; l = da; }
     const f = l.find((q) => q.nur && Math.random() < 0.5) ?? l[(Math.random() * l.length) | 0]!; z.faelle.push(f.id); z.fall = { id: f.id, bis: z.zeit + FALL_DAUER }; this.stoere(); this.ereignis('fall', { text: f.text });
   }
@@ -567,7 +567,7 @@ export class Spiel {
     const z = this.z, e = z.erbe.hirsch ?? 0;
     if (z.hirsch && z.zeit > z.hirsch.bis) z.hirsch = null;
     if (!z.hirsch && z.zeit > z.hirschAb) {
-      z.hirschAb = z.zeit + (300 + Math.random() * 240) * (z.feld ? 0.5 : 1) * 0.8 ** e * hirschRuhe(z);
+      z.hirschAb = z.zeit + (300 + Math.random() * 240) * gemach() * (z.feld ? 0.5 : 1) * 0.8 ** e * hirschRuhe(z);
       const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0);
       if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + (gabeVonFreund(z, 'alwin') ? 44 : 22) }; this.ereignis('hirsch', { x, y }); }
     }

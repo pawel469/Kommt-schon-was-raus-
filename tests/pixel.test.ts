@@ -563,3 +563,7 @@ test('Ziele: drei stehen offen, jede Reihenfolge zählt, und jedes nur einmal', 
   const s = new Spiel(neuerStand(7)); assert.equal(s.offeneZiele().length, 3); const zwei = s.offeneZiele()[1]!, q = ZIELE[zwei]!; assert.equal(s.zielZahl(), 0);
   for (const w of WAREN) s.z.w[w] = 1e6; { const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null); } assert.ok(s.erfuellt(q.wenn) >= 1); for (let i = 0; i < 9; i++) s.schritt(0.25); assert.ok(s.zielZahl() >= 2); assert.ok(!s.offeneZiele().includes(zwei)); const n = s.zielZahl(); const alt = lade(s.speichere())!; assert.equal(alt.zielZahl(), n); assert.deepEqual(alt.offeneZiele(), s.offeneZiele());
 });
+
+test('Option „selten“ verdoppelt die Pausen', () => {
+  const s = new Spiel(neuerStand(1)); s.stoere(); const n = s.z.hier.stillBis! - s.z.zeit; opt.selten = true; try { s.stoere(); assert.equal(s.z.hier.stillBis! - s.z.zeit, 2 * n); } finally { opt.selten = false; }
+});

@@ -2821,4 +2821,6 @@ export const FR: Record<string, string> = {
   "Ton aus und an": "son coupé ou remis",
   "Esc": "Échap",
   "abbrechen, dann Startmenü": "annuler, puis menu principal",
+  "Feste und Besuch": "Fêtes et visites",
+  "Selten: doppelt so lange Pausen": "Rares : pauses deux fois plus longues",
 };
