@@ -1,4 +1,5 @@
 // Das Leben in den Menüs: über jeder Tafel eine kleine Bühne, auf der jemand wohnt, arbeitet und etwas zu sagen hat
+import { sinnzeichen, zeichenFuer } from './sinnzeichen.ts';
 import { sage } from './sprache.ts';
 import { DEF, STAEMME, nacht } from './daten.ts';
 import type { Typ, Ware } from './daten.ts';
@@ -196,5 +197,7 @@ export const reiterbild = (id: Reiter): string => { const k = 'reiter' + id; let
 export const kundenbild = (name: string): string => `<img class="kopf" src="${url(kunde(name))}" alt="">`;
 /** Eine Ware steht für das, was gemeint ist */
 const SINN: Record<string, Parameters<typeof zeichen>[0]> = { klinge: 'eisen', turm: 'staerke', wall: 'stein', segen: 'kristall', vorrat: 'holz', hand: 'leute', bau: 'ziegel', karte: 'land', schlaf: 'kohle', hirsch: 'gold', leute: 'leute', zunft: 'staerke', ruf: 'muenze', bote: 'leute', marsch: 'land', tafel: 'brett', schreiber: 'tuch', glanz: 'schmuck', schiff: 'brett', segel: 'tuch', lotse: 'leute', fracht: 'ziegel', kran: 'stahl', stein: 'grenzstein', buch: 'tuch', trost: 'grenzstein', glut: 'kohle', wissen: 'glas', gabel: 'land', haus: 'brett', preis: 'muenze', stufe: 'eisen', ruhm: 'grenzstein', krone: 'schmuck', korn: 'korn' };
-export const sinnbild = (id: string, ersatz: Parameters<typeof zeichen>[0] = 'grenzstein'): string => `<img class="zeichen" src="${url(zeichen(SINN[id] ?? ersatz))}" alt="">`;
+export const sinnbild = (id: string, ersatz: Parameters<typeof zeichen>[0] = 'grenzstein'): string => { const z = zeichenFuer('erbe', id); return `<img class="zeichen" src="${url(z ? sinnzeichen(z) : zeichen(SINN[id] ?? ersatz))}" alt="">`; };
+/** Zeichen einer Idee oder eines Erfolgs, ersatzweise das übergebene Bild */
+export const eigenbild = (art: 'idee' | 'erfolg', id: string, sonst: () => string): string => { const z = zeichenFuer(art, id); return z ? `<img class="zeichen" src="${url(sinnzeichen(z))}" alt="">` : sonst(); };
 export const ideenbild = (mal?: Partial<Record<Typ, number>>): string => { const t = mal && (Object.keys(mal)[0] as Typ | undefined), w = t && Object.keys(DEF[t].raus ?? {})[0]; return `<img class="zeichen" src="${url(zeichen((w as Ware) ?? 'leute'))}" alt="">`; };

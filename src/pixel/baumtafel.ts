@@ -6,13 +6,12 @@ import type { Baumart } from './baumbild.ts';
 import { GEGNER, WEHR, WEHR_PLUS } from './gegner.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
-import { ideenbild, marthe, sinnbild } from './szenen.ts';
+import { eigenbild, ideenbild, marthe, sinnbild } from './szenen.ts';
 import { bild, dauer, preis } from './teile.ts';
 
 /** So weit ist ein Zweig: fertig gelernt, bezahlbar, noch zu teuer, noch nicht dran, an der Gabel verwehrt oder ganz unbekannt */
 export type Zustand = 'fertig' | 'kann' | 'offen' | 'zu' | 'verwehrt' | 'fremd';
-const IDEE: Record<string, string> = { hand1: 'hand', hand2: 'hand', hand3: 'hand', schreibstube: 'buch', werkbank: 'klinge', bautrupp: 'bau', familien: 'leute', feldmesser: 'karte', ochsen: 'fracht', speere: 'turm', graben: 'wall', krone: 'segen', karren: 'vorrat', strassen: 'karte', linse: 'segen', winterkorn: 'korn', orden: 'glanz' };
-export const ideensinn = (f: Forschung): string => (IDEE[f.id] ? sinnbild(IDEE[f.id]!) : ideenbild(f.mal));
+export const ideensinn = (f: Forschung): string => eigenbild('idee', f.id, () => ideenbild(f.mal));
 
 export function zustand(s: Spiel, art: Baumart, id: string): Zustand {
   if (art === 'wissen') { if (s.z.forsch.includes(id)) return 'fertig'; if (s.verwehrt(id)) return 'verwehrt'; if (!s.forschDa(id)) return 'fremd'; return !s.forschbar(id) ? 'zu' : s.reicht(s.ideenPreis(id)) ? 'kann' : 'offen'; }

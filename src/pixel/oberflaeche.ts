@@ -50,7 +50,7 @@ import { schatzkammer } from './schatztafel.ts';
 import { schatzZahl } from './trophaeen.ts';
 import { rabeakopf } from './wesenbild.ts';
 import { GAESTE, GAST_PLUS, gastVon, richtung } from './gast.ts';
-import { boden, gastbild, gastkopf, marthe, marthekopf, reiterbild, sinnbild } from './szenen.ts';
+import { boden, eigenbild, gastbild, gastkopf, marthe, marthekopf, reiterbild, sinnbild } from './szenen.ts';
 import { ideensinn, baumtext, ideenZahl } from './baumtafel.ts';
 import { baumOffen, ort } from './baumort.ts';
 import { baumtor } from './baumbild.ts';
@@ -282,7 +282,7 @@ function aufgabeTafel(s: Spiel): string {
 }
 function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
-  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${bild(e.bild)}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + wesenbuch(s) + gaestebuch(s);
+  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + wesenbuch(s) + gaestebuch(s);
 }
 const steuerung = `<p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>1 bis 9: Gebäude aus der Liste wählen<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, G: Gabe deines Volkes<br>N oder Doppelklick auf ein Haus: zum nächsten dieser Art<br>Tab: Menü ein- und ausklappen<br>O: Optionen<br>Esc: abbrechen, dann Startmenü<br>M: Ton aus und an<br>L: Preise für neues Land zeigen<br>${STEUERUNG_FINGER}</p>`;
 function menue(s: Spiel): string {
