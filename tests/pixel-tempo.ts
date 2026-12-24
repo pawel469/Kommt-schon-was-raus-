@@ -12,7 +12,7 @@ import { schenkeDorf } from '../src/pixel/zierde.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
-import { versperrt } from '../src/pixel/huerden.ts';
+import { malBurg, versperrt } from '../src/pixel/huerden.ts';
 import { verbot } from '../src/pixel/pruefungen.ts';
 
 const wert = (m: Menge): number => { let s = 0; for (const w in m) s += m[w as Ware]! * WERT[w as Ware]; return s; };
@@ -34,7 +34,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
   for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(s.ideenPreis(f.id))) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();
-  { const p = s.burgPreis(); if (p && s.burgReif() && Object.entries(p).every(([w, n]) => s.z.w[w as Ware] > n * (s.z.haeuser.some((h) => h.st >= s.hoechstStufe()) ? 1 : 1.5))) s.baueBurg(); }
+  { const p = s.burgPreis(); if (p && s.burgReif() && Object.entries(p).every(([w, n]) => s.z.w[w as Ware] > n * (s.z.burg < malBurg(s) || s.z.haeuser.some((h) => h.st >= s.hoechstStufe()) ? 1 : 1.5))) s.baueBurg(); }
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
   if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
@@ -42,7 +42,7 @@ export function zug(s: Spiel, klicks: number): void {
   if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
   if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
   // was braucht das Wahrzeichen am längsten? Auf dem Festland: die nächste Festung oder der König
-  const dran = s.z.feld && !s.z.feld.krieg ? [0, 1, 2, 3, 5, 6, 7, 8].filter((p) => s.angreifbar(p)).sort((a, b) => +s.bestanden(b) - +s.bestanden(a))[0] : undefined, preis = s.z.feld ? (dran !== undefined ? s.kriegPreis(dran) : s.z.feld.frei.length > 8 && !s.z.feld.geruestet ? s.koenigPreis() : null) : s.malPreis(), fehlt = new Set<Ware>(); if (preis) { let w: Ware | null = null, q = 0; for (const [k, n] of Object.entries(preis) as [Ware, number][]) { const z = (n - s.z.w[k]) / Math.max(0.01, s.rate[k]); if (n > s.z.w[k] && z > q) { q = z; w = k; } } if (w) { fehlt.add(w); for (const t of TYPEN) if (s.offen(t) && DEF[t].raus?.[w]) for (const k in DEF[t].rein ?? {}) if (s.rate[k as Ware] < 0 || s.z.w[k as Ware] < 60 * s.rate[k as Ware]) fehlt.add(k as Ware); } }
+  const dran = s.z.feld && !s.z.feld.krieg ? [0, 1, 2, 3, 5, 6, 7, 8].filter((p) => s.angreifbar(p)).sort((a, b) => +s.bestanden(b) - +s.bestanden(a))[0] : undefined, preis = s.z.feld ? (dran !== undefined ? s.kriegPreis(dran) : s.z.feld.frei.length > 8 && !s.z.feld.geruestet ? s.koenigPreis() : null) : s.z.burg < malBurg(s) ? s.burgPreis() : s.malPreis(), fehlt = new Set<Ware>(); if (preis) { let w: Ware | null = null, q = 0; for (const [k, n] of Object.entries(preis) as [Ware, number][]) { const z = (n - s.z.w[k]) / Math.max(0.01, s.rate[k]); if (n > s.z.w[k] && z > q) { q = z; w = k; } } if (w) { fehlt.add(w); for (const t of TYPEN) if (s.offen(t) && DEF[t].raus?.[w]) for (const k in DEF[t].rein ?? {}) if (s.rate[k as Ware] < 0 || s.z.w[k as Ware] < 60 * s.rate[k as Ware]) fehlt.add(k as Ware); } }
   // fehlende Glieder der Kette zuerst
   const knapp = s.arbeiter() + 3 > s.leute(), will: Typ[] = [];
   if ((knapp || !s.zahl('haus')) && s.offen('haus')) will.push('haus');

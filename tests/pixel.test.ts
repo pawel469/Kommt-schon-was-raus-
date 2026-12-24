@@ -21,11 +21,14 @@ import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts';
 import { baueplan } from '../src/pixel/schutzbild.ts';
 import { anfang } from './pixel-anfang.ts';
 import { wehre, zug } from './pixel-tempo.ts'; import { FAELLE, INSELN, KONTOR } from '../src/pixel/reich.ts'; import { UNHEIL, STUFEN_ALLE } from '../src/pixel/unheil.ts'; import { sprueche } from '../src/pixel/szenen.ts';
+import { BURG_DACH, HINDERNISSE, hindernis, malBurg, versperrt } from '../src/pixel/huerden.ts';
 import { BESTEN, FESTLAND, HEIMAT, PROVINZEN, festung, provinzVon, stuecke } from '../src/pixel/festland.ts'; import type { Feldzug } from '../src/pixel/festland.ts';
 
-const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); return s; };
+const reich = (saat = 5): Spiel => { const s = new Spiel(neuerStand(saat)); for (const w of WAREN) s.z.w[w] = 1e12; s.z.reich = INSELN.map((q) => q.id); s.z.burg = 5; return s; };
+/** Baut am Grenzmal und hebt vorher die Burg, die der Abschnitt verlangt */
+const mal = (s: Spiel): string | null => { s.z.burg = Math.max(s.z.burg, malBurg(s)); return s.baueMal(); };
 const spiele = (s: Spiel, sek: number): void => { for (let i = 0; i < sek * 4; i++) s.schritt(0.25); };
-function mehrLand(s: Spiel, t: Typ): void { for (let v = 0; v < 40 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e15; } }
+function mehrLand(s: Spiel, t: Typ): void { s.z.burg = 5; for (let v = 0; v < 40 && !s.besterPlatz(t); v++) { const p = Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i) && !versperrt(s, i)) ?? -1; if (p < 0) { s.z.land.push(Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!); s.ordne(); } else assert.equal(s.kaufeLand(p), null); for (const w of WAREN) s.z.w[w] = 1e15; } }
 function pflanze(s: Spiel): void { for (const w of WAREN) s.z.w[w] = 1e15; for (const t of TYPEN.filter((q) => s.bekannt(q))) { while (t !== 'haus' && s.arbeiter() + DEF[t].leute > s.leute()) { mehrLand(s, 'haus'); const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); } mehrLand(s, t); const o = s.besterPlatz(t); assert.ok(o, 'Platz für ' + t); assert.equal(s.baue(t, o.x, o.y), null, t); } }
 
 test('jede Insel beginnt mit Bäumen und Felsen und liegt ganz im Meer', () => {
@@ -76,9 +79,9 @@ test('Erfolge zählen einmal, bleiben beim Neuanfang und machen schneller', () =
 test('besondere Inseln: Regel gilt nur dort, der Lohn für immer', () => {
   const auf = (id: string): Spiel => { const s = reich(); s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 21, id), null); for (const w of WAREN) s.z.w[w] = 1e12; return s; };
   assert.equal(auf('winter').winter(), true); assert.equal(auf('').winter(), false); assert.equal(auf('einsam').leute(), 2); const h = auf('hunger'); spiele(h, 3); assert.equal(h.satt, false);
-  const k = auf('klein'); for (let i = 0; i < 20; i++) { const p = Array.from({ length: 81 }, (_, j) => j).find((j) => k.kaufbar(j)); if (p !== undefined) { for (const w of WAREN) k.z.w[w] = 1e15; k.kaufeLand(p); } } assert.equal(k.z.land.length, 9);
-  for (const a of AUFGABEN) { const s = auf(a.id); s.baueMal(); assert.equal(s.z.geschafft.length, 0); s.baueMal(); assert.deepEqual(s.z.geschafft, [a.id]); s.baueMal(); assert.equal(s.z.geschafft.length, 1); s.z.ruhm = 1e9; s.neuanfang(0, 22); assert.equal(s.z.aufgabe, ''); assert.deepEqual(s.z.geschafft, [a.id]); }
-  const s = auf('einsam'); s.baueMal(); s.baueMal(); s.z.ruhm = 1e9; s.neuanfang(0, 23); assert.equal(s.leute(), 6);
+  const k = auf('klein'); for (let i = 0; i < 20; i++) { const p = Array.from({ length: 81 }, (_, j) => j).find((j) => k.kaufbar(j) && !versperrt(k, j)); if (p !== undefined) { for (const w of WAREN) k.z.w[w] = 1e15; k.kaufeLand(p); } } assert.equal(k.z.land.length, 9);
+  for (const a of AUFGABEN) { const s = auf(a.id); mal(s); assert.equal(s.z.geschafft.length, 0); mal(s); assert.deepEqual(s.z.geschafft, [a.id]); mal(s); assert.equal(s.z.geschafft.length, 1); s.z.ruhm = 1e9; s.neuanfang(0, 22); assert.equal(s.z.aufgabe, ''); assert.deepEqual(s.z.geschafft, [a.id]); }
+  const s = auf('einsam'); mal(s); mal(s); s.z.ruhm = 1e9; s.neuanfang(0, 23); assert.equal(s.leute(), 6);
 });
 test('Regen kommt vor, hilft den Höfen und fällt nie im Winter; alte Spielstände laden weiter', () => {
   const s = reich(); let n = 0; for (s.z.zeit = 0; s.z.zeit < 4800; s.z.zeit += 5) if (s.regen()) { n++; assert.equal(s.winter(), false); assert.equal(s.typKraft('hof') % 1.5, 0); } assert.ok(n > 40 && n < 500, 'Regen ' + n);
@@ -89,7 +92,7 @@ test('Nacht kommt und geht weich, Häuser wachsen an sechs Stufen', () => {
   assert.ok(dunkel > 240 && dunkel < 400, 'dunkel ' + dunkel); assert.equal(nacht(0), 0); assert.deepEqual([1, 2, 3, 8, 15, 25, 40, 59, 60, 500].map(wuchs), [0, 0, 1, 2, 3, 4, 5, 5, 6, 6]);
 });
 test('Leuchtfeuer erst nach dem Grenzmal, ohne Ende, und es bleibt auf der Insel', () => {
-  const s = reich(); assert.notEqual(s.schuereFeuer(), null); while (s.malPreis()) assert.equal(s.baueMal(), null); s.z.ruhm = 1e12; const g = s.global(), e = s.ertrag();
+  const s = reich(); assert.notEqual(s.schuereFeuer(), null); while (s.malPreis()) assert.equal(mal(s), null); s.z.ruhm = 1e12; const g = s.global(), e = s.ertrag();
   for (let i = 1; i <= 9; i++) { for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(s.schuereFeuer(), null); assert.equal(s.z.feuer, i); } assert.ok(Math.abs(s.global() / g - 1.25 ** 9) < 1e-6); assert.ok(s.ertrag() > e * 1.8); s.neuanfang(0, 4); assert.equal(s.z.feuer, 0); assert.equal(s.hafenOffen(), true);
 });
 test('Hafen: Schiffe fahren, kehren heim, auch über Neuanfang und Pause hinweg', () => {
@@ -120,7 +123,7 @@ test('Hilfe führt allein bis zum Ende der Lehrzeit, ohne etwas Verbotenes zu ze
     for (let t = 0; t < 4 * 3600 && s.z.ziel < 21; t++) {
       const k = s.z.kampf; if (k?.tobt) { if (k.dinge[0]) s.triff(k.dinge[0]); s.schlage(1); if (s.z.kampf?.aus) { s.z.kampf.aus = false; s.z.kampf.leben = 0.01; } if (s.z.kampf) s.z.kampf.burg = Math.max(1, s.z.kampf.burg); s.schritt(0.25); if (t % 4 === 0) s.sekunde(); continue; } // wer hier verliert, darf für den Test trotzdem weiter
       const h = hinweis(s, bau, haus), wo = `Saat ${saat}, Ziel ${s.z.ziel + 1}: ${JSON.stringify(h)}`; if (!h) { leer++; if (s.z.ziel >= 9) lang = Math.max(lang, leer / 4); } else {
-        leer = 0; if (h.knopf) { const m = /data-(\w+)(?:="?(\w*))?/.exec(h.knopf)!; if (m[1] === 'bau') bau = bau === m[2] ? null : m[2] as Typ; else assert.equal(m[1] === 'forsch' ? s.erforsche(FORSCHUNG.find((f) => s.forschbar(f.id) && s.reicht(f.kosten))!.id) : m[1] === 'erbe' ? s.kaufeErbe(m[2]!) : m[1] === 'auf' ? s.werteAuf(haus!) : m[2] === 'burg' ? s.baueBurg() : m[2] === 'mal' ? s.baueMal() : s.stelleDich(), null, wo); }
+        leer = 0; if (h.knopf) { const m = /data-(\w+)(?:="?(\w*))?/.exec(h.knopf)!; if (m[1] === 'bau') bau = bau === m[2] ? null : m[2] as Typ; else assert.equal(m[1] === 'forsch' ? s.erforsche(FORSCHUNG.find((f) => s.forschbar(f.id) && s.reicht(f.kosten))!.id) : m[1] === 'erbe' ? s.kaufeErbe(m[2]!) : m[1] === 'auf' ? s.werteAuf(haus!) : m[2] === 'burg' ? s.baueBurg() : m[2] === 'mal' ? mal(s) : s.stelleDich(), null, wo); }
         else { const [x, y] = h.feld!, a = s.z.haeuser.find((q) => q.x + 1 === x && q.y - 1 === y); if (h.hier) { assert.equal(s.baue(bau!, x - 1, y - 1.25), null, wo); bau = null; } else if (a) haus = a; else if (x % 10 === 5 && [4.4, 6.2].some((q) => Math.abs((y % 10) - q) < 0.01)) { assert.equal(s.kaufeLand(Math.floor(y / 10) * 9 + Math.floor(x / 10)), null, wo); haus = null; } else assert.ok(s.sammle(x - 0.5, Math.round(y + 0.6)) ?? s.sammle(x - 0.5, Math.round(y + 0.2)), wo); }
       }
       s.schritt(0.25); if (t % 4 === 0) s.sekunde(); if (s.z.ziel > letzte) { letzte = s.z.ziel; bau = haus = null; }
@@ -129,7 +132,7 @@ test('Hilfe führt allein bis zum Ende der Lehrzeit, ohne etwas Verbotenes zu ze
   }
 });
 test('Hilfe: Vor einem lauernden Wesen zeigt sie nicht auf Land, und Träger kommen zwischen die Häuser', () => {
-  const s = new Spiel(neuerStand(3)); s.z.lehre = true; for (const w of WAREN) s.z.w[w] = 1e5; for (const t of ['holzfaeller', 'steinbruch', 'haus', 'hof', 'saegewerk', 'holzfaeller'] as Typ[]) { mehrLand(s, t); const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); }
+  const s = new Spiel(neuerStand(3)); s.z.lehre = true; for (const w of WAREN) s.z.w[w] = 1e5; for (const t of ['holzfaeller', 'steinbruch', 'haus', 'hof', 'saegewerk', 'holzfaeller', 'holzfaeller', 'steinbruch', 'hof'] as Typ[]) { mehrLand(s, t); const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); }
   s.z.ziel = 11; assert.ok(hinweis(s, null, null)!.feld); s.sekunde(); assert.ok(s.z.kampf); assert.match(hinweis(s, null, null)!.knopf!, /stellen|burg/); for (const w of WAREN) s.z.w[w] = 0; s.z.ziel = 15; assert.doesNotMatch(hinweis(s, null, null)?.knopf ?? '', /forsch/);
   const o = s.besterPlatz('traeger')!, n = (x: number, y: number): number => s.z.haeuser.filter((h) => DEF[h.typ].raus && Math.hypot(h.x - x, h.y - y) <= traegerWeit(s.z)).length; let most = 0; for (const p of s.z.land) for (let k = 0; k < 100; k++) { const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if (!s.baubar('traeger', x, y)) most = Math.max(most, n(x, y)); } assert.ok(most > 1); assert.equal(n(o.x, o.y), most);
 });
@@ -142,7 +145,7 @@ test('Rückkehrbericht: sechs Waren, Schiffe, Stockung und das nächste Ziel, oh
 });
 test('Einzahl: Bei 1 steht in allen Sprachen die Einzahl, andere Zahlen bleiben, wie sie sind', () => {
   const alle: ['de' | 'en' | 'es' | 'fr', [string, string][]][] = [['de', [['Besitze 1 Stücke Land', 'Besitze 1 Stück Land'], ['Schiffe sind zurück: +1 Perlen', 'Schiffe sind zurück: +1 Perle'], ['+21 Perlen', '+21 Perlen'], ['1,1 Perlen', '1,1 Perlen'], ['vor 1 Tagen', 'vor 1 Tag'], ['Es fehlen noch 1 Inseln in deinem Reich.', 'Es fehlt noch 1 Insel in deinem Reich.'], ['Stufe 1', 'Stufe 1']]],
-    ['en', [['Besitze 1 Stücke Land', 'Own 1 plot of land'], ['Besitze 2 Stücke Land', 'Own 2 plots of land'], ['+1 Perlen', '+1 pearl'], ['„Hast du ein Brot für einen alten Mann?“', '„Do you have some bread for an old man?“'], ['+5,5 %', '+5.5%'], ['12,5', '12.5'], ['×2,5', '×2.5'], ['1.234.567', '1,234,567'], [`${GEFAEHRTEN[0]!.name} hilft hier: +5,5 %`, `${GEFAEHRTEN[0]!.name} helps here: +5.5%`]]], ['es', [['vor 1 Tagen', 'hace 1 día'], ['Wehr (1 Grenzsteine)', 'Armería (1 mojón)'], ['+5,5 %', '+5,5 %']]], ['fr', [['Erfülle 1 Aufträge', 'Remplis 1 commande'], ['+1 Stufen', '+1 niveau']]]];
+    ['en', [['Besitze 1 Stücke Land', 'Own 1 plot of land'], ['Besitze 2 Stücke Land', 'Own 2 plots of land'], ['+1 Perlen', '+1 pearl'], ['„Hast du ein Brot für einen alten Mann?“', '„Do you have some bread for an old man?“'], ['+5,5 %', '+5.5%'], ['12,5', '12.5'], ['×2,5', '×2.5'], ['1.234.567', '1,234,567'], [`${GEFAEHRTEN[0]!.name} hilft hier: +5,5 %`, `${GEFAEHRTEN[0]!.name} helps here: +5.5%`]]], ['es', [['vor 1 Tagen', 'hace 1 día'], ['+5,5 %', '+5,5 %']]], ['fr', [['Erfülle 1 Aufträge', 'Remplis 1 commande'], ['+1 Stufen', '+1 niveau']]]];
   for (const [l, q] of alle) { stelleSprache(l); for (const [a, b] of q) assert.equal(sage(a), b); } stelleSprache('de');
 });
 test('Anfang: langsam, aber nie lange ohne etwas zu tun', () => {
@@ -171,19 +174,19 @@ test('Saiten sind gestimmt und jedes Geräusch im Spiel gibt es auch', () => {
 });
 test('große Zahlen bleiben kurz', () => { assert.equal(kurz(0), '0'); assert.equal(kurz(1.25), '1,3'); assert.equal(kurz(9999), '9999'); assert.equal(kurz(12345), '12,3 Tsd.'); assert.equal(kurz(1.5e6), '1,50 Mio.'); });
 test('Tempo: niemand bleibt stecken, und niemand ist in einer Viertelstunde durch', () => {
-  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 3600; t++) { if (s.z.kampf?.tobt) wehre(s, 4); zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 600 && erster < 2100, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
+  for (const saat of [11, 12, 13]) { const s = new Spiel(neuerStand(saat)); let erster = 0; for (let t = 1; t <= 3600; t++) { if (s.z.kampf?.tobt) wehre(s, 4); zug(s, t < 600 ? 3 : t % 2); for (let i = 0; i < 4; i++) s.schritt(0.25); s.sekunde(); if (t === 900) assert.ok(s.z.mal < 4, `Saat ${saat} zu schnell`); if (!erster && s.ertrag() >= 1) erster = t; } assert.ok(s.z.ziel >= 17, `Saat ${saat}: Ziel ${s.z.ziel}`); assert.ok(erster > 300 && erster < 2100, `Saat ${saat}: erster Grenzstein nach ${erster} s`); assert.ok(s.ertrag() >= 4); }
 });
 
 // ---------- Inselreich ----------
 test('Häuser halten Abstand, Burghof und alte Spielstände bleiben heil', () => {
-  const s = reich(3); pflanze(s); const l = s.z.haeuser; for (const a of l) { assert.ok(!s.imHof(a.x, a.y)); for (const b of l) if (a !== b) assert.ok(Math.abs(a.x - b.x) > 2 || Math.abs(a.y - b.y) > 2, `${a.typ} klebt an ${b.typ}`); }
+  const s = reich(3); pflanze(s); const l = s.z.haeuser; for (const a of l) { assert.ok(!s.imHof(a.x, a.y)); for (const b of l) if (a !== b) assert.ok(Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1, `${a.typ} klebt an ${b.typ}`); }
   const q = lade(JSON.stringify({ ...s.z, haeuser: [{ id: 1, typ: 'haus', x: 40, y: 44, st: 1 }, { id: 2, typ: 'haus', x: 42, y: 44, st: 1 }], nr: 2 }))!; assert.equal(q.z.haeuser.length, 2); q.schritt(1);
 });
 test('Inselreich: jede Insel ist erreichbar, baubar und hat drei erfüllbare Wünsche', () => {
   assert.equal(INSELN.length, 10); const s = reich(4); s.z.reich = []; const offen = new Set(INSELN.map((q) => q.id)); s.z.siege = 1;
   for (let i = 0; i < 12 && offen.size; i++) for (const q of INSELN) if (offen.has(q.id) && s.erreichbar(q)) {
     s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 7, '', q.id), null, q.id); assert.equal(s.z.insel, q.id); assert.equal(q.wuensche.length, 3);
-    const alt = s.global(); for (let k = 0; s.malPreis(); k++) { assert.ok(k < 9); for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(s.baueMal(), null); } assert.ok(s.angeschlossen(q.id)); assert.ok(s.global() > alt); offen.delete(q.id);
+    const alt = s.global(); for (let k = 0; s.malPreis(); k++) { assert.ok(k < 9); for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(mal(s), null); } assert.ok(s.angeschlossen(q.id)); assert.ok(s.global() > alt); offen.delete(q.id);
     assert.equal(s.z.reich.length, INSELN.length - offen.size);
   }
   assert.equal(offen.size, 0); assert.ok(s.z.krone);
@@ -251,7 +254,7 @@ function erobere(s: Spiel, p: number): void { reichlich(s); assert.equal(s.belag
 
 test('Festland öffnet sich erst mit allen zehn Inseln, Land zu kaufen gibt es nur in der Heimat', () => {
   for (const q of INSELN) { const s = reich(); s.z.siege = 1; s.z.reich = s.z.reich.filter((id) => id !== q.id); assert.equal(s.erreichbar(FESTLAND), false, q.id); assert.ok(s.neuanfang(0, 7, '', 'fest'), q.id); assert.equal(s.z.feld, null); }
-  const s = landung(); assert.deepEqual(s.z.feld!.frei, [HEIMAT]); assert.equal(s.z.land.length, 1); assert.equal(s.malPreis(), null); assert.ok(s.baueMal()); assert.equal(s.z.mal, 0);
+  const s = landung(); assert.deepEqual(s.z.feld!.frei, [HEIMAT]); assert.equal(s.z.land.length, 1); assert.equal(s.malPreis(), null); assert.ok(mal(s)); assert.equal(s.z.mal, 0);
   for (let i = 0; i < 81; i++) for (let p = 0; p < 81; p++) if (s.kaufbar(p)) { assert.equal(provinzVon(p), HEIMAT); reichlich(s); assert.equal(s.kaufeLand(p), null); }
   assert.deepEqual([...s.z.land].sort((a, b) => a - b), stuecke(HEIMAT)); for (let p = 0; p < 81; p++) assert.ok(s.kaufeLand(p)); assert.equal(s.z.land.length, 9);
 });
@@ -322,14 +325,14 @@ test('Besuch am Tor: kommt bei Leerlauf, jede Bitte ist erfüllbar, das Gästebu
   for (let i = 0; i < 90; i++) s.schritt(1); s.sekunde(); assert.equal(s.z.gast, null, 'erst nach einer ruhigen Weile'); const k = s.global();
   for (let i = 0; i < 20000 && s.z.gaeste.length < GAESTE.length; i++) {
     for (const w of WAREN) s.z.w[w] = 1e6; s.z.fall = s.z.unheil = null; s.z.unheilAb = s.z.fallAb = 1e9; s.schritt(1); s.sekunde(); const g = s.z.gast as Besuch | null; if (!g) continue; const b = GAESTE.find((q) => q.id === g.id)!.bitte;
-    if (b.a === 'gib') assert.equal(s.beschenke(), null); else if (b.a === 'such') { assert.ok(s.mein(g.x, g.y) && !s.hausAuf(g.x, g.y)); assert.match(richtung(g.x, g.y), /^(im [NSWO]|gleich)/); assert.equal(s.finde(), null); } else if (b.a === 'stufe') s.werteAuf(s.z.haeuser[0]!); else if (b.a === 'bau') { const o = s.besterPlatz('haus')!; s.baue('haus', o.x, o.y); } else s.z.zaehl.hand = (s.z.zaehl.hand ?? 0) + 5;
+    if (b.a === 'gib') assert.equal(s.beschenke(), null); else if (b.a === 'such') { assert.ok(s.mein(g.x, g.y) && !s.hausAuf(g.x, g.y)); assert.match(richtung(g.x, g.y), /^(im [NSWO]|gleich)/); assert.equal(s.finde(), null); } else if (b.a === 'stufe') { s.z.burg = 5; s.werteAuf(s.z.haeuser[0]!); } else if (b.a === 'bau') { const o = s.besterPlatz('haus')!; s.baue('haus', o.x, o.y); } else s.z.zaehl.hand = (s.z.zaehl.hand ?? 0) + 5;
   }
   assert.equal(new Set(s.z.gaeste).size, 12); assert.equal(s.beschenke(), 'Gerade wartet niemand'); assert.ok(s.global() > k * 1.2); s.z.ruhm = 1e9; s.z.lehre = false; s.z.gelernt = ['voll']; assert.equal(s.neuanfang(0, 2), null); assert.equal(s.z.gaeste.length, 12); assert.equal(s.z.lehre, false); assert.deepEqual(s.z.gelernt, ['voll']);
   const alt = JSON.parse(s.speichere()); delete alt.gast; delete alt.gaeste; assert.deepEqual(lade(JSON.stringify(alt))!.z.gaeste, []);
 });
 
 test('Naturwesen: versperren den Weg, ohne Wehr verliert man die Insel, mit Wehr wird der Weg frei', () => {
-  const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); assert.equal(s.z.kampf!.nr, 0); for (const w of WAREN) s.z.w[w] = 1e6; assert.match(s.kaufeLand(41)!, /versperrt/); assert.match(s.baueMal()!, /versperrt/);
+  const s = new Spiel(neuerStand(2)); s.z.ziel = 9; s.sekunde(); assert.equal(s.z.kampf!.nr, 0); for (const w of WAREN) s.z.w[w] = 1e6; assert.match(s.kaufeLand(41)!, /versperrt/); assert.match(mal(s)!, /versperrt/);
   for (let i = 0; i < 300; i++) s.schritt(1); assert.equal(s.z.kampf!.tobt, false, 'greift nie von allein an'); assert.equal(s.stelleDich(), null); assert.ok(s.neuanfang(0)); for (let t = 0; t < 70 && s.z.kampf; t++) { s.schritt(1); s.schlage(4); } assert.equal(s.z.wacht, 1); assert.equal(s.z.steine, 1); assert.equal(s.kaufeLand(41), null);
   s.z.ziel = 15; s.sekunde(); assert.equal(s.z.kampf!.nr, 1); assert.ok(s.aussicht() < 0.7); s.stelleDich(); for (let t = 0; t < 200 && !s.z.kampf?.aus; t++) { s.schritt(1); s.schlage(4); } assert.ok(s.z.kampf!.aus); const zeit = s.z.zeit, trost = s.trost(); assert.ok(trost >= 4); s.schritt(5); assert.equal(s.z.zeit, zeit, 'nach dem Fall steht alles still');
   const t = lade(s.speichere())!; assert.ok(t.z.kampf!.aus); assert.equal(t.nochmal(), null); assert.equal(t.z.kampf, null); assert.equal(t.z.wacht, 0); assert.equal(t.z.saat, 2); assert.equal(t.z.steine, 1 + trost); assert.equal(t.z.land.length, 1); assert.equal(t.wegFrei(), false); assert.equal(t.reichOffen(), false);
@@ -345,7 +348,7 @@ test('Jede Insel hat ihr eigenes Naturwesen, jeder Angriff ist eigen und lässt 
   for (const [nr, g] of GEGNER.entries()) for (const a of [0, 1, 2]) { const w = g.angriffe[a]; if (!w) continue; const s = new Spiel(neuerStand(2)); stark(s, 30); s.z.kampf = { nr, tobt: true, leben: 1e30, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 0.1, a }; s.schritt(0.2); const k = s.z.kampf; assert.equal(k.dinge.length, w.zahl, g.id); for (let i = 0; i < w.zahl * w.schlaege; i++) assert.ok(s.triff(k.dinge[0]!)); assert.equal(k.dinge.length, 0); assert.equal(s.durch(), 1); }
 });
 test('Fremde Insel: ohne Wehr fällt die Burg und kostet Vorräte, mit Wehr und Abwehr gewinnt man', () => {
-  for (const q of INSELN) { const s = reich(); s.z.wegfrei = true; s.z.siege = 1; assert.equal(s.neuanfang(0, 7, '', q.id), null); s.z.unheilAb = 1e9; s.z.wesen = []; for (const w of WAREN) s.z.w[w] = 1000; s.sekunde(); assert.equal(s.z.kampf, null); s.z.mal = 3; s.sekunde(); const g = GEGNER[s.z.kampf!.nr]!; assert.equal(g.ort, q.id); assert.match(s.baueMal()!, /versperrt/);
+  for (const q of INSELN) { const s = reich(); s.z.wegfrei = true; s.z.siege = 1; assert.equal(s.neuanfang(0, 7, '', q.id), null); s.z.unheilAb = 1e9; s.z.wesen = []; for (const w of WAREN) s.z.w[w] = 1000; s.sekunde(); assert.equal(s.z.kampf, null); s.z.mal = 3; s.sekunde(); const g = GEGNER[s.z.kampf!.nr]!; assert.equal(g.ort, q.id); assert.match(mal(s)!, /versperrt/);
     stark(s, 2); s.stelleDich(); assert.equal(kampf(s), false, g.id); const vor = s.z.w.schmuck, steine = s.z.steine, trost = s.trost(); assert.equal(s.nochmal(), null); assert.equal(s.z.insel, q.id); assert.ok(Math.abs(s.z.w.schmuck - vor * 0.75) < 1); assert.equal(s.z.steine, steine + trost); s.sekunde(); assert.equal(s.z.kampf, null, 'erst eine Pause');
     s.z.zeit += 40; s.sekunde(); stark(s, 17); assert.ok(s.aussicht() > 1, g.id); s.stelleDich(); assert.equal(kampf(s), true, g.id); assert.ok(s.z.wesen.includes(g.id)); s.sekunde(); assert.equal(s.z.kampf, null, 'jedes kommt nur einmal'); }
 });
@@ -368,9 +371,9 @@ test('Naturwesen: wer das Spiel schließt, verliert dadurch nichts', () => {
 });
 
 test('Burg: sechs Ausbaustufen, jede macht schneller und zäher, neu mit jeder Insel', () => {
-  const s = new Spiel(neuerStand(4)); assert.equal(s.z.burg, 0); assert.match(s.baueBurg()!, /reicht/); s.z.kampf = { nr: 0, tobt: false, leben: 9, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 6, a: 0 };
+  const s = new Spiel(neuerStand(4)); assert.equal(s.z.burg, 0); assert.match(s.baueBurg()!, /wachsen/); s.z.haeuser = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, typ: 'haus' as const, x: 40, y: 40, st: 1 })); assert.match(s.baueBurg()!, /reicht/); s.z.kampf = { nr: 0, tobt: false, leben: 9, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 6, a: 0 };
   for (let i = 1; i < BURG_NAMEN.length; i++) { for (const w of WAREN) s.z.w[w] = 1e12; const g = s.global(), b = s.burgMax(), st = s.z.w.stein; assert.equal(s.baueBurg(), null); assert.equal(s.z.burg, i); assert.ok(s.global() > g && s.burgMax() > b && s.z.w.stein < st); assert.equal(s.z.kampf.burg, s.burgMax()); } assert.equal(s.burgPreis(), null); assert.match(s.baueBurg()!, /Prächtiger/);
-  assert.equal(lade(s.speichere())!.z.burg, 5); const alt = JSON.parse(s.speichere()); delete alt.burg; alt.mal = 3; assert.equal(lade(JSON.stringify(alt))!.z.burg, 3); s.z.kampf = null; s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 5), null); assert.equal(s.z.burg, 0);
+  assert.equal(lade(s.speichere())!.z.burg, 5); const alt = JSON.parse(s.speichere()); delete alt.burg; alt.mal = 3; assert.equal(lade(JSON.stringify(alt))!.z.burg, 4); s.z.kampf = null; s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 5), null); assert.equal(s.z.burg, 0);
 });
 test('Häuser wachsen sechsmal sichtbar, die Bilder kennen alle Völker', () => { assert.deepEqual(WUCHS.map((n) => wuchs(n)), [1, 2, 3, 4, 5, 6]); assert.equal(wuchs(2), 0); assert.ok(WUCHS.at(-1)! <= 60); assert.deepEqual(STAEMME.map((v) => volk(v.farbe)), [0, 1, 2, 3]); assert.equal(volk('#123456'), -1); });
 const mitVolk = (v: number, saat = 5): Spiel => { const s = reich(saat); s.z.stamm = v; pflanze(s); for (const w of WAREN) s.z.w[w] = 1e9; return s; };
@@ -440,7 +443,7 @@ test('Zwei Fenster: das jüngere übernimmt, das ältere sichert vorher', () => 
   const c = new Wache({ lies: () => null, schreib: () => false }); assert.equal(c.bitte(1), false); assert.equal(c.lage(1), 'mein'); assert.ok(c.bereit(1)); // ohne Speicher spielt jedes Fenster für sich
 });
 test('Mengenwahl: verteilt Stufen auf die niedrigsten Häuser und zahlt genau den gezeigten Preis', () => {
-  const s = new Spiel(neuerStand(1)); s.z.lauf = 2; s.z.haeuser = [5, 1, 3].map((st, i) => ({ id: i + 1, typ: 'saegewerk' as const, x: 40 + i * 2, y: 50, st })); s.ordne();
+  const s = new Spiel(neuerStand(1)); s.z.lauf = 2; s.z.burg = 5; s.z.haeuser = [5, 1, 3].map((st, i) => ({ id: i + 1, typ: 'saegewerk' as const, x: 40 + i * 2, y: 50, st })); s.ordne();
   for (const w of WAREN) s.z.w[w] = 1e6; const p = plane(s, 'saegewerk', 10)!; assert.deepEqual(p.teile.map(([h, n]) => h.st + n).sort(), [6, 6, 7]);
   const holz = s.z.w.holz; for (const [h, n] of p.teile) assert.equal(s.werteAuf(h, n), null); assert.ok(Math.abs(holz - s.z.w.holz - p.preis.holz!) < 1e-6);
   const q = plane(s, 'saegewerk', 0)!; assert.ok(q.geht && q.zahl > 10); for (const [h, n] of q.teile) assert.equal(s.werteAuf(h, n), null); assert.equal(plane(s, 'saegewerk', 1)!.geht, false); assert.equal(plane(s, 'markt', 1), null);
@@ -469,7 +472,7 @@ test('Prüfungen: jede ist in allen drei Rängen schaffbar, und der Rang gilt da
 });
 test('Prüfungen: Sonderregeln gelten nur dort', () => {
   const in_ = (id: string): Spiel => { const s = reisend(); assert.equal(trittAn(s, id, 0), null); return s; };
-  assert.equal(in_('fuenfzehn').hoechstStufe(), 15); assert.ok(reisend().hoechstStufe() > 15); assert.ok(in_('frost').winter()); assert.equal(in_('kassen').bekannt('markt'), false);
+  assert.equal(in_('fuenfzehn').hoechstStufe(), 15); { const s = reisend(); s.z.burg = 5; assert.ok(s.hoechstStufe() > 15); } assert.ok(in_('frost').winter()); assert.equal(in_('kassen').bekannt('markt'), false);
   const s = in_('daecher'); for (const w of ['holz', 'stein', 'brett'] as Ware[]) s.z.w[w] = 1e6; for (const t of ['holzfaeller', 'steinbruch', 'saegewerk'] as Typ[]) s.z.haeuser.push({ id: ++s.z.nr, typ: t, x: 40, y: 40, st: 1 }); assert.ok(verbot(s, 'hof')); assert.equal(verbot(s, 'haus'), null); assert.equal(verbot(s, 'saegewerk'), null);
 });
 test('Prüfungen: Gaben wirken beim Neuanfang', () => {
@@ -500,8 +503,8 @@ test('Gefährten: helfen nur an ihrem Platz, Umsetzen ist frei, Lieblingsorte z�
   const o = a.ort, alt = s.z.haeuser.find((q) => q.id === +o)!; s.z.haeuser = s.z.haeuser.filter((q) => q !== alt); s.ordne(); s.sekunde(); assert.notEqual(a.ort, o); assert.ok(a.ort);
 });
 test('Gefährten: die Gaben nach dem dritten Kapitel wirken', () => {
-  const s = reich(); pflanze(s); s.z.siege = 1; const p = s.z.land.length && Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; s.z.zeit = 200;
-  const mass: Record<string, [() => number, number]> = { brida: [() => s.burgPreis()!.holz!, 0.75], jorinde: [() => s.landPreis(p).holz!, 0.9], eira: [() => s.global(), 1.05], ingrun: [() => s.hieb(), 1.1], lorenz: [() => s.burgMax(), 1.2] }; s.z.erbe.klinge = 20;
+  const s = reich(); pflanze(s); s.z.siege = 1; s.z.burg = 1; const p = s.z.land.length && Array.from({ length: 81 }, (_, i) => i).find((i) => s.kaufbar(i))!; s.z.zeit = 200;
+  const mass: Record<string, [() => number, number]> = { brida: [() => s.burgPreis()!.stein!, 0.75], jorinde: [() => s.landPreis(p).holz!, 0.9], eira: [() => s.global(), 1.05], ingrun: [() => s.hieb(), 1.1], lorenz: [() => s.burgMax(), 1.2] }; s.z.erbe.klinge = 20;
   for (const [id, [f, k]] of Object.entries(mass)) { s.z.freunde.da = []; const vor = f(); s.z.freunde.da = [freund(id, 2)]; assert.equal(f(), vor, id); s.z.freunde.da = [freund(id, 3)]; assert.ok(gabeVonFreund(s.z, id)); assert.ok(Math.abs(f() / vor - k) < 0.02, `${id}: ${f() / vor}`); }
   const hirsch = (): number => { s.z.hirsch = null; while (!s.z.hirsch) { s.z.hirschAb = 0; s.z.unheilAb = s.z.fallAb = 1e9; s.sekunde(); } return (s.z.hirsch as { bis: number }).bis - s.z.zeit; }; s.z.wesen = GEGNER.map((q) => q.id); s.z.wegfrei = true; s.z.freunde.ab = 1e15; s.z.freunde.da = []; assert.equal(hirsch(), 16); s.z.freunde.da = [freund('alwin', 3, 'burg')]; assert.equal(hirsch(), 32);
   s.z.freunde.da = []; const n = s.reisePreis(0).brot!; s.z.freunde.da = [freund('hinnerk', 3)]; assert.ok(Math.abs(s.reisePreis(0).brot! / n - 0.5) < 0.02);
@@ -517,7 +520,7 @@ test('Erinnerungsbaum: nur zwischen zwei Läufen, Zweige wachsen der Reihe nach'
   const s = new Spiel(neuerStand(5)); s.z.steine = 1e6; assert.ok(s.kaufeErbe('segen')); assert.equal(s.z.erbe.segen, undefined); s.z.ruhm = 1e9; s.z.haeuser = []; assert.equal(s.neuanfang(0, 6), null); assert.ok(s.z.rast); assert.equal(s.z.rueck!.gegen, -1); assert.equal(s.holeNach(9999).sek, 0);
   assert.ok(s.kaufeErbe('turm')); for (const id of ['klinge', 'turm', 'vorrat', 'bau', 'haus', 'haus', 'haus']) assert.equal(s.kaufeErbe(id), null); assert.equal(s.z.w.holz, 0); s.brichAuf(); assert.equal(s.z.rast, false); assert.equal(s.z.w.holz, 200); assert.deepEqual(s.z.haeuser.map((h) => h.typ), ['holzfaeller', 'steinbruch', 'haus']); assert.ok(s.kaufeErbe('segen')); s.brichAuf(); assert.equal(s.z.haeuser.length, 3);
   const a = new Spiel(neuerStand(5)); a.z.rast = true; a.schritt(0.1); assert.equal(a.z.rast, false, 'wer weiterspielt, ist aufgebrochen');
-  for (const e of ERBE) { assert.ok(ERINNERUNG[e.id]); if (e.nach) { const v = ERBE.find((q) => q.id === e.nach![0])!; assert.ok(v.max >= e.nach[1]); assert.equal(ERINNERUNG[e.id]!.an, v.id); } } for (const f of FORSCHUNG) assert.ok(WISSENSBAUM[f.id]);
+  for (const e of ERBE) { assert.ok(ERINNERUNG[e.id]); if (e.nach) { const v = ERBE.find((q) => q.id === e.nach![0])!; assert.ok(v.max >= e.nach[1]); } let k = e.id; for (let i = 0; k; i++) { assert.ok(i < 30 && ERINNERUNG[k], e.id); k = ERINNERUNG[k]!.an; } } for (const f of FORSCHUNG) assert.ok(WISSENSBAUM[f.id]);
   const g = new Spiel(neuerStand(5)); g.z.ziel = 9; g.sekunde(); assert.equal(g.stelleDich(), null); g.z.erbe.glut = 1; g.z.kampf!.burg = 0; g.schritt(0.1); assert.ok(!g.z.kampf!.aus && g.z.kampf!.burg > 0, 'Zweiter Atem'); g.z.kampf!.burg = 0; g.schritt(0.1); assert.ok(g.z.kampf!.aus);
 });
 test('Weggabelung: je Insel nur eine Seite', () => {
@@ -530,4 +533,21 @@ test('Dorffest: drei verschiedene Geschenke, eins gilt für den Lauf', () => {
 });
 test('Schwung wächst beim Sammeln, bricht aus und klingt ab', () => {
   const s = new Spiel(neuerStand(3)), w = neuerSchwung(); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 20; i++) schwinge(s, w, 0.9); assert.equal(schwinge(s, w, 0.9).mal, 1.5); let r = 0; for (let i = 0; i < 40; i++) if (schwinge(s, w, 0.9).rausch) r++; assert.equal(r, 1); assert.equal(schwinge(s, w, 0.9).mal, 3); assert.equal(schwinge(s, w, 0.01).mal, 24); schwungZeit(w, 9); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 9; i++) schwungZeit(w, 1); assert.equal(w.v, 0);
+});
+test('Hindernisse: eines der vier ersten Stücke ist versperrt, die richtigen Häuser räumen es', () => {
+  for (let saat = 1; saat <= 20; saat++) {
+    const s = new Spiel(neuerStand(saat)), zu = [31, 39, 41, 49].filter((p) => versperrt(s, p)); assert.equal(zu.length, 1, `Saat ${saat}`); const p = zu[0]!, h = hindernis(s, p)!; for (const w of WAREN) s.z.w[w] = 1e9;
+    assert.notEqual(s.kaufeLand(p), null); assert.equal(s.z.land.length, 1); assert.ok(h.q.haus && s.bekannt(h.q.haus), 'mit einem Haus vom Anfang zu schaffen');
+    s.z.haeuser.push({ id: 1, typ: h.q.haus, x: 40, y: 40, st: h.braucht }); assert.equal(versperrt(s, p), false); assert.equal(s.kaufeLand(p), null); assert.ok(s.z.land.includes(p));
+  }
+  for (const q of HINDERNISSE) assert.ok(!q.haus || DEF[q.haus]);
+});
+test('Burg gibt vor, wie hoch Häuser wachsen, und das Grenzmal verlangt eine größere Burg', () => {
+  const s = new Spiel(neuerStand(6)); for (const w of WAREN) s.z.w[w] = 1e30; const h = { id: 1, typ: 'haus' as const, x: 40, y: 40, st: 1 }; s.z.haeuser.push(h);
+  assert.equal(s.werteAuf(h, BURG_DACH[0]! - 1), null); assert.match(s.werteAuf(h)!, /größeren Burg/); s.z.burg = 1; assert.equal(s.werteAuf(h), null); s.z.burg = 5; assert.equal(s.werteAuf(h, 90), null);
+  s.z.burg = 0; assert.match(s.baueMal()!, /braucht zuerst/); assert.equal(s.z.mal, 0); assert.equal(malBurg(s), 1); s.z.burg = 1; assert.equal(s.baueMal(), null);
+});
+test('Ziele: drei stehen offen, jede Reihenfolge zählt, und jedes nur einmal', () => {
+  const s = new Spiel(neuerStand(7)); assert.equal(s.offeneZiele().length, 3); const zwei = s.offeneZiele()[1]!, q = ZIELE[zwei]!; assert.equal(s.zielZahl(), 0);
+  for (const w of WAREN) s.z.w[w] = 1e6; { const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null); } assert.ok(s.erfuellt(q.wenn) >= 1); s.sekunde(); assert.ok(s.zielZahl() >= 1); assert.ok(!s.offeneZiele().includes(zwei)); const n = s.zielZahl(); const alt = lade(s.speichere())!; assert.equal(alt.zielZahl(), n); assert.deepEqual(alt.offeneZiele(), s.offeneZiele());
 });

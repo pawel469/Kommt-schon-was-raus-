@@ -1,7 +1,7 @@
 // Führt durch die Lehrzeit: Wohin zeigt der Pfeil, welcher Knopf leuchtet?
 import { DEF, FORSCHUNG, TYPEN, ZIELE } from './daten.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
-import { versperrt } from './huerden.ts';
+import { malBurg, versperrt } from './huerden.ts';
 import { auslastung, knappste } from './komfort.ts';
 import { LEHRZIELE, tippsAn } from './lehre.ts';
 import { B, BERG, EICHE, FELS, TANNE } from './karte.ts';
@@ -69,6 +69,6 @@ function rat(s: Spiel, gewaehlt: Typ | null, haus: Haus | null, ziel: number): H
   if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, b); if (w.a === 'land') return land(s, ziel >= 16, b); // danach braucht man einen Berg für die Minen
   if (w.a === 'forsch') { const l = FORSCHUNG.filter((f) => s.forschbar(f.id)), f = l.find((q) => s.reicht(s.ideenPreis(q.id))); if (f) return { knopf: '[data-forsch]:not(:disabled)', reiter: 'forschung' }; const n = l.sort((x, y) => fern(s, s.ideenPreis(x.id)) - fern(s, s.ideenPreis(y.id)))[0]; return n ? fehlt(s, s.ideenPreis(n.id), b) : null; }
   if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (q.typ !== 'steinkreis' && (!h || q.st > h.st)) h = q; if (!h) return null; if (h.st >= s.hoechstStufe()) return hof(s, b); const p = s.stufenPreis(h); return s.reicht(p) ? aufwerten(h, b) : fehlt(s, p, b); }
-  if (w.a === 'mal') { if (lauert(s)) return wesen(s, b); const p = s.malPreis(); return !p ? null : s.reicht(p) ? { knopf: '[data-tu=mal]', reiter: 'grenze' } : fehlt(s, p, b); }
+  if (w.a === 'mal') { if (lauert(s)) return wesen(s, b); if (s.z.burg < malBurg(s)) return hof(s, b); const p = s.malPreis(); return !p ? null : s.reicht(p) ? { knopf: '[data-tu=mal]', reiter: 'grenze' } : fehlt(s, p, b); }
   return null;
 }

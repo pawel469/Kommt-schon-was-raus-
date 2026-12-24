@@ -7,8 +7,8 @@ import type { Ding, Gegner, Kampf, Rivalin, Zug } from './gegner.ts';
 import { GAESTE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
 import type { Besuch } from './gast.ts';
 import { LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
-import { BURG_DACH, BURG_DORF, hindernis } from './huerden.ts';
-import { AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
+import { BURG_DACH, BURG_DORF, hindernis, malBurg } from './huerden.ts';
+import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BUSCH, EICHE, FELS, FLACH, GRAS, MITTE, SAND, TANNE, baueKarte, nachbarn, ringVon, stueckVon, zufall } from './karte.ts';
 import type { Karte } from './karte.ts';
@@ -446,7 +446,7 @@ export class Spiel {
   erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return f && this.verwehrt(id) ? 'Du hast an dieser Weggabelung schon gewählt' : 'Noch nicht möglich'; const m = this.ideenPreis(id); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); this.z.forsch.push(id); return null; }
   malStufen(): number { return this.insel()?.stufen ?? GRENZMAL.length; }
   baueMal(): Antwort {
-    const m = this.malPreis(), z = this.z, q = this.insel(); if (z.kampf) return GEGNER[z.kampf.nr]!.name + ' versperrt den Weg'; if (z.feld && z.mal < this.malStufen()) return 'Der letzte Grenzstein wächst mit jeder Eroberung'; if (!m) return q ? 'Das Wahrzeichen steht' : 'Das Grenzmal steht'; if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); z.mal++;
+    const m = this.malPreis(), z = this.z, q = this.insel(); if (z.kampf) return GEGNER[z.kampf.nr]!.name + ' versperrt den Weg'; if (z.feld && z.mal < this.malStufen()) return 'Der letzte Grenzstein wächst mit jeder Eroberung'; if (!m) return q ? 'Das Wahrzeichen steht' : 'Das Grenzmal steht'; if (z.burg < malBurg(this)) return `Dieser Abschnitt braucht zuerst: ${BURG_NAMEN[malBurg(this)]}`; if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); z.mal++;
     if (z.mal === this.malStufen()) { z.siege++; if (q && !this.angeschlossen(q.id)) { z.reich.push(q.id); z.steine += q.steine; z.steineJe += q.steine; if (q.id === 'herz') { z.krone = 1; this.ereignis('krone'); } else this.ereignis('angeschlossen'); } else this.ereignis('gewonnen'); }
     if (z.aufgabe && z.mal >= AUFGABE_MAL && !this.kann(z.aufgabe)) { z.geschafft.push(z.aufgabe); this.ereignis('aufgabe'); } return null;
   }

@@ -49,7 +49,7 @@ export const DEF: Record<Typ, Def> = {
 export const LAGETEXT: Record<Exclude<Lage, null>, string> = { wald: 'Bäume', fels: 'Felsen', wiese: 'freie Wiese', wasser: 'Wasser', ader: 'Erzadern', sand: 'Sand' };
 
 export const NEU_WACHS = 1.9, STUFE_WACHS = 1.27, STUFE_ANTEIL = 0.8; // Preis je weiterem Haus, je Stufe, erste Stufe im Verhältnis zum Bau
-export const TEMPO = 0.35; // Grundtempo aller Arbeit
+export const TEMPO = 0.3; // Grundtempo aller Arbeit
 export const MARKEN = [10, 20, 30, 40, 50, 75, 100, 150, 200]; // bei diesen Stufen verdoppelt sich die Leistung
 export const WUCHS = [3, 8, 15, 25, 40, 60]; // bei diesen Stufen wächst das Gebäude sichtbar
 export const wuchs = (st: number): number => WUCHS.filter((n) => st >= n).length;
@@ -117,7 +117,7 @@ export const GRENZMAL: Menge[] = [
 /** Ausbau der Burg: Jede Stufe zeigt ein neues Bild, macht alles schneller und die Burg im Kampf zäher */
 export const BURG_NAMEN = ['Wehrhof', 'Kleine Burg', 'Feste Burg', 'Ritterburg', 'Große Burg', 'Königsburg'], BURG_PLUS = 0.05;
 export const BURG: Menge[] = [
-  { holz: 600, stein: 400 }, { stein: 8000, brett: 1500 }, { stein: 1e5, brett: 20000, muenze: 5000 }, { stein: 2e6, brett: 3e5, muenze: 2e5 }, { stein: 8e7, brett: 8e6, muenze: 1e7 },
+  { holz: 600, stein: 400 }, { stein: 12000, brett: 2500 }, { stein: 2.5e5, brett: 40000, muenze: 12000 }, { stein: 5e6, brett: 8e5, muenze: 5e5 }, { stein: 2e8, brett: 2e7, muenze: 2.5e7 },
 ];
 
 /** Auf dem fertigen Grenzmal brennt das Leuchtfeuer, seine Stufen enden nie */
