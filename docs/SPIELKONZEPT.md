@@ -169,19 +169,20 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 
 | Prüfung | Regel | Ziel je Rang | Gabe je Rang |
 |---|---|---|---|
-| Ohne Hände | kein Sammeln von Hand | 5, 8, 10 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
-| Ewiger Frost | immer Winter | 25.000, 130.000, 500.000 Nahrung | Frühling beginnt mit 20, 40, 60 s doppeltem Tempo |
-| Kleines Land | höchstens 9 Stücke Land | Platz für 250, 370, 410 Leute | 1, 2, 3 Stücke Land mehr am Start |
-| Drei Dächer | nur drei Gebäudearten | 10.000, 40.000, 120.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
-| Lange Nacht | voll arbeitet man nur im Licht | 8, 10, 12 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
-| Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 26, 29, 31 | 1, 2, 3 Aufträge mehr |
+| Ohne Hände | kein Sammeln von Hand | 10, 13, 15 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
+| Ewiger Frost | immer Winter | 40.000, 200.000, 800.000 Nahrung | Frühling beginnt mit 20, 40, 60 s doppeltem Tempo |
+| Kleines Land | höchstens 9 Stücke Land | Platz für 350, 430, 480 Leute | 1, 2, 3 Stücke Land mehr am Start |
+| Drei Dächer | nur drei Gebäudearten | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
+| Lange Nacht | voll arbeitet man nur im Licht | 10, 13, 15 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
+| Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 29, 31, 33 | 1, 2, 3 Aufträge mehr |
 | Wilde Jagd | Unheil fünfmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |
-| Fünfzehn Stufen | Gebäude nur bis Stufe 15 | 38, 50, 58 Gebäude | neue Gebäude 2, 4, 6 Stufen höher |
+| Fünfzehn Stufen | Gebäude nur bis Stufe 15 | 44, 54, 60 Gebäude | neue Gebäude 2, 4, 6 Stufen höher |
 
 - Die Reise wird beim Antreten ganz weggelegt (`pruef.heim`) und beim Heimkehren wieder hervorgeholt. Daheim wird solange weitergearbeitet wie bei geschlossenem Spiel, kein Vorrat wird kleiner. Abbrechen kostet nichts.
 - Alle beginnen gleich stark, auf einer festen Insel je Prüfung. Kampf, Gäste, Aufträge, Erfolge und Neuanfang ruhen.
 - Ein bestandener Rang gilt sofort. Wer mag, spielt in derselben Partie für den nächsten weiter.
-- Dauer messen: `node tests/pixel-pruefungen.ts alle 0 40` (Prüfung, Volk, Minuten).
+- Dauer: Rang I etwa 5 bis 10 Minuten, II 8 bis 16, III 14 bis 25, je Volk höchstens etwa doppelt so lang wie beim schnellsten. Messen: `node tests/pixel-pruefungen.ts tafel 2 45` (alle Prüfungen und Völker; Saaten, Minuten) oder `alle 0 40` (Prüfung, Volk, Minuten).
+- Wie stark alle Gaben die Reise kürzen: `GABEN=3 node tests/pixel-reich.ts` (ab drei Inseln) oder `GABEN=1` (von Anfang an).
 
 ## Sprachen, Optionen und Komfort
 

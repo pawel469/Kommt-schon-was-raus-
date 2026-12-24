@@ -2105,7 +2105,6 @@ export const ES: Record<string, string> = {
   "Lieber eine Prüfung": "Mejor una prueba",
   "Ohne Hände": "Sin manos",
   "Von Hand sammeln geht nicht": "No se puede recolectar a mano",
-  "Deine Vorräte reichen genau für den Anfang.": "Tus reservas alcanzan justo para empezar.",
   "Baue zuerst einen Holzfäller.": "Construye primero un leñador.",
   "Erforsche {0} Dinge": "Investiga {0} saberes",
   "Fleißige Lehrlinge": "Aprendices aplicados",
@@ -2731,4 +2730,5 @@ export const ES: Record<string, string> = {
   "Leg das Spiel auf den Home-Bildschirm": "Añade el juego a la pantalla de inicio",
   "Text ist kopiert": "Texto copiado",
   "Markiert: Jetzt kopieren": "Seleccionado: cópialo ahora",
+  "Die Bretter sind für deine Forschung.": "Las tablas son para tu investigación.",
 };

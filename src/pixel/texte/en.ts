@@ -2105,7 +2105,6 @@ export const EN: Record<string, string> = {
   "Lieber eine Prüfung": "Take a trial instead",
   "Ohne Hände": "No Hands",
   "Von Hand sammeln geht nicht": "You cannot gather by hand",
-  "Deine Vorräte reichen genau für den Anfang.": "Your supplies are just enough to get started.",
   "Baue zuerst einen Holzfäller.": "Build a lumberjack first.",
   "Erforsche {0} Dinge": "Research {0} ideas",
   "Fleißige Lehrlinge": "Busy Apprentices",
@@ -2731,4 +2730,5 @@ export const EN: Record<string, string> = {
   "Leg das Spiel auf den Home-Bildschirm": "Add the game to your Home Screen",
   "Text ist kopiert": "Text copied",
   "Markiert: Jetzt kopieren": "Selected: copy it now",
+  "Die Bretter sind für deine Forschung.": "The planks are for your research.",
 };

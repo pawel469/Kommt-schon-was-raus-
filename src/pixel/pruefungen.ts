@@ -1,6 +1,6 @@
 // Prüfungen: kurze Partien mit einer eigenen Regel. Die Reise daheim wartet solange unverändert im Spielstand, was hier entsteht, bleibt hier
 import { JAHR, WAREN, ZIELE } from './daten.ts';
-import type { Bedingung, Typ } from './daten.ts';
+import type { Bedingung, Menge, Typ } from './daten.ts';
 import { SAND, nachbarn } from './karte.ts';
 import { OHNE_WINTER, lade, neuerStand } from './regeln.ts';
 import type { Antwort, Spiel, Stand } from './regeln.ts';
@@ -9,22 +9,24 @@ import { UNHEIL } from './unheil.ts';
 export interface Pruefung {
   id: string; name: string; regel: string; tipp: string; saat: number; // Jede Prüfung hat ihre eigene Insel, für alle dieselbe
   ziel: (n: string) => string; wenn: (n: number) => Bedingung | null; stufen: [number, number, number]; // null: gezählt werden Siege über Unheil
+  mit?: Menge; // Was alle Völker zu Beginn dabeihaben, sonst MITGIFT
   gabe: string; lohn: (r: number) => string;
 }
 /** rang: woran man gerade arbeitet (1 bis 3); weg: Sekunden, in denen das Spiel zu war; heim: die ganze Reise, genau wie man sie verließ */
 export interface Pruef { id: string; rang: number; fertig: boolean; weg: number; heim: Stand }
 
 export const PRUEFUNGEN_AB = 3, RAENGE = 3; // so viele fremde Inseln müssen zum Reich gehören
+const MITGIFT: Menge = { holz: 200, stein: 100 };
 const ERNTE = [0, 6, 4, 2], SCHMELZE = [0, 20, 40, 60], WEIT = [6.5, 8, 9.5, 11], DACH = [0, 3, 6, 10], FEST = [0, 30, 60, 90];
 export const PRUEFUNGEN: Pruefung[] = [
-  { id: 'haende', name: 'Ohne Hände', regel: 'Von Hand sammeln geht nicht', tipp: 'Deine Vorräte reichen genau für den Anfang. Baue zuerst einen Holzfäller.', saat: 11, ziel: (n) => `Erforsche ${n} Dinge`, wenn: (n) => ({ a: 'forsch', n }), stufen: [5, 8, 10], gabe: 'Fleißige Lehrlinge', lohn: (r) => `Steht ein Holzfäller, sammelt alle ${ERNTE[r]} Sekunden jemand für dich von Hand` },
-  { id: 'frost', name: 'Ewiger Frost', regel: 'Es bleibt immer Winter, Höfe und Fischer schaffen wenig', tipp: 'Viele Höfe und Backhäuser gleichen den Frost aus. Winterkorn hilft.', saat: 12, ziel: (n) => `Lagere ${n} Nahrung`, wenn: (n) => ({ a: 'ware', w: 'brot', n }), stufen: [25000, 130000, 500000], gabe: 'Schneeschmelze', lohn: (r) => `Kommt der Frühling, arbeitet alles ${SCHMELZE[r]} Sekunden lang doppelt so schnell` },
-  { id: 'land', name: 'Kleines Land', regel: 'Höchstens 9 Stücke Land', tipp: 'Wohnhäuser brauchen Platz. Hohe Stufen sparen welchen.', saat: 13, ziel: (n) => `Habe Platz für ${n} Leute`, wenn: (n) => ({ a: 'leute', n }), stufen: [250, 370, 410], gabe: 'Weite Heimat', lohn: (r) => (r === 1 ? 'Jede neue Insel beginnt mit einem Stück Land mehr' : `Jede neue Insel beginnt mit ${r} Stücken Land mehr`) },
-  { id: 'daecher', name: 'Drei Dächer', regel: 'Nur drei Gebäudearten zugleich, Wohnhäuser zählen nicht mit', tipp: 'Wer eine Art ganz abreißt, darf eine andere bauen.', saat: 14, ziel: (n) => `Lagere ${n} Bretter`, wenn: (n) => ({ a: 'ware', w: 'brett', n }), stufen: [10000, 40000, 120000], gabe: 'Vorausbau', lohn: (r) => `Jede neue Insel beginnt mit Holzfäller, Steinbruch und Wohnhaus auf Stufe ${DACH[r]}` },
-  { id: 'nacht', name: 'Lange Nacht', regel: 'Es wird nie hell. Nur nah an der Burg und bei Trägerhäusern arbeitet man voll, im Dunkeln nur zu einem Viertel', tipp: 'Trägerhäuser bringen Licht. Baue erst eines, dann den Rest darum herum.', saat: 15, ziel: (n) => `Besitze ${n} Stücke Land`, wenn: (n) => ({ a: 'land', n }), stufen: [8, 10, 12], gabe: 'Helle Laternen', lohn: (r) => `Trägerhäuser helfen ${String(WEIT[r]).replace('.', ',')} statt 6,5 Felder weit` },
-  { id: 'kassen', name: 'Leere Kassen', regel: 'Es gibt keine Märkte und keine Münzen', tipp: 'Baue zuerst aus, was Holz und Stein bringt. Neues Land kostet hier keine Münzen.', saat: 16, ziel: (n) => `Bringe ein Wohnhaus auf Stufe ${n}`, wenn: (n) => ({ a: 'hoch', t: 'haus', n }), stufen: [26, 29, 31], gabe: 'Mehr Schreiber', lohn: (r) => (r === 1 ? 'Im Kontor hängt ein Auftrag mehr aus' : `Im Kontor hängen ${r} Aufträge mehr aus`) },
+  { id: 'haende', name: 'Ohne Hände', regel: 'Von Hand sammeln geht nicht', tipp: 'Die Bretter sind für deine Forschung. Baue zuerst einen Holzfäller.', saat: 11, ziel: (n) => `Erforsche ${n} Dinge`, wenn: (n) => ({ a: 'forsch', n }), stufen: [10, 13, 15], mit: { holz: 600, stein: 300, brett: 8000 }, gabe: 'Fleißige Lehrlinge', lohn: (r) => `Steht ein Holzfäller, sammelt alle ${ERNTE[r]} Sekunden jemand für dich von Hand` },
+  { id: 'frost', name: 'Ewiger Frost', regel: 'Es bleibt immer Winter, Höfe und Fischer schaffen wenig', tipp: 'Viele Höfe und Backhäuser gleichen den Frost aus. Winterkorn hilft.', saat: 12, ziel: (n) => `Lagere ${n} Nahrung`, wenn: (n) => ({ a: 'ware', w: 'brot', n }), stufen: [40000, 200000, 800000], gabe: 'Schneeschmelze', lohn: (r) => `Kommt der Frühling, arbeitet alles ${SCHMELZE[r]} Sekunden lang doppelt so schnell` },
+  { id: 'land', name: 'Kleines Land', regel: 'Höchstens 9 Stücke Land', tipp: 'Wohnhäuser brauchen Platz. Hohe Stufen sparen welchen.', saat: 13, ziel: (n) => `Habe Platz für ${n} Leute`, wenn: (n) => ({ a: 'leute', n }), stufen: [350, 430, 480], gabe: 'Weite Heimat', lohn: (r) => (r === 1 ? 'Jede neue Insel beginnt mit einem Stück Land mehr' : `Jede neue Insel beginnt mit ${r} Stücken Land mehr`) },
+  { id: 'daecher', name: 'Drei Dächer', regel: 'Nur drei Gebäudearten zugleich, Wohnhäuser zählen nicht mit', tipp: 'Wer eine Art ganz abreißt, darf eine andere bauen.', saat: 14, ziel: (n) => `Lagere ${n} Bretter`, wenn: (n) => ({ a: 'ware', w: 'brett', n }), stufen: [20000, 60000, 180000], gabe: 'Vorausbau', lohn: (r) => `Jede neue Insel beginnt mit Holzfäller, Steinbruch und Wohnhaus auf Stufe ${DACH[r]}` },
+  { id: 'nacht', name: 'Lange Nacht', regel: 'Es wird nie hell. Nur nah an der Burg und bei Trägerhäusern arbeitet man voll, im Dunkeln nur zu einem Viertel', tipp: 'Trägerhäuser bringen Licht. Baue erst eines, dann den Rest darum herum.', saat: 15, ziel: (n) => `Besitze ${n} Stücke Land`, wenn: (n) => ({ a: 'land', n }), stufen: [10, 13, 15], gabe: 'Helle Laternen', lohn: (r) => `Trägerhäuser helfen ${String(WEIT[r]).replace('.', ',')} statt 6,5 Felder weit` },
+  { id: 'kassen', name: 'Leere Kassen', regel: 'Es gibt keine Märkte und keine Münzen', tipp: 'Baue zuerst aus, was Holz und Stein bringt. Neues Land kostet hier keine Münzen.', saat: 16, ziel: (n) => `Bringe ein Wohnhaus auf Stufe ${n}`, wenn: (n) => ({ a: 'hoch', t: 'haus', n }), stufen: [29, 31, 33], mit: { holz: 400, stein: 200 }, gabe: 'Mehr Schreiber', lohn: (r) => (r === 1 ? 'Im Kontor hängt ein Auftrag mehr aus' : `Im Kontor hängen ${r} Aufträge mehr aus`) },
   { id: 'jagd', name: 'Wilde Jagd', regel: 'Unheil kommt fünfmal so oft. Jeder Sieg bringt 25 Grenzsteine, die nur hier gelten', tipp: 'Kaufe unter „Schutz“ nach, was als Nächstes größer wird.', saat: 17, ziel: (n) => `Bezwinge ${n}-mal ein Unheil`, wenn: () => null, stufen: [3, 5, 7], gabe: 'Siegesfest', lohn: (r) => `Nach jedem bezwungenen Unheil arbeitet alles ${FEST[r]} Sekunden lang doppelt so schnell` },
-  { id: 'fuenfzehn', name: 'Fünfzehn Stufen', regel: 'Gebäude wachsen höchstens bis Stufe 15', tipp: 'Hier hilft nur Breite: mehr Land, mehr Häuser, mehr Wissen.', saat: 18, ziel: (n) => `Besitze ${n} Gebäude`, wenn: (n) => ({ a: 'haeuser', n }), stufen: [38, 50, 58], gabe: 'Gute Schule', lohn: (r) => `Neue Gebäude beginnen ${r * 2} Stufen höher` },
+  { id: 'fuenfzehn', name: 'Fünfzehn Stufen', regel: 'Gebäude wachsen höchstens bis Stufe 15', tipp: 'Hier hilft nur Breite: mehr Land, mehr Häuser, mehr Wissen.', saat: 18, ziel: (n) => `Besitze ${n} Gebäude`, wenn: (n) => ({ a: 'haeuser', n }), stufen: [44, 54, 60], gabe: 'Gute Schule', lohn: (r) => `Neue Gebäude beginnen ${r * 2} Stufen höher` },
 ];
 export const pruefungVon = (id: string): Pruefung | undefined => PRUEFUNGEN.find((p) => p.id === id);
 /** Bestandener Rang, 0 bis 3 */
@@ -38,7 +40,7 @@ export const regelt = (s: Spiel, id: string): boolean => s.z.pruef?.id === id;
 export function trittAn(s: Spiel, id: string, stamm: number): Antwort {
   const a = s.z, p = pruefungVon(id); if (a.pruef) return 'Eine Prüfung nach der anderen'; if (!p || !pruefungenOffen(s)) return 'Dafür ist es noch zu früh'; if (rang(a, id) >= RAENGE) return 'Hier hast du schon alles erreicht';
   if (a.kampf?.tobt || a.kampf?.aus) return 'Erst muss der Kampf entschieden sein'; if (a.unheil || a.feld?.krieg || a.feld?.rabea?.zug || s.koenigDa()) return 'Eins nach dem anderen';
-  const z = neuerStand(p.saat); z.lauf = 2; z.stamm = stamm; z.wegfrei = true; z.lehre = false; z.ziel = ZIELE.length; z.erbe = { segen: 3, ...(a.erbe.bau ? { bau: 1 } : {}) }; z.baumeister = a.baumeister; z.w.holz = 200; z.w.stein = 100;
+  const z = neuerStand(p.saat); z.lauf = 2; z.stamm = stamm; z.wegfrei = true; z.lehre = false; z.ziel = ZIELE.length; z.erbe = { segen: 3, ...(a.erbe.bau ? { bau: 1 } : {}) }; z.baumeister = a.baumeister; Object.assign(z.w, MITGIFT, p.mit);
   if (id === 'jagd') { z.schutz = Object.fromEntries(UNHEIL.map((u) => [u.id, 1])); z.zaehl.unheil = 1; z.unheilAb = 120; z.steineJe = 1; }
   z.pruef = { id, rang: rang(a, id) + 1, fertig: false, weg: 0, heim: a }; s.betritt(z); return null;
 }

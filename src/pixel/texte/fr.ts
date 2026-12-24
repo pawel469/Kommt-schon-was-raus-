@@ -2105,7 +2105,6 @@ export const FR: Record<string, string> = {
   "Lieber eine Prüfung": "Plutôt une épreuve",
   "Ohne Hände": "Sans les mains",
   "Von Hand sammeln geht nicht": "Impossible de récolter à la main",
-  "Deine Vorräte reichen genau für den Anfang.": "Tes réserves suffisent juste pour commencer.",
   "Baue zuerst einen Holzfäller.": "Bâtis d’abord un bûcheron.",
   "Erforsche {0} Dinge": "Étudie {0} savoirs",
   "Fleißige Lehrlinge": "Apprentis zélés",
@@ -2731,4 +2730,5 @@ export const FR: Record<string, string> = {
   "Leg das Spiel auf den Home-Bildschirm": "Ajoute le jeu à l’écran d’accueil",
   "Text ist kopiert": "Texte copié",
   "Markiert: Jetzt kopieren": "Sélectionné : copie-le maintenant",
+  "Die Bretter sind für deine Forschung.": "Les planches sont pour tes recherches.",
 };
