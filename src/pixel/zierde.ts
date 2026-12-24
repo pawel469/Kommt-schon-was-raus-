@@ -55,9 +55,11 @@ function geht(s: Spiel, x: number, y: number): boolean {
   if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1 || !s.mein(x, y) || s.inBurg(x, y) || s.hausAuf(x, y) || s.hausAuf(x, y + 1) || s.hausAuf(x, y + 2) || s.inBurg(x, y + 1) || s.inBurg(x, y + 2)) return false;
   const k = y * B + x, n = s.karte.natur[k]; return s.karte.boden[k] === GRAS && (!n || n === BLUME) && !(x >= 41 && x <= 47 && y >= 46 && y <= 48);
 }
+/** Die Dinge sind breiter als ein Feld: Daneben soll auch Wiese sein, sonst ragt ein Zaun auf den Fels */
+const eben = (s: Spiel, x: number, y: number): boolean => s.karte.boden[y * B + x] === GRAS && !s.hausAuf(x, y);
 function platz(s: Spiel, da: Zier['da']): [number, number] | null {
   let best: [number, number] | null = null, k = Infinity;
-  for (let y = 34; y < 57; y++) for (let x = 34; x < 57; x++) { if (!geht(s, x, y) || da.some((q) => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 2)) continue; const d = Math.hypot(x - 45, (y - 45) * 1.15) + ((x * 7 + y * 13) % 5) * 0.25; if (d < k) { k = d; best = [x, y]; } }
+  for (let y = 34; y < 57; y++) for (let x = 34; x < 57; x++) { if (!geht(s, x, y) || da.some((q) => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 2)) continue; const d = Math.hypot(x - 45, (y - 45) * 1.15) + ((x * 7 + y * 13) % 5) * 0.25 + (eben(s, x - 1, y) && eben(s, x + 1, y) ? 0 : 6); if (d < k) { k = d; best = [x, y]; } }
   return best;
 }
 /** Steht nun ein Haus im Weg oder ist man umgezogen, tragen die Leute das Ding woandershin */

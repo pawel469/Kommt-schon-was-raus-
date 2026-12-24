@@ -211,6 +211,13 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 - Dauer: Rang I etwa 5 bis 10 Minuten, II 8 bis 16, III 14 bis 25, je Volk höchstens etwa doppelt so lang wie beim schnellsten. Messen: `node tests/pixel-pruefungen.ts tafel 2 45` (alle Prüfungen und Völker; Saaten, Minuten) oder `alle 0 40` (Prüfung, Volk, Minuten).
 - Wie stark alle Gaben die Reise kürzen: `GABEN=3 node tests/pixel-reich.ts` (ab drei Inseln) oder `GABEN=1` (von Anfang an).
 
+## Kartentisch
+Nach dem Weltreich steht im Reiter Reich ein Kartentisch, vorher ist davon nichts zu sehen. Man legt sich die nächste Insel selbst zurecht: je ein Kärtchen für Landschaft, Laune, Bewohner und Lohn, 34 gibt es, mit sieben fängt man an. Jedes hat einen Vorteil und einen Nachteil, und alle vier gelten zugleich. Die Landschaften sind die besonderen Inseln, die Launen und die Nachtwache sind Regeln der Prüfungen und Aufgaben, die Bewohner bringen Gebäude ihrer Insel mit und stellen den Wunsch, der die Fahrt beendet. So trifft zum Beispiel ewiger Winter auf Lava und eine Schneiderzunft.
+
+Mutigere Kärtchen bringen mehr: ab Mut 4 und ab Mut 6 je ein neues Kärtchen zusätzlich, dazu Perlen, Siegel oder Rückenwind für daheim nach Wahl. Auf der Reisekarte liegen zwölf Orte unter Wolken. Zu jedem gehört ein Rätsel, das zwei Kärtchen umschreibt, etwa „Unten glüht es, oben schneit es“. Wer sie zusammen spielt, bringt ein Andenken mit, und jedes Andenken lässt daheim alles 3 % schneller arbeiten.
+
+Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und anders als bei besonderen Inseln verlässt man seine Insel nicht: Sie wartet, Umkehren kostet nichts. Kein Fenster unterbricht das Spiel, der Erfolg steht in der Tafel links oben. Fünf Paare schließen sich aus, der Tisch sagt dann, warum. Der Testspieler braucht für eine Fahrt meist 5 bis 25 Minuten und für die ganze Reisekarte 14 bis 15 Fahrten, etwa dreieinhalb Stunden (`node tests/pixel-kartentisch.ts reise 1`). Regeln: `kartentisch.ts`, Bilder: `kartentischbild.ts`, Tafeln: `kartentischtafel.ts`.
+
 ## Sprachen, Optionen und Komfort
 
 - Das Spiel gibt es auf Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start gilt die Sprache des Browsers, sonst Englisch. Umschalten geht im Startmenü und in den Optionen, auch mitten im Spiel. Der Name Grenzstein bleibt überall gleich.

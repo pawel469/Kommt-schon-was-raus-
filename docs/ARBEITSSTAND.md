@@ -7,6 +7,7 @@ Stand: 24.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
+- Kartentisch nach dem Weltreich (`kartentisch.ts`, `kartentischbild.ts`, `kartentischtafel.ts`): 34 Kärtchen, zwölf Rätselorte. Testspieler (`tests/pixel-kartentisch.ts`): 183 von 188 Fahrten in 45 Minuten geschafft, Mitte 11 Minuten, alles gesammelt nach 3,6 bis 3,9 Stunden
 - Alte Ruinen (`ruine.ts`, `ruinenbild.ts`, `ruinentafel.ts`), ruhige Ansicht mit Sucher (Taste F), Bäume hochkant schirmfüllend
 - Boden je Insel: Dünen, Felsstufen, Blumenflecken, Glut- und Kristallrisse, rund 30 Bodenfunde (`bodenfund.ts`)
 - Umgebungsklang und Tonleiter je Insel (`klang.ts`, `musik.ts`), nur gerechnet, noch von niemandem gehört. Beschädigte Spielstände heilt `heile.ts`, ungewöhnliche Wege prüft `node tests/pixel-wege.mjs`

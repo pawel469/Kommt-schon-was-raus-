@@ -5,6 +5,7 @@ import { SAND, nachbarn } from './karte.ts';
 import { OHNE_WINTER, lade, neuerStand } from './regeln.ts';
 import type { Antwort, Spiel, Stand } from './regeln.ts';
 import { UNHEIL } from './unheil.ts';
+import { heileNeu, istMischung, tischSekunde, tischVerbot, tischWeit } from './kartentisch.ts';
 
 export interface Pruefung {
   id: string; name: string; regel: string; tipp: string; saat: number; // Jede Prüfung hat ihre eigene Insel, für alle dieselbe
@@ -13,7 +14,7 @@ export interface Pruefung {
   gabe: string; lohn: (r: number) => string;
 }
 /** rang: woran man gerade arbeitet (1 bis 3); weg: Sekunden, in denen das Spiel zu war; heim: die ganze Reise, genau wie man sie verließ */
-export interface Pruef { id: string; rang: number; fertig: boolean; weg: number; heim: Stand }
+export interface Pruef { id: string; rang: number; fertig: boolean; weg: number; heim: Stand; /** Vom Kartentisch: die vier Kärtchen und was sie brachten */ tisch?: string[]; neu?: string[] }
 
 export const PRUEFUNGEN_AB = 3, RAENGE = 3; // so viele fremde Inseln müssen zum Reich gehören
 const MITGIFT: Menge = { holz: 200, stein: 100 };
@@ -33,8 +34,8 @@ export const pruefungVon = (id: string): Pruefung | undefined => PRUEFUNGEN.find
 export const rang = (z: Stand, id: string): number => z.pruefungen[id] ?? 0;
 export const raenge = (z: Stand): number => PRUEFUNGEN.reduce((n, p) => n + rang(z, p.id), 0);
 export const pruefungenOffen = (s: Spiel): boolean => !s.z.pruef && s.z.reich.length >= PRUEFUNGEN_AB;
-/** Läuft gerade diese Prüfung? */
-export const regelt = (s: Spiel, id: string): boolean => s.z.pruef?.id === id;
+/** Läuft gerade diese Prüfung, oder liegt ihre Regel auf dem Kartentisch? */
+export const regelt = (s: Spiel, id: string): boolean => { const q = s.z.pruef; return !!q && (q.id === id || !!q.tisch?.includes(id)); };
 
 // ---------- Beginnen, bestehen, heimkehren ----------
 export function trittAn(s: Spiel, id: string, stamm: number): Antwort {
@@ -56,7 +57,7 @@ export function kehreZurueck(s: Spiel): Antwort {
 }
 /** Spielstand aus einem gesicherten Text: Ist die Prüfung unbekannt, geht es daheim weiter. null: nicht zu retten */
 export function heilePruefung(z: Stand): Stand | null {
-  const q = z.pruef; if (!q) return z; const heim = q.heim && !q.heim.pruef ? lade(JSON.stringify(q.heim))?.z : null; if (!heim) return null; if (!pruefungVon(q.id)) return heim;
+  const q = z.pruef; if (!q) return z; const heim = q.heim && !q.heim.pruef ? lade(JSON.stringify(q.heim))?.z : null; if (!heim) return null; if (q.id === 'tisch' && istMischung(q.tisch)) return { ...z, pruef: { id: 'tisch', rang: 1, fertig: !!q.fertig, weg: +q.weg || 0, heim, tisch: q.tisch, neu: heileNeu(q.neu) } }; if (!pruefungVon(q.id)) return heim;
   return { ...z, pruef: { id: q.id, rang: Math.max(1, Math.min(RAENGE, Math.floor(+q.rang) || 1)), fertig: !!q.fertig, weg: +q.weg || 0, heim } };
 }
 
@@ -65,10 +66,10 @@ export const DUNKEL = 0.25, SCHEIN = 9, HOCH = 15, OFT = 8, ARTEN = 3;
 /** In der Langen Nacht: Steht hier ein Licht? */
 export const licht = (s: Spiel, t: Typ, x: number, y: number): number => (!regelt(s, 'nacht') || t === 'traeger' || Math.hypot(x - 44, y - 44) <= SCHEIN || s.traegerBei(x, y) > 0 ? 1 : DUNKEL);
 export const arten = (s: Spiel): Set<Typ> => new Set(s.z.haeuser.map((h) => h.typ).filter((t) => t !== 'haus'));
-export function verbot(s: Spiel, t: Typ): Antwort { if (!regelt(s, 'daecher') || t === 'haus') return null; const da = arten(s); return da.size >= ARTEN && !da.has(t) ? 'Nur drei Arten zugleich: Reiße erst eine andere ganz ab' : null; }
+export function verbot(s: Spiel, t: Typ): Antwort { const g = tischVerbot(s); if (g) return g; if (!regelt(s, 'daecher') || t === 'haus') return null; const da = arten(s); return da.size >= ARTEN && !da.has(t) ? 'Nur drei Arten zugleich: Reiße erst eine andere ganz ab' : null; }
 
 // ---------- Was die Gaben bewirken ----------
-export const traegerWeit = (z: Stand): number => WEIT[rang(z, 'nacht')]! * (z.ruine?.wahl === 'weit' ? 2 : 1), schulStufen = (z: Stand): number => 2 * rang(z, 'fuenfzehn'), mehrAuftraege = (z: Stand): number => rang(z, 'kassen');
+export const traegerWeit = (z: Stand): number => WEIT[rang(z, 'nacht')]! * tischWeit(z) * (z.ruine?.wahl === 'weit' ? 2 : 1), schulStufen = (z: Stand): number => 2 * rang(z, 'fuenfzehn'), mehrAuftraege = (z: Stand): number => rang(z, 'kassen');
 export function siegesfest(z: Stand): void { const r = rang(z, 'jagd'); if (r) z.schub.push({ was: 'alles', k: 2, bis: z.zeit + FEST[r]! }); }
 /** Beim Neuanfang: mehr Land und die ersten drei Häuser */
 export function startgabe(s: Spiel): void {
@@ -82,6 +83,7 @@ export function startgabe(s: Spiel): void {
 /** Läuft einmal je Sekunde: prüft das Ziel, lässt Lehrlinge sammeln und den Schnee schmelzen */
 export function pruefSekunde(s: Spiel): void {
   const z = s.z, q = z.pruef;
+  if (q?.tisch) { tischSekunde(s); return; }
   if (q) { if (q.fertig) return; const { hat, n } = pruefStand(s); if (hat < n) return; q.fertig = true; q.heim.pruefungen[q.id] = Math.max(rang(q.heim, q.id), q.rang); s.ereignis('pruefung'); return; }
   const e = ERNTE[rang(z, 'haende')]!, f = SCHMELZE[rang(z, 'frost')]!;
   if (e && Math.floor(z.zeit) % e === 0 && s.zahl('holzfaeller')) { const vor = z.zaehl.hand ?? 0; for (let i = 0; i < 60; i++) { const p = z.land[(Math.random() * z.land.length) | 0]!; if (s.sammle((p % 9) * 10 + ((Math.random() * 10) | 0), ((p / 9) | 0) * 10 + ((Math.random() * 10) | 0))) break; } z.zaehl.hand = vor; } // zählt nicht als eigene Handarbeit

@@ -49,6 +49,8 @@ import { holeBericht } from './bericht.ts';
 import { waehleInsel } from './reichtafel.ts';
 import { kehreZurueck, naechsterRang, regelt, trittAn, verbot } from './pruefungen.ts';
 import { pruefFeier, pruefWahl } from './pruefungstafel.ts';
+import { fahreLos } from './kartentisch.ts';
+import { tischWahl, zeigeKaertchen } from './kartentischtafel.ts';
 import { nimmAb, stelleAuf } from './trophaeen.ts';
 import { VORGABE, liesOptionen, opt } from './optionen.ts';
 import type { Schalter } from './optionen.ts';
@@ -157,6 +159,7 @@ function verbinde(): void {
     else if (art === 'koenig') { geraeusch('warnung'); if (!s.z.feld?.phase) { welt.x = 45 * F; welt.y = 36.8 * F; } }
     else if (art === 'koenigweg') { Ui.melde(d!.text!, true); geraeusch('getroffen'); }
     else if (art === 'weltreich') { geraeusch('sieg'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(46 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', '#c0b8ea'], 90, 2.2); Ui.weltreich(s); sichere(); }
+    else if (art === 'fahrt') { geraeusch('ziel'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 30, 1.4); sichere(); } // kein Fenster: die Tafel sagt es, und man darf bleiben, solange man will
     else if (art === 'pruefung') { geraeusch('sieg'); welt.x = 45 * F; welt.y = 45 * F; welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', '#ff9fb8'], 90, 2.2); Ui.dialog(pruefFeier(s), (w) => { Ui.dialog(null); if (w === 'weiter') pruefWeiter(); else pruefHeim(); }); sichere(); }
     else if (art === 'geliefert') geraeusch('kauf', 0.4);
     else if (art === 'angeschlossen') { geraeusch('sieg'); waehleInsel(''); Ui.angeschlossen(s); }
@@ -409,6 +412,9 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'mal') { if (!nein(s.baueMal())) { geraeusch('mal'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 47 * F, ['#ffd048', '#ffffff', STAEMME[s.z.stamm]!.farbe], 40, 1.5); male(); sichere(); } }
   else if (d.tu === 'neu' || d.tu === 'fahr') Ui.neuanfang(s, (st, auf, insel) => { const k = karte(s, album, () => welt.ansicht()); if (nein(s.neuanfang(st, undefined, auf, insel))) return; if (k) legeAlbum(klebeEin(album, k)); neuesSpiel(s); waehleInsel(''); geraeusch('neu'); l.reiter = 'bauen'; sichere(); }, d.ziel, pruefungen);
   else if (d.pruef === 'wahl') { geraeusch('klick'); pruefungen(); }
+  else if (d.tisch === 'wahl') { geraeusch('klick'); tischWahl(s, Ui.dialog, (m) => { if (nein(fahreLos(s, m))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'bauen'; }); }
+  else if (d.tisch === 'heim') { if (s.z.pruef?.fertig) pruefHeim(); else Ui.frage('Umkehren? Daheim ist alles noch da, und die Kärtchen behältst du.', 'Umkehren', pruefHeim); }
+  else if (d.tisch) { geraeusch('klick'); zeigeKaertchen(+d.tisch.slice(1)); male(); }
   else if (d.pruef === 'weiter') pruefWeiter();
   else if (d.pruef === 'heim') { if (s.z.pruef?.fertig) pruefHeim(); else Ui.frage('Prüfung abbrechen? Daheim ist alles noch da. Diese Prüfung beginnt beim nächsten Mal von vorn.', 'Abbrechen und heim', pruefHeim); }
   else if (d.insel) { waehleInsel(d.insel); geraeusch('klick'); }
