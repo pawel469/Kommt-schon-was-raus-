@@ -21,7 +21,7 @@ export const url = (c: HTMLCanvasElement): string => { let u = quelle.get(c); if
 
 // ---------- Natur ----------
 export type Zeit = 0 | 1 | 2 | 3; // Frühling, Sommer, Herbst, Winter
-const LAUB: readonly (readonly string[])[][] = [
+export const LAUB: readonly (readonly string[])[][] = [
   [['#b4e65c', '#72bd42', '#3f8540'], ['#ffd3e4', '#f093b8', '#b85a90'], ['#c8ee74', '#84c84a', '#4a9044']],
   [['#93d64c', '#4f9f3c', '#2c6a3c'], ['#a8dc50', '#62ac3c', '#357640'], ['#7fcb52', '#439046', '#285f40']],
   [['#ffc04c', '#e58229', '#a24a24'], ['#ffdf60', '#e0a52c', '#a06a22'], ['#f28a4c', '#c9502f', '#84302e']],
@@ -40,14 +40,6 @@ export const tanne = (zeit: Zeit, art: number): HTMLCanvasElement => merke('t' +
   const st = 4; for (let s = 0; s < st; s++) { const o = 1 + s * 5, h = 9, w = 3 + s * 2 + (art & 1 && s === 2 ? 1 : 0); for (let y = 0; y < h; y++) { const b = Math.round((y / (h - 1)) * w) + 1; for (let x = -b; x < b; x++) { const l = -x / b + (zufall(x, y + s * 9, art) - 0.5) * 0.7; if (y === h - 1 && (x + art) % 3 === 0) continue; m.p(10 + x, o + y, y > h - 3 ? f[2]! : l > 0.3 ? f[0]! : l > -0.45 ? f[1]! : f[2]!); } } }
   return m.rand(zeit === 3 ? '#3c5468' : '#142f30').c;
 });
-export const stumpf = (zeit: Zeit): HTMLCanvasElement => merke('s' + zeit, () => { const m = new Maler(12, 10); m.r(2, 4, 8, 4, '#7a4c2c').r(2, 4, 2, 4, '#a5703f').r(2, 2, 8, 3, zeit === 3 ? '#f4f9ff' : '#e6bd7c').r(4, 3, 4, 1, zeit === 3 ? '#d5e4f2' : '#b98349'); return m.rand().c; });
-export const fels = (zeit: Zeit, art: number, ader = false): HTMLCanvasElement => merke('f' + zeit + art + ader, () => {
-  const m = new Maler(18, 16), g = ['#dcd8cc', '#aaa59f', '#716c78']; m.ball(9, 9, 7.5, 5.5, g, 0.25, art); if (art % 2) m.ball(13, 11, 4, 3, g, 0.3, art + 1); else m.ball(5, 11, 4, 3, g, 0.3, art + 2);
-  m.p(8, 8, g[2]!).p(9, 9, g[2]!).p(9, 10, g[2]!).p(10, 11, g[2]!); if (zeit === 3) m.r(5, 4, 8, 2, '#ffffff').r(4, 5, 5, 1, '#ffffff').p(12, 6, '#eef5ff');
-  if (ader) for (const [x, y] of [[6, 7], [10, 6], [12, 9], [8, 11]] as const) m.r(x, y, 2, 2, '#e07c36').p(x, y, '#ffcf8e');
-  return m.rand('#3a2f3e').c;
-});
-export const busch = (zeit: Zeit, art: number): HTMLCanvasElement => merke('b' + zeit + art, () => { const m = new Maler(16, 14), f = LAUB[zeit]![0]!; m.ball(5, 8, 4, 4, f, 0.5, art).ball(11, 8, 4, 4, [f[1]!, f[1]!, f[2]!], 0.5, art).ball(8, 6.5, 4.5, 4.5, f, 0.5, art + 4); for (const [x, y] of [[5, 7], [9, 5], [11, 9], [7, 10]] as const) m.p(x, y, zeit === 3 ? '#a5304a' : '#f04a5a').p(x, y - 1, '#ffb0a8'); return m.rand(zeit === 3 ? '#54647f' : '#1f3a2c').c; });
 
 // ---------- Gebäude ----------
 /** Ein Gebäude, 34 breit; Grundfläche sind die unteren 32 × 32. gr ist die Wuchsstufe 0 bis 6, phase das Bild der Bewegung, art die Spielart (variante). Gezeichnet wird in hausbilder.ts */
