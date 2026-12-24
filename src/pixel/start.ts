@@ -27,6 +27,7 @@ import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
 import { baueTafeln } from './tafelbild.ts';
 import { falte, oeffne, vergiss } from './faehnchen.ts';
+import { beginneMenueleben, neueSeite } from './menueleben.ts';
 import { achteAuf, fliege, gleite, hakeAb, ruht } from './regung.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
@@ -72,10 +73,10 @@ liesOptionen(lies('grenzstein-optionen'));
 const zeigeOpt = (): void => { for (const k of ['gross', 'ruhig', 'schmal'] as const) document.body.classList.toggle(k, opt[k]); }, merkeOpt = (): void => { zeigeOpt(); rasterZeichen(); schreib('grenzstein-optionen', JSON.stringify(opt)); };
 zeigeOpt(); rasterZeichen(); addEventListener('resize', rasterZeichen);
 /** Öffnet einen Reiter und klappt das Menü dafür auf */
-achteAuf('haus', 0, 26); achteAuf('fall', 0, 26); achteAuf('unheil', 0, -18);
-function zeigeReiter(r: Reiter): void { if (r !== l.reiter) gleite(document.getElementById('inhalt'), 12, 0); l.reiter = r; if (opt.schmal) klappeMenue(); document.getElementById('inhalt')!.scrollTop = 0; }
+beginneMenueleben(); achteAuf('haus', 0, 26); achteAuf('fall', 0, 26); achteAuf('unheil', 0, -18);
+function zeigeReiter(r: Reiter): void { if (r !== l.reiter) neueSeite(); l.reiter = r; if (opt.schmal) klappeMenue(); document.getElementById('inhalt')!.scrollTop = 0; }
 let perMaus = true; // zuletzt geklickt und nicht mit Umschalt+Tab durch die Knöpfe gegangen
-function klappeMenue(): void { opt.schmal = !opt.schmal; merkeOpt(); }
+function klappeMenue(): void { opt.schmal = !opt.schmal; merkeOpt(); if (!opt.schmal) { gleite(document.getElementById('blatt'), 26, 0); neueSeite(); } }
 const lautlos = (): void => pausiere(opt.still && (document.hidden || !document.hasFocus())), tipps = (): boolean => (seite ? opt.tipps : tippsAn(s)), frische = (): void => Ui.frischeOptionen(l.nacht, tipps());
 const zeigeOptionen = (): void => { geraeusch('klick'); Ui.optionen(l.nacht, tipps(), (w) => { geraeusch('klick'); if (w === 'nein') { Ui.dialog(null); male(); } else if (w.startsWith('o:')) stelleOption(w.slice(2)); }); };
 function stelleOption(w: string): void {

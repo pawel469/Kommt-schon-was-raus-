@@ -211,3 +211,9 @@ body.finger .gruppe:not(.offen):hover .mengen, body.finger #tipp { display: none
 
 #landknopf { --zg: 32px; position: absolute; left: 10px; bottom: 10px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; background: #855638; border: 3px solid var(--rand); box-shadow: inset 0 3px 0 #b8794a, inset 0 -3px 0 #5f3626; opacity: .82; cursor: pointer; z-index: 1; }
 #landknopf[hidden] { display: none; } #landknopf:hover { opacity: 1; } #landknopf.an { opacity: 1; background: #c9912e; box-shadow: inset 0 3px 0 #ffd048, inset 0 -3px 0 #8a5a1c; }
+
+/* Kleine Bewegungen in den Menüs, das Übrige steht in menueleben.ts */
+.gruppe:hover .mengen, .gruppe.offen .mengen, .gruppe > .ware:focus-visible + .mengen { animation: rolltab .18s steps(6); } @keyframes rolltab { from { clip-path: inset(0 0 100% 0); translate: 0 -8px; } to { clip-path: inset(0 0 0 0); translate: 0 0; } }
+@media (hover: hover) { .karte:not(.zu):hover > img, .stand:hover > img, .fahne:hover img { animation: hops .35s steps(4); } }
+#ziel .balken, .fahrt .balken { position: relative; overflow: hidden; } #ziel .balken::after, .fahrt .balken::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 26px; background: linear-gradient(100deg, transparent, #fffbe0a0, transparent); animation: glanzt 4s infinite steps(40); pointer-events: none; } @keyframes glanzt { 0%, 60% { transform: translateX(-30px); } 100% { transform: translateX(340px); } }
+#klapp em { transition: transform .2s steps(5); }
