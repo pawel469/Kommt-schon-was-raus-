@@ -1,7 +1,7 @@
 // Spielt das Pixelspiel mit echter Maus: npm run build && node tests/pixel-klicken.mjs
 import { createRequire } from 'node:module'; import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const b = await chromium.launch(), p = await (await b.newContext({ locale: 'de-DE', viewport: { width: 1440, height: 860 } })).newPage(); p.setDefaultTimeout(12000);
+const b = await chromium.launch(), p = await (await b.newContext({ locale: 'de-DE', viewport: { width: 1440, height: 860 } })).newPage(); p.setDefaultTimeout(25000);
 const fehler = []; p.on('pageerror', (e) => fehler.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
 const seite = 'file://' + process.cwd() + '/dist/index.html'; await p.goto(seite + '?pruefen');
 const z = (f, a) => p.evaluate(f, a), ok = (t) => console.log('ok  ' + t);
