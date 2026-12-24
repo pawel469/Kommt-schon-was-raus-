@@ -78,15 +78,17 @@ export function springZu(s: Spiel, t: Typ, wahl: Haus | null): Haus | null { if 
 export function komfortTafel(s: Spiel, menge: number): string {
   if (!komfortDa(s)) return ''; const e = engpaesse(s), l = e.slice(0, 3);
   return `<div class="mengenwahl" role="group" aria-label="Stufen je Klick"><span>Stufen je Klick</span>${([[1, '1'], [10, '10'], [0, 'Alles']] as const).map(([n, name]) => `<button data-menge="${n}" class="${menge === n ? 'an' : ''}" aria-pressed="${menge === n}">${name}</button>`).join('')}</div>`
-    + `<div class="karte bremse"><h3>Was gerade bremst</h3>${l.length ? l.map((q) => `<div class="stockt">${bild(q.w)}<div><b>${WNAME[q.w]} fehlt</b><span>${q.wem.slice(0, 3).map((x) => `<button data-spring="${x.t}">${DEF[x.t].name} ${Math.round(x.a * 100)} %</button>`).join('')}</span></div>${q.quelle ? `<button class="knopf zwei" data-spring="${q.quelle}">${s.zahl(q.quelle) ? 'Zeigen' : 'Bauen'}: ${DEF[q.quelle].name}</button>` : ''}</div>`).join('') + (e.length > 3 ? `<p>Und ${e.length - 3} weitere Waren.</p>` : '') : '<p>Nichts. Alle Werkstätten haben genug zu tun.</p>'}</div>`;
+    + `${l.length ? `<div class="karte bremse"><h3>Was gerade bremst</h3>${l.map((q) => `<div class="stockt">${bild(q.w)}<div><b>${WNAME[q.w]} fehlt</b><span>${q.wem.slice(0, 3).map((x) => `<button data-spring="${x.t}">${DEF[x.t].name} ${Math.round(x.a * 100)} %</button>`).join('')}</span></div>${q.quelle ? `<button class="knopf zwei" data-spring="${q.quelle}">${s.zahl(q.quelle) ? 'Zeigen' : 'Bauen'}: ${DEF[q.quelle].name}</button>` : ''}</div>`).join('')}${e.length > 3 ? `<p>Und ${e.length - 3} weitere Waren.</p>` : ''}</div>` : ''}`;
 }
 /** Der Knopf zum Aufwerten auf der Karte einer Gebäudeart */
 export function stufenKnopf(s: Spiel, t: Typ, menge: number): string {
-  if (!s.zahl(t) || t === 'steinkreis') return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return `<button class="knopf zwei breit" disabled>Höchste Stufe</button>`;
-  return `<button class="knopf zwei breit" data-stufe="${t}" ${p.geht ? '' : 'disabled'}>${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`} ${preis(s, p.preis)}</button>`;
+  if (!s.zahl(t) || t === 'steinkreis') return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return '<button class="knopf zwei hoch" disabled aria-label="Höchste Stufe">Max.</button>';
+  return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
 }
+/** Was der Knopf zum Aufwerten bringt und kostet */
+export function stufenTipp(s: Spiel, t: Typ, menge: number): string { const p = plane(s, t, komfortDa(s) ? menge : 1); return p ? vorschau(s, p.teile) + `<div class="kosten">${preis(s, p.preis)}</div>` : ''; }
 /** Worüber steht die Maus gerade? */
 export function tippFuer(s: Spiel, wahl: Haus | null, menge: number): { ort: DOMRect; text: string; links: boolean } | null {
   const b = document.querySelector<HTMLElement>('[data-stufe]:hover, #haus [data-auf]:hover, [data-stufe]:focus-visible, #haus [data-auf]:focus-visible'); if (!b) return null; const t = b.dataset.stufe as Typ | undefined, n = +(b.dataset.auf ?? 0);
-  const teile: [Haus, number][] = t ? plane(s, t, komfortDa(s) ? menge : 1)?.teile ?? [] : wahl && wahl.st + n <= s.hoechstStufe() ? [[wahl, n]] : [], text = vorschau(s, teile); return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
+  const text = t ? stufenTipp(s, t, menge) : wahl && wahl.st + n <= s.hoechstStufe() ? vorschau(s, [[wahl, n]]) + `<div class="kosten">${preis(s, s.stufenPreis(wahl, n))}</div>` : ''; return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
 }

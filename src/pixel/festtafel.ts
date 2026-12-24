@@ -9,7 +9,7 @@ import { INSELN } from './reich.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 import { rabeakopf } from './wesenbild.ts';
-import { balken, dauer, perle, preis, stern, uhr } from './teile.ts';
+import { balken, dauer, perle, preis, stern, uhr, zielkopf } from './teile.ts';
 
 let gewaehlt = -1;
 export const waehleProvinz = (p: number): void => { gewaehlt = p; };
@@ -47,7 +47,7 @@ function rabeaTafel(s: Spiel): string {
 }
 export function festTafel(s: Spiel): string {
   const f = s.z.feld!, n = f.frei.length - 1, l = [0, 1, 2, 3, 5, 6, 7, 8].filter((p) => s.angreifbar(p)).sort((a, b) => +s.bestanden(a) - +s.bestanden(b)), z = s.z;
-  return `<div class="tafel aufgabe"><small><span>Das Festland</span><span>${n} von 8 Festungen</span></small><b>${z.mal >= s.malStufen() ? 'Alles gehört dir' : n === 8 ? 'Besiege den Nebelkönig' : f.krieg ? 'Halte die Belagerung durch' : 'Erobere die nächste Festung'}</b>${l.length ? `<ul class="wuensche">${l.slice(-3).reverse().map((p) => { const q = PROVINZEN[p]!, ok = s.bestanden(p); return `<li>${stern(ok)}<span>${q.name}: ${ok ? (s.z.feld!.krieg?.p === p ? 'wird belagert' : 'bereit zum Angriff') : `${q.pruefung}${balken(q.wert(s) / q.ziel)}`}</span></li>`; }).join('')}</ul>` : ''}<span class="klein">${n < 8 ? 'Mehr dazu unter „Reich“' : FESTLAND.wuensche.filter((_, i) => !s.wunschDa(i)).map((w) => 'Wunsch: ' + w.text).join('<br>')}</span></div>`;
+  return `<div class="tafel aufgabe">${zielkopf('Das Festland', `${n} von 8 Festungen`)}<b>${z.mal >= s.malStufen() ? 'Alles gehört dir' : n === 8 ? 'Besiege den Nebelkönig' : f.krieg ? 'Halte die Belagerung durch' : 'Erobere die nächste Festung'}</b>${l.length ? `<ul class="wuensche">${l.slice(-3).reverse().map((p) => { const q = PROVINZEN[p]!, ok = s.bestanden(p); return `<li>${stern(ok)}<span>${q.name}: ${ok ? (s.z.feld!.krieg?.p === p ? 'wird belagert' : 'bereit zum Angriff') : `${q.pruefung}${balken(q.wert(s) / q.ziel)}`}</span></li>`; }).join('')}</ul>` : ''}<span class="klein">${n < 8 ? 'Mehr dazu unter „Reich“' : FESTLAND.wuensche.filter((_, i) => !s.wunschDa(i)).map((w) => 'Wunsch: ' + w.text).join('<br>')}</span></div>`;
 }
 /** Kasten über der Seekarte */
 export function festBanner(s: Spiel): string {

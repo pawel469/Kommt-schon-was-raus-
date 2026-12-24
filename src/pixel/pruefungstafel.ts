@@ -7,7 +7,7 @@ import { pruefungsbild } from './pruefungsbild.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 import { roemisch } from './unheil.ts';
-import { balken, stern } from './teile.ts';
+import { balken, stern, zielkopf } from './teile.ts';
 
 const img = (p: Pruefung): string => `<img src="${url(pruefungsbild(p.id))}" alt="">`, sterne = (n: number): string => `<span class="raenge">${[1, 2, 3].map((r) => stern(r <= n)).join('')}</span>`;
 export const alleRaenge = PRUEFUNGEN.length * RAENGE;
@@ -19,7 +19,7 @@ export function pruefHinweis(s: Spiel): string {
 /** Während der Prüfung steht das hier anstelle des Ziels */
 export function pruefTafel(s: Spiel): string {
   const q = s.z.pruef!, p = pruefungVon(q.id)!, { hat, n } = pruefStand(s), weiter = q.fertig && q.rang < RAENGE;
-  return `<div class="tafel aufgabe pruefung"><small><span>Prüfung: Rang ${roemisch(q.rang)}</span><span>${q.fertig ? 'Bestanden!' : `${kurz(Math.min(hat, n))} von ${kurz(n)}`}</span></small><b>${p.name}</b><span class="klein regel">${p.regel}.</span>${regelt(s, 'daecher') ? `<span class="klein">Arten: ${arten(s).size} von ${ARTEN}</span>` : ''}<b>${p.ziel(kurz(n))}</b>${balken(q.fertig ? 1 : hat / n)}<div class="knopfe">${weiter ? `<button class="knopf breit" data-pruef="weiter">Weiter zu Rang ${roemisch(q.rang + 1)}</button>` : ''}<button class="knopf zwei breit" data-pruef="heim">${q.fertig ? 'Heimkehren' : 'Abbrechen'}</button></div></div>`;
+  return `<div class="tafel aufgabe pruefung">${zielkopf(`Prüfung: Rang ${roemisch(q.rang)}`, q.fertig ? 'Bestanden!' : `${kurz(Math.min(hat, n))} von ${kurz(n)}`)}<b>${p.name}</b><span class="klein regel">${p.regel}.</span>${regelt(s, 'daecher') ? `<span class="klein">Arten: ${arten(s).size} von ${ARTEN}</span>` : ''}<b>${p.ziel(kurz(n))}</b>${balken(q.fertig ? 1 : hat / n)}<div class="knopfe">${weiter ? `<button class="knopf breit" data-pruef="weiter">Weiter zu Rang ${roemisch(q.rang + 1)}</button>` : ''}<button class="knopf zwei breit" data-pruef="heim">${q.fertig ? 'Heimkehren' : 'Abbrechen'}</button></div></div>`;
 }
 let gewaehlt = '';
 /** Auswahl aller acht, darunter Regel, Ziele und Gaben der gewählten */
