@@ -1,4 +1,5 @@
 // Verbindet Regeln, Bild, Ton und Eingabe
+import { trageEin } from './tierbuch.ts';
 import { waehleProvinz } from './festtafel.ts';
 import { HEIMAT, festung, provinzBei } from './festland.ts';
 import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from './klang.ts';
@@ -232,6 +233,7 @@ const ort = (e: PointerEvent | WheelEvent): [number, number] => { const r = c.ge
 function greif(x: number, y: number, cx: number, cy: number, mehr = 0): boolean {
   const h = s.z.hirsch, m = welt.welt(x, y);
   if (h && Math.abs(m.x - h.x * F - 8) < 24 + mehr && Math.abs(m.y - h.y * F - 6) < 20 + mehr) { const hx = h.x * F, hy = h.y * F, g = s.fangeHirsch()!; geraeusch('erfolg'); welt.spritz(hx + 8, hy, ['#ffd048', '#fff2a8'], 30, 1.4); Object.entries(g).slice(0, 5).forEach(([w, n], i) => welt.sage(hx + 8, hy - 8 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a', true)); male(); return true; }
+  const q = s.z.tier; if (q && !l.bau && Math.abs(m.x - q.x * F - 8) < 12 + mehr && Math.abs(m.y - q.y * F - 5) < 12 + mehr) { const r = trageEin(s)!, X = q.x * F + 8, Y = q.y * F; geraeusch(r.neu ? 'erfolg' : 'fund', r.neu ? 1 : 0.8); welt.spritz(X, Y, ['#fff2a8', '#8fdc7a', '#ffffff'], r.neu ? 26 : 12, 1.1); welt.sage(X, Y - 12, r.tier.name, undefined, '#fff2a8', r.neu); if (r.neu) Ui.melde(`Neu im Naturbuch: ${r.tier.name}`); else Object.entries(r.lohn).slice(0, 3).forEach(([w, n], i) => welt.sage(X, Y - 24 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a')); male(); return true; }
   const ding = s.z.kampf?.tobt ? dingBei(s, m.x, m.y) ?? (mehr ? dingBei(s, m.x, m.y, mehr) : undefined) : undefined; if (ding) { triff(ding); return true; }
   if (!l.bau && rabeaBei(s, m.x, m.y)) { wehreAb(cx, cy); return true; }
   if (s.z.kampf && !l.bau) { const o = wesenort(s), b = wesenbild(s.z.kampf.nr, 0); if (Math.abs(m.x - o.x) < b.width * 0.5 + 14 + mehr && m.y > o.y - b.height - 8 - mehr && m.y < o.y + 14 + mehr) { if (s.z.kampf.tobt) { schlagen = true; schlage(cx, cy); } else Ui.melde('Es lauert nur. Oben kannst du dich ihm stellen'); return true; } }

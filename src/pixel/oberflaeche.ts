@@ -1,4 +1,6 @@
 // Leisten, Reiter und Dialoge. Alles wird als Text beschrieben und nur dort geändert, wo sich etwas tut
+import { TIERE, TIER_PLUS, artenZahl } from './tierbuch.ts';
+import { tierbild } from './tierbild.ts';
 import { BURG_DACH, BURG_DORF, malBurg } from './huerden.ts';
 import { erobertText, feldzugZahl, koenigTafel, kriegTafel, rabeaTafel, weltreichText } from './festtafel.ts';
 import { PROVINZEN } from './festland.ts';
@@ -263,6 +265,9 @@ export function verloren(s: Spiel, dann: () => void): void {
 export function wegfrei(): void { dialog(`<div class="mitte">${wesenImg(3)}</div><h1>Der Weg ist frei!</h1><p>Der Alte Hain verneigt sich vor dir und tritt zur Seite. Auf dieser Insel hast du nun Ruhe. Auf jeder fremden Insel lebt aber ein eigenes Naturwesen, und keines greift so an wie das andere.</p><p>Der Hain lässt dir ein Andenken da. Du findest es unter „Schatz“.</p><p>Bau das Grenzmal fertig oder zieh weiter: Unter „Reich“ warten fremde Inseln.</p><div class="mitte"><button class="knopf" data-w="ok">Weiter</button></div>`, () => dialog(null)); }
 export function freundin(): void { dialog(`<div class="mitte"><img class="wesen" src="${url(rabeakopf())}" alt=""></div><h1>Rabea bleibt</h1><p>„Drei Jahre lang habe ich Mauern bewacht“, sagt sie und legt das Schwert hin. „Kein einziges Mal hat jemand gefragt, was dahinter ist.“ Korbinian, ihr Rabe, sitzt schon auf deinem Zaun und frisst Brot.</p><p>Rabea kämpft ab jetzt für dich: <b>Belagerungen gehen anderthalbmal so schnell, und im Kampf gegen den Nebelkönig hilft sie dir genauso.</b> Ihre Schanzen sind abgebaut, und ihr Helm liegt in deiner Schatzkammer.</p><div class="mitte"><button class="knopf" data-w="ok">Willkommen, Rabea!</button></div>`, () => dialog(null)); }
 /** Alle Gegner, die schon bezwungen sind. Die anderen bleiben Schatten */
+function naturbuch(s: Spiel): string {
+  const n = artenZahl(s); return `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
+}
 function wesenbuch(s: Spiel): string {
   const l = GEGNER.map((g, i) => ({ g, i })).filter(({ g }) => !/^rabea[12]$/.test(g.id)), n = l.filter(({ g }) => s.z.wesen.includes(g.id)).length;
   return `<h2 class="kopf">Wesenbuch: ${n} von ${l.length}</h2><p class="klein">Jeder bezwungene Gegner macht für immer alles ${Math.round(WESEN_PLUS * 100)} % schneller.</p><div class="wesenbuch">${l.map(({ g, i }) => { const da = s.z.wesen.includes(g.id); return `<div class="${da ? '' : 'fremd'}" title="${da ? g.eigenart : 'Noch nicht bezwungen'}">${wesenImg(i)}<span>${da ? g.name : '???'}</span></div>`; }).join('')}</div>`;
@@ -282,7 +287,7 @@ function aufgabeTafel(s: Spiel): string {
 }
 function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
-  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + wesenbuch(s) + gaestebuch(s);
+  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
 }
 const steuerung = `<p class="klein">Klicken oder gedrückt halten: sammeln<br>Ziehen, WASD oder Pfeile: Karte bewegen<br>Mausrad: näher und weiter<br>Umschalt beim Bauen: gleich noch eins<br>1 bis 9: Gebäude aus der Liste wählen<br>U: gewähltes Haus aufwerten<br>Leertaste: Segen, G: Gabe deines Volkes<br>N oder Doppelklick auf ein Haus: zum nächsten dieser Art<br>Tab: Menü ein- und ausklappen<br>O: Optionen<br>Esc: abbrechen, dann Startmenü<br>M: Ton aus und an<br>L: Preise für neues Land zeigen<br>${STEUERUNG_FINGER}</p>`;
 function menue(s: Spiel): string {

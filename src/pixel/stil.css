@@ -219,3 +219,5 @@ body.finger .gruppe:not(.offen):hover .mengen, body.finger #tipp { display: none
 #klapp em { transition: transform .2s steps(5); }
 
 .karte.klein-bild:has(> img.zeichen) { grid-template-columns: calc(var(--z2) + 8px) 1fr; column-gap: 7px; }
+.wesenbuch.naturbuch { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; } .naturbuch img.wesen { display: block; width: 46px; height: 42px; margin: 0 auto 3px; image-rendering: pixelated; } .naturbuch .fremd span { color: var(--matt); font-size: 13px; }
+.naturbuch span { display: block; font-size: 13px; hyphens: auto; overflow-wrap: anywhere; }

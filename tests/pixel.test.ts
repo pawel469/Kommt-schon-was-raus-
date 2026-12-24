@@ -1,4 +1,5 @@
 // Regeln des Pixelspiels
+import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
 import { Wache } from '../src/pixel/fenster.ts'; import { plane } from '../src/pixel/komfort.ts'; import { opt } from '../src/pixel/optionen.ts';
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
@@ -535,6 +536,12 @@ test('Ruhe: Feste, Besuche und Begebenheiten halten Abstand, das Jahr hat Zeit',
   const s = reich(); pflanze(s); s.z.ziel = 8; s.z.gaeste = []; s.z.unheilAb = s.z.kampfAb = 1e9; const wann: number[] = [], arten: string[] = []; s.ereignis = (a) => { if (['fest', 'gast', 'fall'].includes(a)) { wann.push(s.z.zeit); arten.push(a); } }; let winter = 0, war = false;
   for (let i = 0; i < 4000; i++) { s.schritt(1); s.sekunde(); if (s.z.fest.wahl.length) waehleGeschenk(s, s.z.fest.wahl[0]!); if (s.z.gast && s.z.zeit - s.z.gast.ab > 20) s.z.gast = null; const w = s.winter(); if (w && !war) winter++; war = w; }
   assert.ok(wann.length >= 4 && wann.length <= 14, `Ereignisse ${arten.map((a, i) => a + Math.round(wann[i]!)).join(' ')}`); wann.slice(1).forEach((t, i) => assert.ok(t - wann[i]! >= 145, 'zu dicht: ' + (t - wann[i]!))); assert.equal(winter, 3);
+});
+test('Naturbuch: jede Art ist zu finden, bleibt für immer und kommt ohne Meldung', () => {
+  const s = reich(); s.z.siege = 1; const rief: string[] = [], orte = ['', ...INSELN.map((q) => q.id)]; assert.equal(trageEin(s), null); const k = s.global();
+  for (const o of orte) { s.z.insel = o; s.ereignis = (a) => rief.push(a); for (let t = 200; t < 1080 * 25 && TIERE.some((q) => !s.z.natur[q.id] && q.wenn(s) === true || !s.z.natur[q.id] && !o && TIERE.indexOf(q) < 10); t += 7) { s.z.zeit = t; s.z.hier.tierAb = 0; tierZeit(s); if (s.z.tier) { assert.ok(s.mein(s.z.tier.x, s.z.tier.y)); trageEin(s); } } }
+  assert.equal(artenZahl(s), 20); assert.deepEqual(rief, []); s.z.insel = ''; s.z.zeit = 200; const da = s.global(); assert.ok(da > k); s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 2), null); assert.equal(artenZahl(s), 20);
+  const alt = JSON.parse(s.speichere()); delete alt.natur; delete alt.tier; assert.deepEqual(lade(JSON.stringify(alt))!.z.natur, {});
 });
 test('Schwung wächst beim Sammeln, bricht aus und klingt ab', () => {
   const s = new Spiel(neuerStand(3)), w = neuerSchwung(); for (let i = 0; i < 300; i++) assert.deepEqual(schwinge(s, w, 0), { mal: 1, voll: false, rausch: false }); s.z.forsch.push('hand1', 'hand2'); assert.equal(schwinge(s, w, 0.01).mal, 8); assert.equal(w.v, 0); s.z.forsch.push('hand3'); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 50; i++) schwinge(s, w, 0.9); assert.equal(schwinge(s, w, 0.9).mal, 1.5); let r = 0; for (let i = 0; i < 95; i++) if (schwinge(s, w, 0.9).rausch) r++; assert.equal(r, 1); assert.equal(schwinge(s, w, 0.9).mal, 3); assert.equal(schwinge(s, w, 0.01).mal, 24); schwungZeit(w, 9); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 9; i++) schwungZeit(w, 1); assert.equal(w.v, 0);

@@ -29,6 +29,7 @@ import { landschild } from './landschild.ts';
 import type { Feld } from './landschild.ts';
 import * as Bi from './bilder.ts';
 import { opt } from './optionen.ts';
+import { tierbild } from './tierbild.ts';
 import type { Zeit } from './bilder.ts';
 
 const F = 16, CP = STK * F; // Feld in Pixeln, Landstück in Pixeln
@@ -351,6 +352,8 @@ export class Bildwelt {
       if (gq.bitte.a === 'such') { const was = gq.bitte.was, fx = gast.x * F + 8, fy = gast.y * F + 13, vieh = was === 'schaf' || was === 'huhn'; if (vieh) this.schatten(fx, fy, 5); leg(gast.y, () => { if (vieh) { const b = Bi.viehbild(was === 'schaf' ? 0 : 2, Math.floor(this.t * 2) % 2, Math.sin(this.t * 0.4) < 0); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height + 2)); } else { const b = was === 'rolle' ? Bi.rolle() : Bi.ring(); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height)); } }); if (Math.random() < dt * (z.zeit - gast.ab > 25 ? 6 : 1.5)) this.funken.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - Math.random() * 12, vx: 0, vy: -7, t: 0.8, f: '#fff2a8', schwer: false }); }
     }
     legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
+    // Ein seltenes Tier steht still, dreht sich ab und zu um und macht einen kleinen Satz
+    if (z.tier) { const q = z.tier, u = this.t + q.x * 3.7, links = Math.floor(u / 5) % 2 === 1, satz = u % 5 < 0.35 ? Math.round(Math.sin((u % 5) / 0.35 * Math.PI) * 4) : 0, X = q.x * F + 8, Y = q.y * F + 14; this.schatten(X, Y, 6); leg(q.y, () => g.drawImage(tierbild(q.id, u % 2.4 < 0.5 ? 1 : 0, links), X - 11, Y - 18 - satz)); }
     if (z.hirsch) { const h = z.hirsch, hx = h.x * F + 8 + Math.round(Math.sin(this.t * 0.9) * 9), hy = h.y * F + 14; this.schatten(hx, hy, 8); leg(h.y, () => { g.drawImage(Bi.hirschbild(true, Math.floor(this.t * 4) % 2, Math.cos(this.t * 0.9) < 0), hx - 11, hy - 18); }); if (Math.random() < dt * 14) this.funken.push({ x: hx + (Math.random() - 0.5) * 22, y: hy - Math.random() * 20, vx: 0, vy: -9, t: 0.7, f: Math.random() < 0.5 ? '#fff2a8' : '#ffd048', schwer: false }); }
     for (const b of this.boote) {
       if (!winter) { const zx = (b.k % B) * F + 8, zy = ((b.k / B) | 0) * F + 8, dx = zx - b.x, dy = zy - b.y, l = Math.hypot(dx, dy); if (l < 1) { let best = b.k, q = -9; for (const [u, w] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { const k = b.k + w * B + u; if (!this.see.has(k)) continue; const g = Math.cos(Math.atan2(w, u) - b.w) + Math.random() * 0.8; if (g > q) { q = g; best = k; } } if (best !== b.k) { b.w = Math.atan2(((best / B) | 0) - ((b.k / B) | 0), (best % B) - (b.k % B)); b.k = best; } else b.w += 1; } else { b.x += (dx / l) * dt * 9; b.y += (dy / l) * dt * 9; if (Math.abs(dx) > 1) b.links = dx < 0; } }

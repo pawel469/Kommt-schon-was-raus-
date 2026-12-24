@@ -2,6 +2,7 @@
 import { GEGNER } from './gegner.ts';
 import { PRUEFUNGEN, raenge, rang } from './pruefungen.ts';
 import { GEFAEHRTEN } from './gefaehrten.ts';
+import { artenZahl } from './tierbuch.ts';
 import { ZIERDEN } from './zierde.ts';
 import type { Spiel } from './regeln.ts';
 import type { Ware } from './daten.ts';
@@ -76,6 +77,8 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'schatz4', name: 'Kuppler', text: 'Entdecke alle sechs Paare', bild: 'kristall', n: 6, wert: (s) => s.z.schatz.paare.length },
   { id: 'zier', name: 'Ein schönes Dorf', text: 'Erfülle alle zwölf Dorfwünsche', bild: 'holz', n: ZIERDEN.length, wert: (s) => s.z.zier.da.length },
   { id: 'feste', name: 'Immer was zu feiern', text: 'Feiere zehn Dorffeste', bild: 'muenze', n: 10, wert: (s) => s.z.zaehl.fest ?? 0 },
+  { id: 'natur1', name: 'Mit offenen Augen', text: 'Trage 5 Tierarten ins Naturbuch ein', bild: 'land', n: 5, wert: artenZahl },
+  { id: 'natur2', name: 'Alle Vögel, alle Tiere', text: 'Fülle das ganze Naturbuch', bild: 'land', n: 20, wert: artenZahl },
   { id: 'schwung', name: 'In voller Fahrt', text: 'Sammle dich 10-mal in vollen Schwung', bild: 'holz', n: 10, wert: (s) => s.z.zaehl.rausch ?? 0 },
   { id: 'treffer', name: 'Glückshand', text: 'Lande 40 Volltreffer beim Sammeln', bild: 'gold', n: 40, wert: (s) => s.z.zaehl.volltreffer ?? 0 },
   { id: 'freund1', name: 'Gute Gesellschaft', text: 'Nimm einen Gefährten bei dir auf', bild: 'leute', n: 1, wert: (s) => s.z.freunde.da.length },
