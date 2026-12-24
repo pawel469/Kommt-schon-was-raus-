@@ -158,7 +158,7 @@ export const STAEMME: Stamm[] = [
 export type Bedingung = { a: 'ware'; w: Ware; n: number } | { a: 'bau'; t: Typ; n: number } | { a: 'land'; n: number } | { a: 'stufe'; n: number } | { a: 'forsch'; n: number } | { a: 'mal'; n: number } | { a: 'feuer'; n: number } | { a: 'fahrt'; n: number } | { a: 'fund'; n: number } | { a: 'leute' | 'haeuser' | 'auftrag' | 'beben' | 'segen' | 'reich'; n: number } | { a: 'hoch' | 'platz'; t: Typ; n: number };
 export interface Ziel { text: string; wenn: Bedingung; lohn: Menge }
 export const ZIELE: Ziel[] = [
-  { text: 'Klicke auf Bäume oder halte die Maus gedrückt: 24 Holz', wenn: { a: 'ware', w: 'holz', n: 24 }, lohn: { holz: 4 } },
+  { text: 'Klicke auf Bäume oder halte sie gedrückt: 24 Holz', wenn: { a: 'ware', w: 'holz', n: 24 }, lohn: { holz: 4 } },
   { text: 'Baue einen Holzfäller nah an die Bäume', wenn: { a: 'bau', t: 'holzfaeller', n: 1 }, lohn: { holz: 6 } },
   { text: 'Baue einen Steinbruch neben Felsen', wenn: { a: 'bau', t: 'steinbruch', n: 1 }, lohn: { holz: 8, stein: 4 } },
   { text: 'Baue ein Wohnhaus, damit neue Leute kommen', wenn: { a: 'bau', t: 'haus', n: 1 }, lohn: { holz: 12, stein: 6 } },

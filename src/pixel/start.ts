@@ -449,7 +449,7 @@ function horche(dt: number): void {
 let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, wachUhr = 1;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
-addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { if (e.code === 'Tab' && e.shiftKey) perMaus = false; }, true);
+addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { if (/^Tab$/.test(e.code) && e.shiftKey) perMaus = false; }, true);
 /** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, nach zwanzig Sekunden ohne Fortschritt noch einmal, und nie gegen die Hand des Spielers */
 let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
