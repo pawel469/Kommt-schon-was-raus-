@@ -16,9 +16,9 @@ const F = 16; type G = CanvasRenderingContext2D; type Leg = (y: number, f: () =>
 const MAX = { ecken: 9, laternen: 12, leute: 16, tiere: 26, rauch: 90 };
 interface Ding { x: number; y: number; id: string; art: 'kram' | 'ecke'; n: number }
 interface Fleck { x: number; y: number; b: number; h: number; art: number }
-type Rolle = 'hacker' | 'schmied' | 'feger' | 'wache' | 'gaertner' | 'futter' | 'haendler' | 'schwatz' | 'angler' | 'sitz' | 'fang';
+export type Rolle = 'hacker' | 'schmied' | 'feger' | 'wache' | 'gaertner' | 'futter' | 'haendler' | 'schwatz' | 'angler' | 'sitz' | 'fang';
 /** Wer etwas tut. dreh: schaut nach links, ph: eigener Takt, nr: der wievielte in seiner Gruppe */
-interface Mensch { x: number; y: number; rolle: Rolle; dreh: boolean; ph: number; nr: number; a: Aussehen; k: string; blase: string; sx: number; sy: number }
+export interface Mensch { x: number; y: number; rolle: Rolle; dreh: boolean; ph: number; nr: number; a: Aussehen; k: string; blase: string; sx: number; sy: number }
 interface Tier { x: number; y: number; zx: number; zy: number; hx: number; hy: number; weit: number; ruhe: number; art: number; farbe: number; links: boolean; ph: number; flucht: number; huepf: number; oft: number }
 /** weg: -1 am Boden, sonst Sekunden in der Luft */
 interface Vogel { x: number; y: number; vx: number; vy: number; weg: number; ph: number }
@@ -39,6 +39,8 @@ export class Leben {
   private s!: Spiel; private k = ''; private seit = 0; private t = 0; private dt = 0; private zeit: Zeit = 0; private dinge: Ding[] = []; private flecken: Fleck[] = []; private leute: Mensch[] = []; private tiere: Tier[] = []; private voegel: Vogel[] = []; private vogelUhr = 2; private rauchend: Wolke[] = [];
   private laternen: [number, number][] = []; private feuer: [number, number][] = []; private da = 1; private wach = 1; private finster = 0; private nass = 0; private huepf = new Map<object, number>(); private maus = { x: -1e4, y: -1e4 }; private eier: { x: number; y: number; t: number }[] = []; private zu = new Uint8Array(B * B); private bau = false;
   private wechsle(s: Spiel): void { this.s = s; this.k = ''; this.tiere = []; this.voegel = []; this.rauchend = []; this.eier = []; this.huepf.clear(); }
+  /** Zählt mit, wie oft umgeräumt wurde */ nr = 0; /** Wer zuletzt angetippt wurde */ gruss: Mensch | null = null;
+  /** Steht auf diesem Feld etwas, durch das niemand gehen soll? */ belegt = (k: number): boolean => !!this.zu[k];
   /** Der Wind weht mal stärker, mal schwächer, immer nach rechts */
   wind(): number { return 7 + Math.sin(this.t * 0.13) * 4 + Math.sin(this.t * 0.41) * 2; }
 
@@ -113,7 +115,7 @@ export class Leben {
   // ---------- Zeitlauf, einmal je Bild vor allem anderen ----------
   schritt(s: Spiel, dt: number, t: number, zeit: Zeit, pfad: readonly (readonly number[])[], finster: number, nass: number, maus: { x: number; y: number } | null, bau: boolean): void {
     if (s !== this.s) this.wechsle(s); const z = s.z; this.t = t; this.dt = dt; this.finster = finster; this.nass = nass; this.maus = maus ?? { x: -1e4, y: -1e4 }; this.bau = bau; this.seit -= dt;
-    if (this.seit <= 0 || this.zeit !== zeit || !this.k.startsWith(z.haeuser.length + ':')) { this.seit = 0.7; this.zeit = zeit; let st = 0; for (const h of z.haeuser) st += wuchs(h.st) + h.x * 7 + h.y * 91; let zi = 0; for (const q of z.zier.da) zi += q.x * 90 + q.y; const k = [z.haeuser.length + ':', z.land.length, st, zi, z.saat, z.insel, z.burg, pfad.length].join(); if (k !== this.k) { this.k = k; this.ordne(pfad); } }
+    if (this.seit <= 0 || this.zeit !== zeit || !this.k.startsWith(z.haeuser.length + ':')) { this.seit = 0.7; this.zeit = zeit; let st = 0; for (const h of z.haeuser) st += wuchs(h.st) + h.x * 7 + h.y * 91; let zi = 0; for (const q of z.zier.da) zi += q.x * 90 + q.y; const k = [z.haeuser.length + ':', z.land.length, st, zi, z.saat, z.insel, z.burg, pfad.length].join(); if (k !== this.k) { this.k = k; this.nr++; this.ordne(pfad); } }
     // Bei Gefahr verschwinden alle im Haus, nachts die meisten, bei Regen die Kinder
     const angst = z.kampf?.tobt || this.s.tobt() ? 0 : 1; this.da += (angst - this.da) * Math.min(1, dt * 2); this.wach = this.da * Math.max(0, Math.min(1, (0.75 - finster) * 4));
     for (const [k, v] of this.huepf) if (t - v > 0.9) this.huepf.delete(k); this.laufe(dt); this.fliege(dt);
@@ -228,7 +230,7 @@ export class Leben {
     if (this.voegel.some((v) => v.weg < 0 && Math.hypot(v.x - x, v.y - 3 - y) < 14)) { this.scheucheVoegel(); return ['markt', 1, 0]; }
     const springe = (o: object): void => { if (this.huepf.size < 40) this.huepf.set(o, this.t); };
     if (this.da > 0.5) for (const q of this.tiere) { if (Math.abs(q.x - x) > 9 || y > q.y + 4 || y < q.y - 13 || (this.wach < 0.3 && (q.art < 2 || q.art === 4))) continue; springe(q); q.oft++; if (q.art < 3) this.scheuche(q, x, y, q.art === 2 ? 1.6 : 1); if (q.art === 0 && q.oft % 5 === 0 && this.eier.length < 5) this.eier.push({ x: q.x, y: q.y + 2, t: 20 }); return q.art < 2 ? ['hof', q.art ? 0.6 : 1, 1] : q.art === 2 ? ['jagdhuette', 1, 0] : q.art === 3 ? ['beere', 0.7, 9] : ['lehmgrube', 1, 0]; }
-    if (this.da > 0.5) for (const m of this.leute) { if ((m.rolle !== 'sitz' && this.wach < 0.3) || Math.abs(m.sx - x) > 7 || y > m.sy + 3 || y < m.sy - 20) continue; springe(m); return ['beere', 0.8, m.a.kind ? 8 : 3]; }
+    if (this.da > 0.5) for (const m of this.leute) { if ((m.rolle !== 'sitz' && this.wach < 0.3) || Math.abs(m.sx - x) > 7 || y > m.sy + 3 || y < m.sy - 20) continue; springe(m); this.gruss = m; return ['beere', 0.8, m.a.kind ? 8 : 3]; }
     for (const v of vieh) if (Math.abs(v.x - x) < 10 && y < v.y + 3 && y > v.y - 14) { springe(v); return v.art === 0 ? ['schaeferei', 1, 0] : ['hof', 1, v.art === 2 ? 1 : 2]; }
     for (const f of laeufer) if (Math.abs(f.x - x) < 7 && y < f.y + 3 && y > f.y - 18) { springe(f); return ['beere', 0.8, 4]; }
     for (const [a, b] of this.feuer) if (Math.abs(a - x) < 12 && Math.abs(b - 4 - y) < 12) { for (let i = 0; i < 5; i++) this.rauch(a + (Math.random() - 0.5) * 8, b - 8, 0); for (let i = 0; i < 2; i++) this.splitter.push([a, b - 4, SPLITTER.schmied!]); return ['koehler', 1, 0]; }
