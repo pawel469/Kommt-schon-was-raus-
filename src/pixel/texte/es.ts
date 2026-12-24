@@ -2834,4 +2834,8 @@ export const ES: Record<string, string> = {
   "Ansichtskarte": "Postal",
   "Tippe auf einen Zweig, um ihn zu lesen, und noch einmal, um ihn zu lernen.": "Toca una rama para leerla y vuelve a tocarla para aprenderla.",
   "Tippe noch einmal, um es zu nehmen": "Vuelve a tocar para elegirla",
+  "Dorf ansehen, ohne Menüs": "Ver el pueblo sin menús",
+  "Dorf in Ruhe ansehen": "Contemplar el pueblo",
+  "Klebt im Album": "Ya está en el álbum",
+  "Als Ansichtskarte behalten": "Guardar como postal",
 };

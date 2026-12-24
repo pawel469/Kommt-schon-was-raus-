@@ -21,7 +21,7 @@ import { bild as sinnbild } from './teile.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
-import { ansichtText, karte, zeigeAlbum, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
+import { ansichtText, aufnahme, karte, zeigeAlbum, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
@@ -186,7 +186,7 @@ function pruefWeiter(): void { if (!nein(naechsterRang(s))) { geraeusch('ziel');
 function pruefHeim(): void { if (nein(kehreZurueck(s))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'reich'; Ui.melde('Willkommen daheim! Deine Leute haben fleißig weitergearbeitet'); }
 function pruefungen(): void { pruefWahl(s, Ui.dialog, (id, volk) => { if (nein(trittAn(s, id, volk))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'bauen'; Ui.melde('Die Prüfung beginnt!'); }); }
 function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; welt.fest = null; if (t) l.wahl = welt.wahl = null; c.classList.toggle('baut', !!t); male(); }
-function waehle(h: Haus | null): void { if (h && h !== l.wahl) welt.federe(h); l.wahl = welt.wahl = h; male(); }
+function waehle(h: Haus | null): void { if (h && schautZu) return; if (h && h !== l.wahl) welt.federe(h); l.wahl = welt.wahl = h; male(); }
 function werteAuf(h: Haus, n: number): void { const w = wuchs(h.st); if (nein(s.werteAuf(h, n))) return; const neu = wuchs(h.st) > w; geraeusch(neu ? 'wachsen' : 'stufe', 1, pan(h.x) * 0.5, h.st); if (neu) { Ui.melde(`${DEF[h.typ].name} ist gewachsen!`); welt.spritz((h.x + 1) * F, h.y * F, ['#ffd048', '#fff2a8', '#ffffff'], 26, 1.3); } welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); male(); }
 function gabe(): void {
   if (nein(rufeGabe(s, (m, orte) => {
@@ -305,10 +305,11 @@ addEventListener('keydown', (e) => {
   if (baumOffen() && document.getElementById('dialog')!.className !== 'auf') { if ((e.code === 'Escape' || e.code === 'KeyB') && !s.z.rast) { schliesseBaum(); geraeusch('reiter'); male(); } return; }
   if (e.code === 'Escape' && Ui.offenerDialog()) { document.querySelector<HTMLElement>('#dialog [data-w=nein]')?.click(); return; } if (e.code === 'Escape' && seite && seite !== 'start') { menue('seite:start'); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return; tasten.add(e.code);
-  if (e.code === 'Escape') { if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
+  if (e.code === 'Escape') { if (schautZu) zeigeAnsicht(false); else if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
   else if (/^Tab$/.test(e.code) && !e.shiftKey && (perMaus || !(e.target as Element).matches('button'))) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
   else if (e.code === 'KeyM') stumm();
   else if (e.code === 'KeyL') zeigeLand();
+  else if (e.code === 'KeyF') zeigeAnsicht(!schautZu);
   else if (e.code === 'KeyB' && da.includes('forschung')) zeigeBaum('wissen');
   else if (e.code === 'KeyN' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
   else if (e.code === 'KeyG' && gabeDa(s)) gabe();
@@ -336,6 +337,10 @@ function zeigeFest(): void { if (!s.z.fest.wahl.length) return; geraeusch('reite
 function feiere(dt: number): void { if (feuerwerk <= 0) { welt.jubel = false; return; } const vor = Math.floor(feuerwerk * 3); feuerwerk -= dt; welt.jubel = true; if (Math.floor(feuerwerk * 3) !== vor) { const f = [['#ffd048', '#fff2a8'], ['#ff7a8a', '#ffd0d8'], ['#7ad4ec', '#e0f8ff'], ['#c090f0', '#f0dcff'], ['#a8e46c', '#f0ffd0']][(Math.random() * 5) | 0]!; welt.rakete(45 * F + (Math.random() - 0.5) * 220, 42 * F - Math.random() * 90, f); if (vor % 3 === 0) geraeusch('fund', 0.35); } }
 
 // ---------- Die beiden Bäume ----------
+/** Ruhige Ansicht: alle Menüs weg. Das Spiel läuft weiter, ein Angriff holt die Menüs zurück */
+let schautZu = false, klebtBis = 0; const zeigeAnsicht = (an: boolean): void => { if (an === schautZu) return; if (an) { waehleBau(null); waehle(null); } schautZu = an; Ui.sucher(an ? 'da' : '', !s.z.pruef); geraeusch('reiter'); male(); };
+function nimmAuf(): void { if (!schautZu || s.z.pruef) return; legeAlbum(klebeEin(album, aufnahme(s, album, welt.aufnahme()))); klebtBis = performance.now() + 1800; Ui.sucher('klebt', true); geraeusch('klick'); }
+function richteSucher(jetzt: number): void { if (!schautZu) return; if (s.z.kampf?.tobt || seite || baumOffen()) { zeigeAnsicht(false); return; } if (klebtBis && jetzt > klebtBis) { klebtBis = 0; Ui.sucher('da', true); } const e = document.querySelector<HTMLElement>('#sucher .rahmen'), k = welt.zoom / (devicePixelRatio || 1), [b, h] = welt.sucher(), w = `${b * k}px`; if (e && e.style.width !== w) { e.style.width = w; e.style.height = `${h * k}px`; } }
 /** Die Preise für neues Land bleiben versteckt, bis jemand sie sehen will */
 function zeigeLand(): void { welt.schilder = !welt.schilder; geraeusch('klick'); landknopf(); }
 function landknopf(): void { const e = document.getElementById('landknopf')!, da = !s.z.kampf && !s.z.feld && s.z.land.length < 81 && !seite; if (!e.firstChild) { e.innerHTML = sinnbild('land'); e.title = 'Preise für neues Land (L)'; e.setAttribute('aria-label', 'Preise für neues Land (L)'); } if (e.hidden === da) e.hidden = !da; e.classList.toggle('an', welt.schilder); }
@@ -370,6 +375,8 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'rabeahin') { const r = s.z.feld?.rabea, o = r?.zug ?? (r?.besetzt ? festung(r.besetzt.p) : null); if (o) { welt.x = o.x * F; welt.y = o.y * F; geraeusch('klick'); } }
   else if (d.tu === 'schenken') nein(s.beschenke());
   else if (d.tu === 'optionen') zeigeOptionen();
+  else if (d.tu === 'ansicht') zeigeAnsicht(!schautZu);
+  else if (d.tu === 'foto') nimmAuf();
   else if (d.tu === 'naechstes' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
   else if (d.menge) { opt.menge = +d.menge; merkeOpt(); geraeusch('klick'); }
   else if (d.spring) { const t = d.spring as Typ, h = springZu(s, t, l.wahl); if (h) zeigeHaus(h); else { document.querySelector(`[data-bau=${t}]`)?.scrollIntoView({ block: 'center' }); wunschBau(t); } }
@@ -496,7 +503,7 @@ function kampfblick(): void {
 }
 function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
-  requestAnimationFrame(bild); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) return; let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
+  requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) return; let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = s.z.rast || Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
   if (schlagen && s.z.kampf?.tobt && (schlagZeit -= dt) <= 0) schlage(0, 0);
   if (s.z.kampf?.aus && !seite && !Ui.offenerDialog()) Ui.verloren(s, () => { Ui.dialog(null); const fremd = !!s.z.insel; if (nein(s.nochmal())) return; if (!fremd) neuesSpiel(s); l.reiter = 'bauen'; male(); sichere(); });

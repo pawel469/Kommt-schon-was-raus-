@@ -1,5 +1,5 @@
 // Regeln des Pixelspiels
-import { ALBUM_AB, albumTafel, karte, klebeEin, liesAlbum } from '../src/pixel/album.ts';
+import { ALBUM_AB, albumTafel, aufnahme, karte, klebeEin, liesAlbum } from '../src/pixel/album.ts';
 import { CHRONIK } from '../src/pixel/regeln.ts';
 import { LESEZEIT, neuesAm, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
 import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
@@ -597,5 +597,6 @@ test('Album: eine Karte je Ort, die neueste gilt, Kaputtes fällt beim Laden weg
   const s = reich(), png = 'data:image/png;base64,AAAA'; assert.equal(karte(s, [], () => png), null); for (let i = 0; i < ALBUM_AB; i++) { const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null); } s.z.insel = ''; s.z.aufgabe = ''; const eins = karte(s, [], () => png)!; assert.equal(eins.id, 'erste'); let l = klebeEin([], eins);
   assert.equal(karte(s, l, () => png)!.id, 'ruhig'); s.z.insel = 'bluete'; l = klebeEin(l, karte(s, l, () => png)!); s.z.zeit += 60; l = klebeEin(l, karte(s, l, () => png)!); assert.deepEqual(l.map((k) => k.ort), ['Erste Insel', 'Blütental']); assert.equal(l[1]!.zeit, s.z.zeit);
   assert.deepEqual(liesAlbum(JSON.stringify(l)), l); assert.deepEqual(liesAlbum(JSON.stringify([...l, null, { id: 'x' }, { ...l[0], bild: 'x" onerror="y' }, { ...l[0], ort: '<b>' }])), l); assert.deepEqual(liesAlbum('kaputt'), []); assert.deepEqual(liesAlbum(null), []); assert.equal(albumTafel([]), '');
+  const eigen = 'data:image/png;base64,BBBB', m = klebeEin(l, aufnahme(s, l, eigen)); assert.equal(m.at(-1)!.selbst, s.z.lauf); const heim = karte(s, m, () => png)!; assert.equal(heim.bild, eigen); assert.equal(heim.selbst, undefined); s.z.lauf++; assert.equal(karte(s, m, () => png)!.bild, png); // das eigene Bild gilt nur für seinen Lauf
   s.z.haeuser.length = 2; assert.equal(karte(s, l, () => png), null);
 });

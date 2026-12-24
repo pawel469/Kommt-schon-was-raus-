@@ -278,6 +278,9 @@ export class Bildwelt {
     const meins = new Set(z.land), kauf = new Set<number>(); for (let p = 0; p < REIHE * REIHE; p++) if (s.kaufbar(p)) kauf.add(p); const rand1 = new Set(kauf); if (z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p)) for (const q of stuecke(p)) rand1.add(q);
     return (this.land_ = { meins, rand1, kauf });
   }
+  /** Was im Sucher liegt, im Verhältnis 8 zu 5: Breite und Höhe in Weltpunkten */
+  sucher(): [number, number] { const b = Math.floor(Math.min(288, this.o.width / this.zoom - 24, ((this.o.height / this.zoom - 70) * 8) / 5) / 8) * 8; return [Math.max(80, b), (Math.max(80, b) * 5) / 8]; }
+  aufnahme(): string { const [b, h] = this.sucher(), k = Bi.leinwand(b, h); this.zeichne(0); k.getContext('2d')!.drawImage(this.klein, (this.klein.width - b) >> 1, (this.klein.height - h) >> 1, b, h, 0, 0, b, h); return k.toDataURL(); }
   /** Ansichtskarte: das Dorf bei Tag rund um die Burg, ein Punkt je Weltpixel */
   ansicht(b = 240, h = 150): string {
     const vor = [this.x, this.y, this.zoom, this.nachtAn] as const, k = Bi.leinwand(b, h); this.x = 45 * F; this.y = 44.5 * F; this.zoom = 2; this.nachtAn = false; this.stand = '';

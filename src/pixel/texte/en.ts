@@ -2834,4 +2834,8 @@ export const EN: Record<string, string> = {
   "Ansichtskarte": "Postcard",
   "Tippe auf einen Zweig, um ihn zu lesen, und noch einmal, um ihn zu lernen.": "Tap a branch to read it, and tap again to learn it.",
   "Tippe noch einmal, um es zu nehmen": "Tap again to take it",
+  "Dorf ansehen, ohne Menüs": "Look at the village, no menus",
+  "Dorf in Ruhe ansehen": "Enjoy the view",
+  "Klebt im Album": "It’s in the album",
+  "Als Ansichtskarte behalten": "Keep as a postcard",
 };

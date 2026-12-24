@@ -2834,4 +2834,8 @@ export const FR: Record<string, string> = {
   "Ansichtskarte": "Carte postale",
   "Tippe auf einen Zweig, um ihn zu lesen, und noch einmal, um ihn zu lernen.": "Touche une branche pour la lire, puis encore une fois pour l’apprendre.",
   "Tippe noch einmal, um es zu nehmen": "Touche encore une fois pour la prendre",
+  "Dorf ansehen, ohne Menüs": "Regarder le village, sans menus",
+  "Dorf in Ruhe ansehen": "Contempler le village",
+  "Klebt im Album": "C’est dans l’album",
+  "Als Ansichtskarte behalten": "Garder comme carte postale",
 };
