@@ -7,6 +7,8 @@ Stand: 24.12.2026
 - Spielregeln ohne Bild und Ton in `src/pixel/regeln.ts`, alle Zahlen in `src/pixel/daten.ts`
 - Insel aus einer Saat: Wälder, Berge mit Erzadern, Seen, Strände, 81 Stücke Land mit Funden
 - Alle Pixelbilder, Boden mit weichen Grenzen, Trampelpfade, laufende Leute mit Waren, vier Jahreszeiten
+- Alte Ruinen (`ruine.ts`, `ruinenbild.ts`, `ruinentafel.ts`), ruhige Ansicht mit Sucher (Taste F), Bäume hochkant schirmfüllend
+- Umgebungsklang und Tonleiter je Insel (`klang.ts`, `musik.ts`), nur gerechnet, noch von niemandem gehört. Beschädigte Spielstände heilt `heile.ts`, ungewöhnliche Wege prüft `node tests/pixel-wege.mjs`
 - Chronik der letzten 40 Meldungen, Album mit Ansichtskarten (`album.ts`), Abzeichenregal, flache Kaufkarten
 - 82 Erfolge, Naturbuch mit 20 Tierarten (`tierbuch.ts`, `tierbild.ts`), acht Prüfungen, acht Gefährten, sechs besondere Inseln, Regen; Boote auf dem Wasser, Schafe, Kühe und Hühner bei den Höfen, Vogelschwärme, Schmetterlinge
 - Gebäude wachsen auf Stufe 10, 25, 50 und 100; Nacht mit Fensterlicht, Laternen und Glühwürmchen (abschaltbar)
