@@ -1,5 +1,6 @@
 // Die erste Insel ist die Lehrzeit: Marthe erklärt jeden Schritt, und mit jedem Ziel arbeiten die Leute schneller
 import { gabeDa } from './volksgabe.ts';
+import type { Bedingung } from './daten.ts';
 import type { Spiel } from './regeln.ts';
 import { opt } from './optionen.ts';
 
@@ -36,6 +37,17 @@ export const LEHREN: string[] = [
   'Die Schmelze macht aus Kohle und Erz Eisen. So hängt am Ende alles zusammen: Stockt eine Ware, stockt die ganze Kette.',
   'Dein großes Ziel ist das Grenzmal vor der Burg. Es hat fünf Abschnitte, und jeder macht alle Arbeit anderthalbmal so schnell. Du findest es unter „Grenze“.',
 ];
+/** Kleine Schritte auf dem Weg zu Zielen, auf die man lange spart. Sie sind freiwillig und bringen keinen Lohn, darum ändern sie am Tempo nichts: Man sieht nur, dass es vorangeht. Der Schlüssel ist die Nummer des Ziels in ZIELE */
+export interface Etappe { text: string; wenn: Bedingung }
+export const ETAPPEN: Partial<Record<number, Etappe[]>> = {
+  2: [{ text: 'Holzfäller auf Stufe 3 bringen', wenn: { a: 'hoch', t: 'holzfaeller', n: 3 } }, { text: '60 Stein aus den Felsen klopfen', wenn: { a: 'ware', w: 'stein', n: 60 } }],
+  5: [{ text: 'Wohnhaus auf Stufe 3, dann zankt keiner ums Bett', wenn: { a: 'hoch', t: 'haus', n: 3 } }, { text: '80 Stein zurücklegen', wenn: { a: 'ware', w: 'stein', n: 80 } }],
+  7: [{ text: 'Fünf Häuser, dann heißt es offiziell Dorf', wenn: { a: 'haeuser', n: 5 } }, { text: '100 Holz zurücklegen und nicht gleich verbauen', wenn: { a: 'ware', w: 'holz', n: 100 } }],
+  8: [{ text: '60 Korn einlagern', wenn: { a: 'ware', w: 'korn', n: 60 } }, { text: 'Bauernhof auf Stufe 3, so ein Ofen ist verfressen', wenn: { a: 'hoch', t: 'hof', n: 3 } }, { text: '120 Korn einlagern, die Mäuse essen mit', wenn: { a: 'ware', w: 'korn', n: 120 } }],
+  12: [{ text: 'Sägewerk auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'saegewerk', n: 2 } }, { text: 'Backhaus auf Stufe 2, der Duft lockt Träger an', wenn: { a: 'hoch', t: 'backhaus', n: 2 } }],
+  19: [{ text: 'Kohlemine auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'kohlemine', n: 2 } }, { text: 'Erzmine auf Stufe 2 bringen', wenn: { a: 'hoch', t: 'erzmine', n: 2 } }, { text: 'Markt auf Stufe 2, die Schmelze kostet Münzen', wenn: { a: 'hoch', t: 'markt', n: 2 } }],
+  20: [{ text: 'Platz für 32 Leute, so ein Stein ist schwer', wenn: { a: 'leute', n: 32 } }, { text: '200 Eisen einlagern', wenn: { a: 'ware', w: 'eisen', n: 200 } }, { text: '800 Münzen sparen', wenn: { a: 'ware', w: 'muenze', n: 800 } }],
+};
 /** Zwischenrufe: Beim ersten Mal erklärt Marthe, was da gerade passiert. Jeder kommt nur einmal */
 export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] = [
   { id: 'gegner', wenn: (s) => !!s.z.kampf && !s.z.kampf.tobt, text: 'Siehst du das da drüben? Solange es dort lauert, kommen wir nicht weiter. Es greift erst an, wenn du dich stellst. Beim ersten reicht es, kräftig draufzuklicken.' },

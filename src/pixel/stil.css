@@ -199,6 +199,7 @@ body { --z1: 16px; --z2: 32px; } img.zeichen { width: var(--zg, var(--z1)) !impo
 #reiter button img { width: calc(var(--z2) * .875); height: calc(var(--z2) * .875); }
 .zielzeile { display: flex; gap: 8px; align-items: flex-start; width: 100%; padding: 5px 0 3px; background: none; border: 0; color: inherit; text-align: left; font: inherit; line-height: 1.15; cursor: pointer; } .zielzeile i { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 3px solid var(--rand); background: #fff3d8; } .zielzeile:hover i, .zielzeile[aria-expanded=true] i { background: var(--gold); }
 .lehre .balken { height: 9px; margin-bottom: 4px; } .lehre .rede { margin: 6px 0 4px; } .zielfuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.etappe { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 4px; font-size: 16px; line-height: 1.1; color: var(--matt); } .lehre > .etappe { margin: 0 0 4px 26px; } .etappe i, .etappe em { font-style: normal; } .etappe em { white-space: nowrap; } .etappe.da { text-decoration: line-through; opacity: .75; }
 /* Wunsch-, Rückkehr- und Ziellisten im schlanken Kleid */
 .mitte { display: flex; justify-content: center; gap: 10px; } .raenge img { width: 22px; height: 22px; } .pruefdetail li img { width: 22px; height: 22px; } .karte.klein-bild > img { padding: 0; }
 /* Finger und Safari: kein Gummiband, kein Doppeltipp-Zoom, keine Lupe, kein graues Aufblitzen, Platz für den Balken am unteren Rand */

@@ -6,7 +6,7 @@ import { erobertText, feldzugZahl, koenigTafel, kriegTafel, rabeaTafel, weltreic
 import { PROVINZEN } from './festland.ts';
 import { ZIERDEN, dorfwunsch, zierLohn, zierStand } from './zierde.ts';
 import { zierdenbild } from './zierdenbild.ts';
-import { KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf, tippsAn } from './lehre.ts';
+import { ETAPPEN, KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf, tippsAn } from './lehre.ts';
 import { amFinger } from './finger.ts';
 import { titelText } from './titel.ts';
 import type { Eintrag, Seite } from './titel.ts';
@@ -119,7 +119,7 @@ export function male(s: Spiel, l: Lage): void {
   setze('oben', vorrat(s));
 
   const alle = anliegen(s), offen = waehleOffen(alle), tafel = offen && !((l.wahl || l.ruine) && !offen.eilt && (offen.wo === 'ziel' || (offen.wo === 'fall' && $('buehne').clientWidth < 330 * (document.body.classList.contains('gross') ? 2.3 : 2.05)))) ? offen : null, /* neben dem gewählten Haus ist nicht immer Platz */ an = (wo: Anliegen['wo']): string => (tafel?.wo === wo ? tafel.html : ''), unten = tobt ? rufTafel(s) : an('ziel'); setze('fahnen', fahnen(alle.filter((q) => q !== tafel)));
-  const q = ZIELE[z.ziel]; if (z.pruef) setze('ziel', (z.pruef.tisch ? tischTafel(s) : pruefTafel(s)) + unten); else if (z.insel) setze('ziel', inselTafel(s) + unten); else setze('ziel', (q && tippsAn(s) && z.lauf === 1 && z.ziel < LEHRZIELE ? lehrtafel(s) : q ? `<div class="tafel">${zielkopf(`Ziel ${z.ziel + 1} von ${ZIELE.length}`, lohnText(q.lohn))}<b>${q.text}</b><div class="balken"><i style="width:${Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100)}%"></i></div></div>` : '') + aufgabeTafel(s) + unten);
+  const q = ZIELE[z.ziel]; if (z.pruef) setze('ziel', (z.pruef.tisch ? tischTafel(s) : pruefTafel(s)) + unten); else if (z.insel) setze('ziel', inselTafel(s) + unten); else setze('ziel', (q && tippsAn(s) && z.lauf === 1 && z.ziel < LEHRZIELE ? lehrtafel(s) : q ? `<div class="tafel">${zielkopf(`Ziel ${z.ziel + 1} von ${ZIELE.length}`, lohnText(q.lohn))}<b>${q.text}</b>${wegzeile(s, z.ziel)}</div>` : '') + aufgabeTafel(s) + unten);
 
   const fest = OHNE_WINTER.includes(z.insel) || z.insel === 'nord', t = fest ? 0 : z.zeit % JAHR, name = z.insel === 'bluete' ? 'Ewiger Frühling' : z.insel === 'grotte' ? 'Ewige Nacht' : z.insel === 'nord' || (fest && winter) ? 'Ewiger Winter' : fest ? 'Sommer' : winter ? 'Winter' : ['Frühling', 'Sommer', 'Herbst'][Math.min(2, Math.floor(t / (WINTER / 3)))]!;
   let bl = `<div class="tafel" title="${fest ? 'Hier wechseln die Jahreszeiten nicht' : s.mild() && winter ? 'Der erste Winter ist mild, alle arbeiten weiter' : winter ? 'Höfe und Fischer ruhen, Holzfäller und Schmelzen sind fleißiger' : 'Im Winter ruhen Höfe und Fischer'}">${fest ? '' : `<div class="uhr"><i style="rotate:${Math.round((t < WINTER ? (t / WINTER) * 0.75 : 0.75 + ((t - WINTER) / (JAHR - WINTER)) * 0.25) * 360)}deg"></i></div>`}<div>${name}${!s.dunkel() && l.nacht && nacht(z.zeit) > 0.3 ? ', Nacht' : ''}<br><span class="klein">${s.satt ? `Alle satt: +${Math.round((s.sattKraft() - 1) * 100)} %` : z.aufgabe === 'hunger' ? 'Hier wird niemand satt' : s.zahl('backhaus') + s.zahl('fischer') ? 'Hungrig: es fehlt Nahrung' : 'Mit Nahrung geht es schneller'}</span>${s.regen() ? '<br><span class="klein">Regen: Höfe +50 %</span>' : ''}</div></div>`;
@@ -240,12 +240,17 @@ function hafen(s: Spiel, farbe: string): string {
 const lohnText = (m: Menge): string => Object.entries(m).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ');
 /** Welches Ziel ist aufgeklappt, und zu welchem zeigt der Pfeil? */
 export const zielwahl = { auf: 0, zeig: -1 };
+/** Wie weit ist ein Ziel? Beim laufenden Ziel zählen auch die Etappen, darunter steht die nächste offene, aufgeklappt alle */
+function wegzeile(s: Spiel, n: number, alle = false): string {
+  const e = n === s.z.ziel ? (ETAPPEN[n] ?? []).map((x, i) => ({ ...x, da: s.z.etappen.includes(n + '.' + i) })) : [], a = Math.max(s.erfuellt(ZIELE[n]!.wenn), e.filter((x) => x.da).length / (e.length + 1));
+  return `<div class="balken"><i style="width:${Math.round(Math.min(1, a) * 100)}%"></i></div>${(alle ? e : e.filter((x) => !x.da).slice(0, 1)).map((x) => `<div class="etappe${x.da ? ' da' : ''}"><span>${x.da ? '' : '<i>Nebenbei:</i> '}${x.text}</span><em>${x.da ? '' : `${kurz(Math.floor(Math.min(1, s.erfuellt(x.wenn)) * x.wenn.n + 1e-6))} von ${kurz(x.wenn.n)}`}</em></div>`).join('')}`;
+}
 /** In der Lehrzeit stehen drei Ziele zur Wahl. Wer eines anklickt, hört Marthes Rat und kann sich den Weg zeigen lassen */
 function lehrtafel(s: Spiel): string {
   const z = s.z, k = kapitel(z.ziel);
   return `<div class="tafel lehre">${zielkopf(`Kapitel ${k + 1}: ${KAPITEL[k]!.name}`, `Tempo ${Math.round(s.lehrzeit() * 100)} %`)}${s.offeneZiele().map((n) => {
-    const q = ZIELE[n]!, auf = zielwahl.auf === n, a = Math.round(Math.min(1, s.erfuellt(q.wenn)) * 100);
-    return `<button class="zielzeile" data-ziel="${n}" aria-expanded="${auf}"><i></i><span>${q.text}</span></button><div class="balken"><i style="width:${a}%"></i></div>${auf ? `<div class="rede">${marthe()}<p>${LEHREN[n]!}</p></div><div class="zielfuss"><span>${Object.entries(q.lohn).map(([w, m]) => `<span class="preis">${bild(w as Ware)}+${kurz(m)}</span>`).join(' ')}</span><button class="knopf zwei" data-tu="zeig">${zielwahl.zeig === n ? 'Schon gut' : 'Zeig es mir'}</button></div>` : ''}`;
+    const q = ZIELE[n]!, auf = zielwahl.auf === n;
+    return `<button class="zielzeile" data-ziel="${n}" aria-expanded="${auf}"><i></i><span>${q.text}</span></button>${wegzeile(s, n, auf)}${auf ? `<div class="rede">${marthe()}<p>${LEHREN[n]!}</p></div><div class="zielfuss"><span>${Object.entries(q.lohn).map(([w, m]) => `<span class="preis">${bild(w as Ware)}+${kurz(m)}</span>`).join(' ')}</span><button class="knopf zwei" data-tu="zeig">${zielwahl.zeig === n ? 'Schon gut' : 'Zeig es mir'}</button></div>` : ''}`;
   }).join('')}</div>`;
 }
 /** Der Dorfwunsch unter dem Ziel: klein, damit das Ziel die Hauptsache bleibt */

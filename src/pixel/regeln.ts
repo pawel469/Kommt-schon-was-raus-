@@ -6,7 +6,7 @@ import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WE
 import type { Ding, Gegner, Kampf, Rivalin, Zug } from './gegner.ts';
 import { GAESTE, GAST_PAUSE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
 import type { Besuch } from './gast.ts';
-import { LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
+import { ETAPPEN, LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
 import { BURG_DACH, BURG_DORF, hindernis, malBurg } from './huerden.ts';
 import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
@@ -51,7 +51,7 @@ export interface Stand {
   /** Chronik: Spielzeit über alle Inseln und Meldung, das Neueste zuerst */
   chronik: [number, string][];
   /** Naturbuch: so oft wurde jede Art gesehen, bleibt für immer */ natur: Record<string, number>; tier: Gesehen | null;
-  /** Ziele, die schon vor ihrer Reihe geschafft wurden */ vor: number[];
+  /** Ziele, die schon vor ihrer Reihe geschafft wurden */ vor: number[]; /** Geschaffte Etappen als ziel.nummer, siehe ETAPPEN */ etappen: string[];
   unheil: { id: string; stufe: number; ab: number; bis: number; kraft: number; hilf: number; ziele: number[] } | null; unheilAb: number; unheilWar: string; kaputt: Record<string, number>; schutz: Record<string, number>; besiegt: Record<string, number>; meister: Record<string, number>; feld: Feldzug | null; weltreich: number; lehre: boolean; gelernt: string[]; gast: Besuch | null; gaeste: string[]; kampf: Kampf | null; wacht: number; wegfrei: boolean; wesen: string[]; kampfAb: number; schatz: Schatz; pruefungen: Record<string, number>; pruef: Pruef | null; /** Der Kartentisch, bleibt für immer */ tisch: Tisch; zier: Zier; /** Die Ruine dieser Insel */ ruine: Ruine | null; /** Alle, die je wieder hergerichtet wurden */ ruinen: string[]; fest: Fest; /** Man steht gerade am Erinnerungsbaum, die Insel wartet */ rast: boolean; /** So war der letzte Lauf */ rueck: { zeit: number; haeuser: number; ideen: number; gegen: number } | null; freunde: Freunde; // Schutz und Siege bleiben für immer, Schäden heilen
 }
 /** Vorschlag, den ein Aufruf zurückgibt: null heißt gelungen, sonst steht da der Grund */
@@ -573,7 +573,7 @@ export class Spiel {
     }
     for (const w of WAREN) { z.w[w] = Math.max(0, z.w[w]); this.rate[w] += ((z.w[w] - vor[w]) / dt - this.rate[w]) * Math.min(1, dt * 0.8); }
     for (const h of z.haeuser) if (h.typ === 'taucher') { const n = (this.perlenJeMinute(h) * dt) / 60; z.hafen.perlen += n; z.hafen.perlenJe += n; }
-    this.kampfZeit(dt); this.unheilZeit(dt); if (z.feld) this.feldzugZeit(dt); this.segle(dt); this.pruefeZiel(); this.pruefeWuensche();
+    this.kampfZeit(dt); this.unheilZeit(dt); if (z.feld) this.feldzugZeit(dt); this.segle(dt); this.pruefeEtappen(); this.pruefeZiel(); this.pruefeWuensche();
   }
   perlenJeMinute(h: Haus): number { return (0.2 + 0.06 * Math.sqrt(h.st)) * this.meisterKraft('taucher'); }
   /** Verarbeiter dürfen einen Vorrat nie ganz leeren, wenn du etwas ansparst: ein Teil bleibt je Schritt liegen */
@@ -611,6 +611,8 @@ export class Spiel {
   offeneZiele(): number[] { const z = this.z, l: number[] = []; if (z.insel) return l; for (let i = z.ziel; i < ZIELE.length && l.length < 3; i++) if (!z.vor.includes(i) && (i < LEHRZIELE || z.ziel >= LEHRZIELE || !l.length)) l.push(i); return l; }
   /** Geschaffte Ziele, auch die vorgezogenen */
   zielZahl(): number { return this.z.ziel + this.z.vor.length; }
+  /** Hakt Etappen des laufenden Ziels ab, einmal geschafft bleibt geschafft */
+  private pruefeEtappen(): void { const z = this.z; if (z.insel || z.pruef) return; let neu = false; ETAPPEN[z.ziel]?.forEach((e, i) => { const id = z.ziel + '.' + i; if (!z.etappen.includes(id) && this.erfuellt(e.wenn) >= 1) { z.etappen.push(id); neu = true; } }); if (neu) this.ereignis('etappe'); }
   private pruefeZiel(): void {
     const z = this.z, i = this.offeneZiele().find((n) => this.erfuellt(ZIELE[n]!.wenn) >= 1); if (i === undefined) return; const q = ZIELE[i]!;
     if (i > z.ziel) z.vor.push(i); else { z.ziel++; while (z.vor.includes(z.ziel)) { z.vor = z.vor.filter((n) => n !== z.ziel); z.ziel++; } } this.gib(q.lohn); this.ereignis('ziel', { text: q.text });
@@ -660,7 +662,7 @@ const leer = (): Record<Ware, number> => Object.fromEntries(WAREN.map((w) => [w,
 export const mal = (m: Menge, k: number): Menge => runde(Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n * k])) as Menge);
 const runde = (m: Menge): Menge => Object.fromEntries(Object.entries(m).map(([w, n]) => [w, n < 1000 ? Math.ceil(n) : Math.ceil(n / 10 ** (Math.floor(Math.log10(n)) - 2)) * 10 ** (Math.floor(Math.log10(n)) - 2)])) as Menge;
 export function neuerStand(saat: number): Stand {
-  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, vor: [], mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 240, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, tisch: neuerTisch(), freunde: neueFreunde(), zier: neueZier(), ruine: null, ruinen: [], fest: neuesFest(), rast: false, rueck: null, natur: {}, chronik: [], tier: null };
+  return { v: 1, saat, zeit: 0, lauf: 1, stamm: (zufall(saat, 3) * 4) | 0, nr: 0, w: leer(), haeuser: [], land: [MITTE], forsch: [], ziel: 0, vor: [], etappen: [], mal: 0, burg: 0, ernte: {}, ruhm: 0, dorf: 0, segenBis: 0, segenAb: 0, hirsch: null, hirschAb: 240, steine: 0, steineJe: 0, erbe: {}, baumeister: false, gesehen: Date.now(), siege: 0, zaehl: {}, erfolge: [], aufgabe: '', geschafft: [], feuer: 0, hafen: neuerHafen(), insel: '', reich: [], sterne: [], krone: 0, dauer: 0, hier: {}, siegel: 0, siegelJe: 0, kontor: {}, auftraege: [], auftragAb: 0, schreiber: true, fall: null, fallAb: 240, faelle: [], schub: [], unheil: null, unheilAb: 1200, unheilWar: '', kaputt: {}, schutz: {}, besiegt: {}, meister: {}, feld: null, weltreich: 0, lehre: true, gelernt: [], gast: null, gaeste: [], kampf: null, wacht: 0, wegfrei: false, wesen: [], kampfAb: 0, schatz: neuerSchatz(), pruefungen: {}, pruef: null, tisch: neuerTisch(), freunde: neueFreunde(), zier: neueZier(), ruine: null, ruinen: [], fest: neuesFest(), rast: false, rueck: null, natur: {}, chronik: [], tier: null };
 }
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];

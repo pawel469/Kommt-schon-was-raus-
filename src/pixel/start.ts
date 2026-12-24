@@ -114,6 +114,7 @@ function verbinde(): void {
     const sag = (t: string): void => { if (nurNotiz(s, art)) s.notiere(t); else Ui.melde(t); }; // Alltag steht still in der Chronik
     if (art === 'hirsch') { Ui.melde('Ein goldener Hirsch! Schnell anklicken'); geraeusch('hirsch'); }
     else if (art === 'huerde') { sag(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#c98a4a', '#fff2a8', '#7cc850'], 40, 1.8); geraeusch('fund'); }
+    else if (art === 'etappe') { if (s.z.lauf === 1) geraeusch('klick', 0.6); }
     else if (art === 'ziel') { geraeusch('ziel'); const n = s.z.ziel, k = kapitel(n), lernt = tippsAn(s) && s.z.lauf === 1; if (lernt && n === LEHRZIELE) { s.z.gelernt.push('gesell'); Ui.gesellenbrief(); geraeusch('sieg'); } else { const lohn = ZIELE.find((q) => q.text === d!.text)!.lohn, zu = hakeAb(d!.text!, lohn); if (lernt && n < LEHRZIELE && KAPITEL[k]!.ab === n) Ui.melde(`Kapitel ${k + 1}: ${KAPITEL[k]!.name}`); else if (!zu) Ui.melde('Geschafft! Lohn: ' + Object.entries(lohn).map(([w, m]) => `+${kurz(m)} ${WNAME[w as Ware]}`).join(', ')); } }
     else if (art === 'erfolg') { Ui.melde('Erfolg: ' + d!.text + ' (+3 %)'); geraeusch('erfolg'); }
     else if (art === 'aufgabe') { const a = AUFGABEN.find((q) => q.id === s.z.aufgabe)!; Ui.melde(`${a.name} geschafft! Für immer: ${a.lohn}`); geraeusch('sieg'); }
