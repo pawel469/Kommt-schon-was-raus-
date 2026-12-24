@@ -30,7 +30,7 @@ const vonAuf = (a: number, b: number, z = zahl): string => (z(a) === z(b) ? z(a)
 /** Welche Zutat ist am knappsten? */
 export function knappste(s: Spiel, t: Typ): Ware | null { const r = DEF[t].rein; return r ? (Object.keys(r) as Ware[]).reduce((x, y) => (s.z.w[x] / r[x]! < s.z.w[y] / r[y]! ? x : y)) : null; }
 /** Wie sehr die Häuser einer Art ausgelastet sind, 0 bis 1 */
-const auslastung = (s: Spiel, t: Typ): number => { const h = s.z.haeuser.find((q) => q.typ === t && !s.z.kaputt[q.id] && s.last.has(q.id)); return h ? s.last.get(h.id)! : 1; };
+export const auslastung = (s: Spiel, t: Typ): number => { const h = s.z.haeuser.find((q) => q.typ === t && !s.z.kaputt[q.id] && s.last.has(q.id)); return h ? s.last.get(h.id)! : 1; };
 /** Rechnet mit den neuen Stufen und stellt danach alles zurück */
 function mitStufen<T>(teile: [Haus, number][], f: () => T): T { for (const [h, n] of teile) h.st += n; try { return f(); } finally { for (const [h, n] of teile) h.st -= n; } }
 /** Was die Stufen bringen: vorher und nachher, je Sekunde */

@@ -33,6 +33,7 @@ import { baumOffen, maleBaum, oeffneBaum, ort as baumort, schliesseBaum, treibe 
 import { RAUSCH, neuerSchwung, schwinge, schwungMal, schwungZeit, waehleGeschenk } from './fest.ts';
 import { festText } from './festwahl.ts';
 import * as Ui from './oberflaeche.ts';
+import { holeBericht } from './bericht.ts';
 import { waehleInsel } from './reichtafel.ts';
 import { kehreZurueck, naechsterRang, regelt, trittAn, verbot } from './pruefungen.ts';
 import { pruefFeier, pruefWahl } from './pruefungstafel.ts';
@@ -408,11 +409,11 @@ let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
   const f = welt.pfeil, g = document.getElementById('fall')!.getBoundingClientRect(), k = f ? f.join() + (l.bau ?? '') + (g.height > 0) : ''; if (k !== pfeilZiel) { pfeilZiel = k; gleitet = k ? 2.5 : 0; } if (!f || gleitet <= 0) return; gleitet -= dt; if (zieh || halten || tasten.size) { gleitet = 0; return; }
   const d = devicePixelRatio || 1, q = welt.schirm(f[0] * F, f[1] * F), r = document.getElementById('welt')!.getBoundingClientRect(), t = document.getElementById('ziel')!.getBoundingClientRect(), x = q.x / d, y = q.y / d, v = (dt * 520 * d) / welt.zoom, u = t.bottom - r.top + 70, w = t.right - r.left + 50; let dx = 0, dy = 0;
-  if (x < w && y < u) { if (w - x < u - y) dx = -1; else dy = -1; } else if (g.height && x > g.left - r.left - 40 && y > g.top - r.top - 30) dy = 1; else { if (x < 60) dx = -1; if (x > r.width - 60) dx = 1; if (y < 110) dy = -1; if (y > r.height - 60) dy = 1; }
+  if (x < w && y < u) { if (w - x < u - y) dx = -1; else dy = -1; } else if (['lage', 'unheil'].some((i) => { const e = document.getElementById(i)?.getBoundingClientRect(); return !!e?.height && x > e.left - r.left - 30 && x < e.right - r.left + 30 && y < e.bottom - r.top + 60; })) dy = -1; else if (g.height && x > g.left - r.left - 40 && y > g.top - r.top - 30) dy = 1; else { if (x < 60) dx = -1; if (x > r.width - 60) dx = 1; if (y < 110) dy = -1; if (y > r.height - 60) dy = 1; }
   if (dx || dy) { welt.x += dx * v; welt.y += dy * v; } else gleitet = 0;
 }
 function hilf(): void {
-  let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25; if (ruhe > 0 && ruhe % 20 === 0) pfeilZiel = '';
+  let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + s.z.burg + '.' + s.z.mal + '.' + s.z.steine + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25; if (ruhe > 0 && ruhe % 20 === 0) pfeilZiel = '';
   const w = Ui.zielwahl; if (w.zeig >= 0 && !s.offeneZiele().includes(w.zeig)) w.zeig = -1; const dran = w.zeig >= 0 ? w.zeig : s.z.ziel; // nur auf Wunsch, beim allerersten Klick oder wenn am Anfang lange nichts geschieht
   const h = !Ui.offenerDialog() && !s.z.kampf?.tobt && (w.zeig >= 0 || !s.zielZahl() || (s.zielZahl() < 5 && ruhe > 20)) ? hinweis(s, l.bau, l.wahl, dran) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
   const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && r !== 'schatz' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
@@ -425,7 +426,7 @@ function kampfblick(): void {
   welt.zoom = Math.max(1, Math.min(welt.zoom, Math.floor(Math.min(w / (q.r - q.l), (h - oben - unten) / (q.u - q.o))))); const z = welt.zoom, klemme = (v: number, a: number, b: number): number => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
   welt.x = klemme(welt.x, q.r - w / 2 / z, q.l + w / 2 / z); welt.y = klemme(welt.y, q.u - (h / 2 - unten) / z, q.o + (h / 2 - oben) / z);
 }
-function nachholen(weg: number): void { const r = s.holeNach(weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(r.sek, r.plus, r.perlen, r.funde, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
+function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = s.z.rast || Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }

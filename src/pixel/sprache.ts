@@ -1,5 +1,6 @@
 // Sprachen: Im Code stehen die Texte deutsch. Erst am Ausgang (Seitenleiste, Dialoge, Meldungen, Leinwand) werden sie übersetzt.
 // Die Tafeln in texte/ ordnen jedem deutschen Satz seine Übersetzung zu, {0}, {1} … sind Zahlen, Namen oder andere Teile.
+import { EINS, EINZELN, einzahl } from './einzahl.ts';
 import { EN } from './texte/en.ts';
 import { ES } from './texte/es.ts';
 import { FR } from './texte/fr.ts';
@@ -45,7 +46,7 @@ function satz(t: string, tief = 0): string | null {
   return null;
 }
 /** Allgemeine Baumuster: „Name: Rest“ und „Rest (Zusatz)“ (1), Zahl oder Zeichen davor (2), Satzzeichen dahinter (3) */
-const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+?)([.:!?…,)“ ]+)$/, 3]];
+const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3]];
 /** Mehrere Sätze, Aufzählungen und Satzteile hintereinander */
 function teile(t: string, tief: number): string | null {
   const ganz = satz(t, tief); if (ganz !== null) return ganz;
@@ -53,17 +54,20 @@ function teile(t: string, tief: number): string | null {
   for (const q of [/((?<=[.!?…][“"]?) +(?=[A-ZÄÖÜ„\ue000-\ue0ff]))/, /(, | und | oder |: | \()/]) { const l = t.split(q); if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1))); if (r.every((x) => x !== null)) return r.join(''); }
   return null;
 }
-/** Übersetzt einen fertigen deutschen Text */
+const hatEins = (t: string): boolean => /(?:^|[^\d.,])1[ \u00a0]/.test(t);
+/** Übersetzt einen fertigen deutschen Text. Auf Deutsch wird nur die Einzahl nachgebessert */
 export function sage(text: string): string {
-  if (jetzt === 'de' && !muster.length || LEER.test(text)) return jetzt === 'de' ? text : text.replace(ZAHL, zahl); const zahlen: string[] = [], k = text.replace(/\u00a0/g, ' ').replace(ZAHL, (z) => { zahlen.push(z); return String.fromCharCode(MARKE + zahlen.length - 1); }); if (zahlen.length > 250) return text;
+  if (jetzt === 'de' && !muster.length) return hatEins(text) ? einzahl(text.replace(EINZELN, EINS), 'de') : text;
+  if (LEER.test(text)) return jetzt === 'de' ? text : jetzt === 'en' ? text.replace(ZAHL, zahl).replace(/(\d) %/g, '$1%') : text.replace(ZAHL, zahl); const zahlen: string[] = [], k = text.replace(/\u00a0/g, ' ').replace(ZAHL, (z) => { zahlen.push(z); return String.fromCharCode(MARKE + zahlen.length - 1); }); if (zahlen.length > 250) return text;
   let r = merk.get(k); if (r === undefined) { r = teile(k, 0) ?? saetze(k).map((q) => teile(q, 0) ?? (fehlt.add(q.replace(/[\ue000-\ue0ff]/g, '#')), q)).join(' '); if (merk.size > 6000) merk.clear(); merk.set(k, r); }
   if (jetzt === 'en') r = r.replace(/([\ue000-\ue0ff]) %/g, '$1%');
+  if (zahlen.includes('1')) r = einzahl(r.replace(/[\ue000-\ue0ff]/g, (c) => (zahlen[c.charCodeAt(0) - MARKE] === '1' ? EINS : c)), jetzt);
   return r.replace(/[\ue000-\ue0ff]/g, (c) => zahl(zahlen[c.charCodeAt(0) - MARKE]!));
 }
 const MERKMALE = ['title', 'aria-label', 'placeholder', 'alt'];
 /** Übersetzt alle Texte unter einem Knoten, was data-roh trägt, bleibt */
 export function uebersetze(w: ParentNode & Node): void {
-  if (jetzt === 'de' && !muster.length) return;
+  if (jetzt === 'de' && !muster.length && !hatEins(w.textContent ?? '')) return;
   const geh = (n: Node): void => { if (n.nodeType === 3) { const v = n.nodeValue!, r = sage(v); if (r !== v) n.nodeValue = r; return; } if (n.nodeType === 1) { const e = n as Element; if (e.nodeName === 'TEXTAREA' || e.hasAttribute('data-roh')) return; for (const a of MERKMALE) { const v = e.getAttribute(a); if (v) e.setAttribute(a, sage(v)); } } for (let c = n.firstChild; c; c = c.nextSibling) geh(c); };
   geh(w);
 }

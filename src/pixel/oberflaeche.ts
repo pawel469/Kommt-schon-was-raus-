@@ -8,7 +8,7 @@ import { titelText } from './titel.ts';
 import type { Eintrag, Seite } from './titel.ts';
 import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
 import { OHNE_WINTER } from './regeln.ts';
-import type { Menge, Typ, Ware } from './daten.ts';
+import type { Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import { eigenText, eigenbau, festRest, gabeDa, gabeVon, gabeWarten, lotsenlicht, volkskraft } from './volksgabe.ts';
 import { AUSBAU, FUNDE, FUND_PLUS, REISEN } from './hafen.ts';
@@ -23,6 +23,8 @@ import { komfortDa, komfortTafel, stelleVon, stufenKnopf, tippFuer } from './kom
 import { burgbild, fundbild, hausbild, malbild, schiffbild, url } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
+import { berichtText } from './bericht.ts';
+import type { Bericht } from './bericht.ts';
 import { schutz, schutzZahl, unheilTafel } from './unheiltafel.ts';
 import { ankunftText, endeText, fallTafel, finaleText, inselTafel, kontor, kontorZahl, neueInseln, reich, zeichenTafel } from './reichtafel.ts';
 import { pruefHinweis, pruefTafel } from './pruefungstafel.ts';
@@ -265,6 +267,6 @@ export function angeschlossen(s: Spiel): void { dialog(endeText(s, s.insel()!), 
 export function erobert(s: Spiel, p: number): void { dialog(erobertText(s, p), () => dialog(null)); }
 export function weltreich(s: Spiel): void { dialog(weltreichText(s), () => dialog(null)); }
 export function finale(s: Spiel): void { dialog(finaleText(s), () => dialog(null)); }
-export function zurueck(sek: number, plus: Menge, perlen = 0, funde = 0, danach: () => void = () => dialog(null)): void { dialog(`<h2>Willkommen zurück!</h2><p>Deine Leute haben ${dauer(sek)} ohne dich weitergearbeitet:</p><div class="plus">${Object.entries(plus).map(([w, n]) => `<span>${bild(w as Ware)}+${kurz(n)}</span>`).join('') || (perlen ? '' : 'Es kam nichts dazu.')}${perlen ? `<span>${perle()}+${kurz(perlen)}</span>` : ''}</div>${perlen ? `<p>Schiffe sind heimgekehrt${funde ? ` und brachten ${funde === 1 ? 'ein Fundstück' : funde + ' Fundstücke'} mit` : ''}.</p>` : ''}<div class="mitte"><button class="knopf" data-w="ok">Weiter</button></div>`, danach); }
+export function zurueck(s: Spiel, r: Bericht, danach: () => void = () => dialog(null)): void { dialog(berichtText(s, r), danach); }
 export function gewonnen(s: Spiel): void { dialog(`<h1>Es steht!</h1><p>${s.z.insel ? s.insel()!.zeichen : 'Das Grenzmal'} ist vollendet und weithin zu sehen. Du kannst hier weiterbauen, so lange du magst. Ein Neuanfang brächte jetzt <b>${kurz(s.ertrag())} Grenzsteine</b>.</p>${s.z.siege === 1 ? '<p><b>Dein Hafen ist offen!</b> Schick Schiffe aufs Meer: Sie bringen Perlen und Fundstücke heim, und der Hafen bleibt dir auf jeder Insel. Oben auf dem Grenzmal kannst du außerdem ein Leuchtfeuer entzünden.</p><p><b>Und eine Seekarte ist aufgetaucht!</b> Unter „Reich“ findest du zehn fremde Inseln. Jede hat ihre eigene Landschaft und bringt dir neue Gebäude, für immer.</p>' : ''}<div class="mitte"><button class="knopf" data-w="ok">Weiter</button></div>`, () => dialog(null)); }
 export function frage(text: string, ja: string, dann: () => void): void { dialog(`<h2>${text}</h2><div class="mitte" style="margin-top:14px"><button class="knopf weg" data-w="ja">${ja}</button><button class="knopf zwei" data-w="nein">Abbrechen</button></div>`, (w) => { dialog(null); if (w === 'ja') dann(); }); }

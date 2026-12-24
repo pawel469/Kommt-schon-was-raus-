@@ -15,6 +15,7 @@ import { GAESTE, richtung } from '../src/pixel/gast.ts'; import type { Besuch } 
 import { FEST_DAUER, GABEN, GABE_PAUSE, eigenbau, gabeDa, gabeWarten, lotsenlicht, rufeGabe } from '../src/pixel/volksgabe.ts';
 import { GEFAEHRTEN, erhoere, freundIn, gabeVonFreund, hilfe, weiseZu, wunschVon } from '../src/pixel/gefaehrten.ts'; import type { Freund } from '../src/pixel/gefaehrten.ts';
 import { PAARE, TROPHAEEN, nimmAb, schatzZahl, sockel, stelleAuf } from '../src/pixel/trophaeen.ts'; import { hinweis } from '../src/pixel/hilfe.ts'; import { reiterDa } from '../src/pixel/reiter.ts';
+import { holeBericht, naechstes, wichtigste } from '../src/pixel/bericht.ts';
 import { PRUEFUNGEN, kehreZurueck, traegerWeit, trittAn, verbot } from '../src/pixel/pruefungen.ts'; import { pruefe } from './pixel-pruefungen.ts';
 import { FORM, STUECKE, noten, schichtVon, weise } from '../src/pixel/musik.ts'; import { ARBEIT, Klangwerk } from '../src/pixel/klang.ts'; import { readFileSync } from 'node:fs';
 import { baueplan } from '../src/pixel/schutzbild.ts';
@@ -112,6 +113,37 @@ test('Hilfe zeigt vom ersten Klick bis zum fünften Ziel den richtigen nächsten
     s.schritt(0.2);
   }
   assert.equal(s.z.ziel, 5); s.z.lauf = 2; assert.equal(hinweis(s, null, null), null);
+});
+test('Hilfe führt allein bis zum Ende der Lehrzeit, ohne etwas Verbotenes zu zeigen', () => {
+  for (const saat of [1, 2, 6]) {
+    const s = new Spiel(neuerStand(saat)); let bau = null as Typ | null, haus = null as Haus | null, leer = 0, lang = 0, letzte = 0;
+    for (let t = 0; t < 4 * 3600 && s.z.ziel < 21; t++) {
+      const k = s.z.kampf; if (k?.tobt) { if (k.dinge[0]) s.triff(k.dinge[0]); s.schlage(1); if (s.z.kampf?.aus) { s.z.kampf.aus = false; s.z.kampf.leben = 0.01; } if (s.z.kampf) s.z.kampf.burg = Math.max(1, s.z.kampf.burg); s.schritt(0.25); if (t % 4 === 0) s.sekunde(); continue; } // wer hier verliert, darf für den Test trotzdem weiter
+      const h = hinweis(s, bau, haus), wo = `Saat ${saat}, Ziel ${s.z.ziel + 1}: ${JSON.stringify(h)}`; if (!h) { leer++; if (s.z.ziel >= 9) lang = Math.max(lang, leer / 4); } else {
+        leer = 0; if (h.knopf) { const m = /data-(\w+)(?:="?(\w*))?/.exec(h.knopf)!; if (m[1] === 'bau') bau = bau === m[2] ? null : m[2] as Typ; else assert.equal(m[1] === 'forsch' ? s.erforsche(FORSCHUNG.find((f) => s.forschbar(f.id) && s.reicht(f.kosten))!.id) : m[1] === 'erbe' ? s.kaufeErbe(m[2]!) : m[1] === 'auf' ? s.werteAuf(haus!) : m[2] === 'burg' ? s.baueBurg() : m[2] === 'mal' ? s.baueMal() : s.stelleDich(), null, wo); }
+        else { const [x, y] = h.feld!, a = s.z.haeuser.find((q) => q.x + 1 === x && q.y - 1 === y); if (h.hier) { assert.equal(s.baue(bau!, x - 1, y - 1.25), null, wo); bau = null; } else if (a) haus = a; else if (x % 10 === 5 && [4.4, 6.2].some((q) => Math.abs((y % 10) - q) < 0.01)) { assert.equal(s.kaufeLand(Math.floor(y / 10) * 9 + Math.floor(x / 10)), null, wo); haus = null; } else assert.ok(s.sammle(x - 0.5, Math.round(y + 0.6)) ?? s.sammle(x - 0.5, Math.round(y + 0.2)), wo); }
+      }
+      s.schritt(0.25); if (t % 4 === 0) s.sekunde(); if (s.z.ziel > letzte) { letzte = s.z.ziel; bau = haus = null; }
+    }
+    assert.equal(s.z.ziel, 21, `Saat ${saat} bleibt bei Ziel ${s.z.ziel + 1} stehen`); assert.ok(lang < 420, `Saat ${saat}: ${lang} s ohne Hinweis`);
+  }
+});
+test('Hilfe: Vor einem lauernden Wesen zeigt sie nicht auf Land, und Träger kommen zwischen die Häuser', () => {
+  const s = new Spiel(neuerStand(3)); s.z.lehre = true; for (const w of WAREN) s.z.w[w] = 1e5; for (const t of ['holzfaeller', 'steinbruch', 'haus', 'hof', 'saegewerk', 'holzfaeller'] as Typ[]) { mehrLand(s, t); const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); }
+  s.z.ziel = 11; assert.ok(hinweis(s, null, null)!.feld); s.sekunde(); assert.ok(s.z.kampf); assert.match(hinweis(s, null, null)!.knopf!, /stellen|burg/); for (const w of WAREN) s.z.w[w] = 0; s.z.ziel = 15; assert.doesNotMatch(hinweis(s, null, null)?.knopf ?? '', /forsch/);
+  const o = s.besterPlatz('traeger')!, n = (x: number, y: number): number => s.z.haeuser.filter((h) => DEF[h.typ].raus && Math.hypot(h.x - x, h.y - y) <= traegerWeit(s.z)).length; let most = 0; for (const p of s.z.land) for (let k = 0; k < 100; k++) { const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if (!s.baubar('traeger', x, y)) most = Math.max(most, n(x, y)); } assert.ok(most > 1); assert.equal(n(o.x, o.y), most);
+});
+test('Rückkehrbericht: sechs Waren, Schiffe, Stockung und das nächste Ziel, ohne etwas zu schenken', () => {
+  const plus = Object.fromEntries(WAREN.map((w) => [w, 100])), { oben, rest } = wichtigste(plus); assert.equal(oben.length, 6); assert.equal(rest.length, WAREN.length - 6); assert.ok(oben.includes('schmuck')); assert.equal(wichtigste({ holz: 1, stein: 1, korn: 1, brot: 1, brett: 1, kohle: 1, erz: 1 }).rest.length, 2);
+  const neu = (): Spiel => { const s = new Spiel(neuerStand(5)); for (const w of WAREN) s.z.w[w] = 1e4; for (const t of ['holzfaeller', 'steinbruch', 'haus', 'hof', 'backhaus'] as Typ[]) { const o = s.besterPlatz(t)!; assert.equal(s.baue(t, o.x, o.y), null); } for (const w of WAREN) s.z.w[w] = 0; s.z.haeuser.find((h) => h.typ === 'backhaus')!.st = 30; return s; };
+  const s = neu(), t = neu(), r = holeBericht(s, 9 * 3600); t.holeNach(9 * 3600); assert.deepEqual(s.z.w, t.z.w); assert.equal(r.weg, 9 * 3600); assert.equal(r.sek, 7200); assert.equal(r.stau[0]!.w, 'korn'); assert.equal(r.stau[0]!.wem[0]!.t, 'backhaus'); assert.ok(r.stau[0]!.wem[0]!.a < 0.7);
+  assert.equal(naechstes(s)!.text, ZIELE[s.z.ziel]!.text); s.z.ziel = 11; s.sekunde(); assert.ok(s.z.kampf); assert.equal(naechstes(s)!.wesen, 0); s.z.ziel = 12; assert.equal(naechstes(s)!.wesen, undefined); s.z.insel = 'moor'; s.z.kampf = null; assert.match(naechstes(s)!.text, /^Baue Abschnitt 1 von/); s.z.mal = 99; assert.equal(naechstes(s)!.kopf, 'Ein offener Wunsch');
+  const v = reich(); v.z.siege = 1; v.z.zaehl.fahrt = 25; v.z.hafen.lotse = false; assert.equal(v.schicke(0), null); const q = holeBericht(v, 4 * 3600); assert.equal(q.fahrten, 1); assert.ok(q.perlen > 0);
+});
+test('Einzahl: Bei 1 steht in allen Sprachen die Einzahl, andere Zahlen bleiben, wie sie sind', () => {
+  const alle: ['de' | 'en' | 'es' | 'fr', [string, string][]][] = [['de', [['Besitze 1 Stücke Land', 'Besitze 1 Stück Land'], ['Schiffe sind zurück: +1 Perlen', 'Schiffe sind zurück: +1 Perle'], ['+21 Perlen', '+21 Perlen'], ['1,1 Perlen', '1,1 Perlen'], ['vor 1 Tagen', 'vor 1 Tag'], ['Es fehlen noch 1 Inseln in deinem Reich.', 'Es fehlt noch 1 Insel in deinem Reich.'], ['Stufe 1', 'Stufe 1']]],
+    ['en', [['Besitze 1 Stücke Land', 'Own 1 plot of land'], ['Besitze 2 Stücke Land', 'Own 2 plots of land'], ['+1 Perlen', '+1 pearl'], ['„Hast du ein Brot für einen alten Mann?“', '„Do you have some bread for an old man?“'], ['+5,5 %', '+5.5%'], ['12,5', '12.5'], ['×2,5', '×2.5'], ['1.234.567', '1,234,567'], [`${GEFAEHRTEN[0]!.name} hilft hier: +5,5 %`, `${GEFAEHRTEN[0]!.name} helps here: +5.5%`]]], ['es', [['vor 1 Tagen', 'hace 1 día'], ['Wehr (1 Grenzsteine)', 'Armería (1 mojón)'], ['+5,5 %', '+5,5 %']]], ['fr', [['Erfülle 1 Aufträge', 'Remplis 1 commande'], ['+1 Stufen', '+1 niveau']]]];
+  for (const [l, q] of alle) { stelleSprache(l); for (const [a, b] of q) assert.equal(sage(a), b); } stelleSprache('de');
 });
 test('Anfang: langsam, aber nie lange ohne etwas zu tun', () => {
   for (const saat of [1, 2, 3, 6]) { const r = anfang(saat, 25); assert.ok(r.ziele[0]! <= 20 && r.ziele[4]! >= 120 && r.ziele[4]! <= 300, `Saat ${saat}: fünftes Ziel nach ${r.ziele[4]} s`); assert.ok(r.ziele[9]! >= 480 && r.ziele[9]! <= 1200, `Saat ${saat}: zehntes Ziel nach ${r.ziele[9]} s`); assert.ok(r.pausen.every((p) => p.dauer <= 300), `Saat ${saat}: Pause ${JSON.stringify(r.pausen)}`); }

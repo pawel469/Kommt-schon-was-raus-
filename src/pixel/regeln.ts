@@ -50,6 +50,8 @@ export type Antwort = string | null;
 const BESONDERE = FORSCHUNG.filter((f) => f.neu || f.stufe || f.land || f.idee || f.leute || f.hieb || f.burg);
 const STUFENKRAFT: number[] = []; // einmal ausgerechnet, gilt für immer
 export const OHNE_WINTER = ['bluete', 'duenen', 'ring', 'feuer', 'grotte', 'herz'];
+/** Was eine Pause gebracht hat. weg: so lange war man fort, sek: so lange wurde gearbeitet */
+export interface Rueckkehr { weg: number; sek: number; plus: Menge; perlen: number; funde: number; fahrten: number; erobert: number }
 export class Spiel {
   z: Stand; karte: Karte; rate: Record<Ware, number> = leer(); // Änderung je Sekunde, fürs Anzeigen
   last = new Map<number, number>(); // Auslastung je Haus 0..1
@@ -99,11 +101,11 @@ export class Spiel {
   }
   /** Bester freier Platz auf eigenem Land */
   besterPlatz(t: Typ): { x: number; y: number; g: number } | null {
-    let best: { x: number; y: number; g: number } | null = null;
+    let best: { x: number; y: number; g: number } | null = null; const weit = traegerWeit(this.z), wem = t === 'traeger' ? this.z.haeuser.filter((h) => DEF[h.typ].raus).map((h) => [h.x, h.y, 1 / (1 + 4 * this.traegerBei(h.x, h.y))] as const) : []; // Träger gehören dorthin, wo sie den meisten helfen
     for (const p of this.z.land) for (let k = 0; k < 100; k++) {
       const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if (this.baubar(t, x, y)) continue;
       let baum = 0; for (let d = 0; d < 4; d++) { const n = this.karte.natur[(y + (d >> 1)) * B + x + (d & 1)]!; if (n && n <= ADER) baum++; }
-      const g = this.lage(t, x, y) * (1 + this.traegerBei(x, y)) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
+      const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y) * (1 + this.traegerBei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
     }
     return best;
   }
@@ -612,13 +614,13 @@ export class Spiel {
   /** Wechselt auf eine andere Insel oder in eine Prüfung und zurück */
   betritt(z: Stand): void { this.z = z; this.neues = ''; this.warmBis = 0; this.karte = baueKarte(z.saat, z.insel); this.last.clear(); this.rate = leer(); this.ordne(); }
   /** Holt die Zeit nach, in der das Spiel zu war. Liefert, was dazukam */
-  holeNach(sek: number): { sek: number; plus: Menge; perlen: number; funde: number; erobert: number } {
-    if (this.z.rast) return { sek: 0, plus: {}, perlen: 0, funde: 0, erobert: -1 }; if (this.z.pruef) { this.z.pruef.weg += sek; return { sek: 0, plus: {}, perlen: 0, funde: 0, erobert: -1 }; } // eine Prüfung wartet, daheim zählt die Zeit
-    const h = this.z.hafen, pv = h.perlenJe, fv = h.funde.length, ruf = this.ereignis; this.ereignis = () => {}; if (this.z.unheil) { this.z.unheil = null; this.z.unheilAb = this.z.zeit; } if (this.z.kampf && !this.z.kampf.aus) { this.z.kampf.tobt = false; this.z.kampf.dinge = []; } if (this.z.feld?.rabea) { this.z.feld.rabea.zug = null; this.z.feld.rabea.ab = this.z.zeit + sek + 120; } // wer nicht da ist, den verschont das Unheil; die Rückkehr wird im Ganzen gemeldet
+  holeNach(sek: number, schau: () => void = () => {}): Rueckkehr {
+    if (this.z.rast) return { weg: sek, sek: 0, plus: {}, perlen: 0, funde: 0, fahrten: 0, erobert: -1 }; if (this.z.pruef) { this.z.pruef.weg += sek; return { weg: sek, sek: 0, plus: {}, perlen: 0, funde: 0, fahrten: 0, erobert: -1 }; } // eine Prüfung wartet, daheim zählt die Zeit
+    const h = this.z.hafen, pv = h.perlenJe, fv = h.funde.length, zv = this.z.zaehl.fahrt ?? 0, ruf = this.ereignis; this.ereignis = () => {}; if (this.z.unheil) { this.z.unheil = null; this.z.unheilAb = this.z.zeit; } if (this.z.kampf && !this.z.kampf.aus) { this.z.kampf.tobt = false; this.z.kampf.dinge = []; } if (this.z.feld?.rabea) { this.z.feld.rabea.zug = null; this.z.feld.rabea.ab = this.z.zeit + sek + 120; } // wer nicht da ist, den verschont das Unheil; die Rückkehr wird im Ganzen gemeldet
     const s = Math.min(sek, (2 + 4 * (this.z.erbe.schlaf ?? 0) + wachStunden(this.z)) * 3600), vor = { ...this.z.w }, dt = Math.max(1, s / 4000); this.z.segenBis = Math.min(this.z.segenBis, this.z.zeit); const f = this.z.feld, koenig = this.koenigDa(), frei = f?.frei.length ?? 0; if (f) f.phase = -1; this.fern = true;
-    for (let t = 0; t < s; t += dt) this.schritt(dt); if (sek > s) this.segle(sek - s); // Schiffe fahren auch weiter, wenn die Leute längst schlafen
+    for (let t = 0; t < s; t += dt) { this.schritt(dt); schau(); } if (sek > s) this.segle(sek - s); // Schiffe fahren auch weiter, wenn die Leute längst schlafen
     this.fern = false; this.ereignis = ruf; const plus: Menge = {}; for (const w of WAREN) if (this.z.w[w] - vor[w] > 0.5) plus[w] = this.z.w[w] - vor[w]; this.z.hirsch = null; this.z.unheilAb = Math.max(this.z.unheilAb, this.z.zeit + 120); if (koenig) { f!.ab = this.z.zeit + 45; this.ereignis('koenigweg', { text: 'Du warst fort, da zog der Nebelkönig ab. Deine Rüstung behältst du' }); }
-    return { sek: s, erobert: f && f.frei.length > frei ? f.frei[f.frei.length - 1]! : -1, plus, perlen: h.perlenJe - pv, funde: h.funde.length - fv };
+    return { weg: sek, sek: s, fahrten: (this.z.zaehl.fahrt ?? 0) - zv, erobert: f && f.frei.length > frei ? f.frei[f.frei.length - 1]! : -1, plus, perlen: h.perlenJe - pv, funde: h.funde.length - fv };
   }
   speichere(): string { this.z.gesehen = Date.now(); return JSON.stringify(this.z); }
 }
