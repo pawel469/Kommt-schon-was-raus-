@@ -443,8 +443,11 @@ export class Spiel {
     else if (f === 3) { this.plus1('raub'); this.gib(this.lohn(240)); this.ereignis('sieg', { x, y, text: 'Räuberlager erobert, reiche Beute!' }); }
     return null;
   }
+  /** Auf der allerersten Insel fangen Geschenke klein an, sonst überholt ein Glücksfall das ganze Dorf. Nach 25 Minuten gilt der volle Wert */
+  private anlauf(): number { const z = this.z; return z.lauf > 1 || z.pruef || z.insel ? 1 : Math.min(1, 0.3 + z.zeit / 2140); }
   /** Beute im Wert von so vielen Sekunden Produktion, mindestens ein Grundstock */
   lohn(sek: number): Menge {
+    sek *= this.anlauf();
     const m: Menge = { holz: Math.max(30, this.brutto('holz') * sek), stein: Math.max(15, this.brutto('stein') * sek) };
     for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = this.brutto(w) * sek * 0.6; if (q > 0) m[w] = q; }
     return m;

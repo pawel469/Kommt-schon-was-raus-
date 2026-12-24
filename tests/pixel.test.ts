@@ -131,7 +131,7 @@ test('Hilfe führt allein bis zum Ende der Lehrzeit, ohne etwas Verbotenes zu ze
       }
       s.schritt(0.25); if (t % 4 === 0) s.sekunde(); if (s.z.ziel > letzte) { letzte = s.z.ziel; bau = haus = null; }
     }
-    assert.equal(s.z.ziel, 21, `Saat ${saat} bleibt bei Ziel ${s.z.ziel + 1} stehen`); assert.ok(lang < 240, `Saat ${saat}: ${lang} s ohne Hinweis`);
+    assert.equal(s.z.ziel, 21, `Saat ${saat} bleibt bei Ziel ${s.z.ziel + 1} stehen`); assert.ok(lang < 180, `Saat ${saat}: ${lang} s ohne Hinweis`);
   }
 });
 test('Hilfe: Vor einem lauernden Wesen zeigt sie nicht auf Land, und Träger kommen zwischen die Häuser', () => {
@@ -585,4 +585,9 @@ test('Chronik: das Neueste zuerst, nichts doppelt, höchstens vierzig, zieht mit
   const s = reich(); s.z.chronik = []; s.notiere('a'); s.notiere('a'); s.notiere('b'); assert.deepEqual(s.z.chronik.map((q) => q[1]), ['b', 'a']); assert.deepEqual(lade(s.speichere())!.z.chronik, s.z.chronik);
   for (let i = 0; i < 60; i++) s.notiere('n' + i); assert.equal(s.z.chronik.length, CHRONIK); assert.equal(s.z.chronik[0]![1], 'n59');
   const alt = JSON.parse(s.speichere()) as Record<string, unknown>; delete alt.chronik; assert.deepEqual(lade(JSON.stringify(alt))!.z.chronik, []); alt.chronik = [[1, 'x'], 'kaputt', [2]]; assert.deepEqual(lade(JSON.stringify(alt))!.z.chronik, [[1, 'x']]);
+});
+
+test('Beute fängt auf der allerersten Insel klein an und wächst auf den vollen Wert', () => {
+  const s = new Spiel(neuerStand(4)), voll = (zeit: number, lauf: number): number => { s.z.zeit = zeit; s.z.lauf = lauf; return s.lohn(1e5).holz! / s.brutto('holz') / 1e5; }; s.z.w.holz = 1e6; const o = s.besterPlatz('holzfaeller')!; assert.equal(s.baue('holzfaeller', o.x, o.y), null);
+  const nah = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-6, `${a} statt ${b}`); nah(voll(0, 2), 1); nah(voll(0, 1), 0.3); assert.ok(voll(700, 1) > voll(300, 1)); nah(voll(1600, 1), 1);
 });
