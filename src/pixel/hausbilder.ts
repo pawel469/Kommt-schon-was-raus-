@@ -7,6 +7,7 @@ import { trampelpfad } from './feld.ts';
 import { zufall } from './karte.ts';
 import { toene as ton } from './maler.ts';
 import { volkshaus } from './volksbild.ts';
+import { herbergshaus } from './herbergenbild.ts';
 
 /** Bewegung bei der Arbeit: wie viele Bilder und wie viele je Sekunde. Was hier fehlt, hat ein Bild */
 export const TAKT: Partial<Record<Typ, [number, number]>> = {
@@ -250,6 +251,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
     k.m.p(20, 38 - k.ph, '#dffaff').p(30, 40 - k.ph, '#dffaff'); if (gr >= 1) k.lage((m) => m.ball(13, 40, 3, 2, ['#ffd8e0', '#f0a0b0', '#b86a80']).p(13, 39, '#ffffff').p(14, 39, '#ffffff')); goldkante(k, 1, u, 19);
   },
   /** Mächtige Steintore im Kreis, in der Mitte schwebt der Kristall */
+  herberge: herbergshaus,
   steinkreis(k) {
     const { w, m, ph } = k; for (let y = 24; y < 46; y++) for (let x = 0; x < 34; x++) { const d = Math.hypot((x - 16.5) / 16.5, (y - 34) / 10.5); if (d < 1) k.boden.p(x, y, d > 0.88 ? '#e8e0c8b0' : Math.abs(d - 0.55) < 0.06 ? '#7fe4f4b0' : w ? '#dfe8f2b0' : '#8a9a6ab0'); }
     const s = (x: number, y: number, b: number, h: number): void => { const v3 = k.v === 3, g = v3 ? ['#b4aec4', '#7f7994', '#4c465e'] : ['#ece6da', '#b0a8a4', '#746d78']; k.m.r(x, y, b, h, g[1]!).r(x, y, 1, h, g[0]!).r(x + b - 1, y, 1, h, g[2]!).r(x, y, b, 1, w ? '#ffffff' : g[0]!).p(x + 1, y + 5, g[2]!).p(x + 2, y + h - 4, g[2]!); };

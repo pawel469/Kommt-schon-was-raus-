@@ -6,8 +6,10 @@ export const WNAME: Record<Ware, string> = { holz: 'Holz', stein: 'Stein', korn:
 /** Wie viel eine Einheit zum Ruhm beiträgt */
 export const WERT: Record<Ware, number> = { holz: 1, stein: 1.5, korn: 1, brot: 2.5, brett: 4, kohle: 3, erz: 3, eisen: 14, muenze: 12, staerke: 40, wolle: 2.5, tuch: 12, ton: 2, ziegel: 9, glas: 20, gold: 20, schmuck: 90, stahl: 70, kristall: 45 };
 
-export const TYPEN = ['holzfaeller', 'steinbruch', 'haus', 'hof', 'fischer', 'saegewerk', 'backhaus', 'traeger', 'markt', 'kohlemine', 'erzmine', 'schmelze', 'kaserne', 'schaeferei', 'weberei', 'koehler', 'lehmgrube', 'ziegelei', 'glashuette', 'goldmine', 'goldschmied', 'stahlwerk', 'kristallhuette', 'badehaus', 'taucher', 'steinkreis', 'jagdhuette', 'leuchtturm', 'windmuehle', 'runenschmiede'] as const;
+export const TYPEN = ['holzfaeller', 'steinbruch', 'haus', 'hof', 'fischer', 'saegewerk', 'backhaus', 'traeger', 'markt', 'kohlemine', 'erzmine', 'schmelze', 'kaserne', 'schaeferei', 'weberei', 'koehler', 'lehmgrube', 'ziegelei', 'glashuette', 'goldmine', 'goldschmied', 'stahlwerk', 'kristallhuette', 'badehaus', 'taucher', 'steinkreis', 'jagdhuette', 'leuchtturm', 'windmuehle', 'runenschmiede', 'herberge'] as const;
 export type Typ = (typeof TYPEN)[number];
+/** Diese Häuser haben keine Stufen und keine Meisterschaft */
+export const OHNE_STUFEN: ReadonlySet<Typ> = new Set<Typ>(['steinkreis', 'herberge']);
 export type Lage = 'wald' | 'fels' | 'wiese' | 'wasser' | 'ader' | 'sand' | null;
 export interface Def {
   name: string; text: string; kosten: Menge; rein?: Menge; raus?: Menge; leute: number; lage: Lage;
@@ -45,6 +47,7 @@ export const DEF: Record<Typ, Def> = {
   leuchtturm: { name: 'Leuchtturm', text: 'Weist den Weg: Je Stufe arbeiten alle Fischer und Märkte 1 % schneller, und Schiffe sind früher zurück.', kosten: { stein: 300, brett: 120, muenze: 40 }, leute: 1, lage: 'wasser', nach: 'markt', hoechstens: 3, volk: 1 },
   windmuehle: { name: 'Windmühle', text: 'Mahlt Korn und backt daraus viel mehr Brot als ein Backhaus. Braucht freie Wiese für den Wind.', kosten: { stein: 120, brett: 90 }, rein: { korn: 0.6 }, raus: { brot: 0.8 }, leute: 1, lage: 'wiese', nach: 'backhaus', hoechstens: 3, volk: 2, wie: 'backhaus' },
   runenschmiede: { name: 'Runenschmiede', text: 'Schmiedet aus Eisen und Kohle Stärke. Je Stufe arbeiten alle Minen 1 % schneller.', kosten: { stein: 400, brett: 220, eisen: 20 }, rein: { eisen: 0.1, kohle: 0.2 }, raus: { staerke: 0.1 }, leute: 2, lage: null, nach: 'schmelze', hoechstens: 3, volk: 3, wie: 'kaserne' },
+  herberge: { name: 'Herberge', text: 'Hier wohnen Gäste von einer Insel deines Reichs. Sie helfen dir und haben ihre Eigenheiten.', kosten: { stein: 900, brett: 400, muenze: 300 }, leute: 1, lage: null, nach: 'markt', hoechstens: 1 },
 };
 export const LAGETEXT: Record<Exclude<Lage, null>, string> = { wald: 'Bäume', fels: 'Felsen', wiese: 'freie Wiese', wasser: 'Wasser', ader: 'Erzadern', sand: 'Sand' };
 
@@ -201,7 +204,7 @@ export const BERUFE: Record<Typ, string[]> = {
   holzfaeller: ['#4f8f3c', '#8f5a34'], steinbruch: ['#8a8f9e', '#6f7488'], haus: ['#8a6a48', '#c9584a', '#5f7488'], hof: ['#ffd95c', '#e5b03c'], fischer: ['#4f8fb0', '#3a6f90'], saegewerk: ['#d9682f', '#a5683a'], backhaus: ['#ffffff', '#fff0cc'],
   traeger: ['#6b4a3a', '#8a6a48', '#6f7f5a'], markt: ['#9a52b8', '#d8a03f'], kohlemine: ['#4a4a5e', '#f6be35'], erzmine: ['#8a5a3a', '#f6be35'], schmelze: ['#5a4a50', '#a04a34'], kaserne: ['#cfe0ee', '#a9bbd0'], steinkreis: ['#6fe0f2'],
   schaeferei: ['#ffffff', '#c8ee74'], weberei: ['#d96a8f', '#6a8fd9'], koehler: ['#4a4a5e', '#6b3f22'], lehmgrube: ['#b0683c', '#8a5a3a'], ziegelei: ['#d9582f', '#a04a34'], glashuette: ['#8fe0d8', '#4f9f98'], goldmine: ['#f6be35', '#8a5a3a'], goldschmied: ['#ffd95c', '#5a2f7d'], stahlwerk: ['#a9bbd0', '#5a4a50'], kristallhuette: ['#c89aff', '#6fe0f2'], badehaus: ['#ffffff', '#8fc4dc'], taucher: ['#3a6f90', '#ff9f6a'],
-  jagdhuette: ['#4f7a34', '#8a5a34'], leuchtturm: ['#ffffff', '#3f7fd0'], windmuehle: ['#ffffff', '#f0dca8'], runenschmiede: ['#c48aff', '#4c465e'],
+  jagdhuette: ['#4f7a34', '#8a5a34'], leuchtturm: ['#ffffff', '#3f7fd0'], windmuehle: ['#ffffff', '#f0dca8'], runenschmiede: ['#c48aff', '#4c465e'], herberge: ['#ffffff', '#c9584a'],
 };
 
 /** Besondere Inseln: eine erschwerte Regel, geschafft mit dem zweiten Abschnitt des Grenzmals, Lohn für immer */

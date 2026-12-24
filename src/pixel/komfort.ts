@@ -1,5 +1,5 @@
 // Weniger Klickerei: mehrere Stufen auf einmal, Vorschau beim Aufwerten, was gerade bremst, von Haus zu Haus springen
-import { DEF, MARKEN, TYPEN, WNAME } from './daten.ts';
+import { DEF, MARKEN, OHNE_STUFEN, TYPEN, WNAME } from './daten.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { kurz } from './regeln.ts';
@@ -18,7 +18,7 @@ function verteile(s: Spiel, hs: Haus[], k: number): Plan {
 }
 /** Was ein Klick auf „Stufe“ für alle Häuser einer Art tut. menge 0: so viel wie bezahlbar, sonst wenigstens der Preis für eine Stufe */
 export function plane(s: Spiel, t: Typ, menge: number): Plan | null {
-  const hs = s.z.haeuser.filter((h) => h.typ === t).sort((a, b) => a.st - b.st || a.id - b.id); if (!hs.length || t === 'steinkreis') return null;
+  const hs = s.z.haeuser.filter((h) => h.typ === t).sort((a, b) => a.st - b.st || a.id - b.id); if (!hs.length || OHNE_STUFEN.has(t)) return null;
   const platz = Math.min(2000, hs.reduce((n, h) => n + s.hoechstStufe() - h.st, 0)); if (platz < 1) return null; if (menge) return verteile(s, hs, Math.min(platz, menge));
   let gut = verteile(s, hs, 1), n = 1, schritt = 1; if (!gut.geht) return gut;
   while (n + schritt <= platz) { const q = verteile(s, hs, n + schritt); if (!q.geht) break; gut = q; n += schritt; schritt *= 2; }
@@ -82,7 +82,7 @@ export function komfortTafel(s: Spiel, menge: number): string {
 }
 /** Der Knopf zum Aufwerten auf der Karte einer Gebäudeart */
 export function stufenKnopf(s: Spiel, t: Typ, menge: number): string {
-  if (!s.zahl(t) || t === 'steinkreis') return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return '<button class="knopf zwei hoch" disabled aria-label="Höchste Stufe">Max.</button>';
+  if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return '<button class="knopf zwei hoch" disabled aria-label="Höchste Stufe">Max.</button>';
   return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
 }
 /** Was der Knopf zum Aufwerten bringt und kostet */

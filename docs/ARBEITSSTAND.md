@@ -60,6 +60,7 @@ Stand: 24.12.2026
 - Mit Gefährten und Prüfungen (drei Saaten): 5,3 bis 5,5 Stunden, vier Niederlagen auf der ersten Insel. Längste Strecke ohne neues Ziel: vier bis zehn Minuten auf der ersten Insel, danach unter drei
 - Mit Ruinen, zweitem Steinbruch als Ziel und weniger Meldungen (`node tests/pixel-reich.ts Saat 5`, drei Saaten): 4,9 bis 5,5 Stunden, erste Insel 43 bis 50 Minuten, keine Sackgasse. Längste Strecke ohne neues Ziel: 195 bis 335 Sekunden auf der ersten Insel, danach höchstens 180. Ohne die 5 zieht der Testspieler schneller und braucht nur rund 3,3 Stunden, das ist nicht vergleichbar
 - Mit Etappen (`ETAPPEN` in `lehre.ts`, 24 Saaten, `pixel-anfang`): längste Strecke ohne Neues in der Mitte 100 statt 204 Sekunden, höchstens 280 statt 452. Die Meilensteine kommen auf die Sekunde gleich. `pixel-reich` zählt Etappen nicht mit
+- Ganze Reise mit Herberge und Alltag (`pixel-reich <Saat> 5`): 5,1, 5,0 und 5,2 Stunden. Die Herberge macht den Testspieler nicht schneller; die Taucher sind die stärkste Gruppe
 - Meldungen mit dem Testspieler: 16 bis 20 statt 70 bis 75 je zehn Minuten
 - Mit längeren Jahreszeiten und selteneren Festen, Besuchen und Begebenheiten: 4,8 bis 5,5 Stunden (fünf Saaten), erste Insel 36 bis 57 Minuten, keine Sackgasse
 - Mit seltenerem Unheil und kleiner Beute am Anfang (drei Saaten): 5,1 bis 5,4 Stunden, erste Insel 50 bis 53 Minuten, keine Sackgasse. Längste Strecke ohne neues Ziel: 185 bis 320 Sekunden auf der ersten Insel, danach höchstens 265. Die Hilfe schweigt höchstens gut zwei Minuten (zwölf Saaten)

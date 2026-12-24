@@ -39,6 +39,8 @@ import { freundBei } from './gefaehrtenbild.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
 import { gemerkteWirkung, merkeWirkung } from './ruinentafel.ts';
+import { ladeEin, verabschiede } from './herberge.ts';
+import { gemerkterGast, merkeGast } from './herbergentafel.ts';
 import { buchText, einzugText, kapitelText } from './gefaehrtentafel.ts';
 import { hinweis } from './hilfe.ts';
 import { gabeDa, gabeVon, rufeGabe } from './volksgabe.ts';
@@ -435,6 +437,9 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'ruine') { if (!nein(setzeInstand(s))) sichere(); }
   else if (d.ruinwahl) { merkeWirkung(d.ruinwahl); geraeusch('klick'); }
   else if (d.tu === 'ruinefest') { if (!nein(waehleWirkung(s, gemerkteWirkung()))) { merkeWirkung(''); geraeusch('stern'); sichere(); } }
+  else if (d.gast) { merkeGast(d.gast); geraeusch('klick'); }
+  else if (d.tu === 'einladen') { if (!nein(ladeEin(s, gemerkterGast()))) { merkeGast(''); geraeusch('stern'); sichere(); } }
+  else if (d.tu === 'verabschieden') { if (!nein(verabschiede(s))) { geraeusch('klick'); sichere(); } }
   else if (d.tu === 'dorfgabe') { if (!nein(schenkeDorf(s))) sichere(); }
   else if (d.freund) { if (!nein(erhoere(s, d.freund))) { geraeusch('kauf'); sichere(); } }
   else if (d.freundort) { const [id, o] = d.freundort.split(':'); if (!nein(weiseZu(s, id!, o!))) { geraeusch('kauf'); sichere(); } }

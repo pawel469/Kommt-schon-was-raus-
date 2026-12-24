@@ -10,6 +10,7 @@ import { erhoere, wunschWeit } from '../src/pixel/gefaehrten.ts';
 import { waehleGeschenk } from '../src/pixel/fest.ts';
 import { schenkeDorf } from '../src/pixel/zierde.ts';
 import { ruinenort, setzeInstand, waehleWirkung } from '../src/pixel/ruine.ts';
+import { bleiben, einladbar, ladeEin } from '../src/pixel/herberge.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
 import { B } from '../src/pixel/karte.ts';
@@ -29,11 +30,17 @@ export const meide = new Set<Typ>();
 export function befreunde(s: Spiel): void { if (process.env.OHNE_FREUNDE) { s.z.freunde.ab = Infinity; return; } const v = s.z.freunde; for (const f of [...(v.neu ? [v.neu] : []), ...v.da]) if (f.bitte && wunschWeit(s, f.id) >= 1) erhoere(s, f.id); }
 /** Richtet die alte Ruine her, sobald es reicht. RUINE=1 wählt die zweite Wirkung, OHNE_RUINE=1 lässt sie liegen, zum Vergleichen */
 export function richteHer(s: Spiel): void { if (process.env.OHNE_RUINE || !s.z.ruine) return; setzeInstand(s); if (s.z.ruine.st > 2 && !s.z.ruine.wahl) waehleWirkung(s, ruinenort(s.z.insel).wahl[process.env.RUINE === '1' ? 1 : 0]); }
+/** Lädt Gäste ein. GAST=nord nimmt immer dieselben, OHNE_HERBERGE=1 baut gar keine. Sonst: erst breit bauen, dann was der knappsten Ware des Wahrzeichens hilft */
+export function bewirte(s: Spiel): void {
+  const z = s.z; if (process.env.OHNE_HERBERGE) { meide.add('herberge'); return; } if (!s.zahl('herberge') || bleiben(z) > 0) return; const l = einladbar(z), m = s.malPreis(); let id = process.env.GAST ?? '';
+  if (!id) { let knapp: Ware | '' = '', q = 0; for (const w in m) { const n = (m[w as Ware]! - z.w[w as Ware]) / Math.max(0.01, s.rate[w as Ware]); if (n > q) { q = n; knapp = w as Ware; } } const wer = { muenze: 'duenen', tuch: 'bluete', brot: 'ring', eisen: 'feuer', stahl: 'feuer', glas: 'feuer', ziegel: 'feuer' }[knapp as string]; id = [z.zeit < 240 ? 'moor' : '', z.mal >= s.malStufen() - 1 ? 'stein' : '', wer ?? '', 'nord', 'stein', 'heim'].find((k) => k && l.some((g) => g.id === k)) ?? ''; }
+  if (id !== z.quartier.wer && l.some((g) => g.id === id)) ladeEin(s, id);
+}
 /** Nimmt vom Dorffest das wertvollste Geschenk, sonst das erste */
 export function feste(s: Spiel): void { const w = s.z.fest.wahl; if (w.length) waehleGeschenk(s, ['drache', 'wunder', 'zuenfte', 'spenden', 'saegen', 'meissel'].find((id) => w.includes(id)) ?? w[0]!); }
 /** Ein Zug; klicks: Handgriffe je Sekunde */
 export function zug(s: Spiel, klicks: number): void {
-  schmuecke(s); befreunde(s); schenkeDorf(s); feste(s); richteHer(s);
+  schmuecke(s); befreunde(s); schenkeDorf(s); feste(s); richteHer(s); bewirte(s);
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
   for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(s.ideenPreis(f.id))) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();

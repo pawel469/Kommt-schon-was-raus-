@@ -10,7 +10,7 @@ import { ETAPPEN, KAPITEL, LEHREN, LEHRZIELE, kapitel, ruf, tippsAn } from './le
 import { amFinger } from './finger.ts';
 import { titelText } from './titel.ts';
 import type { Eintrag, Seite } from './titel.ts';
-import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
+import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FEUER_STEIN, FORSCHUNG, GRENZMAL, JAHR, LAGETEXT, MARKEN, OHNE_STUFEN, STAEMME, TYPEN, WAREN, WINTER, WNAME, WUCHS, ZIELE, nacht, wuchs } from './daten.ts';
 import { OHNE_WINTER } from './regeln.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
@@ -61,6 +61,7 @@ import { albumTafel } from './album.ts';
 import { baumtor } from './baumbild.ts';
 import { festRuf } from './festwahl.ts';
 import { ruinenbuch, ruinentafel } from './ruinentafel.ts';
+import { herbergentafel } from './herbergentafel.ts';
 import { bauwerk, balken, bild, dauer, perle, preis, siegel, uhr, zielkopf } from './teile.ts';
 
 export interface Lage { reiter: Reiter; bau: Typ | null; wahl: Haus | null; /** Die Tafel der alten Ruine ist offen */ ruine?: boolean; nacht: boolean; gesehen: Set<string> }
@@ -191,7 +192,7 @@ export const sperren: Feld[] = [];
 function messe(): void { const b = $('buehne').getBoundingClientRect(), d = devicePixelRatio || 1; sperren.length = 0; for (const e of document.querySelectorAll('#ziel > *, #lage > *, #haus > *, #fall > *, #unheil > *, #fahnen > *, #landknopf')) { const r = e.getBoundingClientRect(); if (r.width) sperren.push({ l: (r.left - b.left - 8) * d, o: (r.top - b.top - 8) * d, r: (r.right - b.left + 8) * d, u: (r.bottom - b.top + 8) * d }); } }
 /** Was die Meisterschaft dieser Gebäudeart bringt */
 const meisterText = (s: Spiel, t: Typ): string => { const m = s.meister(t), p = Math.round((s.meisterKraft(t) - 1) * 100), st = s.startStufe(t); return m ? `+${p} %${t === 'haus' ? ' Leute' : ''}${st > 1 ? `, neue ab Stufe ${st}` : ''}` : 'noch keine'; };
-const meisterZeile = (s: Spiel, t: Typ): string => t === 'steinkreis' || !s.z.meister[t] ? '' : `<div class="meister" title="Meisterschaft bleibt für immer, auch nach einem Neuanfang. Jeder Bau und jede Stufe zählt."><b>Meister ${s.meister(t)}</b><div class="balken"><i style="width:${Math.floor(s.meisterWeg(t) * 100)}%"></i></div><span>${meisterText(s, t)}</span></div>`;
+const meisterZeile = (s: Spiel, t: Typ): string => OHNE_STUFEN.has(t) || !s.z.meister[t] ? '' : `<div class="meister" title="Meisterschaft bleibt für immer, auch nach einem Neuanfang. Jeder Bau und jede Stufe zählt."><b>Meister ${s.meister(t)}</b><div class="balken"><i style="width:${Math.floor(s.meisterWeg(t) * 100)}%"></i></div><span>${meisterText(s, t)}</span></div>`;
 /** Die Burg ausbauen: eine Zeile wie bei den Gebäuden, mehr dazu im Tipp */
 function burgkarte(s: Spiel, farbe: string, winter: boolean): string {
   const n = s.z.burg, p = s.burgPreis(); if (s.lehrzeit() < 1 && s.zielZahl() < 4 && !n) return '';
@@ -331,6 +332,7 @@ function menue(s: Spiel): string {
     + `<h2 class="kopf">Spielstand</h2><p class="klein">Das Spiel speichert von allein in diesem Browser. Zum Mitnehmen kannst du den Stand als Text sichern.</p><div class="knopfe"><button class="knopf breit" data-tu="sichern">Text zeigen</button><button class="knopf zwei breit" data-tu="laden">Text laden</button></div><textarea id="text" aria-label="Spielstand als Text" spellcheck="false"></textarea><div class="knopfe"><button class="knopf weg breit" data-tu="loeschen">Ganz von vorn</button></div>`;
 }
 function haustafel(s: Spiel, h: Haus): string {
+  if (h.typ === 'herberge') return herbergentafel(s);
   const d = DEF[h.typ], k = s.kraft(h), a = s.last.get(h.id) ?? 1, m = MARKEN.find((q) => q > h.st), vor = [...MARKEN].reverse().find((q) => q <= h.st) ?? 0, drin = s.stufenDrin(h), stufe = (n: number, text: string): string => `<button class="knopf breit" data-auf="${n}" ${h.st + n <= s.hoechstStufe() && s.reicht(s.stufenPreis(h, n)) ? '' : 'disabled'}>${text}</button>`;
   const ein = d.rein ? Object.entries(d.rein).map(([w, n]) => `${bild(w as Ware)}${kurz(n * k * a * s.bedarf())}/s`).join(' ') : '', aus = d.raus ? Object.entries(d.raus).map(([w, n]) => `${bild(w as Ware)}${kurz(n * k * a)}/s`).join(' ') : '';
   const fehlt = d.rein && a < 0.95 ? (Object.keys(d.rein) as Ware[]).reduce((x, y) => (s.z.w[x] / d.rein![x]! < s.z.w[y] / d.rein![y]! ? x : y)) : null;
