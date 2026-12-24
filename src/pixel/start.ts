@@ -69,6 +69,7 @@ const zeigeOpt = (): void => { for (const k of ['gross', 'ruhig', 'schmal'] as c
 zeigeOpt(); rasterZeichen(); addEventListener('resize', rasterZeichen);
 /** Öffnet einen Reiter und klappt das Menü dafür auf */
 function zeigeReiter(r: Reiter): void { l.reiter = r; if (opt.schmal) klappeMenue(); document.getElementById('inhalt')!.scrollTop = 0; }
+let perMaus = true; // zuletzt geklickt und nicht mit Umschalt+Tab durch die Knöpfe gegangen
 function klappeMenue(): void { opt.schmal = !opt.schmal; merkeOpt(); }
 const lautlos = (): void => pausiere(opt.still && (document.hidden || !document.hasFocus())), tipps = (): boolean => (seite ? opt.tipps : tippsAn(s)), frische = (): void => Ui.frischeOptionen(l.nacht, tipps());
 const zeigeOptionen = (): void => { geraeusch('klick'); Ui.optionen(l.nacht, tipps(), (w) => { geraeusch('klick'); if (w === 'nein') { Ui.dialog(null); male(); } else if (w.startsWith('o:')) stelleOption(w.slice(2)); }); };
@@ -289,7 +290,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && Ui.offenerDialog()) { document.querySelector<HTMLElement>('#dialog [data-w=nein]')?.click(); return; } if (e.code === 'Escape' && seite && seite !== 'start') { menue('seite:start'); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return; tasten.add(e.code);
   if (e.code === 'Escape') { if (l.bau) waehleBau(null); else if (l.wahl) waehle(null); else zeigeTitel(); }
-  else if (/^Tab$/.test(e.code) && !e.shiftKey && !(e.target as Element).matches('button:focus-visible')) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
+  else if (/^Tab$/.test(e.code) && !e.shiftKey && (perMaus || !(e.target as Element).matches('button'))) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
   else if (e.code === 'KeyM') stumm();
   else if (e.code === 'KeyB' && da.includes('forschung')) zeigeBaum('wissen');
   else if (e.code === 'KeyN' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
@@ -442,7 +443,7 @@ function horche(dt: number): void {
 let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, wachUhr = 1;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
-addEventListener('pointerdown', () => { gleitet = 0; }, true);
+addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { if (e.code === 'Tab' && e.shiftKey) perMaus = false; }, true);
 /** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, nach zwanzig Sekunden ohne Fortschritt noch einmal, und nie gegen die Hand des Spielers */
 let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
