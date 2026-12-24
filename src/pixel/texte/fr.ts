@@ -2832,4 +2832,6 @@ export const FR: Record<string, string> = {
   "{0} Gebäude, {1}": "{0} bâtiments, {1}",
   "Album": "Album",
   "Ansichtskarte": "Carte postale",
+  "Tippe auf einen Zweig, um ihn zu lesen, und noch einmal, um ihn zu lernen.": "Touche une branche pour la lire, puis encore une fois pour l’apprendre.",
+  "Tippe noch einmal, um es zu nehmen": "Touche encore une fois pour la prendre",
 };
