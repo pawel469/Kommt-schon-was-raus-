@@ -1,5 +1,5 @@
 // Regeln des Pixelspiels
-import { LESEZEIT, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
+import { LESEZEIT, neuesAm, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
 import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
 import { Wache } from '../src/pixel/fenster.ts'; import { plane } from '../src/pixel/komfort.ts'; import { opt } from '../src/pixel/optionen.ts';
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
@@ -130,7 +130,7 @@ test('Hilfe führt allein bis zum Ende der Lehrzeit, ohne etwas Verbotenes zu ze
       }
       s.schritt(0.25); if (t % 4 === 0) s.sekunde(); if (s.z.ziel > letzte) { letzte = s.z.ziel; bau = haus = null; }
     }
-    assert.equal(s.z.ziel, 21, `Saat ${saat} bleibt bei Ziel ${s.z.ziel + 1} stehen`); assert.ok(lang < 420, `Saat ${saat}: ${lang} s ohne Hinweis`);
+    assert.equal(s.z.ziel, 21, `Saat ${saat} bleibt bei Ziel ${s.z.ziel + 1} stehen`); assert.ok(lang < 240, `Saat ${saat}: ${lang} s ohne Hinweis`);
   }
 });
 test('Hilfe: Vor einem lauernden Wesen zeigt sie nicht auf Land, und Träger kommen zwischen die Häuser', () => {
@@ -574,4 +574,8 @@ test('Tafeln, die von allein aufgehen, machen sich nach der Lesezeit klein', (k)
   const q = (id: string, mehr = {}): Anliegen => ({ id, rang: 50, wo: 'unheil', titel: id, bild: null as never, farbe: '', html: id, ...mehr }), spaeter = (l: Anliegen[]): Anliegen | null => { waehleOffen(l); jetzt += LESEZEIT + 1; return waehleOffen(l); };
   const l = [q('a')]; assert.equal(waehleOffen(l), l[0]); jetzt += LESEZEIT - 1; assert.equal(waehleOffen(l), l[0]); jetzt += 2; assert.equal(waehleOffen(l), null); assert.equal(waehleOffen(l), null);
   oeffne('a'); assert.equal(spaeter(l), l[0]); vergiss(); const e = [q('b', { eilt: true })]; assert.equal(spaeter(e), e[0]); vergiss(); const m = [q('c', { wo: 'ziel' })]; assert.equal(spaeter(m), m[0]); vergiss();
+});
+
+test('Reiterzahl: nur, was seit dem letzten Blick neu ist', () => {
+  vergiss(); assert.equal(neuesAm('x', 3, false), 3); assert.equal(neuesAm('x', 3, true), 0); assert.equal(neuesAm('x', 3, false), 0); assert.equal(neuesAm('x', 5, false), 2); assert.equal(neuesAm('x', 1, false), 0); assert.equal(neuesAm('x', 2, false), 1); vergiss();
 });

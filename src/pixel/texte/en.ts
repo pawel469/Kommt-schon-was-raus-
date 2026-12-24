@@ -2565,7 +2565,6 @@ export const EN: Record<string, string> = {
   "Du lässt die Insel zurück, bekommst aber Grenzsteine für den Erinnerungsbaum, und was dort wächst, bleibt für immer.": "You leave the island behind but get boundary stones for the Tree of Memories, and what grows there stays forever.",
   "Alles, was am Erinnerungsbaum gewachsen ist, wirkt schon.": "Everything that has grown on the Tree of Memories is already at work.",
   "{0} von {1} gelernt.": "{0} of {1} learned.",
-  "Taste B": "Key B",
   "Am Baum wartet eine Weggabelung.": "A fork awaits at the tree.",
   "Welchen Weg gehst du?": "Which path will you take?",
   "Als Nächstes": "Up next",
@@ -2823,4 +2822,7 @@ export const EN: Record<string, string> = {
   "abbrechen, dann Startmenü": "cancel, then start menu",
   "Feste und Besuch": "Feasts and visitors",
   "Selten: doppelt so lange Pausen": "Rare: breaks twice as long",
+  "Fast geschafft": "Almost there",
+  "Alle Abzeichen": "All badges",
+  "Klick ein Abzeichen an, um mehr zu erfahren.": "Click a badge to learn more.",
 };

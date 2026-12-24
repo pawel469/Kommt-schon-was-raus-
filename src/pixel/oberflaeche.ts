@@ -14,6 +14,7 @@ import { AUFGABEN, AUFGABE_MAL, BURG_NAMEN, BURG_PLUS, DEF, ERBE, FEUER_PLUS, FE
 import { OHNE_WINTER } from './regeln.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
+import type { Erfolg } from './erfolge.ts';
 import { eigenText, eigenbau, festRest, gabeDa, gabeVon, gabeWarten, lotsenlicht, volkskraft } from './volksgabe.ts';
 import { AUSBAU, FUNDE, FUND_PLUS, REISEN } from './hafen.ts';
 import { reiterDa } from './reiter.ts';
@@ -29,7 +30,7 @@ import type { Zeit } from './bilder.ts';
 import { inselbild } from './fernbilder.ts';
 import { inselVon } from './reich.ts';
 import { ausruf, ausschnitt, schmuecke, stimmung } from './tafelbild.ts';
-import { fahnen, faltknopf, waehleOffen } from './faehnchen.ts';
+import { fahnen, faltknopf, neuesAm, waehleOffen } from './faehnchen.ts';
 import type { Anliegen } from './faehnchen.ts';
 import { ruht, stemple } from './regung.ts';
 import type { Feld } from './landschild.ts';
@@ -128,10 +129,10 @@ export function male(s: Spiel, l: Lage): void {
 
   document.body.classList.toggle('kampf', !!z.kampf?.tobt && !z.kampf.aus);
 
-  // Reiter mit der Zahl der Dinge, die gerade gehen
+  // Reiter mit der Zahl der Dinge, die seit dem letzten Blick möglich geworden sind
   const kb = sichtbar(s).filter((y) => !(DEF[y].hoechstens && s.zahl(y) >= DEF[y].hoechstens!) && s.reicht(s.preis(y)) && !verbot(s, y) && s.arbeiter() + DEF[y].leute <= s.leute()).length + (s.burgPreis() && s.reicht(s.burgPreis()!) && !(s.lehrzeit() < 1 && z.ziel < 4) ? 1 : 0), kf = FORSCHUNG.filter((f) => s.forschbar(f.id) && s.reicht(f.kosten)).length, ke = ((!z.feld || z.mal >= s.malStufen()) && s.reicht(s.malPreis() ?? s.feuerPreis()) ? 1 : 0) + ERBE.filter((e) => (z.erbe[e.id] ?? 0) < e.max && z.steine >= s.erbePreis(e.id)).length;
   const frei = s.schiffe() - z.hafen.fahrten.length, kh = s.hafenOffen() ? (frei > 0 && REISEN.some((_, i) => s.reiseOffen(i) && s.reicht(s.reisePreis(i))) ? frei : 0) + AUSBAU.filter((a) => s.ausbau(a.id) < a.max && z.hafen.perlen >= s.ausbauPreis(a.id)).length : 0;
-  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['schatz', 'Schatz', schatzZahl(s)], ['erfolge', 'Erfolge', freundZahl(s)], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => { if (l.reiter === id) setze('reitername', n); return `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}" aria-label="${n}">${reiterbild(id)}<span>${n}</span>${zahl(k)}</button>`; }).join(''));
+  const da = reiterDa(s); setze('reiter', ([['bauen', 'Bauen', kb], ['forschung', 'Wissen', kf], ['grenze', 'Grenze', ke], ...(s.hafenOffen() ? [['see', 'Hafen', kh] as const] : []), ['reich', 'Reich', z.feld ? feldzugZahl(s) : s.insel() && s.malPreis() ? 0 : neueInseln(s).length], ['kontor', 'Kontor', kontorZahl(s)], ['schutz', 'Schutz', schutzZahl(s)], ['schatz', 'Schatz', schatzZahl(s)], ['erfolge', 'Erfolge', freundZahl(s)], ['menue', 'Mehr', 0]] as const).filter(([id]) => da.includes(id)).map(([id, n, k]) => { if (l.reiter === id) setze('reitername', n); return `<button data-reiter="${id}" class="${l.reiter === id ? 'an' : ''}" aria-label="${n}">${reiterbild(id)}<span>${n}</span>${zahl(neuesAm(id, k, l.reiter === id && !opt.schmal))}</button>`; }).join(''));
   setze('klapp', `<button data-tu="klapp" aria-expanded="${!opt.schmal}" aria-label="${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'}"><em></em><span>${opt.schmal ? 'Menü aufklappen' : 'Menü einklappen'} (Tab)</span></button>`); $('ziel').className = opt.zielzu ? 'zu' : '';
   setze('inhalt', l.reiter === 'bauen' ? bauen(s, l, farbe, winter) : l.reiter === 'forschung' ? wissen(s) : l.reiter === 'grenze' ? grenze(s, farbe, winter) : l.reiter === 'see' && s.hafenOffen() ? hafen(s, farbe) : l.reiter === 'reich' ? pruefHinweis(s) + reich(s) : l.reiter === 'kontor' ? kontor(s) : l.reiter === 'schutz' ? schutz(s) : l.reiter === 'schatz' ? schatzkammer(s) : l.reiter === 'erfolge' ? erfolge(s) : menue(s)); if (l.reiter === 'bauen') stempleNeues(s);
   $('inhalt').className = 'r-' + l.reiter; setze('haus', l.wahl ? haustafel(s, l.wahl) : ''); ordneOben(); zeigeTipp(s, l);
@@ -212,7 +213,7 @@ const tor = (art: 'wissen' | 'erbe', name: string, zeile: string): string => `<b
 let torSeite = ''; const torbild = (art: 'wissen' | 'erbe'): string => (art === 'wissen' ? (torSeite ||= url(baumtor('wissen'))) : (torNacht ||= url(baumtor('erbe')))); let torNacht = '';
 function wissen(s: Spiel): string {
   const alle = FORSCHUNG.filter((f) => s.forschbar(f.id)), gabel = alle.some((f) => f.gabel && !s.z.erbe.gabel), offen = alle.filter((f) => !f.gabel || s.z.erbe.gabel).sort((a, b) => +s.reicht(s.ideenPreis(b.id)) - +s.reicht(s.ideenPreis(a.id))).slice(0, 5);
-  return tor('wissen', 'Baum des Wissens', `${s.z.forsch.length} von ${ideenZahl(s)} gelernt. Taste B`) + (gabel ? '<p class="klein entweder">Am Baum wartet eine Weggabelung. Welchen Weg gehst du?</p>' : '')
+  return tor('wissen', 'Baum des Wissens', `${s.z.forsch.length} von ${ideenZahl(s)} gelernt.`) + (gabel ? '<p class="klein entweder">Am Baum wartet eine Weggabelung. Welchen Weg gehst du?</p>' : '')
     + (offen.length ? '<h2 class="kopf">Als Nächstes</h2>' + offen.map((f) => { const m = s.ideenPreis(f.id); return `<div class="karte klein-bild">${ideensinn(f)}<h3>${f.name}</h3><p>${f.text}</p><div class="knopfe"><button class="knopf breit" data-forsch="${f.id}" ${s.reicht(m) ? '' : 'disabled'}>Erforschen ${preis(s, m)}</button></div></div>`; }).join('') : gabel ? '' : `<p class="klein">${s.z.forsch.length >= ideenZahl(s) ? 'Du weißt alles, was es zu wissen gibt.' : 'Baue weiter, dann kommen neue Ideen.'}</p>`);
 }
 function grenze(s: Spiel, farbe: string, winter: boolean): string {
@@ -285,9 +286,15 @@ function aufgabeTafel(s: Spiel): string {
   const a = AUFGABEN.find((q) => q.id === s.z.aufgabe); if (!a) return ''; const da = s.z.geschafft.includes(a.id);
   return `<div class="tafel aufgabe">${zielkopf('Besondere Insel', da ? 'Geschafft!' : `Grenzmal ${Math.min(s.z.mal, AUFGABE_MAL)} von ${AUFGABE_MAL}`)}<b>${a.name}</b><span class="klein">${da ? 'Für immer: ' + a.lohn : a.regel}</span></div>`;
 }
+let abzeichen = '';
+export const zeigeAbzeichen = (id: string): void => { abzeichen = abzeichen === id ? '' : id; };
+/** Oben, was am nächsten dran ist, darunter alle Abzeichen als Regal. Ein Klick darauf zeigt die Karte dazu */
 function erfolge(s: Spiel): string {
-  const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id);
-  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>` + [...ERFOLGE].sort((a, b) => +da(a.id) - +da(b.id)).map((e) => { const v = Math.min(1, e.wert(s) / e.n); return `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(v * 100)}%"></i></div>`}</div>`; }).join('') + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
+  const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id), weit = (e: Erfolg): number => Math.min(1, e.wert(s) / e.n);
+  const karte = (e: Erfolg): string => `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(weit(e) * 100)}%"></i></div>`}</div>`;
+  const nah = ERFOLGE.filter((e) => !da(e.id)).map((e) => [e, weit(e)] as const).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e]) => karte(e)).join(''), wahl = ERFOLGE.find((e) => e.id === abzeichen);
+  return gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>`
+    + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2><div class="abzeichen">${wahl ? karte(wahl) : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>` + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
 }
 const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 /** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */

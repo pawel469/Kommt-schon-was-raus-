@@ -36,7 +36,10 @@ function mehr(s: Spiel, w: Ware, spar: Menge, b: Blick, tief = 0): Hinweis | nul
   const h = s.z.haeuser.reduce<Haus | null>((x, y) => (y.typ === t && (!x || y.st < x.st) ? y : x), null)!, kraft = s.kraft(h), jetzt = fern(s, spar);
   const lohnt = (p: Menge, dazu: number): boolean => s.reicht(p) && (Object.entries(p).every(([q, n]) => !spar[q as Ware] || n <= Math.max(spar[q as Ware]! / 3, s.z.w[q as Ware] - spar[q as Ware]!)) || (!tief && Object.entries(spar).every(([q, n]) => { const f = n + (p[q as Ware] ?? 0) - s.z.w[q as Ware]; return f <= 0 || f / Math.max(1e-9, s.rate[q as Ware] + (q === w ? dazu : 0)) < jetzt * 0.95; }))); // entweder bleibt das Ersparte fast ganz liegen, oder man ist trotz der Ausgabe früher am Ziel
   h.st++; const mehrKraft = s.kraft(h) - kraft; h.st--; const je = DEF[t].raus![w]!;
-  if (h.st < s.hoechstStufe() && lohnt(s.stufenPreis(h), je * mehrKraft)) return aufwerten(h, b); return lohnt(s.preis(t), 0) && s.arbeiter() + DEF[t].leute <= s.leute() && s.besterPlatz(t) ? bau(s, t, b, tief + 1) : null;
+  if (h.st < s.hoechstStufe() && lohnt(s.stufenPreis(h), je * mehrKraft)) return aufwerten(h, b); if (!lohnt(s.preis(t), 0) || !s.besterPlatz(t)) return null;
+  if (s.arbeiter() + DEF[t].leute <= s.leute()) return bau(s, t, b, tief + 1);
+  if (lohnt(s.preis('haus'), 0)) return bau(s, 'haus', b, tief + 1); // alle haben schon Arbeit: erst Platz für neue Leute
+  const enge = s.z.haeuser.filter((q) => q.typ === 'haus' && q.st < s.hoechstStufe() && lohnt(s.stufenPreis(q), 0)).sort((x, y) => x.st - y.st)[0]; return enge ? aufwerten(enge, b) : null;
 }
 /** Ein Naturwesen lauert und versperrt den Weg: erst die Burg stärken, soweit das bald geht, dann stell dich. Auch eine Niederlage bringt mehr als ewiges Warten */
 function wesen(s: Spiel, b: Blick): Hinweis | null {

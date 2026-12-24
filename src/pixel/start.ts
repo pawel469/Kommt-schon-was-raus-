@@ -366,6 +366,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'naechstes' && l.wahl) zeigeHaus(naechstes(s, l.wahl));
   else if (d.menge) { opt.menge = +d.menge; merkeOpt(); geraeusch('klick'); }
   else if (d.spring) { const t = d.spring as Typ, h = springZu(s, t, l.wahl); if (h) zeigeHaus(h); else { document.querySelector(`[data-bau=${t}]`)?.scrollIntoView({ block: 'center' }); wunschBau(t); } }
+  else if (d.erfolg) { Ui.zeigeAbzeichen(d.erfolg); geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }
   else if (d.bau) wunschBau(d.bau as Typ);
   else if (d.stufe) werteArtAuf(d.stufe as Typ);

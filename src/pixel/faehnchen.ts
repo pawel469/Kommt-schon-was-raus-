@@ -20,7 +20,10 @@ export function waehleOffen(l: Anliegen[]): Anliegen | null {
 }
 export const oeffne = (id: string): void => { offen = id; selbst = true; zuletzt = ''; };
 export const falte = (): void => { offen = ''; selbst = false; };
-export const vergiss = (): void => { falte(); kennt.clear(); gesehen.clear(); };
+const gelesen = new Map<string, number>();
+/** Zahl am Reiter: nur, was seit dem letzten Blick auf die Seite dazugekommen ist. auf: die Seite ist gerade zu sehen */
+export function neuesAm(reiter: string, n: number, auf: boolean): number { const alt = auf ? n : Math.min(n, gelesen.get(reiter) ?? 0); gelesen.set(reiter, alt); return n - alt; }
+export const vergiss = (): void => { falte(); kennt.clear(); gesehen.clear(); gelesen.clear(); };
 /** Der Knopf, der eine Tafel wieder zum Fähnchen macht */
 export const faltknopf = '<button class="falte" data-tu="falte" aria-label="Zuklappen" title="Zuklappen"></button>';
 /** Neue Fähnchen zeigen ein paar Sekunden lang ihren Namen */

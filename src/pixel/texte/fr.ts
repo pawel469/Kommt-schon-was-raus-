@@ -2565,7 +2565,6 @@ export const FR: Record<string, string> = {
   "Du lässt die Insel zurück, bekommst aber Grenzsteine für den Erinnerungsbaum, und was dort wächst, bleibt für immer.": "Tu quittes l’île, mais tu reçois des bornes pour l’arbre des souvenirs, et ce qui y pousse reste pour toujours.",
   "Alles, was am Erinnerungsbaum gewachsen ist, wirkt schon.": "Tout ce qui a poussé sur l’arbre des souvenirs agit déjà.",
   "{0} von {1} gelernt.": "{0} apprises sur {1}.",
-  "Taste B": "Touche B",
   "Am Baum wartet eine Weggabelung.": "Une bifurcation t’attend à l’arbre.",
   "Welchen Weg gehst du?": "Quel chemin prends-tu ?",
   "Als Nächstes": "À suivre",
@@ -2823,4 +2822,7 @@ export const FR: Record<string, string> = {
   "abbrechen, dann Startmenü": "annuler, puis menu principal",
   "Feste und Besuch": "Fêtes et visites",
   "Selten: doppelt so lange Pausen": "Rares : pauses deux fois plus longues",
+  "Fast geschafft": "Presque réussi",
+  "Alle Abzeichen": "Tous les insignes",
+  "Klick ein Abzeichen an, um mehr zu erfahren.": "Clique sur un insigne pour en savoir plus.",
 };

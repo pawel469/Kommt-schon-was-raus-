@@ -2565,7 +2565,6 @@ export const ES: Record<string, string> = {
   "Du lässt die Insel zurück, bekommst aber Grenzsteine für den Erinnerungsbaum, und was dort wächst, bleibt für immer.": "Dejas atrás la isla, pero recibes hitos para el árbol de los recuerdos, y lo que crece allí se queda para siempre.",
   "Alles, was am Erinnerungsbaum gewachsen ist, wirkt schon.": "Todo lo que ha crecido en el árbol de los recuerdos ya hace efecto.",
   "{0} von {1} gelernt.": "{0} de {1} aprendidas.",
-  "Taste B": "Tecla B",
   "Am Baum wartet eine Weggabelung.": "En el árbol espera una bifurcación.",
   "Welchen Weg gehst du?": "¿Qué camino tomarás?",
   "Als Nächstes": "A continuación",
@@ -2823,4 +2822,7 @@ export const ES: Record<string, string> = {
   "abbrechen, dann Startmenü": "cancelar, luego menú inicial",
   "Feste und Besuch": "Fiestas y visitas",
   "Selten: doppelt so lange Pausen": "Pocas: pausas el doble de largas",
+  "Fast geschafft": "Casi conseguido",
+  "Alle Abzeichen": "Todas las insignias",
+  "Klick ein Abzeichen an, um mehr zu erfahren.": "Haz clic en una insignia para saber más.",
 };
