@@ -32,6 +32,7 @@ Stand: 24.12.2026
 - Wissensbaum und Erinnerungsbaum (`baumort.ts`, `baumplan.ts`), Dorffest (`fest.ts`, `festwahl.ts`), Dorfwünsche (`zierde.ts`), Bericht nach einer Pause (`bericht.ts`)
 - 30 Gebäude mit eigenem Umriss und Spielarten (`hausbilder.ts`, `bauteile.ts`), neue Warenzeichen (`warenbild.ts`), schlanke Leiste und einklappbares Menü
 - Dorfleben mit Kleinkram, Tieren und Tageslicht (`leben.ts`), neue Tafeln, Fähnchen und Schilder (`tafelbild.ts`, `faehnchen.ts`, `landschild.ts`, `regung.ts`), Klicktest `node tests/pixel-neues.mjs`
+- Naturvarianten, Wegenetz und weiche Ränder (`naturbild.ts`, `wege.ts`, `bodenbild.ts`), Boden entsteht in kleinen Häppchen; Leinwände brauchen 21 bis 30 MB
 - Fingerbedienung für das iPad und schnelleres Zeichnen (`finger.ts`), Test `node tests/pixel-finger.mjs`
 
 ## Geprüft
@@ -50,7 +51,7 @@ Stand: 24.12.2026
 - Prüfungen dauern je Rang meist 5 bis 8, 10 bis 14 und 14 bis 22 Minuten; „Drei Dächer“ ist für Rotbuchen etwa doppelt so schnell. Mit allen Gaben dauert die Hauptreise etwa ein Zehntel kürzer
 - Safari und ein echtes iPad sind ungeprüft, der Fingertest läuft in Chromium
 - Mit Gefährten und Prüfungen (drei Saaten): 5,3 bis 5,5 Stunden, vier Niederlagen auf der ersten Insel. Längste Strecke ohne neues Ziel: vier bis zehn Minuten auf der ersten Insel, danach unter drei
-- Mit Hürden, Burgmaß und Dorffest (zwei Saaten): 4,8 Stunden, erste Insel 38 bis 40 Minuten, keine Sackgasse
+- Mit Hürden, Burgmaß und Dorffest (drei Saaten): 4,8 Stunden, erste Insel 38 bis 48 Minuten, keine Sackgasse
 - Früher gemessen, mit Burgausbau, Volksgaben und Trophäen (drei Saaten): 5,5 bis 6,1 Stunden, vier Niederlagen gegen die ersten Naturwesen, höchstens 80 Sekunden Leerlauf am Stück auf dem Festland
 - Im Kampf liegen bei allen 18 Gegnern alle Ziele frei, gemessen bei drei Fenstergrößen, auch mit der höchsten Burg
 - Noch von keinem Menschen durchgespielt, das Tempo ist nur am Testspieler gemessen
