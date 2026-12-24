@@ -4,7 +4,9 @@ import { wimpel } from './tafelbild.ts';
 
 /** rang: was wichtiger ist, geht zuerst auf; eilt: öffnet sich sofort; wo: an welcher Stelle die Tafel steht; rest: Zeit, die noch bleibt, 1 bis 0 */
 export interface Anliegen { id: string; rang: number; wo: 'unheil' | 'fall' | 'ziel'; titel: string; bild: HTMLCanvasElement; farbe: string; html: string; eilt?: boolean; rest?: number }
-let offen = '', selbst = false; const kennt = new Map<string, number>(), gesehen = new Set<string>();
+/** So lange (Millisekunden) bleibt eine Tafel stehen, die von allein aufging. Danach hängt sie als Fähnchen am Rand */
+export const LESEZEIT = 20000;
+let offen = '', selbst = false, seit = 0, zuletzt = ''; const kennt = new Map<string, number>(), gesehen = new Set<string>();
 /** Neues geht von allein auf, wenn nichts offen ist oder es wichtiger ist. Was der Spieler selbst geöffnet hat, weicht nur, wenn es eilt */
 export function waehleOffen(l: Anliegen[]): Anliegen | null {
   const da = new Set(l.map((q) => q.id)), hoechst = (r: Anliegen[]): Anliegen | undefined => r.reduce<Anliegen | undefined>((a, b) => (a && a.rang >= b.rang ? a : b), undefined), neu = hoechst(l.filter((q) => !kennt.has(q.id)));
@@ -12,9 +14,11 @@ export function waehleOffen(l: Anliegen[]): Anliegen | null {
   let jetzt = l.find((q) => q.id === offen), weg = false; if (!jetzt && offen) { offen = ''; selbst = false; weg = true; }
   if (neu && (!jetzt || (neu.rang > jetzt.rang && (!selbst || neu.eilt)))) { jetzt = neu; offen = neu.id; selbst = false; }
   if (!jetzt && weg && (jetzt = hoechst(l.filter((q) => q.rang >= 60 && !gesehen.has(q.id))))) offen = jetzt.id; // ist etwas erledigt, rückt nach, was noch niemand gelesen hat
-  if (jetzt) gesehen.add(jetzt.id); return jetzt ?? null;
+  const n = performance.now(); if (offen !== zuletzt || (typeof document !== 'undefined' && document.querySelector('.tafel:hover'))) { zuletzt = offen; seit = n; }
+  if (jetzt) gesehen.add(jetzt.id); if (jetzt && !selbst && !jetzt.eilt && jetzt.wo !== 'ziel' && n - seit > LESEZEIT) { offen = zuletzt = ''; return null; }
+  return jetzt ?? null;
 }
-export const oeffne = (id: string): void => { offen = id; selbst = true; };
+export const oeffne = (id: string): void => { offen = id; selbst = true; zuletzt = ''; };
 export const falte = (): void => { offen = ''; selbst = false; };
 export const vergiss = (): void => { falte(); kennt.clear(); gesehen.clear(); };
 /** Der Knopf, der eine Tafel wieder zum Fähnchen macht */
