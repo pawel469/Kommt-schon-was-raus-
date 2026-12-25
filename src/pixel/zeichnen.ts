@@ -28,6 +28,7 @@ import { legeFreunde } from './gefaehrtenbild.ts';
 import { Leben } from './leben.ts';
 import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { legeRuine, ruinenlicht } from './ruinenbild.ts';
+import { legePuppe, maleSpuren, puppeBei, puppeSpricht } from './spurenbild.ts';
 import { legeBekannte } from './bekanntenbild.ts';
 import { legeHerberge } from './herbergenbild.ts';
 import { gastVon } from './gast.ts';
@@ -296,7 +297,7 @@ export class Bildwelt {
     // Glitzern auf dem Wasser
     if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = GLITZER[y * B + x]!, t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = fa ? fa.glanz : s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } else if (q < 0.05 && !opt.ruhig && insel !== 'feuer') { const r = Math.floor(((this.t * 0.4 + q * 200) % 9) * 3); if (r > 0 && r < 6) { const u = x * F + 8, v = y * F + 8, h = r >> 1; g.fillStyle = fa ? fa.glanz : '#c4f4fa'; g.fillRect(u - r + 1, v - h, r * 2 - 1, 1); g.fillRect(u - r + 1, v + h, r * 2 - 1, 1); if (h) { g.fillRect(u - r, v - h + 1, 1, h * 2 - 1); g.fillRect(u + r, v - h + 1, 1, h * 2 - 1); } } } } // hier sprang ein Fisch
     const le = this.leben; le.schritt(s, dt, this.t, zeit, this.netz, s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0, this.nass, this.maus.da ? this.welt(this.maus.x, this.maus.y) : null, !!this.bau); le.boden(g, winter, x0, y0, lb, lh);
-    maleDeiche(g, s, winter, x0, y0, lb, lh);
+    maleSpuren(g, s, winter, x0, y0, lb, lh); maleDeiche(g, s, winter, x0, y0, lb, lh);
     // Fremdes Land liegt im Schatten, der zum eigenen hin ausfranst; was darauf steht, wird gleich dunkler gemalt
     for (let q = Math.max(0, qa); q <= Math.min(REIHE - 1, qe); q++) for (let p = Math.max(0, pa); p <= Math.min(REIHE - 1, pe); p++) { const n = q * REIHE + p; if (meins.has(n) || !rand1.has(n)) continue; g.globalAlpha = FERN[fern(n)]!; g.drawImage(fernrand((meins.has(n - REIHE) ? 1 : 0) | (p < REIHE - 1 && meins.has(n + 1) ? 2 : 0) | (meins.has(n + REIHE) ? 4 : 0) | (p && meins.has(n - 1) ? 8 : 0)), p * CP, q * CP); } g.globalAlpha = 1;
     g.imageSmoothingEnabled = false;
@@ -339,7 +340,7 @@ export class Bildwelt {
       if (gq.bitte.a === 'such') { const was = gq.bitte.was, fx = gast.x * F + 8, fy = gast.y * F + 13, vieh = was === 'schaf' || was === 'huhn'; if (vieh) this.schatten(fx, fy, 5); leg(gast.y, () => { if (vieh) { const b = Bi.viehbild(was === 'schaf' ? 0 : 2, Math.floor(this.t * 2) % 2, Math.sin(this.t * 0.4) < 0); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height + 2)); } else { const b = was === 'rolle' ? Bi.rolle() : Bi.ring(); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height)); } }); if (Math.random() < dt * (z.zeit - gast.ab > 25 ? 6 : 1.5)) this.funken.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - Math.random() * 12, vx: 0, vy: -7, t: 0.8, f: '#fff2a8', schwer: false }); }
     }
     if (z.ruine) { const p = stueckVon(z.ruine.x, z.ruine.y); legeRuine(g, leg, s, this.t, opt.ruhig, winter, this.ruine, meins.has(p) ? (b) => b : rand1.has(p) ? (b) => fernbild(b, fern(p)) : null); }
-    legeHerberge(g, leg, s, this.t, opt.ruhig); legeBekannte(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh); legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
+    legePuppe(g, leg, s); legeHerberge(g, leg, s, this.t, opt.ruhig); legeBekannte(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh); legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
     // Ein seltenes Tier steht still, dreht sich ab und zu um und macht einen kleinen Satz
     if (z.tier) { const q = z.tier, u = this.t + q.x * 3.7, links = Math.floor(u / 5) % 2 === 1, satz = u % 5 < 0.35 ? Math.round(Math.sin((u % 5) / 0.35 * Math.PI) * 4) : 0, X = q.x * F + 8, Y = q.y * F + 14; this.schatten(X, Y, 6); leg(q.y, () => g.drawImage(tierbild(q.id, u % 2.4 < 0.5 ? 1 : 0, links), X - 11, Y - 18 - satz)); }
     if (z.hirsch) { const h = z.hirsch, hx = h.x * F + 8 + Math.round(Math.sin(this.t * 0.9) * 9), hy = h.y * F + 14; this.schatten(hx, hy, 8); leg(h.y, () => { g.drawImage(Bi.hirschbild(true, Math.floor(this.t * 4) % 2, Math.cos(this.t * 0.9) < 0), hx - 11, hy - 18); }); if (Math.random() < dt * 14) this.funken.push({ x: hx + (Math.random() - 0.5) * 22, y: hy - Math.random() * 20, vx: 0, vy: -9, t: 0.7, f: Math.random() < 0.5 ? '#fff2a8' : '#ffd048', schwer: false }); }
@@ -453,7 +454,7 @@ export class Bildwelt {
   private nass = 0;
   readonly leben = new Leben();
   /** Antippen: Tier oder Mensch hüpft; gibt das Geräusch dazu zurück */
-  tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); const le = this.leben; le.gruss = null; const r = le.tippe(m.x, m.y, this.alltag.sichtbar, this.zeit() === 3 ? [] : this.vieh); if (!this.s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F))) gruesse(this.s, this.alltag, le.gruss, m.x, m.y, this.nass, this.zeit() === 3); return r; }
+  tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); const le = this.leben; le.gruss = null; if (puppeBei(this.s, m.x, m.y)) { puppeSpricht(this.s, this.alltag); return null; } const r = le.tippe(m.x, m.y, this.alltag.sichtbar, this.zeit() === 3 ? [] : this.vieh); if (!this.s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F))) gruesse(this.s, this.alltag, le.gruss, m.x, m.y, this.nass, this.zeit() === 3); return r; }
   /** Fährt gerade ein Boot im Bild? */
   bootNah(): boolean { return this.boote.some((b) => Math.abs(b.x - this.x) < 220 && Math.abs(b.y - this.y) < 130); }
   private schatten(x: number, y: number, r: number): void { const g = this.g; g.fillStyle = '#1a203044'; schattenfleck(g, Math.round(x), Math.round(y), Math.round(r)); }

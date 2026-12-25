@@ -8,6 +8,7 @@ import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 import { eigenbild, ideenbild, marthe, sinnbild } from './szenen.ts';
 import { bild, dauer, preis } from './teile.ts';
+import { WEHRRAT, bestWehr } from './spuren.ts';
 
 /** So weit ist ein Zweig: fertig gelernt, bezahlbar, noch zu teuer, noch nicht dran, an der Gabel verwehrt oder ganz unbekannt */
 export type Zustand = 'fertig' | 'kann' | 'offen' | 'zu' | 'verwehrt' | 'fremd';
@@ -33,7 +34,7 @@ function rand(s: Spiel, art: Baumart, sehen: boolean): string {
   const z = s.z;
   if (art === 'wissen') return `<header class="baumkopf"><h1>Baum des Wissens</h1><p>${z.forsch.length} von ${ideenZahl(s)} Ideen gelernt</p></header><button class="knopf zwei baumzu" data-tu="baumzu">Zurück zur Insel</button><p class="baumwink"><span class="nurmaus">Fahr über einen Zweig, um ihn zu lesen. Klick, um ihn zu lernen.</span><span class="nurfinger">Tippe auf einen Zweig, um ihn zu lesen, und noch einmal, um ihn zu lernen.</span> Rote Schleifen sind Weggabelungen: Dort gilt je Insel nur eine Seite.</p>`;
   const r = z.rueck, spruch = sehen ? 'Von hier aus siehst du ihn nur in der Ferne. Betreten kannst du ihn, wenn dieser Lauf zu Ende ist.' : SPRUECHE[(z.lauf - 2 + SPRUECHE.length) % SPRUECHE.length]!;
-  return `<header class="baumkopf"><h1>Erinnerungsbaum</h1><p class="steine">${bild('grenzstein')}<b>${kurz(z.steine)}</b> ${z.steine === 1 ? 'Grenzstein' : 'Grenzsteine'}</p></header>${sehen ? '<button class="knopf zwei baumzu" data-tu="baumzu">Zurück zur Insel</button>' : `<button class="knopf baumzu los" data-tu="aufbruch">${z.insel && z.zeit > 1 ? 'Zurück zur Burg' : 'Aufbrechen'}</button>`}<div class="baumwink mitbild">${marthe()}<div>${spruch}${r && !sehen ? `<br><small>${r.gegen >= 0 ? `Dein letzter Lauf endete durch ${GEGNER[r.gegen]!.name}` : 'Dein letzter Lauf'}: ${dauer(r.zeit)}, ${r.haeuser} Gebäude, ${r.ideen} Ideen</small>` : ''}</div></div>`;
+  return `<header class="baumkopf"><h1>Erinnerungsbaum</h1><p class="steine">${bild('grenzstein')}<b>${kurz(z.steine)}</b> ${z.steine === 1 ? 'Grenzstein' : 'Grenzsteine'}</p></header>${sehen ? '<button class="knopf zwei baumzu" data-tu="baumzu">Zurück zur Insel</button>' : `<button class="knopf baumzu los" data-tu="aufbruch">${z.insel && z.zeit > 1 ? 'Zurück zur Burg' : 'Aufbrechen'}</button>`}<div class="baumwink mitbild">${marthe()}<div>${spruch}${r && !sehen ? `<br><small>${r.gegen >= 0 ? `Dein letzter Lauf endete durch ${GEGNER[r.gegen]!.name}` : 'Dein letzter Lauf'}: ${dauer(r.zeit)}, ${r.haeuser} Gebäude, ${r.ideen} Ideen</small>` : ''}${!sehen && WEHRRAT[bestWehr(s)] ? `<br><small>${WEHRRAT[bestWehr(s)]}</small>` : ''}</div></div>`;
 }
 function karte(s: Spiel, art: Baumart, id: string, sehen: boolean): string {
   const o = planVon(art)[id]!, q = zustand(s, art, id), huelle = (t: string): string => `<div class="baumkarte${o.x > 320 ? ' rechts' : ''}">${t}${q === 'kann' && !sehen ? '<p class="da nurfinger">Tippe noch einmal, um es zu nehmen</p>' : ''}</div>`;

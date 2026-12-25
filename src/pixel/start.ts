@@ -38,6 +38,7 @@ import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
+import { puppeBei } from './spurenbild.ts';
 import { gemerkteWirkung, merkeWirkung } from './ruinentafel.ts';
 import { ziehEin } from './bekannte.ts';
 import { gemerkterBekannter, merkeBekannten, schliesseHalle, tauscheHalle } from './bekanntentafel.ts';
@@ -293,7 +294,7 @@ c.addEventListener('pointerdown', (e) => {
 c.addEventListener('pointermove', (e) => {
   const [x, y] = ort(e); if (istFinger(e)) { finger.zieh(e.pointerId, x, y); return; } welt.maus = { x, y, da: true };
   if (zieh) { const dx = x - zieh.x, dy = y - zieh.y; if (Math.hypot(dx, dy) > 5) zieh.weit = true; if (zieh.weit) { const k = (devicePixelRatio || 1) / welt.zoom; welt.x = zieh.kx - dx * k; welt.y = zieh.ky - dy * k; c.classList.add('zieht'); } }
-  const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y) || ruineHier(x, y)));
+  const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y) || ruineHier(x, y) || puppeBei(s, m.x, m.y)));
 });
 const los = (e: PointerEvent): void => { if (istFinger(e)) { finger.hoch(e.pointerId, ...ort(e)); return; } schlagen = false;
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }
@@ -365,7 +366,7 @@ function landknopf(): void { const e = document.getElementById('landknopf')!, da
 function zeigeBaum(art: 'wissen' | 'erbe'): void { if (s.z.kampf?.tobt) { nein('Erst muss der Kampf entschieden sein'); return; } waehle(null); waehleBau(null); oeffneBaum(art); geraeusch(art === 'wissen' ? 'reiter' : 'neu'); male(); }
 function kaufeAst(id: string): void { baumort.zeigt = id; if (baumort.gelesen !== id) { baumort.gelesen = id; if (document.body.classList.contains('finger')) { geraeusch('klick'); male(); return; } } const erbe = baumort.art === 'erbe'; if (nein(erbe ? s.kaufeErbe(id) : s.erforsche(id))) { male(); return; } geraeusch(erbe ? 'erfolg' : 'wissen'); treibe(id); sichere(); male(); }
 /** Der neue Lauf beginnt: Das Boot legt ab */
-function brichAuf(): void { const neu = s.z.zeit < 1; s.brichAuf(); schliesseBaum(); geraeusch(neu ? 'ablegen' : 'bauen'); welt.wechsle(s); welt.x = welt.y = 45 * F; male(); sichere(); if (neu && s.z.insel) Ui.ankunft(s); Ui.melde(!neu ? 'Die Burg steht wieder. Stell dich dem Gegner noch einmal, wenn du bereit bist' : s.z.insel === 'fest' ? 'Neues Land in Sicht!' : 'Eine neue Insel, und du bist stärker als zuvor'); }
+function brichAuf(): void { const neu = s.z.zeit < 1; s.brichAuf(); schliesseBaum(); geraeusch(neu ? 'ablegen' : 'bauen'); welt.wechsle(s); welt.x = welt.y = 45 * F; male(); sichere(); if (neu && s.z.insel) Ui.ankunft(s); Ui.melde(!neu ? 'Die Burg steht wieder. Stell dich dem Gegner noch einmal, wenn du bereit bist' : s.z.insel === 'fest' ? 'Neues Land in Sicht!' : s.z.spuren.nr.length ? 'Dieselbe Insel, und du bist stärker als zuvor' : 'Eine neue Insel, und du bist stärker als zuvor'); }
 document.addEventListener('pointerover', (e) => { if (!baumOffen()) return; const id = (e.target as Element).closest<HTMLElement>('[data-ast]')?.dataset.ast ?? ''; if (id !== baumort.zeigt && !(e.target as Element).closest('.baumkarte')) { baumort.zeigt = id; male(); } });
 document.addEventListener('focusin', (e) => { const id = (e.target as Element).closest<HTMLElement>('[data-ast]')?.dataset.ast; if (id && baumOffen()) { baumort.zeigt = id; male(); } });
 
