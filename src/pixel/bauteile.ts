@@ -6,7 +6,7 @@ import { zufall } from './karte.ts';
 import { toene as ton } from './maler.ts';
 
 export const GOLD = '#ffd048', GLANZ = '#fff2a8', BALKEN = '#7d4b2d', LATTE = '#a5703f', HELL = '#d9a066', DUNKEL = '#5f3626', NACHT = '#2a1b26';
-export const FELS = ['#d6cfc2', '#a39c98', '#6b6573'] as const, ZIEGEL = ['#e08a66', '#b85c46', '#7a3a34'] as const, LEHM = ['#f2c48e', '#cf9058', '#8e5836'] as const, ERDE = ['#8a6a4e', '#5f4636', '#3a2a28'] as const, STAHL = ['#a9b8d4', '#66738f', '#3b4259'] as const, PUTZ = ['#fff4dc', '#e8d3ae', '#ab8a68'] as const;
+export const FELS = ['#d6cfc2', '#a39c98', '#6b6573'] as const, HOCHOFEN = ['#a89ca4', '#6c606c', '#3f3646'] as const, ZIEGEL = ['#e08a66', '#b85c46', '#7a3a34'] as const, LEHM = ['#f2c48e', '#cf9058', '#8e5836'] as const, ERDE = ['#8a6a4e', '#5f4636', '#3a2a28'] as const, STAHL = ['#a9b8d4', '#66738f', '#3b4259'] as const, PUTZ = ['#fff4dc', '#e8d3ae', '#ab8a68'] as const;
 type Drei = readonly [string, string, string];
 /** giebel: spitz von vorn, sattel: lang von der Seite, walm: Zelt mit breitem First, scheune: geknickt, spitz: hohle Zipfelmütze, kuppel, tonne, links und rechts: Schleppdach, dort hoch, zahn: Fabrikdach */
 export type Form = 'giebel' | 'sattel' | 'walm' | 'scheune' | 'spitz' | 'kuppel' | 'tonne' | 'links' | 'rechts' | 'zahn';
@@ -70,7 +70,10 @@ export class Bau {
   schlot(x: number, y: number, b: number, unten: number, f: readonly string[] = ZIEGEL, raucht = true): void { this.m.r(x, y, b, unten - y, f[1]!).r(x, y, 1, unten - y, f[0]!).r(x + b - 1, y, 1, unten - y, f[2]!); for (let j = y + 3; j < unten; j += 4) this.m.r(x, j, b, 1, f[2]!); this.m.r(x - 1, y, b + 2, 2, this.w ? '#ffffff' : f[0]!).r(x - 1, y + 1, b + 2, 1, f[2]!).r(x + 1, y, b - 2, 1, NACHT); if (raucht) this.rauch.push([x + b / 2, y]); }
   pfosten(x: number, y: number, h: number, b = 2): void { this.m.r(x, y, b, h, BALKEN).r(x, y, 1, h, HELL); }
   balken(x: number, y: number, b: number, h = 2): void { this.m.r(x, y, b, h, BALKEN).r(x, y, b, 1, this.w ? '#ffffff' : HELL); }
-  fahne(x: number, y: number, h: number, f = this.farbe, links = false): void { const { m, bild } = this, a = links ? x - 7 : x + 1; m.r(x, y, 1, h, BALKEN).p(x, y - 1, GOLD).r(a, y + bild, 7, 4, f).r(a, y + bild, 7, 1, ton(f, 1.35)).r(links ? a : a + 5, y + 1 - bild + bild * 2, 2, 3, ton(f, 0.75)); }
+  /** Fahne an der Stange, in der höchsten Wuchsstufe ein Banner mit goldenem Saum und zwei Zipfeln */
+  fahne(x: number, y: number, h: number, f = this.farbe, links = false): void { const { m, bild } = this, a = links ? x - 7 : x + 1;
+    if (this.gr >= 6) { const s = links ? -1 : 1, u = x + s; m.r(x, y, 1, h, BALKEN).r(x - 1, y - 2, 3, 2, GOLD).p(x, y - 3, GLANZ); for (let i = 0; i < 9; i++) { const v = y + (i > 3 ? bild : 0) + (i > 6 ? 1 - bild : 0), q = u + s * i; if (i < 7) m.r(q, v, 1, 7, i > 3 ? ton(f, 0.85) : f); else m.r(q, v, 1, 2, ton(f, 0.75)).r(q, v + 5, 1, 2, ton(f, 0.75)); m.p(q, v, GOLD).p(q, v + 6, GOLD); } m.r(links ? x - 4 : x + 3, y + 3, 2, 2, GLANZ); return; }
+    m.r(x, y, 1, h, BALKEN).p(x, y - 1, GOLD).r(a, y + bild, 7, 4, f).r(a, y + bild, 7, 1, ton(f, 1.35)).r(links ? a : a + 5, y + 1 - bild + bild * 2, 2, 3, ton(f, 0.75)); }
   /** Feuerloch mit flackernder Glut */
   glut(x: number, y: number, b: number, h: number, f: readonly string[] = ['#ff7a26', '#ffb03a', '#ffe88a']): void { const { m, bild } = this; m.r(x + 1, y - 1, b - 2, 1, NACHT).r(x, y, b, h, NACHT).r(x + 1, y + 1 + bild, b - 2, h - 1 - bild, f[0]!).r(x + 1 + bild, y + 2 + (h > 5 ? 1 : 0), b - 3, h - 2 - (h > 5 ? 1 : 0), f[1]!).r(x + 2, y + h - 2 - bild, Math.max(1, b - 4), 2 + bild, f[2]!); this.licht = [x + b / 2, y + h / 2]; }
   fass(x: number, y: number): void { this.m.r(x, y, 5, 6, LATTE).r(x, y, 1, 6, '#cf9257').r(x + 4, y, 1, 6, '#6f4229').r(x, y + 1, 5, 1, '#5b6076').r(x, y + 4, 5, 1, '#5b6076'); }

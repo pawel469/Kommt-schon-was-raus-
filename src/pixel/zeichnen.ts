@@ -32,7 +32,8 @@ import { legePuppe, maleSpuren, puppeBei, puppeSpricht } from './spurenbild.ts';
 import { legeBekannte } from './bekanntenbild.ts';
 import { legeHerberge } from './herbergenbild.ts';
 import { gastVon } from './gast.ts';
-import { TAKT, hausstellen, phase, variante } from './hausbilder.ts';
+import { arbeitet, regung } from './hausarbeit.ts';
+import { TAKT, hausstellen, variante } from './hausbilder.ts';
 import { landschild } from './landschild.ts';
 import type { Feld } from './landschild.ts';
 import * as Bi from './bilder.ts';
@@ -321,7 +322,7 @@ export class Bildwelt {
       if (z.feuer) { const h = 9 + Math.min(12, z.feuer) * 1.3; for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.78], ['#ffd048', 0.52], ['#fffbe0', 0.26]] as const) { g.fillStyle = f; for (let y = 0; y < h * k; y++) { const q = y / (h * k), b = Math.max(1, Math.round((1 - q) * (4 + Math.min(12, z.feuer) * 0.35) * k * (0.8 + Math.sin(q * 3.1) * 0.6))), o = Math.round(Math.sin(this.t * 7 + y * 0.6) * q * 2); g.fillRect(48 * F - b + o, 48 * F - fy - y, b * 2, 1); } } }
     });
     for (const h of z.haeuser) {
-      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, (s.last.get(h.id) ?? 1) > 0.05 ? phase(h.typ, this.t, h.id) : 0, wuchs(h.st), variante(h.typ, h.id)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
+      if (h.x > ex || h.x + 2 < ax || h.y > ey || h.y + 2 < ay) continue; const b = Bi.hausbild(h.typ, farbe, winter, regung(s, h, this.t), wuchs(h.st), variante(h.typ, h.id)), hb = b.height, a = this.t - (this.neu.get(h.id) ?? -9);
       leg(h.y + 1, () => {
         const X = h.x * F - 1, Y = (h.y + 2) * F + 1 - hb; // Schatten und Trampelpfad stecken schon im Bild
         if (a < 0.35) { const q = a / 0.35, k = q < 0.6 ? 0.4 + q * 1.2 : 1.12 - (q - 0.6) * 0.3; g.drawImage(b, X + 17 - 17 * (2 - k), Y + hb - hb * k, 34 * (2 - k), hb * k); } else { const an = this.t - (this.federn.get(h.id) ?? -9); if (an < 0.26) { const k = 1 - Math.sin((an / 0.26) * Math.PI * 1.5) * 0.09, w = Math.round(34 * (2 - k)), hh = Math.round(hb * k); g.drawImage(b, X + 17 - (w >> 1), Y + hb - hh, w, hh); } else g.drawImage(z.kaputt[h.id] ? kaputtbild(b) : b, X, Y); }
@@ -365,7 +366,7 @@ export class Bildwelt {
     for (let i = 0; i < reihen.length; i++) { const r = reihen[i]!; let j = 0; if (r.length > 1) r.sort((a, b) => a.y - b.y); for (const q of this.hain[ay + i] ?? []) if (q.x >= ax && q.x <= ex) { while (j < r.length && r[j]!.y <= (q.Y - 1) / F) r[j++]!.f(); pflanze(q); } while (j < r.length) r[j++]!.f(); }
     // Rauch
     for (const h of z.haeuser) if (z.kaputt[h.id] && Math.random() < dt * 2.5) this.funken.push({ x: h.x * F + 8 + Math.random() * 16, y: h.y * F + 6, vx: 4, vy: -11, t: 2, f: Math.random() < 0.5 ? '#4a4250' : '#7a7282', schwer: false });
-    for (const h of z.haeuser) { const q = Math.random(); if (q > dt * 3 || (s.last.get(h.id) ?? 1) <= 0.05) continue; const o = hausstellen(h.typ, farbe, wuchs(h.st), variante(h.typ, h.id))?.rauch; if (!o?.length) continue; const viel = QUALM.has(h.typ); if (!viel && q > dt * 1.2) continue; const [x, u] = o[(Math.random() * o.length) | 0]!; this.funken.push({ x: h.x * F - 1 + x, y: (h.y + 2) * F + 1 - u, vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: viel ? '#8a8096' : h.typ === 'badehaus' ? '#ffffff' : '#e8e4ec', schwer: false }); }
+    for (const h of z.haeuser) { const q = Math.random(); if (q > dt * 3 || !arbeitet(s, h)) continue; const o = hausstellen(h.typ, farbe, wuchs(h.st), variante(h.typ, h.id))?.rauch; if (!o?.length) continue; const viel = QUALM.has(h.typ); if (!viel && q > dt * 1.2) continue; const [x, u] = o[(Math.random() * o.length) | 0]!; this.funken.push({ x: h.x * F - 1 + x, y: (h.y + 2) * F + 1 - u, vx: 3 + Math.random() * 3, vy: -9, t: 1.8, f: viel ? '#8a8096' : h.typ === 'badehaus' ? '#ffffff' : '#e8e4ec', schwer: false }); }
     le.fange(this.funken, x0, y0, lb, lh);
     for (const f of this.funken) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.schwer) f.vy += 170 * dt; g.fillStyle = f.f; const q = f.schwer ? 1 + (f.t > 0.4 ? 1 : 0) : f.t > 1.2 ? 2 : f.t > 0.5 ? 3 : 2; g.globalAlpha = f.schwer ? 1 : Math.min(0.75, f.t); g.fillRect(Math.round(f.x), Math.round(f.y), q, q); } g.globalAlpha = 1; this.funken = this.funken.filter((f) => f.t > 0);
     const finster = s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0; if (!winter && !['duenen', 'feuer'].includes(insel) && zeit < 2 && !s.regen() && finster < 0.3) for (let i = 0; i < 14; i++) { // Schmetterlinge flattern über eigenem Land

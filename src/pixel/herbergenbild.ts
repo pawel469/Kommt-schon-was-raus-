@@ -16,7 +16,7 @@ export function herbergshaus(k: Bau): void {
   k.fenster(5, 16); k.fenster(14, 16); k.lage((m) => { m.r(1, 25, 22, 2, LATTE).r(1, 25, 22, 1, w ? '#ffffff' : HELL); for (let x = 1; x < 23; x += 3) m.r(x, 22, 1, 3, BALKEN); m.r(1, 21, 22, 1, HELL); });
   k.tuer(5, 32); k.fenster(14, 31); k.licht = [15, 33];
   k.lage(() => { k.pfosten(31, 27, 15); k.dach(21, 19, 13, 9, 'links', DACH); });
-  k.lage((m) => { m.r(11, 27, 1, 2, BALKEN).r(9, 29, 5, 4, '#fff0c8').r(9, 29, 5, 1, HELL).p(10, 31, '#5f7488').r(11, 31, 2, 1, '#c9584a').r(10, 32, 3, 1, DUNKEL); }); // ein Schild mit einem Bett
+  k.lage((m) => { const b = k.bild; m.r(11, 27, 1, 2, BALKEN).r(9 + b, 29, 5, 4, '#fff0c8').r(9 + b, 29, 5, 1, HELL).p(10 + b, 31, '#5f7488').r(11 + b, 31, 2, 1, '#c9584a').r(10 + b, 32, 3, 1, DUNKEL); }); // ein Schild mit einem Bett
   k.blumen(2, 42, 2);
 }
 
