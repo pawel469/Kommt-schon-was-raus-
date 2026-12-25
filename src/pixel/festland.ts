@@ -1,6 +1,7 @@
 // Das Festland: neun Provinzen, acht Festungen und am Ende der Nebelkönig. Hier kommt jede Mechanik des Spiels noch einmal dran
 import { WERT } from './daten.ts';
 import type { Menge, Typ, Ware } from './daten.ts';
+import type { Bewohner } from './bekannte.ts';
 import type { Rivalin } from './gegner.ts';
 import type { Insel } from './reich.ts';
 import type { Spiel } from './regeln.ts';
@@ -29,12 +30,12 @@ export const festung = (i: number): { x: number; y: number } => ({ x: (i % 3) * 
 export const neben = (a: number, b: number): boolean => Math.abs((a % 3) - (b % 3)) + Math.abs(((a / 3) | 0) - ((b / 3) | 0)) === 1;
 
 /** Feldzug dieses Durchlaufs. rest: was von der Mauer noch steht, 1 bis 0; ausfall: die Belagerten machen einen Ausfall */
-export interface Feldzug { frei: number[]; krieg: { p: number; rest: number; naechster: number; ausfall: { bis: number; kraft: number } | null } | null; geruestet: boolean; phase: number; ab: number; rabea?: Rivalin }
+export interface Feldzug { frei: number[]; krieg: { p: number; rest: number; naechster: number; ausfall: { bis: number; kraft: number } | null } | null; geruestet: boolean; phase: number; ab: number; rabea?: Rivalin; /** Wer in den eroberten Festungen wohnt */ halle?: Bewohner[] }
 export const neuerFeldzug = (): Feldzug => ({ frei: [HEIMAT], krieg: null, geruestet: false, phase: -1, ab: 0 });
 export const BELAGERT = 150, AUSFALL = 12, WELT_MAL = 3, BESTEN = ['brand', 'flut', 'raub', 'plage', 'eis', 'drache'];
 export const SPRUECHE = ['„Wer wagt es? Verbrennt!“', '„Dann ertrinkt eben!“', '„Meine Räuber sind nie satt!“', '„Ihr habt noch Korn? Nicht mehr lange!“', '„Friert, bis ihr geht!“', '„Genug! Drache, zu mir!“'];
 /** So viel ist die Ausrüstung wert; jede genommene Festung macht die nächste stärker */
-export const KRIEG_WERT = 6e11, KRIEG_WACHS = 5, KOENIG_WERT = 2e17;
+export const KRIEG_WERT = 2.4e12, KRIEG_WACHS = 3.8, KOENIG_WERT = 2e17;
 export function kriegsPreis(waren: Ware[], wert: number): Menge { const m: Menge = {}; for (const w of waren) m[w] = (wert * (w === 'staerke' ? 0.1 : 1)) / WERT[w]; return m; }
 
 export const FESTLAND: Insel = {

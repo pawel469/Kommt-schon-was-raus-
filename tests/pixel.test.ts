@@ -271,7 +271,7 @@ test('jede Provinz hat eine Prüfung, und Belagern geht nur mit Prüfung, Waren,
 test('Belagerung endet mit der Eroberung: neun Stück Land, ein Abschnitt, neue Nachbarn', () => {
   const s = landung(); bestehe(s); const land = s.z.land.length, k = s.global(), teuer = s.kriegPreis(0).staerke!, steine = s.z.steine; const rief: number[] = []; s.ereignis = (a, d) => { if (a === 'erobert') rief.push(+d!.text!); };
   erobere(s, 1); assert.deepEqual(rief, [1]); assert.equal(s.z.land.length, land + 9); assert.ok(stuecke(1).every((p) => s.z.land.includes(p))); assert.equal(s.z.mal, 1); assert.deepEqual(s.z.feld!.frei, [HEIMAT, 1]); assert.equal(s.z.feld!.krieg, null); assert.equal(s.z.zaehl.festung, 1);
-  assert.equal(s.z.steine, steine + 500); assert.ok(s.global() > k * 1.4); assert.ok(s.kriegPreis(0).staerke! > teuer * 4); assert.ok(s.angreifbar(0) && s.angreifbar(2) && !s.angreifbar(6)); assert.match(s.belagere(1)!, /schon dir/);
+  assert.equal(s.z.steine, steine + 500); assert.ok(s.global() > k * 1.4); assert.ok(s.kriegPreis(0).staerke! > teuer * 3.5); assert.ok(s.angreifbar(0) && s.angreifbar(2) && !s.angreifbar(6)); assert.match(s.belagere(1)!, /schon dir/);
   for (const [i, p] of [0, 2, 3, 5, 6, 7, 8].entries()) { erobere(s, p); assert.equal(s.z.mal, i + 2); } assert.equal(new Set(s.z.land).size, s.z.land.length); assert.equal(s.z.mal, 8); assert.equal(s.z.reich.includes('fest'), false); assert.deepEqual(rief, [1, 0, 2, 3, 5, 6, 7, 8]);
 });
 test('ein Ausfall wirft die Belagerung zurück, wenn ihn niemand abwehrt', () => {

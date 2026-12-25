@@ -1,5 +1,6 @@
 // Die Spielregeln ohne Bild und Ton. Zustand ist reines JSON, die Karte entsteht aus der Saat neu.
 import { gemach, opt } from './optionen.ts';
+import { beistand, hallenZeit, koenigHilfe, provinzPlus, ruestungMit } from './bekannte.ts';
 import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
 import type { Feldzug } from './festland.ts';
 import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WEHR_PLUS, WESEN_PLUS, ZUG_ZEIT, klingeKraft, neueRivalin, turmKraft, wallKraft, wesenVon } from './gegner.ts';
@@ -95,7 +96,7 @@ export class Spiel {
   }
   /** Wie gut passt der Platz? 1 ist ordentlich. merk: je Feld 1, wenn es zählt, 2, wenn nicht; lohnt sich, wenn viele Plätze auf einmal gefragt sind */
   lage(t: Typ, x: number, y: number, merk?: Uint8Array): number {
-    const l = DEF[t].lage, pr = this.z.feld ? provinzBei(x, y) : -1, prov = pr < 0 ? 1 : this.besetzt(pr) ? 0.5 : PROVINZEN[pr]!.mal[t] ?? 1, hell = licht(this, t, x, y); if (!l) return prov * hell;
+    const l = DEF[t].lage, pr = this.z.feld ? provinzBei(x, y) : -1, prov = pr < 0 ? 1 : this.besetzt(pr) ? 0.5 : (PROVINZEN[pr]!.mal[t] ?? 1) * provinzPlus(this.z, pr, t), hell = licht(this, t, x, y); if (!l) return prov * hell;
     let n = 0; const r = l === 'wiese' ? 3 : 4, be = Math.min(B - 1, y + 1 + r), ae = Math.min(B - 1, x + 1 + r);
     for (let b = Math.max(0, y - r); b <= be; b++) for (let a = Math.max(0, x - r); a <= ae; a++) if (merk ? (merk[b * B + a] ||= this.zaehlt(l, a, b) ? 1 : 2) === 1 : this.zaehlt(l, a, b)) n++;
     const q = l === 'wald' ? 0.4 + n * 0.07 : l === 'fels' ? 0.4 + n * 0.2 : l === 'ader' ? 0.4 + n * 0.17 : l === 'wasser' || l === 'sand' ? 0.4 + n * 0.035 : 0.3 + n * 0.022;
@@ -127,7 +128,7 @@ export class Spiel {
     return best;
   }
 
-  besteLage(): number { let b = 0; for (const h of this.z.haeuser) if (DEF[h.typ].lage) b = Math.max(b, this.lage(h.typ, h.x, h.y) / (this.z.feld ? PROVINZEN[provinzBei(h.x, h.y)]!.mal[h.typ] ?? 1 : 1)); return b; }
+  besteLage(): number { let b = 0; for (const h of this.z.haeuser) if (DEF[h.typ].lage) b = Math.max(b, this.lage(h.typ, h.x, h.y) / (this.z.feld ? (PROVINZEN[provinzBei(h.x, h.y)]!.mal[h.typ] ?? 1) * provinzPlus(this.z, provinzBei(h.x, h.y), h.typ) : 1)); return b; }
 
   // ---------- Das Inselreich ----------
   insel(): Insel | undefined { return inselVon(this.z.insel); }
@@ -257,7 +258,7 @@ export class Spiel {
     if (z.zeit < r.ab || z.kampf?.tobt || z.unheil || f.krieg || this.koenigDa()) return;
     const mein = f.frei.filter((p) => p !== HEIMAT), nah = PROVINZEN.map((_, p) => p).filter((p) => this.angreifbar(p) && !r.schanzen.includes(p)), l: Zug['art'][] = ['rabe']; if (mein.length && !r.besetzt) l.push('ueberfall', 'ueberfall'); if (nah.length) l.push('schanze');
     const art = l[(Math.random() * l.length) | 0]!, wahl = art === 'ueberfall' ? mein : art === 'schanze' ? nah : [HEIMAT], p = wahl[(Math.random() * wahl.length) | 0]!, o = art === 'rabe' ? { x: 41 + Math.random() * 8, y: 45.5 + Math.random() * 1.5 } : festung(p);
-    r.zug = { art, p, bis: z.zeit + ZUG_ZEIT, kraft: 1, x: o.x, y: o.y }; this.rabeaSagt('rabea', art);
+    r.zug = { art, p, bis: z.zeit + ZUG_ZEIT, kraft: art === 'rabe' ? 1 : 1 - beistand(z, 'zug', p), x: o.x, y: o.y }; this.rabeaSagt('rabea', art);
   }
   private rabeaSagt(ereignis: string, art: keyof typeof RABEA_SAGT): void { const l = RABEA_SAGT[art]; this.ereignis(ereignis, { text: 'Rabea: ' + l[(Math.random() * l.length) | 0]! }); }
   /** Gegen ihren Zug oder ihre Besatzung anklicken. Geübte Kasernen helfen von allein */
@@ -365,21 +366,24 @@ export class Spiel {
   frei(p: number): boolean { return !!this.z.feld?.frei.includes(p); }
   /** Angreifen lässt sich nur, was an eigenes Land grenzt */
   angreifbar(p: number): boolean { return !!this.z.feld && !this.frei(p) && this.z.feld.frei.some((q) => neben(p, q)); }
-  bestanden(p: number): boolean { return PROVINZEN[p]!.wert(this) >= PROVINZEN[p]!.ziel; }
+  /** So viel verlangt die Prüfung. Leute aus der Grotte nebenan machen sie leichter */
+  pruefziel(p: number): number { return Math.max(1, PROVINZEN[p]!.ziel - beistand(this.z, 'pruefung', p)); }
+  bestanden(p: number): boolean { return PROVINZEN[p]!.wert(this) >= this.pruefziel(p); }
   /** Jede Festung kostet mehr als die vorige, egal in welcher Reihenfolge. Wer schon ein Weltreich hat, trifft auf stärkere Gegner */
-  kriegPreis(p: number): Menge { const f = this.z.feld!; return runde(kriegsPreis([...PROVINZEN[p]!.waren, 'staerke'], KRIEG_WERT * KRIEG_WACHS ** (f.frei.length - 1) * 50 ** this.z.weltreich)); }
+  kriegPreis(p: number): Menge { const f = this.z.feld!; return runde(ruestungMit(this.z, p, kriegsPreis([...PROVINZEN[p]!.waren, 'staerke'], KRIEG_WERT * KRIEG_WACHS ** (f.frei.length - 1) * 50 ** this.z.weltreich))); }
   /** Womit die Truppe stärker wird: geübte Kasernen und der Segen. Bei jeder Wiederholung hält der Gegner länger stand */
-  /** Rabeas Schanzen bremsen die Belagerung */
-  schanzKraft(p: number): number { return this.z.feld?.rabea?.schanzen.includes(p) ? SCHANZE : 1; }
+  /** Rabeas Schanzen bremsen die Belagerung, gute Leitern von nebenan beschleunigen sie */
+  schanzKraft(p: number): number { return (this.verschanzt(p) ? SCHANZE : 1) * (1 + beistand(this.z, 'leiter', p)); }
+  verschanzt(p: number): boolean { return !!this.z.feld?.rabea?.schanzen.includes(p); }
   wucht(): number { return ((1 + 0.1 * this.meister('kaserne')) * (this.z.zeit < this.z.segenBis ? 2 : 1) * (this.z.feld?.rabea?.freund ? FREUND : 1) * wuchtMal(this.z)) / (1 + 0.5 * this.z.weltreich); }
   belagere(p: number): Antwort {
     const f = this.z.feld; if (!f || this.frei(p)) return 'Das gehört schon dir'; if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (f.krieg) return 'Eine Belagerung nach der anderen'; if (!this.angreifbar(p)) return 'Dorthin führt noch kein Weg'; if (!this.bestanden(p)) return 'Erst die Prüfung: ' + PROVINZEN[p]!.pruefung;
-    const m = this.kriegPreis(p); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); f.krieg = { p, rest: 1, naechster: this.z.zeit + 30, ausfall: null }; this.ereignis('belagerung', { ...festung(p), text: `Die Belagerung beginnt: ${PROVINZEN[p]!.burg}` }); return null;
+    const m = this.kriegPreis(p); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); f.krieg = { p, rest: 1 - beistand(this.z, 'graben', p), naechster: this.z.zeit + 30, ausfall: null }; this.ereignis('belagerung', { ...festung(p), text: `Die Belagerung beginnt: ${PROVINZEN[p]!.burg}` }); return null;
   }
   /** Mit anpacken: rammen, oder den Ausfall zurückwerfen */
   stuerme(n = 1): void { const k = this.z.feld?.krieg; if (!k) return; if (k.ausfall) k.ausfall.kraft = Math.max(0, k.ausfall.kraft - 0.07 * n); else k.rest = Math.max(0, k.rest - 0.004 * n); }
   koenigDa(): boolean { return (this.z.feld?.phase ?? -1) >= 0 && this.z.mal < this.malStufen(); }
-  koenigPreis(): Menge { return runde(kriegsPreis(['tuch', 'ziegel', 'glas', 'schmuck', 'stahl', 'kristall', 'staerke'], KOENIG_WERT * 50 ** this.z.weltreich)); }
+  koenigPreis(): Menge { return runde(kriegsPreis(['tuch', 'ziegel', 'glas', 'schmuck', 'stahl', 'kristall', 'staerke'], KOENIG_WERT * 50 ** this.z.weltreich * (1 - koenigHilfe(this.z)))); }
   koenigFehlt(): string[] { const l: string[] = [], n = 9 - (this.z.feld?.frei.length ?? 0); if (n) l.push(`${n} ${n === 1 ? 'Festung' : 'Festungen'}`); for (const u of UNHEIL) if (this.schutz(u.id) < u.stufen) l.push(`${u.schutz} auf voller Stufe`); return l; }
   ruesteKoenig(): Antwort {
     const f = this.z.feld; if (!f || this.koenigDa()) return 'Er ist schon da'; if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (this.z.mal >= this.malStufen()) return 'Den Nebelkönig gibt es nicht mehr'; if (this.koenigFehlt().length) return 'Es fehlt noch: ' + this.koenigFehlt()[0]; if (this.z.unheil) return 'Eins nach dem anderen'; if (this.z.zeit < f.ab) return 'Deine Leute müssen kurz verschnaufen';
@@ -391,10 +395,10 @@ export class Spiel {
     if (++f.phase < BESTEN.length) { this.phase(6); return; } z.mal = this.malStufen(); z.siege++; z.weltreich++; this.plus1('weltreich'); z.steine += FESTLAND.steine; z.steineJe += FESTLAND.steine; if (!this.angeschlossen(FESTLAND.id)) z.reich.push(FESTLAND.id); this.gib(this.lohn(600)); this.ereignis('weltreich');
   }
   private feldzugZeit(dt: number): void {
-    const f = this.z.feld!, k = f.krieg, z = this.z; if (!k) return;
+    hallenZeit(this); const f = this.z.feld!, k = f.krieg, z = this.z; if (!k) return;
     if (k.ausfall) { k.ausfall.kraft -= (dt / AUSFALL) * (this.fern ? 1.1 + this.schutz('raub') : 0.24 * this.schutz('raub')); if (k.ausfall.kraft <= 0) { k.ausfall = null; this.ereignis('ausfallweg', { ...festung(k.p), text: 'Der Ausfall ist abgewehrt!' }); } else if (z.zeit >= k.ausfall.bis) { k.ausfall = null; k.rest = Math.min(1, k.rest + 0.2); this.ereignis('ausfalldurch', { ...festung(k.p), text: 'Die Belagerten haben die Mauer geflickt' }); } }
-    else { k.rest -= (dt / BELAGERT) * this.wucht() * this.schanzKraft(k.p); if (k.rest > 0 && z.zeit >= k.naechster) { k.naechster = z.zeit + 35 + Math.random() * 20; k.ausfall = { bis: z.zeit + AUSFALL, kraft: 1 }; this.ereignis('ausfall', { ...festung(k.p), text: 'Ausfall! Werft sie zurück!' }); } }
-    if (k.rest > 0) return; const p = k.p; f.krieg = null; f.frei.push(p); this.plus1('festung'); z.land.push(...stuecke(p)); z.mal = f.frei.length - 1; const n = 500 * z.mal; z.steine += n; z.steineJe += n; this.gib(this.lohn(240)); this.ordne(); this.ereignis('erobert', { ...festung(p), text: String(p) });
+    else { k.rest -= (dt / BELAGERT) * this.wucht() * this.schanzKraft(k.p); if (k.rest > 0 && z.zeit >= k.naechster) { k.naechster = z.zeit + 35 + Math.random() * 20; k.ausfall = { bis: z.zeit + AUSFALL, kraft: 1 - beistand(z, 'ausfall', k.p) }; this.ereignis('ausfall', { ...festung(k.p), text: 'Ausfall! Werft sie zurück!' }); } }
+    if (k.rest > 0) return; const p = k.p; f.krieg = null; f.frei.push(p); this.plus1('festung'); z.land.push(...stuecke(p)); z.mal = f.frei.length - 1; const n = 500 * z.mal; z.steine += n; z.steineJe += n; this.gib(this.lohn(240 * (1 + beistand(z, 'beute', p)))); this.ordne(); this.ereignis('erobert', { ...festung(p), text: String(p) });
   }
 
   // ---------- Besondere Inseln ----------

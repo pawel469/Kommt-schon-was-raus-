@@ -154,6 +154,8 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 - Eine Belagerung geht nie verloren, sie dauert nur länger.
 - **Lohn je Festung:** alle neun Stücke der Provinz, Waren und Grenzsteine: 500 für die erste, 1000 für die zweite, bis 4000 für die achte.
 
+**Alte Bekannte:** In jede eroberte Festung darf eine Gruppe einziehen, die man von unterwegs kennt, dieselben zehn wie in der Herberge (die es auf dem Festland nicht gibt). Jede hilft anders und fast immer nur bei Festungen direkt nebenan: Schmiede machen Stahl, Eisen und Glas der Rüstung billiger, Händler die ganze Rüstung, Leute aus der Grotte die Prüfung leichter, Zimmerleute die Belagerung schneller und so weiter. Darum zählt, wer wo wohnt und welche Festung als Nächstes dran ist. Jeder erfüllte Wunsch ihrer Insel macht die Hilfe um ein Drittel stärker (bei der Verwandtschaft je vier Besucher am Tor), in der Provinz, die ihrer Insel gleicht, noch einmal um die Hälfte. Anreise und Umzug dauern 60 Sekunden, danach bleiben sie wenigstens vier Minuten. Sitzt Rabea in der Provinz, hilft dort niemand. Vor dem Nebelkönig bringt jede Gruppe 2 % seiner Rüstung mit, wer wie zu Hause wohnt 4 %. Bedient wird alles auf der Feldzugkarte unter „Reich“, eine leere Halle schadet nicht. Regeln in `bekannte.ts`.
+
 **Rabea von Krähenfels, die Gegenspielerin:** Sie ist die Feldherrin des Nebelkönigs und handelt auf dem Festland selbst, während man baut.
 
 - Ihr erster Zug kommt nach zweieinhalb Minuten, danach alle drei bis fünf. Jeder ist 40 Sekunden vorher zu sehen. Während einer Belagerung, eines Kampfes oder eines Unheils beginnt sie keinen neuen.

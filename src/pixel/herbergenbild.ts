@@ -38,9 +38,11 @@ const MIT: Record<string, Art> = {
 const gemalt = new Map<string, HTMLCanvasElement>(), male = (k: string, f: () => Maler): HTMLCanvasElement => { let c = gemalt.get(k); if (!c) gemalt.set(k, (c = f().rand().c)); return c; };
 /** 16 breit, 20 hoch, der Fuß steht unten */
 export const mitbringsel = (id: string, bild = 0): HTMLCanvasElement => male(id + bild, () => { const m = new Maler(16, 20); m.g.translate(1, 1); MIT[id]![3](m, bild); m.g.setTransform(1, 0, 0, 1, 0, 0); return m; });
-const koffer = (): HTMLCanvasElement => male('koffer', () => new Maler(14, 13).r(1, 6, 12, 6, '#a5683a').r(1, 6, 12, 1, '#dba25c').r(3, 6, 1, 6, '#6f4229').r(10, 6, 1, 6, '#6f4229').r(3, 1, 8, 5, '#5f8f9a').r(3, 1, 8, 1, '#9fd0d8').r(6, 3, 2, 1, GOLD).r(6, 8, 2, 1, GOLD));
+export const koffer = (): HTMLCanvasElement => male('koffer', () => new Maler(14, 13).r(1, 6, 12, 6, '#a5683a').r(1, 6, 12, 1, '#dba25c').r(3, 6, 1, 6, '#6f4229').r(10, 6, 1, 6, '#6f4229').r(3, 1, 8, 5, '#5f8f9a').r(3, 1, 8, 1, '#9fd0d8').r(6, 3, 2, 1, GOLD).r(6, 8, 2, 1, GOLD));
 const fahne = (f: string, bild: number): HTMLCanvasElement => male('fahne' + f + bild, () => new Maler(12, 14).r(1, 2, 1, 11, '#7d4b2d').p(1, 1, GOLD).r(2, 2 + bild, 4, 5, f).r(2, 2 + bild, 4, 1, ton(f, 1.4)).r(6, 3 - bild, 4, 5, ton(f, 0.86)).r(6, 3 - bild, 4, 1, ton(f, 1.25)));
 
+/** Einer von ihnen in den Farben der Insel */
+export const gastmensch = (id: string, links: boolean): HTMLCanvasElement => { const [farbe, hut, frau] = MIT[id]!; return leutebild(farbe, hut, frau, 0, links, false, 1); };
 /** Legt Fahne, Mitbringsel und einen der Gäste an das Haus. Liegt immer vor der Herberge und ragt seitlich nicht über sie hinaus */
 export function legeHerberge(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel, t: number, ruhig: boolean): void {
   const z = s.z; if (!z.quartier.wer) return; const h = z.haeuser.find((q) => q.typ === 'herberge'); if (!h) return; const X = h.x * F, Y = (h.y + 2) * F, takt = ruhig ? 0 : Math.floor(t * 2) % 2;

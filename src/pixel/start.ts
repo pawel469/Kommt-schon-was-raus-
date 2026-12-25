@@ -39,6 +39,8 @@ import { freundBei } from './gefaehrtenbild.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
 import { gemerkteWirkung, merkeWirkung } from './ruinentafel.ts';
+import { ziehEin } from './bekannte.ts';
+import { gemerkterBekannter, merkeBekannten, schliesseHalle, tauscheHalle } from './bekanntentafel.ts';
 import { ladeEin, verabschiede } from './herberge.ts';
 import { gemerkterGast, merkeGast } from './herbergentafel.ts';
 import { buchText, einzugText, kapitelText } from './gefaehrtentafel.ts';
@@ -429,7 +431,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'stuerme') stuerme(e.clientX, e.clientY);
   else if (d.tu === 'koenig') { if (!nein(s.ruesteKoenig())) sichere(); }
   else if (d.belagere) { if (!nein(s.belagere(+d.belagere))) sichere(); }
-  else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
+  else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); schliesseHalle(); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
   else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
   else if (d.stell) { if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
@@ -437,6 +439,9 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'ruine') { if (!nein(setzeInstand(s))) sichere(); }
   else if (d.ruinwahl) { merkeWirkung(d.ruinwahl); geraeusch('klick'); }
   else if (d.tu === 'ruinefest') { if (!nein(waehleWirkung(s, gemerkteWirkung()))) { merkeWirkung(''); geraeusch('stern'); sichere(); } }
+  else if (d.bekannt) { merkeBekannten(d.bekannt); geraeusch('klick'); }
+  else if (d.tausch) { tauscheHalle(+d.tausch); geraeusch('klick'); }
+  else if (d.einzug) { if (!nein(ziehEin(s, +d.einzug, gemerkterBekannter()))) { schliesseHalle(); geraeusch('stern'); sichere(); } }
   else if (d.gast) { merkeGast(d.gast); geraeusch('klick'); }
   else if (d.tu === 'einladen') { if (!nein(ladeEin(s, gemerkterGast()))) { merkeGast(''); geraeusch('stern'); sichere(); } }
   else if (d.tu === 'verabschieden') { if (!nein(verabschiede(s))) { geraeusch('klick'); sichere(); } }

@@ -4,6 +4,8 @@ import { GEGNER } from '../src/pixel/gegner.ts';
 import { UNHEIL } from '../src/pixel/unheil.ts';
 import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
 import type { Menge, Typ, Ware } from '../src/pixel/daten.ts';
+import { BEISTAND, SCHMIEDEWAREN, bewohner, daheim, halle, ziehEin } from '../src/pixel/bekannte.ts';
+import { HEIMAT, PROVINZEN, neben } from '../src/pixel/festland.ts';
 import { OHNE_WINTER, Spiel, kurz, neuerStand } from '../src/pixel/regeln.ts';
 import { nimmAb, sockel, stelleAuf } from '../src/pixel/trophaeen.ts';
 import { erhoere, wunschWeit } from '../src/pixel/gefaehrten.ts';
@@ -36,11 +38,17 @@ export function bewirte(s: Spiel): void {
   if (!id) { let knapp: Ware | '' = '', q = 0; for (const w in m) { const n = (m[w as Ware]! - z.w[w as Ware]) / Math.max(0.01, s.rate[w as Ware]); if (n > q) { q = n; knapp = w as Ware; } } const wer = { muenze: 'duenen', tuch: 'bluete', brot: 'ring', eisen: 'feuer', stahl: 'feuer', glas: 'feuer', ziegel: 'feuer' }[knapp as string]; id = [z.zeit < 240 ? 'moor' : '', z.mal >= s.malStufen() - 1 ? 'stein' : '', wer ?? '', 'nord', 'stein', 'heim'].find((k) => k && l.some((g) => g.id === k)) ?? ''; }
   if (id !== z.quartier.wer && l.some((g) => g.id === id)) ladeEin(s, id);
 }
+/** Verteilt alte Bekannte auf die eroberten Festungen: erst wer der nächsten Festung nützt. Wer nebenan nichts mehr zu tun hat, zieht um. OHNE_BEKANNTE=1 lässt die Hallen leer, zum Vergleichen */
+export function beziehe(s: Spiel): void {
+  const z = s.z; if (!z.feld || process.env.OHNE_BEKANNTE) return; const zuTun = (p: number, wer = ''): number => [0, 1, 2, 3, 5, 6, 7, 8].filter((q) => neben(p, q) && !s.frei(q) && (wer !== 'feuer' || SCHMIEDEWAREN.some((w) => PROVINZEN[q]!.waren.includes(w)))).length, orte = z.feld.frei.filter((p) => p !== HEIMAT).sort((a, b) => zuTun(b) - zuTun(a));
+  if (orte.length > 7) { if (!z.feld.geruestet) for (const p of orte) if (!daheim(p, bewohner(z, p)?.wer ?? '')) ziehEin(s, p, PROVINZEN[p]!.id); return; }
+  for (const wer of ['feuer', 'duenen', 'grotte', 'wald', 'nord', 'ring', 'bluete', 'heim', 'stein', 'moor']) { const hier = halle(z).find((b) => b.wer === wer), front = !!BEISTAND[wer]!.kurz && wer !== 'moor'; if (hier && (!front || zuTun(hier.p, wer))) continue; const p = orte.find((q) => !bewohner(z, q) && (!front || zuTun(q, wer))); if (p !== undefined) ziehEin(s, p, wer); }
+}
 /** Nimmt vom Dorffest das wertvollste Geschenk, sonst das erste */
 export function feste(s: Spiel): void { const w = s.z.fest.wahl; if (w.length) waehleGeschenk(s, ['drache', 'wunder', 'zuenfte', 'spenden', 'saegen', 'meissel'].find((id) => w.includes(id)) ?? w[0]!); }
 /** Ein Zug; klicks: Handgriffe je Sekunde */
 export function zug(s: Spiel, klicks: number): void {
-  schmuecke(s); befreunde(s); schenkeDorf(s); feste(s); richteHer(s); bewirte(s);
+  schmuecke(s); befreunde(s); schenkeDorf(s); feste(s); richteHer(s); bewirte(s); beziehe(s);
   if (klicks) { const f: [number, number][] = []; for (let k = 0; k < B * B && f.length < 40; k++) { const x = k % B, y = (k / B) | 0, n = s.karte.natur[k]; if (n && n < 4 && s.mein(x, y) && !s.leerBis(x, y) && !s.hausAuf(x, y)) f.push([x, y]); } for (let i = 0; i < klicks && f.length; i++) { const stein = s.z.w.stein < s.z.w.holz * 0.6; const q = f.find(([x, y]) => (s.karte.natur[y * B + x] === 3) === stein) ?? f[0]!; s.sammle(...q); } if (s.z.hirsch) s.fangeHirsch(); s.rufeSegen(); rufeGabe(s); }
   for (const f of FORSCHUNG) if (s.forschbar(f.id) && s.reicht(s.ideenPreis(f.id))) s.erforsche(f.id);
   if (s.malPreis()) s.baueMal(); else s.schuereFeuer();

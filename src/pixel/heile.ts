@@ -1,4 +1,5 @@
 // Spielstände von außen: Was fehlt oder die falsche Form hat, fällt weg, dann greift die Vorgabe aus neuerStand. So bleibt ein angeschlagener Stand spielbar, statt mitten im Bild hängen zu bleiben
+import { heileHalle } from './bekannte.ts';
 import { FORSCHUNG, STAEMME, ZIELE } from './daten.ts';
 import { GEGNER } from './gegner.ts';
 import type { Stand } from './regeln.ts';
@@ -17,7 +18,7 @@ export function heile(z: Stand, muster: Stand): Stand {
   const q = z as unknown as Ding, m = muster as unknown as Ding;
   for (const k of Object.keys(m)) { if (!(k in q)) continue; if (k in NUR) { const v = q[k]; if (v !== null && (!ding(v) || !NUR[k]!.every((n) => zahl(v[n])))) delete q[k]; } else if (!passt(q[k], m[k])) delete q[k]; }
   for (const k of Object.keys(m)) { const l = q[k]; if (Array.isArray(l) && k !== 'haeuser') q[k] = l.filter((e) => (k === 'land' ? Number.isInteger(e) && e >= 0 && e < 81 : k === 'vor' ? zahl(e) : k === 'schub' || k === 'auftraege' ? ding(e) : k === 'forsch' ? FORSCHUNG.some((f) => f.id === e) : e !== null)); }
-  if (q.stamm !== undefined && !STAEMME[z.stamm]) delete q.stamm; if (z.ziel > ZIELE.length) z.ziel = ZIELE.length; if (z.kampf && !GEGNER[z.kampf.nr]) z.kampf = null; if (z.unheil && !Array.isArray(z.unheil.ziele)) z.unheil = null; if (z.feld && !Array.isArray(z.feld.frei)) z.feld = null; if (z.auftraege) z.auftraege = z.auftraege.filter((a) => ding(a.will) && ding(a.lohn));
+  if (q.stamm !== undefined && !STAEMME[z.stamm]) delete q.stamm; if (z.ziel > ZIELE.length) z.ziel = ZIELE.length; if (z.kampf && !GEGNER[z.kampf.nr]) z.kampf = null; if (z.unheil && !Array.isArray(z.unheil.ziele)) z.unheil = null; if (z.feld && !Array.isArray(z.feld.frei)) z.feld = null; heileHalle(z); if (z.auftraege) z.auftraege = z.auftraege.filter((a) => ding(a.will) && ding(a.lohn));
   if (Array.isArray(z.haeuser)) for (const h of z.haeuser) if (h && !(zahl(h.st) && h.st >= 1)) h.st = 1;
   for (const k of Object.keys(m)) if (ding(m[k]) && ding(q[k])) q[k] = { ...m[k], ...(q[k] as Ding) }; return z; // der Stand daheim in einer Prüfung geht selbst durch lade
 }

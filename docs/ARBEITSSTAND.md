@@ -62,6 +62,7 @@ Stand: 24.12.2026
 - Mit Etappen (`ETAPPEN` in `lehre.ts`, 24 Saaten, `pixel-anfang`): längste Strecke ohne Neues in der Mitte 100 statt 204 Sekunden, höchstens 280 statt 452. Die Meilensteine kommen auf die Sekunde gleich. `pixel-reich` zählt Etappen nicht mit
 - Ganze Reise mit Herberge und Alltag (`pixel-reich <Saat> 5`): 5,0, 5,4 und 5,3 Stunden (nach dem Ausgleich der Ruinen). Die Herberge macht den Testspieler nicht schneller; die Taucher sind die stärkste Gruppe
 - Ruinen: Bei elf von zwölf Inseln liegen beide Wahlen höchstens 5 % auseinander. Im Steinmeer bleiben 9,6 % (±7,4), dort helfen beide klar
+- Festland mit Alten Bekannten und flacherer Rüstung (Faktor 3,8 statt 5, je neun Läufe): im Mittel 43 statt 44 Minuten, längste Pause zwischen zwei Festungen im Mittel 9,3 statt 10,8 Minuten, höchstens 13,5 statt 17
 - Meldungen mit dem Testspieler: 16 bis 20 statt 70 bis 75 je zehn Minuten
 - Mit längeren Jahreszeiten und selteneren Festen, Besuchen und Begebenheiten: 4,8 bis 5,5 Stunden (fünf Saaten), erste Insel 36 bis 57 Minuten, keine Sackgasse
 - Mit seltenerem Unheil und kleiner Beute am Anfang (drei Saaten): 5,1 bis 5,4 Stunden, erste Insel 50 bis 53 Minuten, keine Sackgasse. Längste Strecke ohne neues Ziel: 185 bis 320 Sekunden auf der ersten Insel, danach höchstens 265. Die Hilfe schweigt höchstens gut zwei Minuten (zwölf Saaten)
