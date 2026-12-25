@@ -14,9 +14,9 @@ export const HINDERNISSE: Hindernis[] = [
 ];
 const STUFEN = [0, 15, 60, 130, 220], BRUECKE = [0, 1, 2, 3, 4];
 const NACHBARN = [MITTE - 9, MITTE - 1, MITTE + 1, MITTE + 9];
-/** Was liegt auf diesem Stück im Weg? hat und braucht zählen Stufen */
-export function hindernis(s: Spiel, p: number): { q: Hindernis; hat: number; braucht: number } | null {
-  const z = s.z; if (z.feld || z.pruef || z.ruine?.wahl === 'frei' || s.karte.fund[p]! > 1 || z.land.includes(p)) return null; const r = Math.min(4, ringVon(p)), i = NACHBARN.indexOf(p);
+/** Was liegt auf diesem Stück im Weg? hat und braucht zählen Stufen. trotzdem: auch, wenn die Offenen Pfade es längst weggeräumt haben */
+export function hindernis(s: Spiel, p: number, trotzdem = false): { q: Hindernis; hat: number; braucht: number } | null {
+  const z = s.z; if (z.feld || z.pruef || (z.ruine?.wahl === 'frei' && !trotzdem) || s.karte.fund[p]! > 1 || z.land.includes(p)) return null; const r = Math.min(4, ringVon(p)), i = NACHBARN.indexOf(p);
   if (i >= 0 ? i !== Math.floor(zufall(5, 91, z.saat) * 4) : zufall(p, 91, z.saat) > (r === 1 ? 0.4 : 0.6)) return null; // eines der vier ersten Stücke ist immer versperrt, nie zwei
   const q = HINDERNISSE[Math.floor(zufall(p, 92, z.saat) * (r === 1 ? 2 : HINDERNISSE.length))]!;
   return q.haus ? { q, hat: s.stufenSumme(q.haus), braucht: Math.round(STUFEN[r]! * q.teil) } : { q, hat: z.burg, braucht: BRUECKE[r]! };

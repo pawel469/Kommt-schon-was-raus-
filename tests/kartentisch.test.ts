@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANDENKEN, ANDENKEN_PLUS, KAERTCHEN, PLAETZE, WUENSCHE, ausbeute, fahreLos, fahrtZiel, fehlendeKarten, heileTisch, kaertchen, mut, neuerTisch, passtNicht, tischKraft, tischOffen } from '../src/pixel/kartentisch.ts';
+import { ANDENKEN, ANDENKEN_PLUS, KAERTCHEN, PLAETZE, WUENSCHE, ausbeute, fahreLos, fahrtZiel, fehlendeKarten, heileTisch, kaertchen, mut, neuerTisch, passtNicht, tischKraft, tischOffen, zielVon } from '../src/pixel/kartentisch.ts';
 import { kehreZurueck, regelt, traegerWeit, verbot } from '../src/pixel/pruefungen.ts';
 import { inselVon } from '../src/pixel/reich.ts';
 import { reiterDa } from '../src/pixel/reiter.ts';
@@ -26,7 +26,12 @@ test('Kartentisch: Erst nach dem Weltreich, und nicht mitten in einer Fahrt', ()
 });
 test('Kartentisch: Nur gefundene Kärtchen, für jeden Platz eines, und was sich beißt, bleibt liegen', () => {
   const s = daheim(); assert.ok(fahreLos(s, ['feuer', 'still', 'familie', 'fund'])); assert.ok(fahreLos(s, ['still', 'heim', 'familie', 'fund'])); assert.ok(fahreLos(s, ['heim', 'still', 'familie'])); alles(s);
-  for (const m of [['heim', 'land', 'nomaden', 'fund'], ['feuer', 'still', 'maurer', 'fund'], ['moor', 'land', 'mond', 'fund'], ['heim', 'einsam', 'familie', 'fund']]) { assert.ok(passtNicht(m)); assert.equal(fahreLos(s, m), passtNicht(m)); } assert.ok(!s.z.pruef);
+  for (const m of [['feuer', 'still', 'maurer', 'fund'], ['feuer', 'land', 'maurer', 'doppelt']]) { assert.ok(passtNicht(m)); assert.equal(fahreLos(s, m), passtNicht(m)); } assert.ok(!s.z.pruef);
+});
+test('Kartentisch: Ein Wunsch fällt kleiner aus, wenn ein Kärtchen genau das wegnimmt, was er braucht', () => {
+  const n = (...m: string[]): number => zielVon(m).n; for (const [id, w] of Object.entries(WUENSCHE)) { assert.equal(n('heim', 'still', id, 'fund'), w.n); assert.equal(n('heim', 'still', id, 'doppelt'), w.mehr); }
+  for (const a of KAERTCHEN.filter((k) => k.platz === 0)) for (const b of KAERTCHEN.filter((k) => k.platz === 1)) for (const c of Object.keys(WUENSCHE)) { const k = n(a.id, b.id, c, 'fund'), g = n(a.id, b.id, c, 'doppelt'); assert.ok(k > 0 && k <= WUENSCHE[c]!.n && g > k, [a.id, b.id, c].join()); }
+  assert.ok(n('heim', 'land', 'nomaden', 'doppelt') <= 9); assert.equal(n('nord', 'fuenfzehn', 'familie', 'fund'), 230); for (const id of ['fuenfzehn', 'land', 'einsam']) assert.equal(passtNicht(['heim', id, 'familie', 'fund']), null);
 });
 test('Kartentisch: Daheim bleibt alles liegen, Umkehren kostet nichts', () => {
   const s = daheim(); s.z.steine = 321; s.z.w.holz = 77; const karten = [...s.z.tisch.karten]; fahreLos(s, ['heim', 'haende', 'nomaden', 'fund']); assert.equal(s.z.pruef!.id, 'tisch'); assert.equal(s.z.w.holz, 300);

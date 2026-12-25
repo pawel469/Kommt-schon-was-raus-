@@ -449,7 +449,8 @@ export class Spiel {
   kaufeLand(p: number): Antwort {
     if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (!this.kaufbar(p)) return 'Zu weit weg'; const m = this.landPreis(p), im = hindernis(this, p); if (im && im.hat < im.braucht) return im.q.haus ? `${im.q.name}: Bring deine ${im.q.wer} zusammen auf ${im.braucht} Stufen` : `${im.q.name}: Baue zuerst die Burg aus`;
     if (!this.reicht(m)) return m.staerke && this.z.w.staerke < m.staerke ? 'Das Land ist bewacht, du brauchst mehr Stärke' : 'Das reicht noch nicht';
-    this.zahle(m); this.z.land.push(p); this.ordne(); if (im) { this.gib(this.lohn(60)); this.ereignis('huerde', { x: (p % 9) * 10 + 5, y: ((p / 9) | 0) * 10 + 5, text: im.q.weg }); }
+    const weg = im ?? hindernis(this, p, true); // auch wer Offene Pfade hat, bekommt, was dahinter lag
+    this.zahle(m); this.z.land.push(p); this.ordne(); if (weg) { this.gib(this.lohn(60)); this.ereignis('huerde', { x: (p % 9) * 10 + 5, y: ((p / 9) | 0) * 10 + 5, text: weg.q.weg }); }
     const f = this.karte.fund[p], x = (p % 9) * 10 + 5, y = ((p / 9) | 0) * 10 + 5;
     if (f === 1) { const l = this.lohn(90); this.gib(l); this.ereignis('truhe', { x, y, text: 'Schatztruhe gefunden!' }); }
     else if (f === 2) { this.z.dorf++; this.ereignis('dorf', { x, y, text: 'Ein Dorf schließt sich an: alles 10 % schneller' }); }
@@ -552,7 +553,7 @@ export class Spiel {
   stufenKraft(st: number): number { const da = STUFENKRAFT[st]; if (da !== undefined) return da; let k = st; for (const m of MARKEN) if (st >= m) k *= 2; if (st < 5000 && Number.isInteger(st)) STUFENKRAFT[st] = k; return k; }
   typKraft(t: Typ): number {
     const w = DEF[t].wie ?? t; let k = (STAEMME[this.z.stamm]!.mal[w] ?? 1) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
-    if (t === 'hof' && this.regen()) k *= 1.5; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w) * festTyp(this.z, w) * tischKraft(this, t) * gastTyp(this.z, t);
+    if (t === 'hof' && this.regen()) k *= 1.5; if (DEF[t].rein && wirkt(this.z, 'halb')) k *= 1.25; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w) * festTyp(this.z, w) * tischKraft(this, t) * gastTyp(this.z, t);
     switch (this.z.insel) {
       case 'bluete': if (t === 'hof' || t === 'schaeferei') k *= 2; break; case 'wald': if (t === 'holzfaeller') k *= 2; break; case 'duenen': if (t === 'markt') k *= 3; else if (t === 'hof') k /= 2; break;
       case 'ring': if (t === 'fischer') k *= 5; break; case 'stein': if (t === 'steinbruch' || DEF[t].lage === 'ader') k *= 3; break; case 'grotte': if (t === 'hof') k /= 2; break;
@@ -560,7 +561,7 @@ export class Spiel {
     if (this.winter() && !this.mild()) { if ((t === 'hof' || t === 'fischer') && !this.z.forsch.includes('winterkorn') && !steht(this.z, 'woelfe')) k *= t === 'hof' ? 0.25 : 0.5; else if (t === 'holzfaeller' || t === 'schmelze') k *= 1.25; }
     return k;
   }
-  /** So viel ihrer Zutaten brauchen die Betriebe wirklich */
+  /** So viel ihrer Zutaten brauchen die Betriebe wirklich. */
   bedarf(): number { return wirkt(this.z, 'halb') ? 0.5 : 1; }
   /** Gesamtfaktor eines Hauses */
   kraft(h: Haus): number { return this.z.kaputt[h.id] ? 0 : this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * this.typKraft(h.typ) * this.global(); }

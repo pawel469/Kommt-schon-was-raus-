@@ -28,21 +28,22 @@ test('Ruine: Sie steht auf trockenem Land direkt neben dem Startland und nichts 
 test('Ruine: Erst Land und Markt, dann drei Schritte mit festem Preis, dann eine Wahl', () => {
   const z = neuerStand(5), s = new Spiel(z); assert.equal(ruineOffen(s), false); assert.notEqual(setzeInstand(s), null); ruinenZeit(s); assert.equal(z.ruine!.preis, null);
   const t = auf(), r = t.z.ruine!; ruinenZeit(t); const p = { ...r.preis! }; assert.ok(p.holz! >= 400 && p.stein! >= 300); t.z.w.holz = p.holz! - 1; assert.notEqual(setzeInstand(t), null); assert.equal(r.st, 0); t.z.w.holz = p.holz! + 7; assert.equal(setzeInstand(t), null); assert.equal(t.z.w.holz, 7); assert.equal(r.st, 1);
-  t.z.w.holz = 1e9; assert.notEqual(waehleWirkung(t, 'grund'), null); assert.equal(setzeInstand(t), null); assert.deepEqual(t.z.ruinen, []); const vor = t.global(); assert.equal(setzeInstand(t), null); assert.deepEqual(t.z.ruinen, ['heim']); assert.ok(Math.abs(t.global() / vor - 1.01) < 1e-9); assert.notEqual(setzeInstand(t), null);
-  assert.notEqual(waehleWirkung(t, 'frei'), null); assert.equal(waehleWirkung(t, 'halb'), null); assert.notEqual(waehleWirkung(t, 'grund'), null); assert.equal(r.wahl, 'halb');
+  t.z.w.holz = 1e9; assert.notEqual(waehleWirkung(t, 'halb'), null); assert.equal(setzeInstand(t), null); assert.deepEqual(t.z.ruinen, []); const vor = t.global(); assert.equal(setzeInstand(t), null); assert.deepEqual(t.z.ruinen, ['heim']); assert.ok(Math.abs(t.global() / vor - 1.01) < 1e-9); assert.notEqual(setzeInstand(t), null);
+  assert.notEqual(waehleWirkung(t, 'frei'), null); assert.equal(waehleWirkung(t, 'halb'), null); assert.notEqual(waehleWirkung(t, 'hand'), null); assert.equal(r.wahl, 'halb');
 });
 test('Ruine: Was die Wirkungen tun', () => {
   const g = mit('grund'); g.z.burg = 6; assert.ok(g.startStufe('haus') >= 10); assert.equal(auf().startStufe('haus'), 1);
-  assert.equal(mit('halb').bedarf(), 0.5); assert.equal(auf().bedarf(), 1);
+  const b = mit('halb'), mal = b.typKraft('saegewerk'), roh = b.typKraft('holzfaeller'); assert.equal(b.bedarf(), 0.5); b.z.ruine!.wahl = ''; assert.ok(Math.abs(mal / b.typKraft('saegewerk') - 1.25) < 1e-9); assert.equal(roh, b.typKraft('holzfaeller')); assert.equal(auf().bedarf(), 1);
   const h = mit('hand'), k = h.karte.natur.findIndex((n, i) => n > 0 && n < 4 && h.mein(i % B, (i / B) | 0) && !h.hausAuf(i % B, (i / B) | 0)); assert.ok(k >= 0); for (let i = 0; i < 20; i++) h.sammle(k % B, (k / B) | 0); assert.ok(!h.leerBis(k % B, (k / B) | 0));
   const w = mit('weit'); assert.equal(traegerWeit(w.z), 2 * traegerWeit(neuerStand(1)));
   const l = mit('lage'); for (let i = 0; i < 40; i++) assert.ok(l.lage('holzfaeller', 41 + (i % 8), 41 + (i >> 3)) >= 1.5);
-  const f = mit('frei'); f.z.ruine!.wahl = ''; const zu = [31, 39, 41, 49].filter((p) => hindernis(f, p)); assert.ok(zu.length > 0); f.z.ruine!.wahl = 'frei'; for (const p of zu) assert.equal(hindernis(f, p), null);
+  const f = mit('frei'); f.z.ruine!.wahl = ''; const zu = [31, 39, 41, 49].filter((p) => hindernis(f, p)); assert.ok(zu.length > 0); f.z.ruine!.wahl = 'frei'; for (const p of zu) { assert.equal(hindernis(f, p), null); assert.ok(hindernis(f, p, true)); }
+  { const p = zu.find((q) => f.kaufbar(q))!, texte: string[] = []; f.ereignis = ((a: string) => { texte.push(a); }) as typeof f.ereignis; assert.equal(f.kaufeLand(p), null); assert.ok(texte.includes('huerde')); } // was hinter dem Hindernis lag, gibt es trotzdem
   const d = mit('dicht'), m = d.z.haeuser[0]!, eng = [[2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => [m.x + a!, m.y + b!] as const), wieviel = (): number => eng.filter(([x, y]) => d.baubar('haus', x, y) === null).length; assert.ok(wieviel() > 0); d.z.ruine!.wahl = ''; assert.equal(wieviel(), 0);
 });
 test('Ruine: Im nächsten Lauf steht sie noch, gewählt wird neu, und in Prüfungen gibt es keine', () => {
-  const s = auf(); setzeInstand(s); assert.equal(erbeRuine(s.z, '')!.st, 1); assert.equal(erbeRuine(s.z, 'ring'), null); setzeInstand(s); setzeInstand(s); waehleWirkung(s, 'grund'); s.z.ruhm = 1e12; assert.equal(s.neuanfang(0, 9), null);
-  assert.equal(s.z.ruine!.st, SCHRITTE); assert.equal(s.z.ruine!.wahl, ''); assert.ok(s.z.ruine!.x >= 0); assert.deepEqual(s.z.ruinen, ['heim']); assert.equal(wirkt(s.z, 'grund'), false);
+  const s = auf(); setzeInstand(s); assert.equal(erbeRuine(s.z, '')!.st, 1); assert.equal(erbeRuine(s.z, 'ring'), null); setzeInstand(s); setzeInstand(s); assert.equal(waehleWirkung(s, 'hand'), null); s.z.ruhm = 1e12; assert.equal(s.neuanfang(0, 9), null);
+  assert.equal(s.z.ruine!.st, SCHRITTE); assert.equal(s.z.ruine!.wahl, ''); assert.ok(s.z.ruine!.x >= 0); assert.deepEqual(s.z.ruinen, ['heim']); assert.equal(wirkt(s.z, 'hand'), false);
 });
 test('Ruine: Alte und beschädigte Spielstände laden', () => {
   const s = auf(); setzeInstand(s); const neu = lade(JSON.stringify(s.z))!; assert.deepEqual(neu.z.ruine, s.z.ruine);

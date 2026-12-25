@@ -11,7 +11,7 @@ export type Wirkung = 'grund' | 'halb' | 'hand' | 'weit' | 'dicht' | 'lage' | 'f
 /** Keine bloßen Prozente: Jede Wirkung hebt eine Regel auf, die sonst überall gilt */
 export const WIRKUNGEN: Record<Wirkung, { name: string; text: string }> = {
   grund: { name: 'Alte Baupläne', text: 'Jedes neue Gebäude beginnt auf Stufe 10' },
-  halb: { name: 'Sparsame Werkstatt', text: 'Alle Betriebe brauchen nur noch die Hälfte an Zutaten' },
+  halb: { name: 'Sparsame Werkstatt', text: 'Alle Betriebe brauchen nur noch die Hälfte an Zutaten und schaffen ein Viertel mehr' },
   hand: { name: 'Geübte Hände', text: 'Bäume und Felsen werden nie leer, und von Hand sammelst du das Fünffache' },
   weit: { name: 'Lange Karren', text: 'Trägerhäuser helfen doppelt so weit' },
   dicht: { name: 'Enge Gassen', text: 'Gebäude dürfen Wand an Wand stehen' },
@@ -21,17 +21,17 @@ export const WIRKUNGEN: Record<Wirkung, { name: string; text: string }> = {
 /** was: So sieht man sie zuerst, steht: der Eintrag, wenn sie fertig ist */
 export interface Bauwerk { id: string; name: string; was: string; steht: string; wahl: [Wirkung, Wirkung] }
 export const RUINEN: Bauwerk[] = [
-  { id: 'heim', name: 'Das alte Zunfthaus', was: 'Moos auf den Balken, und in der Tür wächst ein Strauch. Hier haben schon einmal Leute gelebt.', steht: 'Über der Tür hängt wieder ein Schild. Lesen kann es keiner.', wahl: ['grund', 'halb'] },
+  { id: 'heim', name: 'Das alte Zunfthaus', was: 'Moos auf den Balken, und in der Tür wächst ein Strauch. Hier haben schon einmal Leute gelebt.', steht: 'Über der Tür hängt wieder ein Schild. Lesen kann es keiner.', wahl: ['halb', 'hand'] },
   { id: 'bluete', name: 'Der Rosenpavillon', was: 'Unter den Ranken stehen Säulen. Die Rosen haben gewonnen.', steht: 'Die Rosen durften bleiben, jetzt aber außen.', wahl: ['hand', 'weit'] },
   { id: 'wald', name: 'Das vergessene Forsthaus', was: 'Ein Baum ist auf das Haus gefallen. Danach ist er weitergewachsen.', steht: 'Der Baum steht noch. Das Haus jetzt auch.', wahl: ['hand', 'dicht'] },
   { id: 'moor', name: 'Das schiefe Pfahlhaus', was: 'Nur die Pfähle schauen noch heraus. Zwei davon stehen gerade.', steht: 'Es steht wieder. Ein bisschen schief gehört dazu.', wahl: ['dicht', 'lage'] },
   { id: 'duenen', name: 'Die alte Karawanenrast', was: 'Aus dem Sand ragt ein Torbogen. Dahinter war einmal Schatten.', steht: 'Drinnen ist es kühl, und der Tee ist heiß.', wahl: ['weit', 'halb'] },
-  { id: 'nord', name: 'Die Halle im Eis', was: 'Schnee liegt auf dem Herd. Hier hat lange niemand gefeiert.', steht: 'Der Herd brennt, und alle wollen am Rand sitzen.', wahl: ['frei', 'halb'] },
-  { id: 'ring', name: 'Der Muscheltempel', was: 'Zwischen den Säulen wohnen Krebse. Sie schauen vorwurfsvoll.', steht: 'Die Krebse haben jetzt einen eigenen Eingang.', wahl: ['frei', 'dicht'] },
+  { id: 'nord', name: 'Die Halle im Eis', was: 'Schnee liegt auf dem Herd. Hier hat lange niemand gefeiert.', steht: 'Der Herd brennt, und alle wollen am Rand sitzen.', wahl: ['dicht', 'halb'] },
+  { id: 'ring', name: 'Der Muscheltempel', was: 'Zwischen den Säulen wohnen Krebse. Sie schauen vorwurfsvoll.', steht: 'Die Krebse haben jetzt einen eigenen Eingang.', wahl: ['weit', 'dicht'] },
   { id: 'stein', name: 'Der geborstene Turm', was: 'Die obere Hälfte liegt neben der unteren.', steht: 'Alle Steine waren noch da. Einer ist übrig.', wahl: ['grund', 'weit'] },
   { id: 'feuer', name: 'Die kalte Schmiede', was: 'Der Ofen ist erloschen, dabei brennt ringsum der Berg.', steht: 'Der Ofen brennt wieder und niemand fragt, womit.', wahl: ['halb', 'lage'] },
-  { id: 'grotte', name: 'Die stille Sternwarte', was: 'Jemand hat hier Sterne gesucht, unter einer Decke aus Stein.', steht: 'Man sieht keine Sterne, aber sehr schöne Kristalle.', wahl: ['weit', 'lage'] },
-  { id: 'herz', name: 'Das Haus der ersten Siedler', was: 'So alt ist sonst nichts hier. Auf der Schwelle liegt noch ein Schuh.', steht: 'Der Schuh steht jetzt auf dem Kamin.', wahl: ['frei', 'dicht'] },
+  { id: 'grotte', name: 'Die stille Sternwarte', was: 'Jemand hat hier Sterne gesucht, unter einer Decke aus Stein.', steht: 'Man sieht keine Sterne, aber sehr schöne Kristalle.', wahl: ['weit', 'halb'] },
+  { id: 'herz', name: 'Das Haus der ersten Siedler', was: 'So alt ist sonst nichts hier. Auf der Schwelle liegt noch ein Schuh.', steht: 'Der Schuh steht jetzt auf dem Kamin.', wahl: ['frei', 'lage'] },
   { id: 'fest', name: 'Die alte Poststation', was: 'Ein leerer Stall und ein Kasten voller Briefe, die niemand geholt hat.', steht: 'Die Briefe sind zugestellt. Ein paar Antworten kamen auch.', wahl: ['weit', 'dicht'] },
 ];
 /** x, y: linke obere Ecke der Standfläche. preis steht fest, sobald der Schritt beginnen kann, damit er beim Sparen nicht davonläuft */

@@ -56,18 +56,18 @@ export const kaertchen = (id: string): Kaertchen | undefined => KAERTCHEN.find((
 const ANFANG = ['heim', 'bluete', 'still', 'haende', 'familie', 'nomaden', 'fund'];
 
 /** Was die Bewohner sich wünschen: wie viel, und wie viel beim Großen Versprechen */
-export interface Wunschziel { text: (n: string) => string; hat: (s: Spiel) => number; n: number; mehr: number; tipp: string }
+export interface Wunschziel { text: (n: string) => string; hat: (s: Spiel) => number; n: number; mehr: number; tipp: string; /** Liegt eines dieser Kärtchen dabei, fällt der Wunsch kleiner aus: Es nimmt genau das weg, was er braucht */ klein?: Record<string, number> }
 const LEISE = 14, KUNST = 15;
 export const kuenste = (s: Spiel): number => new Set(s.z.haeuser.filter((h) => h.st >= KUNST || h.typ === 'steinkreis').map((h) => h.typ)).size;
 export const WUENSCHE: Record<string, Wunschziel> = {
-  familie: { text: (n) => `Habe Platz für ${n} Leute`, hat: (s) => s.leute(), n: 350, mehr: 400, tipp: 'Wohnhäuser, und zwar viele.' },
-  nomaden: { text: (n) => `Besitze ${n} Stücke Land`, hat: (s) => s.z.land.length, n: 12, mehr: 13, tipp: 'Ein paar Märkte zahlen für das Land.' },
-  schneider: { text: (n) => `Lagere ${n} Tuch`, hat: (s) => s.z.w.tuch, n: 12000, mehr: 25000, tipp: 'Schäfereien mögen freie Wiese ringsum.' },
+  familie: { text: (n) => `Habe Platz für ${n} Leute`, hat: (s) => s.leute(), n: 350, mehr: 400, tipp: 'Wohnhäuser, und zwar viele.', klein: { fuenfzehn: 0.65, land: 0.85, einsam: 0.6 } },
+  nomaden: { text: (n) => `Besitze ${n} Stücke Land`, hat: (s) => s.z.land.length, n: 12, mehr: 13, tipp: 'Ein paar Märkte zahlen für das Land.', klein: { land: 0.67 } },
+  schneider: { text: (n) => `Lagere ${n} Tuch`, hat: (s) => s.z.w.tuch, n: 12000, mehr: 25000, tipp: 'Schäfereien mögen freie Wiese ringsum.', klein: { hunger: 0.8, nacht: 0.8 } },
   imker: { text: (n) => `Lagere ${n} Nahrung`, hat: (s) => s.z.w.brot, n: 200000, mehr: 500000, tipp: 'Höfe füttern Backhäuser, Backhäuser füttern Imkerinnen.' },
-  maurer: { text: (n) => `Lagere ${n} Ziegel`, hat: (s) => s.z.w.ziegel, n: 15000, mehr: 32000, tipp: 'Lehmgruben gehören ans Ufer.' },
-  glaeser: { text: (n) => `Lagere ${n} Glas`, hat: (s) => s.z.w.glas, n: 8000, mehr: 18000, tipp: 'Glashütten lieben Sand und brauchen Kohle.' },
-  zirkus: { text: (n) => `Bringe ${n} verschiedene Gebäudearten auf Stufe ${KUNST}`, hat: kuenste, n: 10, mehr: 11, tipp: 'Von allem eines reicht. Der Steinkreis zählt sofort.' },
-  einsiedlerin: { text: (n) => `Lagere ${n} Bretter`, hat: (s) => s.z.w.brett, n: 30000, mehr: 70000, tipp: 'Wenige Häuser, dafür hohe. Abreißen darfst du auch.' },
+  maurer: { text: (n) => `Lagere ${n} Ziegel`, hat: (s) => s.z.w.ziegel, n: 15000, mehr: 32000, tipp: 'Lehmgruben gehören ans Ufer.', klein: { hunger: 0.8, land: 0.8 } },
+  glaeser: { text: (n) => `Lagere ${n} Glas`, hat: (s) => s.z.w.glas, n: 8000, mehr: 18000, tipp: 'Glashütten lieben Sand und brauchen Kohle.', klein: { hunger: 0.8, nacht: 0.7 } },
+  zirkus: { text: (n) => `Bringe ${n} verschiedene Gebäudearten auf Stufe ${KUNST}`, hat: kuenste, n: 10, mehr: 11, tipp: 'Von allem eines reicht. Der Steinkreis zählt sofort.', klein: { hunger: 0.9, fuenfzehn: 0.9 } },
+  einsiedlerin: { text: (n) => `Lagere ${n} Bretter`, hat: (s) => s.z.w.brett, n: 30000, mehr: 70000, tipp: 'Wenige Häuser, dafür hohe. Abreißen darfst du auch.', klein: { stein: 0.7 } },
   jagd: { text: (n) => `Bezwinge ${n}-mal ein Unheil`, hat: (s) => s.z.hier.sieg ?? 0, n: 3, mehr: 5, tipp: 'Kaufe unter „Schutz“ nach, was als Nächstes größer wird.' },
   mond: { text: (n) => `Rufe ${n}-mal den Segen`, hat: (s) => s.z.hier.segen ?? 0, n: 3, mehr: 5, tipp: 'Dafür brauchst du einen Steinkreis.' },
 };
@@ -97,13 +97,10 @@ export const tischOffen = (s: Spiel): boolean => !s.z.pruef && s.z.weltreich > 0
 /** Eine Mischung sind vier Kärtchen, für jeden Platz eines */
 export const istMischung = (m: unknown): m is string[] => Array.isArray(m) && m.length === 4 && m.every((id, i) => typeof id === 'string' && kaertchen(id)?.platz === i);
 export const mut = (m: string[]): number => m.reduce((n, id) => n + kaertchen(id)!.mut, 0);
-const FRAGT: [string, string, string][] = [
-  ['land', 'nomaden', 'Nomaden auf neun Stücken Land? Die drehen sich ja im Kreis.'], ['feuer', 'maurer', 'In Lava findet niemand Lehm. Er ist dort schon Ziegel.'], ['moor', 'land', 'Neun Stücke Moor sind acht zu viel zum Bauen und eins zu wenig zum Leben.'],
-  ['einsam', 'familie', 'Einsam mit einer Großfamilie? Das hat noch keiner geschafft.'], ['nacht', 'glaeser', 'Glas blasen im Dunkeln? Das gibt nur Scherben und schlechte Laune.'],
-];
+const FRAGT: [string, string, string][] = [['feuer', 'maurer', 'In Lava findet niemand Lehm. Er ist dort schon Ziegel.']];
 /** Manches passt einfach nicht zusammen, dann steht hier, warum */
 export const passtNicht = (m: string[]): string | null => FRAGT.find(([a, b]) => m.includes(a) && m.includes(b))?.[2] ?? null;
-export const zielVon = (m: string[]): { w: Wunschziel; n: number } => { const w = WUENSCHE[m[2]!]!; return { w, n: m[3] === 'doppelt' ? w.mehr : w.n }; };
+export const zielVon = (m: string[]): { w: Wunschziel; n: number } => { const w = WUENSCHE[m[2]!]!, n = m.reduce((k, id) => k * (w.klein?.[id] ?? 1), m[3] === 'doppelt' ? w.mehr : w.n), k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return { w, n: Math.round(n / k) * k }; };
 /** So viele neue Kärtchen bringt die Mischung, solange es noch welche gibt */
 export const fundzahl = (m: string[]): number => { const k = mut(m); return 1 + (k >= 4 ? 1 : 0) + (k >= 6 ? 1 : 0) + (m[3] === 'fund' ? 1 : m[3] === 'doppelt' ? 2 : 0); };
 export const fehlendeKarten = (t: Tisch): Kaertchen[] => KAERTCHEN.filter((k) => !t.karten.includes(k.id));
