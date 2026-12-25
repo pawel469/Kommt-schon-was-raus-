@@ -41,6 +41,10 @@ test('Herberge: Was die Gäste ändern', () => {
 test('Herberge: Bauen und gleich wieder abreißen bringt auch mit allen Nachlässen nichts ein', () => {
   const s = mit('moor'), z = s.z; z.erbe.preis = 5; z.forsch.push('bautrupp'); const vor = { ...z.w }, o = s.besterPlatz('markt')!; assert.ok(menge(s.preis('markt')) < 0.3 * menge(auf().preis('markt'))); assert.equal(s.baue('markt', o.x, o.y), null); const h = z.haeuser.at(-1)!; assert.equal(h.typ, 'markt'); assert.equal(s.reisseAb(h), null); for (const w in DEF.markt.kosten) assert.ok(z.w[w as 'holz'] <= vor[w as 'holz'] + 1, w);
 });
+test('Herberge: Mit Gästen günstig bauen und nach dem Abschied abreißen bringt nichts ein', () => {
+  for (const dann of ['', 'nord']) { const s = mit('moor'), z = s.z, vor = { ...z.w }; z.forsch.push('bautrupp'); const l = [0, 1, 2].map(() => { const o = s.besterPlatz('markt')!; assert.equal(s.baue('markt', o.x, o.y), null); return z.haeuser.at(-1)!; });
+    z.zeit += BLEIBT; assert.equal(verabschiede(s), null); if (dann) { assert.equal(ladeEin(s, dann), null); z.zeit += ANREISE; } const t = lade(s.speichere())!; for (const h of l) assert.equal(t.reisseAb(t.z.haeuser.find((q) => q.id === h.id)!), null); for (const w in DEF.markt.kosten) assert.ok(t.z.w[w as 'holz'] <= vor[w as 'holz'] + 1, `${dann} ${w}: ${vor[w as 'holz']} wird ${t.z.w[w as 'holz']}`); }
+});
 test('Herberge: Mittag ist jede vierte Minute, nur bei den Steinmetzen', () => {
   const s = mit('stein'), z = s.z, k = s.global(), ab = z.zeit; assert.equal(mittag(z), false); z.zeit = ab + 185; assert.equal(mittag(z), true); assert.ok(s.global() < k * 0.6); z.zeit = ab + 241; assert.equal(mittag(z), false); const t = mit('moor'); t.z.zeit += 185; assert.equal(mittag(t.z), false);
 });

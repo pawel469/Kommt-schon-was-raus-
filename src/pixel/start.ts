@@ -307,7 +307,7 @@ function tippe(x: number, y: number, cx: number, cy: number, nochEins: boolean):
   if (!s.z.kampf?.tobt && !s.tobt() && freundBei(s, m.x, m.y)) { zeigeReiter('erfolge'); geraeusch('klick'); waehle(null); return; }
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { helfe(cx, cy, 2); return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (ruineHier(x, y)) { zeigeRuine(); return; }
-  if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p)) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
+  if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p) && !schautZu) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(cx, cy, 2); return; } waehleProvinz(q); zeigeReiter('reich'); geraeusch('klick'); male(); return; } }
   if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { zeigeReiter('bauen'); geraeusch('klick'); waehle(null); return; }
   waehle(null);
@@ -333,7 +333,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyG' && gabeDa(s)) gabe();
   else if (e.code === 'KeyU' && l.wahl) werteAuf(l.wahl, 1);
   else if (e.code === 'Space' && !(e.target as Element).closest('button') && s.zahl('steinkreis')) { e.preventDefault(); segen(); }
-  else if (/^Digit[1-9]$/.test(e.code)) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
+  else if (/^Digit[1-9]$/.test(e.code) && !schautZu) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
 });
 addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; finger.weg(); });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */

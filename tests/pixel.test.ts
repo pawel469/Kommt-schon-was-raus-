@@ -375,7 +375,7 @@ test('Naturwesen: wer das Spiel schließt, verliert dadurch nichts', () => {
 });
 
 test('Burg: sechs Ausbaustufen, jede macht schneller und zäher, neu mit jeder Insel', () => {
-  const s = new Spiel(neuerStand(4)); assert.equal(s.z.burg, 0); assert.match(s.baueBurg()!, /wachsen/); s.z.haeuser = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, typ: 'haus' as const, x: 40, y: 40, st: 1 })); assert.match(s.baueBurg()!, /reicht/); s.z.kampf = { nr: 0, tobt: false, leben: 9, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 6, a: 0 };
+  const s = new Spiel(neuerStand(4)); assert.equal(s.z.burg, 0); assert.match(s.baueBurg()!, /wachsen/); s.z.haeuser = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, typ: 'haus' as const, x: 30 + 2 * (i % 10), y: 30 + 2 * Math.floor(i / 10), st: 1 })); assert.match(s.baueBurg()!, /reicht/); s.z.kampf = { nr: 0, tobt: false, leben: 9, weg: 0, burg: s.burgMax(), aus: false, dinge: [], naechst: 6, a: 0 };
   for (let i = 1; i < BURG_NAMEN.length; i++) { for (const w of WAREN) s.z.w[w] = 1e12; const g = s.global(), b = s.burgMax(), st = s.z.w.stein; assert.equal(s.baueBurg(), null); assert.equal(s.z.burg, i); assert.ok(s.global() > g && s.burgMax() > b && s.z.w.stein < st); assert.equal(s.z.kampf.burg, s.burgMax()); } assert.equal(s.burgPreis(), null); assert.match(s.baueBurg()!, /Prächtiger/);
   assert.equal(lade(s.speichere())!.z.burg, 5); const alt = JSON.parse(s.speichere()); delete alt.burg; alt.mal = 3; assert.equal(lade(JSON.stringify(alt))!.z.burg, 4); s.z.kampf = null; s.z.ruhm = 1e9; assert.equal(s.neuanfang(1, 5), null); assert.equal(s.z.burg, 0);
 });

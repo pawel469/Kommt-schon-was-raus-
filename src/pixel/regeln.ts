@@ -40,7 +40,7 @@ import type { Schatz } from './trophaeen.ts';
 import { TIER_PLUS, artenZahl, tierZeit } from './tierbuch.ts';
 import type { Gesehen } from './tierbuch.ts';
 
-export interface Haus { id: number; typ: Typ; x: number; y: number; st: number }
+export interface Haus { id: number; typ: Typ; x: number; y: number; st: number; /** Unter dem halben Preis gebaut: Mehr als diesen Anteil gibt es beim Abreißen nicht zurück */ k?: number }
 export interface Stand {
   v: 1; saat: number; zeit: number; lauf: number; stamm: number; nr: number;
   w: Record<Ware, number>; haeuser: Haus[]; land: number[]; forsch: string[]; ziel: number; mal: number; burg: number;
@@ -441,13 +441,14 @@ export class Spiel {
     const g = verbot(this, t) ?? this.baubar(t, x, y); if (g) return g;
     if (this.arbeiter() + d.leute > this.leute()) return 'Dir fehlen Leute: Baue ein Wohnhaus';
     const p = this.preis(t); if (!this.reicht(p)) return 'Das reicht noch nicht';
-    this.zahle(p); this.z.haeuser.push({ id: ++this.z.nr, typ: t, x, y, st: this.startStufe(t) }); this.ordne(); this.lerne(t, 1); return null;
+    const k = this.neuMal(); this.zahle(p); this.z.haeuser.push({ id: ++this.z.nr, typ: t, x, y, st: this.startStufe(t), ...(k < 0.5 && { k }) }); this.ordne(); this.lerne(t, 1); return null;
   }
   werteAuf(h: Haus, n = 1): Antwort { if (OHNE_STUFEN.has(h.typ)) return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe()) return this.burgBremst() ? `Höher als Stufe ${this.hoechstStufe()} geht es erst mit einer größeren Burg` : `Der Boden trägt nur bis Stufe ${this.hoechstStufe()}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
   reisseAb(h: Haus): Antwort {
     if (h.typ === 'herberge' && this.z.quartier.wer) return 'Darin wohnt noch jemand';
     if (h.typ === 'haus' && this.arbeiter() > this.leute() - Math.ceil((3 + h.st) * this.meisterKraft('haus') * this.leuteKraft())) return 'Die Leute werden gebraucht';
-    this.gib(mal(DEF[h.typ].kosten, Math.min(0.5, this.neuMal()) * this.neuWachs() ** (this.zahl(h.typ) - 1)), false); this.z.haeuser = this.z.haeuser.filter((q) => q !== h); this.ordne(); return null;
+    const k = Math.min(0.5, this.neuMal(), ...this.z.haeuser.map((q) => (q.typ === h.typ ? q.k ?? 1 : 1))); // der günstigste der Reihe zählt, sonst lohnte es sich, mit Gästen billig zu bauen und nach dem Abschied abzureißen
+    this.gib(mal(DEF[h.typ].kosten, k * this.neuWachs() ** (this.zahl(h.typ) - 1)), false); this.z.haeuser = this.z.haeuser.filter((q) => q !== h); this.ordne(); return null;
   }
   kaufbar(p: number): boolean { return (!this.z.feld || provinzVon(p) === HEIMAT) && !this.z.land.includes(p) && !((this.hier('klein') || regelt(this, 'land')) && this.z.land.length >= 9) && nachbarn(p).some((q) => this.z.land.includes(q)); }
   kaufeLand(p: number): Antwort {

@@ -48,7 +48,7 @@ export function trittAn(s: Spiel, id: string, stamm: number): Antwort {
 /** Wie viel ist geschafft, wie viel braucht es? */
 export function pruefStand(s: Spiel): { hat: number; n: number } { const q = s.z.pruef!, p = pruefungVon(q.id)!, n = p.stufen[q.rang - 1]!, w = p.wenn(n); return { hat: w ? s.erfuellt(w) * n : s.z.hier.sieg ?? 0, n }; }
 /** Nach dem Bestehen gleich den nächsten Rang versuchen, ohne neu zu beginnen */
-export function naechsterRang(s: Spiel): Antwort { const q = s.z.pruef; if (!q?.fertig || q.rang >= RAENGE) return 'Hier geht es nicht weiter'; q.rang++; q.fertig = false; return null; }
+export function naechsterRang(s: Spiel): Antwort { const q = s.z.pruef; if (!q?.fertig || q.tisch || q.rang >= RAENGE) return 'Hier geht es nicht weiter'; q.rang++; q.fertig = false; return null; }
 /** Zurück zur Reise, ob bestanden oder nicht. Daheim wurde weitergearbeitet wie bei geschlossenem Spiel, und kein Vorrat ist kleiner geworden */
 export function kehreZurueck(s: Spiel): Antwort {
   const q = s.z.pruef; if (!q) return 'Du bist in keiner Prüfung'; const weg = q.weg + s.z.zeit, heim = lade(JSON.stringify(q.heim))?.z ?? q.heim; s.betritt(heim);

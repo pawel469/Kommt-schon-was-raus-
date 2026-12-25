@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANDENKEN, ANDENKEN_PLUS, KAERTCHEN, PLAETZE, WUENSCHE, ausbeute, fahreLos, fahrtZiel, fehlendeKarten, heileTisch, kaertchen, mut, neuerTisch, passtNicht, tischKraft, tischOffen, zielVon } from '../src/pixel/kartentisch.ts';
-import { kehreZurueck, regelt, traegerWeit, verbot } from '../src/pixel/pruefungen.ts';
+import { kehreZurueck, naechsterRang, regelt, traegerWeit, verbot } from '../src/pixel/pruefungen.ts';
 import { inselVon } from '../src/pixel/reich.ts';
 import { reiterDa } from '../src/pixel/reiter.ts';
 import { Spiel, lade, neuerStand } from '../src/pixel/regeln.ts';
@@ -59,6 +59,9 @@ test('Kartentisch: Alte und kaputte Spielstände laden, laufende Fahrten bleiben
   const alt = JSON.parse(daheim().speichere()); delete alt.tisch; assert.deepEqual(lade(JSON.stringify(alt))!.z.tisch, neuerTisch());
   for (const kaputt of [null, 7, 'x', [], { karten: 'heim', stempel: [1, 'gibtsnicht'], andenken: { a: 1 }, fahrten: 'viele', liegt: ['still'] }]) assert.deepEqual(heileTisch(kaputt), neuerTisch()); assert.deepEqual(heileTisch({ karten: ['feuer', 'feuer', 'quatsch'] }).karten, [...neuerTisch().karten, 'feuer']);
   const s = fahrt('grotte', 'nacht', 'nomaden', 'siegel'), n = lade(s.speichere())!; assert.deepEqual(n.z.pruef!.tisch, ['grotte', 'nacht', 'nomaden', 'siegel']); n.sekunde(); assert.equal(kehreZurueck(n), null); assert.equal(n.z.weltreich, 1); assert.equal(n.z.tisch.karten.length, KAERTCHEN.length);
+});
+test('Kartentisch: Eine Fahrt hat nur einen Rang', () => {
+  const s = fahrt('grotte', 'nacht', 'nomaden', 'siegel'); s.z.pruef!.fertig = true; assert.notEqual(naechsterRang(s), null); assert.deepEqual([s.z.pruef!.rang, s.z.pruef!.fertig], [1, true]);
 });
 test('Kartentisch: Der Tisch zieht mit auf die nächste Insel', () => {
   const s = daheim(); s.z.tisch.karten.push('feuer'); s.z.tisch.andenken.push('eule'); s.z.mal = 99; s.z.ruhm = 1e30; const g = s.neuanfang(0); assert.equal(g, null); assert.ok(s.z.tisch.karten.includes('feuer')); assert.deepEqual(s.z.tisch.andenken, ['eule']);
