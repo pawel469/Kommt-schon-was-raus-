@@ -36,12 +36,12 @@ function mehr(s: Spiel, w: Ware, spar: Menge, b: Blick, tief = 0): Hinweis | nul
   const h = s.z.haeuser.reduce<Haus | null>((x, y) => (y.typ === t && (!x || y.st < x.st) ? y : x), null)!, kraft = s.kraft(h), jetzt = fern(s, spar);
   const lohnt = (p: Menge, dazu: number): boolean => s.reicht(p) && (Object.entries(p).every(([q, n]) => !spar[q as Ware] || n <= Math.max(spar[q as Ware]! / 3, s.z.w[q as Ware] - spar[q as Ware]!)) || (!tief && Object.entries(spar).every(([q, n]) => { const f = n + (p[q as Ware] ?? 0) - s.z.w[q as Ware]; return f <= 0 || f / Math.max(1e-9, s.rate[q as Ware] + (q === w ? dazu : 0)) < jetzt * 0.95; }))); // entweder bleibt das Ersparte fast ganz liegen, oder man ist trotz der Ausgabe früher am Ziel
   h.st++; const mehrKraft = s.kraft(h) - kraft; h.st--; const je = DEF[t].raus![w]!;
-  if (h.st < s.hoechstStufe() && lohnt(s.stufenPreis(h), je * mehrKraft)) return aufwerten(h, b);
-  if (w === 'holz' || w === 'stein') for (const p of [...(h.st < s.hoechstStufe() ? [s.stufenPreis(h)] : []), ...(s.besterPlatz(t) && s.arbeiter() + DEF[t].leute <= s.leute() ? [s.preis(t)] : [])]) { const f = (p[w] ?? 0) - s.z.w[w]; if (f > 0 && f <= s.handkraft() * GRIFFE && s.reicht({ ...p, [w]: 0 })) return sammeln(s, w === 'stein'); } // die Quelle selbst ist trocken: das Letzte dafür von Hand holen
-  if (!lohnt(s.preis(t), 0) || !s.besterPlatz(t)) { const p = h.st < s.hoechstStufe() ? s.stufenPreis(h) : s.preis(t), q = (Object.keys(p) as Ware[]).find((x) => x !== w && s.z.w[x] < p[x]!); return q ? mehr(s, q, spar, b, tief + 1) : null; } // es fehlt schon an dem, woraus man die Quelle ausbaut
+  if (h.st < s.hoechstStufe(h) && lohnt(s.stufenPreis(h), je * mehrKraft)) return aufwerten(h, b);
+  if (w === 'holz' || w === 'stein') for (const p of [...(h.st < s.hoechstStufe(h) ? [s.stufenPreis(h)] : []), ...(s.besterPlatz(t) && s.arbeiter() + DEF[t].leute <= s.leute() ? [s.preis(t)] : [])]) { const f = (p[w] ?? 0) - s.z.w[w]; if (f > 0 && f <= s.handkraft() * GRIFFE && s.reicht({ ...p, [w]: 0 })) return sammeln(s, w === 'stein'); } // die Quelle selbst ist trocken: das Letzte dafür von Hand holen
+  if (!lohnt(s.preis(t), 0) || !s.besterPlatz(t)) { const p = h.st < s.hoechstStufe(h) ? s.stufenPreis(h) : s.preis(t), q = (Object.keys(p) as Ware[]).find((x) => x !== w && s.z.w[x] < p[x]!); return q ? mehr(s, q, spar, b, tief + 1) : null; } // es fehlt schon an dem, woraus man die Quelle ausbaut
   if (s.arbeiter() + DEF[t].leute <= s.leute()) return bau(s, t, b, tief + 1);
   if (lohnt(s.preis('haus'), 0)) return bau(s, 'haus', b, tief + 1); // alle haben schon Arbeit: erst Platz für neue Leute
-  const enge = s.z.haeuser.filter((q) => q.typ === 'haus' && q.st < s.hoechstStufe() && lohnt(s.stufenPreis(q), 0)).sort((x, y) => x.st - y.st)[0]; return enge ? aufwerten(enge, b) : null;
+  const enge = s.z.haeuser.filter((q) => q.typ === 'haus' && q.st < s.hoechstStufe(q) && lohnt(s.stufenPreis(q), 0)).sort((x, y) => x.st - y.st)[0]; return enge ? aufwerten(enge, b) : null;
 }
 /** Ein Naturwesen lauert und versperrt den Weg: erst die Burg stärken, soweit das bald geht, dann stell dich. Auch eine Niederlage bringt mehr als ewiges Warten */
 function wesen(s: Spiel, b: Blick): Hinweis | null {
@@ -64,7 +64,7 @@ function bau(s: Spiel, t: Typ, b: Blick, tief = 0): Hinweis | null {
 }
 /** Es fehlen Leute: ein Wohnhaus bauen, oder eines aufwerten, wenn das früher geht */
 function platz(s: Spiel, b: Blick, tief: number): Hinweis | null {
-  if (s.z.ziel >= HAND_BIS && b.bau !== 'haus') { const h = s.z.haeuser.filter((q) => q.typ === 'haus' && q.st < s.hoechstStufe()).sort((x, y) => x.st - y.st)[0]; if (h && s.reicht(s.stufenPreis(h)) && !s.reicht(s.preis('haus'))) return aufwerten(h, b); }
+  if (s.z.ziel >= HAND_BIS && b.bau !== 'haus') { const h = s.z.haeuser.filter((q) => q.typ === 'haus' && q.st < s.hoechstStufe(q)).sort((x, y) => x.st - y.st)[0]; if (h && s.reicht(s.stufenPreis(h)) && !s.reicht(s.preis('haus'))) return aufwerten(h, b); }
   return bau(s, 'haus', b, tief);
 }
 /** Der nächste Handgriff zum laufenden Ziel. Hat man ein Gebäude in der Hand, zeigt der Pfeil später nur noch auf dessen Bauplatz, denn jeder andere Klick würde bauen. Hilft es gerade nicht weiter, leuchtet sein Knopf: noch ein Klick legt es weg */
@@ -73,7 +73,7 @@ function rat(s: Spiel, gewaehlt: Typ | null, haus: Haus | null, ziel: number): H
   if (!tippsAn(s) || s.z.lauf > 1 || ziel >= HILFE_BIS) return null; const w = ZIELE[ziel]!.wenn, b = { bau: gewaehlt, haus };
   if (w.a === 'ware') return sammeln(s, false); if (w.a === 'bau') return bau(s, w.t, b); if (w.a === 'land') return land(s, ziel >= 16, b); // danach braucht man einen Berg für die Minen
   if (w.a === 'forsch') { const l = FORSCHUNG.filter((f) => s.forschbar(f.id)), f = l.find((q) => s.reicht(s.ideenPreis(q.id))); if (f) return { knopf: '[data-forsch]:not(:disabled)', reiter: 'forschung' }; const n = l.sort((x, y) => fern(s, s.ideenPreis(x.id)) - fern(s, s.ideenPreis(y.id)))[0]; return n ? fehlt(s, s.ideenPreis(n.id), b) : null; }
-  if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (!OHNE_STUFEN.has(q.typ) && (!h || q.st > h.st)) h = q; if (!h) return null; if (h.st >= s.hoechstStufe()) return hof(s, b); const p = s.stufenPreis(h); return s.reicht(p) ? aufwerten(h, b) : fehlt(s, p, b); }
+  if (w.a === 'stufe') { let h: Haus | null = null; for (const q of s.z.haeuser) if (!OHNE_STUFEN.has(q.typ) && (!h || q.st > h.st)) h = q; if (!h) return null; if (h.st >= s.hoechstStufe(h)) return hof(s, b); const p = s.stufenPreis(h); return s.reicht(p) ? aufwerten(h, b) : fehlt(s, p, b); }
   if (w.a === 'mal') { if (lauert(s)) return wesen(s, b); if (s.z.burg < malBurg(s)) return hof(s, b); const p = s.malPreis(); return !p ? null : s.reicht(p) ? { knopf: '[data-tu=mal]', reiter: 'grenze' } : fehlt(s, p, b); }
   return null;
 }

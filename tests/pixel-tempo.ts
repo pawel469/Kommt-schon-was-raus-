@@ -16,7 +16,8 @@ import { ruinenort, setzeInstand, waehleWirkung } from '../src/pixel/ruine.ts';
 import { bleiben, einladbar, ladeEin } from '../src/pixel/herberge.ts';
 import { REISEN } from '../src/pixel/hafen.ts';
 import { rufeGabe } from '../src/pixel/volksgabe.ts';
-import { B } from '../src/pixel/karte.ts';
+import { B, stueckVon } from '../src/pixel/karte.ts';
+import { orte } from '../src/pixel/eigenart.ts';
 import { malBurg, versperrt } from '../src/pixel/huerden.ts';
 import { verbot } from '../src/pixel/pruefungen.ts';
 
@@ -67,10 +68,12 @@ export function zug(s: Spiel, klicks: number): void {
   if ((knapp || !s.zahl('haus')) && s.offen('haus')) will.push('haus');
   for (const t of TYPEN) if (s.offen(t) && !meide.has(t) && !verbot(s, t) && !s.zahl(t) && (t !== 'haus')) will.push(t);
   for (const t of will) if (s.reicht(s.preis(t)) && (t === 'haus' || s.arbeiter() + DEF[t].leute <= s.leute())) { let p = s.besterPlatz(t); if (!p && t !== 'haus' && DEF[t].lage !== 'wasser' && !DEF[t].boden) { const h = s.z.haeuser.filter((h) => s.zahl(h.typ) > 2 && h.typ !== 'haus').sort((a, b) => a.st - b.st)[0]; if (h) { s.reisseAb(h); p = s.besterPlatz(t); } } if (p) s.baue(t, p.x, p.y); }
+  // feste Hügel im Moor: Darauf kommt, was die knappste Ware des Wahrzeichens macht, danach die übrigen starken Betriebe. OHNE_HUEGEL=1 lässt sie leer
+  if (!process.env.OHNE_HUEGEL && s.zahl('ziegelei')) for (const o of orte(s)) if (o.art === 'huegel' && s.z.land.includes(stueckVon(o.x, o.y)) && !s.z.haeuser.some((h) => Math.abs(h.x - o.x) < 3 && Math.abs(h.y - o.y) < 3)) { const hoch = (t: Typ): number => s.z.haeuser.filter((h) => h.typ === t && orte(s).some((q) => q.art === 'huegel' && Math.abs(h.x - q.x) < 2 && Math.abs(h.y - q.y) < 2)).length, t = (['ziegelei', 'lehmgrube', 'ziegelei', 'saegewerk', 'markt'] as Typ[]).filter((q, i, l) => hoch(q) < l.slice(0, i + 1).filter((r) => r === q).length && !s.baubar(q, o.x, o.y))[0]; if (t && s.arbeiter() + DEF[t].leute <= s.leute()) s.baue(t, o.x, o.y); }
   // was fehlt gerade am meisten?
   const eng = (t: Typ): number => { const d = DEF[t]; if (!d.raus) return 0.6; const m = Object.keys(d.raus).some((w) => fehlt.has(w as Ware)) ? 5 : 1; return m * eng1(t); }, eng1 = (t: Typ): number => { const d = DEF[t]; if (!d.raus) return 0.6; let k = 1; for (const w in d.raus) { const n = s.z.w[w as Ware], r = s.rate[w as Ware]; k = n < 60 * Math.max(0.2, Math.abs(r)) ? 2 : 1; if (n > 5000 && r > 0 && n > 900 * r) k = 0.4; } for (const h of s.z.haeuser) if (h.typ === t && (s.last.get(h.id) ?? 1) < 0.6) return k * 0.15; return k; };
   type K = { q: number; f: () => boolean }; const l: K[] = [];
-  for (const h of s.z.haeuser) { if (h.typ === 'steinkreis' || h.st >= s.hoechstStufe()) continue; const p = s.stufenPreis(h); if (!s.reicht(p)) continue; const g = DEF[h.typ].raus ? wert(DEF[h.typ].raus!) * s.kraft(h) / h.st : 0.4 * s.global(); l.push({ q: g * eng(h.typ) / wert(p), f: () => !s.werteAuf(h) }); }
+  for (const h of s.z.haeuser) { if (h.typ === 'steinkreis' || h.st >= s.hoechstStufe(h)) continue; const p = s.stufenPreis(h); if (!s.reicht(p)) continue; const g = DEF[h.typ].raus ? wert(DEF[h.typ].raus!) * s.kraft(h) / h.st : 0.4 * s.global(); l.push({ q: g * eng(h.typ) / wert(p), f: () => !s.werteAuf(h) }); }
   for (const t of TYPEN) { if (!s.offen(t) || meide.has(t) || verbot(s, t) || t === 'steinkreis' || t === 'haus' || (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) || (t === 'traeger' && s.zahl(t) > 3) || (!s.zahl('markt') && s.zahl(t) > 2)) continue; const p = s.preis(t); if (!s.reicht(p) || s.arbeiter() + DEF[t].leute > s.leute()) continue; const g = (DEF[t].raus ? wert(DEF[t].raus!) : 1) * s.typKraft(t) * s.global(); l.push({ q: g * eng(t) / wert(p), f: () => { const o = s.besterPlatz(t); return !!o && !s.baue(t, o.x, o.y); } }); }
   l.sort((a, b) => b.q - a.q); for (let i = 0, n = 0; i < l.length && n < 3; i++) if (l[i]!.f()) n++; // was keinen Platz findet, hält den Rest nicht auf
   // neues Land, wenn es höchstens die Hälfte der Vorräte kostet oder wenn Berg fehlt

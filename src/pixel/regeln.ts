@@ -32,6 +32,7 @@ import { heileZier, neueZier, zierZeit } from './zierde.ts';
 import { RUINE_PLUS, aufRuine, erbeRuine, heileRuine, heileRuinen, ordneRuine, ruinenZeit, wirkt } from './ruine.ts';
 import type { Ruine } from './ruine.ts';
 import { erbeSpuren, heileSpuren, legeSpuren, neueSpuren } from './spuren.ts'; import type { Spuren } from './spuren.ts';
+import { aufHuegel, aufStein, ordneOrte, ortsKraft, zurueckhaltung } from './eigenart.ts';
 import { gastAlles, gastMal, gastPreis, gastTyp, heilesQuartier, herbergeBekannt, neuesQuartier } from './herberge.ts';
 import type { Quartier } from './herberge.ts';
 import { festKraft, festTyp, festZeit, neuesFest } from './fest.ts';
@@ -89,14 +90,14 @@ export class Spiel {
   mein(x: number, y: number): boolean { return x >= 0 && y >= 0 && x < B && y < B && this.z.land.includes(stueckVon(x, y)); }
   hausAuf(x: number, y: number): Haus | undefined { return this.belegt.get(y * B + x); }
   /** Burg, daneben der Platz für das Grenzmal, und die alte Ruine */
-  inBurg(x: number, y: number): boolean { if (aufRuine(this.z, x, y)) return true; if (this.z.feld) { const p = provinzBei(x, y); if (p !== HEIMAT) { const f = festung(p); return x >= f.x - 2 && x < f.x + 2 && y >= f.y - 2 && y < f.y + 1; } } return (x >= 43 && x < 47 && y >= 43 && y < 46) || (x >= 47 && x < 49 && y >= 46 && y < 48); }
+  inBurg(x: number, y: number): boolean { if (aufRuine(this.z, x, y) || aufStein(this, x, y)) return true; if (this.z.feld) { const p = provinzBei(x, y); if (p !== HEIMAT) { const f = festung(p); return x >= f.x - 2 && x < f.x + 2 && y >= f.y - 2 && y < f.y + 1; } } return (x >= 43 && x < 47 && y >= 43 && y < 46) || (x >= 47 && x < 49 && y >= 46 && y < 48); }
   /** Der Burghof bleibt frei, damit man Burg und Wahrzeichen immer sieht */
   imHof(x: number, y: number): boolean { return (x >= 42 && x < 50 && y >= 46 && y < 49) || (x >= 47 && x < 49 && y >= 49 && y < 51); } // der Streifen vor dem Grenzmal bleibt frei, sonst verdeckt ein Haus seinen Fuß
   /** Nach jeder Veränderung: belegte Felder und Lagewerte neu bestimmen */
   ordne(): void {
     this.belegt.clear(); this.lagen.clear();
     for (const h of this.z.haeuser) for (let d = 0; d < 4; d++) this.belegt.set((h.y + (d >> 1)) * B + h.x + (d & 1), h);
-    ordneRuine(this);
+    ordneRuine(this); ordneOrte(this);
     for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h));
   }
   traegerBei(x: number, y: number): number { let s = 0; const weit = traegerWeit(this.z); for (const h of this.z.haeuser) if (h.typ === 'traeger' && Math.hypot(h.x - x, h.y - y) <= weit) s += (0.25 + h.st * 0.01) * this.meisterKraft('traeger'); return s * traegerMal(this.z); }
@@ -107,7 +108,7 @@ export class Spiel {
   }
   /** Wie gut passt der Platz? 1 ist ordentlich. merk: je Feld 1, wenn es zählt, 2, wenn nicht; lohnt sich, wenn viele Plätze auf einmal gefragt sind */
   lage(t: Typ, x: number, y: number, merk?: Uint8Array): number {
-    const l = DEF[t].lage, pr = this.z.feld ? provinzBei(x, y) : -1, prov = pr < 0 ? 1 : this.besetzt(pr) ? 0.5 : (PROVINZEN[pr]!.mal[t] ?? 1) * provinzPlus(this.z, pr, t), hell = licht(this, t, x, y); if (!l) return prov * hell;
+    const l = DEF[t].lage, pr = this.z.feld ? provinzBei(x, y) : -1, prov = pr < 0 ? 1 : this.besetzt(pr) ? 0.5 : (PROVINZEN[pr]!.mal[t] ?? 1) * provinzPlus(this.z, pr, t), hell = licht(this, t, x, y) * ortsKraft(this, t, x, y); if (!l) return prov * hell;
     let n = 0; const r = l === 'wiese' ? 3 : 4, be = Math.min(B - 1, y + 1 + r), ae = Math.min(B - 1, x + 1 + r);
     for (let b = Math.max(0, y - r); b <= be; b++) for (let a = Math.max(0, x - r); a <= ae; a++) if (merk ? (merk[b * B + a] ||= this.zaehlt(l, a, b) ? 1 : 2) === 1 : this.zaehlt(l, a, b)) n++;
     const q = l === 'wald' ? 0.4 + n * 0.07 : l === 'fels' ? 0.4 + n * 0.2 : l === 'ader' ? 0.4 + n * 0.17 : l === 'wasser' || l === 'sand' ? 0.4 + n * 0.035 : 0.3 + n * 0.022;
@@ -134,12 +135,12 @@ export class Spiel {
     for (const p of this.z.land) for (let k = 0; k < 100; k++) {
       const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if ((nur && !nur(x, y)) || this.baubar(t, x, y)) continue;
       let baum = 0; for (let d = 0; d < 4; d++) { const n = this.karte.natur[(y + (d >> 1)) * B + x + (d & 1)]!; if (n && n <= ADER) baum++; }
-      const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y, merk) * (1 + bei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
+      const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y, merk) * (1 + bei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06 - zurueckhaltung(this, t, x, y); if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
     }
     return best;
   }
 
-  besteLage(): number { let b = 0; for (const h of this.z.haeuser) if (DEF[h.typ].lage) b = Math.max(b, this.lage(h.typ, h.x, h.y) / (this.z.feld ? (PROVINZEN[provinzBei(h.x, h.y)]!.mal[h.typ] ?? 1) * provinzPlus(this.z, provinzBei(h.x, h.y), h.typ) : 1)); return b; }
+  besteLage(): number { let b = 0; for (const h of this.z.haeuser) if (DEF[h.typ].lage) b = Math.max(b, this.lage(h.typ, h.x, h.y) / ortsKraft(this, h.typ, h.x, h.y) / (this.z.feld ? (PROVINZEN[provinzBei(h.x, h.y)]!.mal[h.typ] ?? 1) * provinzPlus(this.z, provinzBei(h.x, h.y), h.typ) : 1)); return b; }
 
   // ---------- Das Inselreich ----------
   insel(): Insel | undefined { return inselVon(this.z.insel); }
@@ -152,11 +153,11 @@ export class Spiel {
   /** Neue Gebäude kennt man dort, wo sie herkommen, und überall, sobald die Insel zum Reich gehört */
   bekannt(t: Typ): boolean { const i = DEF[t].insel, v = DEF[t].volk; if (t === 'markt' && regelt(this, 'kassen')) return false; if (t === 'herberge') return herbergeBekannt(this.z); if (v !== undefined && v !== this.z.stamm) return false; return !i || this.da(i) || this.angeschlossen(i); }
   forschDa(id: string): boolean { const a = FORSCHUNG.find((q) => q.id === id)!.ab; return !a || this.bekannt(a); }
-  private boden(): number { return regelt(this, 'fuenfzehn') ? HOCH : this.da('moor') ? 25 : Infinity; }
+  private boden(h?: Haus): number { return regelt(this, 'fuenfzehn') ? HOCH : this.da('moor') && !(h && aufHuegel(this, h.x, h.y)) ? 25 : Infinity; }
   /** So hoch dürfen Häuser wachsen: Mehr als der Boden trägt, geht nie, und ohne größere Burg traut sich niemand höher hinaus */
-  hoechstStufe(): number { return Math.min(this.boden(), this.z.pruef ? Infinity : BURG_DACH[this.z.burg]!); }
+  hoechstStufe(h?: Haus): number { return Math.min(this.boden(h), this.z.pruef ? Infinity : BURG_DACH[this.z.burg]!); }
   /** Bremst gerade die Burg und nicht der Boden? */
-  burgBremst(): boolean { return this.hoechstStufe() < this.boden(); }
+  burgBremst(h?: Haus): boolean { return this.hoechstStufe(h) < this.boden(h); }
   stufenSumme(t: Typ): number { let n = 0; for (const h of this.z.haeuser) if (h.typ === t) n += h.st; return n; }
   /** Auf dem Feuerberg: 0 ruhig, 1 es bebt, 2 danach glüht alles */
   beben(): 0 | 1 | 2 { if (!this.da('feuer')) return 0; const t = this.z.zeit % 180; return t < 120 || this.z.zeit < 120 ? 0 : t < 140 ? 1 : 2; }
@@ -433,7 +434,7 @@ export class Spiel {
   /** Preis für n weitere Stufen */
   stufenPreis(h: Haus, n = 1): Menge { let s = 0; for (let i = 0; i < n; i++) s += STUFE_WACHS ** (h.st - 1 + i); return mal(DEF[h.typ].kosten, this.lehrgeld() * this.idee('stufe') * 0.92 ** (this.z.erbe.stufe ?? 0) * STUFE_ANTEIL * s); }
   /** Wie viele Stufen gehen sich aus, höchstens 100 */
-  stufenDrin(h: Haus): number { let n = 0; while (n < 100 && h.st + n < this.hoechstStufe() && this.reicht(this.stufenPreis(h, n + 1))) n++; return n; }
+  stufenDrin(h: Haus): number { let n = 0; while (n < 100 && h.st + n < this.hoechstStufe(h) && this.reicht(this.stufenPreis(h, n + 1))) n++; return n; }
   landPreis(p: number): Menge {
     const n = (this.z.feld ? this.z.land.filter((q) => provinzVon(q) === HEIMAT).length : this.z.land.length) - 1, k = 0.8 ** (this.z.erbe.karte ?? 0) * this.idee('land') * (this.kann('klein') ? 0.5 : 1) * (this.da('ring') ? 0.5 : 1) * (wirkt(this.z, 'frei') ? 0.5 : 1) * (gabeVonFreund(this.z, 'jorinde') ? 0.9 : 1) * this.lehrgeld(), billig = [0.5, 0.75][n] ?? 1, m: Menge = { holz: 60 * 2.05 ** n * k * billig, stein: 25 * 2.05 ** n * k * billig }; // die ersten beiden Stücke gibt es günstiger
     if (n >= 4 && (this.zahl('markt') || this.z.w.muenze >= 1)) m.muenze = 25 * 2 ** (n - 4) * k;
@@ -459,7 +460,7 @@ export class Spiel {
     const p = this.preis(t); if (!this.reicht(p)) return 'Das reicht noch nicht';
     const k = this.neuMal(); this.zahle(p); this.z.haeuser.push({ id: ++this.z.nr, typ: t, x, y, st: this.startStufe(t), ...(k < 0.5 && { k }) }); this.ordne(); this.lerne(t, 1); return null;
   }
-  werteAuf(h: Haus, n = 1): Antwort { if (OHNE_STUFEN.has(h.typ)) return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe()) return this.burgBremst() ? `Höher als Stufe ${this.hoechstStufe()} geht es erst mit einer größeren Burg` : `Der Boden trägt nur bis Stufe ${this.hoechstStufe()}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
+  werteAuf(h: Haus, n = 1): Antwort { if (OHNE_STUFEN.has(h.typ)) return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe(h)) return this.burgBremst(h) ? `Höher als Stufe ${this.hoechstStufe(h)} geht es erst mit einer größeren Burg` : `Der Boden trägt nur bis Stufe ${this.hoechstStufe(h)}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
   reisseAb(h: Haus): Antwort {
     if (h.typ === 'herberge' && this.z.quartier.wer) return 'Darin wohnt noch jemand';
     if (h.typ === 'haus' && this.arbeiter() > this.leute() - Math.ceil((3 + h.st) * this.meisterKraft('haus') * this.leuteKraft())) return 'Die Leute werden gebraucht';
@@ -577,7 +578,7 @@ export class Spiel {
     if (t === 'hof' && this.regen()) k *= 1.5; if (t === 'hof' || t === 'fischer') k *= winterkorn(this.z, OHNE_WINTER.includes(this.z.insel)); if (DEF[t].rein && wirkt(this.z, 'halb')) k *= 1.25; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w) * festTyp(this.z, w) * tischKraft(this, t) * gastTyp(this.z, t);
     switch (this.z.insel) {
       case 'bluete': if (t === 'hof' || t === 'schaeferei') k *= 2; break; case 'wald': if (t === 'holzfaeller') k *= 2; break; case 'duenen': if (t === 'markt') k *= 3; else if (t === 'hof') k /= 2; break;
-      case 'ring': if (t === 'fischer') k *= 5; break; case 'stein': if (t === 'steinbruch' || DEF[t].lage === 'ader') k *= 3; break; case 'grotte': if (t === 'hof') k /= 2; break;
+      case 'ring': if (t === 'fischer' && this.z.pruef) k *= 5; break; case 'stein': if (t === 'steinbruch' || DEF[t].lage === 'ader') k *= 3; break; case 'grotte': if (t === 'hof') k /= 2; break;
     }
     if (this.winter() && !this.mild()) { if ((t === 'hof' || t === 'fischer') && !this.z.forsch.includes('winterkorn') && !steht(this.z, 'woelfe')) k *= t === 'hof' ? 0.25 : 0.5; else if (t === 'holzfaeller' || t === 'schmelze') k *= 1.25; }
     return k;
@@ -623,7 +624,7 @@ export class Spiel {
     const er = z.pruef ? undefined : ERFOLGE.find((q) => !z.erfolge.includes(q.id) && q.wert(this) >= q.n); if (er) { z.erfolge.push(er.id); this.ereignis('erfolg', { text: er.name }); } // einer je Sekunde, damit man jeden sieht
     if (z.baumeister && z.erbe.bau) {
       let best: Haus | null = null, q = Infinity; // nur, was höchstens ein Viertel der Vorräte kostet
-      for (const h of z.haeuser) { if (OHNE_STUFEN.has(h.typ) || h.st >= this.hoechstStufe()) continue; const p = this.stufenPreis(h); let a = 0; for (const w in p) a = Math.max(a, p[w as Ware]! / Math.max(1e-9, z.w[w as Ware])); if (a < 0.25 && a < q) { q = a; best = h; } }
+      for (const h of z.haeuser) { if (OHNE_STUFEN.has(h.typ) || h.st >= this.hoechstStufe(h)) continue; const p = this.stufenPreis(h); let a = 0; for (const w in p) a = Math.max(a, p[w as Ware]! / Math.max(1e-9, z.w[w as Ware])); if (a < 0.25 && a < q) { q = a; best = h; } }
       if (best) this.werteAuf(best);
     }
   }

@@ -18,8 +18,8 @@ function verteile(s: Spiel, hs: Haus[], k: number): Plan {
 }
 /** Was ein Klick auf „Stufe“ für alle Häuser einer Art tut. menge 0: so viel wie bezahlbar, sonst wenigstens der Preis für eine Stufe */
 export function plane(s: Spiel, t: Typ, menge: number): Plan | null {
-  const hs = s.z.haeuser.filter((h) => h.typ === t).sort((a, b) => a.st - b.st || a.id - b.id); if (!hs.length || OHNE_STUFEN.has(t)) return null;
-  const platz = Math.min(2000, hs.reduce((n, h) => n + s.hoechstStufe() - h.st, 0)); if (platz < 1) return null; if (menge) return verteile(s, hs, Math.min(platz, menge));
+  if (OHNE_STUFEN.has(t)) return null; const offen = s.z.haeuser.filter((h) => h.typ === t && h.st < s.hoechstStufe(h)), dach = Math.min(...offen.map((h) => s.hoechstStufe(h))), hs = offen.filter((h) => h.st < dach).sort((a, b) => a.st - b.st || a.id - b.id); if (!hs.length) return null; // im Moor sind erst alle auf weichem Boden dran, dann die auf den Hügeln
+  const platz = Math.min(2000, hs.reduce((n, h) => n + dach - h.st, 0)); if (platz < 1) return null; if (menge) return verteile(s, hs, Math.min(platz, menge));
   let gut = verteile(s, hs, 1), n = 1, schritt = 1; if (!gut.geht) return gut;
   while (n + schritt <= platz) { const q = verteile(s, hs, n + schritt); if (!q.geht) break; gut = q; n += schritt; schritt *= 2; }
   for (; schritt >= 1; schritt = Math.floor(schritt / 2)) { if (n + schritt > platz) continue; const q = verteile(s, hs, n + schritt); if (q.geht) { gut = q; n += schritt; } } return gut;
@@ -90,5 +90,5 @@ export function stufenTipp(s: Spiel, t: Typ, menge: number): string { const p = 
 /** Worüber steht die Maus gerade? */
 export function tippFuer(s: Spiel, wahl: Haus | null, menge: number): { ort: DOMRect; text: string; links: boolean } | null {
   const b = document.querySelector<HTMLElement>('[data-stufe]:hover, #haus [data-auf]:hover, [data-stufe]:focus-visible, #haus [data-auf]:focus-visible'); if (!b) return null; const t = b.dataset.stufe as Typ | undefined, n = +(b.dataset.auf ?? 0);
-  const text = t ? stufenTipp(s, t, menge) : wahl && wahl.st + n <= s.hoechstStufe() ? vorschau(s, [[wahl, n]]) + `<div class="kosten">${preis(s, s.stufenPreis(wahl, n))}</div>` : ''; return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
+  const text = t ? stufenTipp(s, t, menge) : wahl && wahl.st + n <= s.hoechstStufe(wahl) ? vorschau(s, [[wahl, n]]) + `<div class="kosten">${preis(s, s.stufenPreis(wahl, n))}</div>` : ''; return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
 }

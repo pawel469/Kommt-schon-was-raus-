@@ -32,6 +32,7 @@ import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { legeRuine, ruinenlicht } from './ruinenbild.ts';
 import { faehrteBei, faehrteSpricht, maleFaehrten } from './faehrtenbild.ts';
 import { legePuppe, maleSpuren, puppeBei, puppeSpricht } from './spurenbild.ts';
+import { legeOrte as legeEigenart, zeigeReichweite } from './eigenartbild.ts';
 import { legeBekannte } from './bekanntenbild.ts';
 import { legeHerberge } from './herbergenbild.ts';
 import { gastVon } from './gast.ts';
@@ -360,6 +361,7 @@ export class Bildwelt {
       const gx = 45.5 * F + 2, gy = 48 * F; this.schatten(gx, gy, 4); leg(48, () => { g.drawImage(Bi.leutebild(gq.sieht[2], gq.sieht[4], gq.sieht[5].includes('l'), 0, false, false), gx - 6, gy - 16); const ay = gy - 27 + (Math.floor(this.t * 3) % 2); g.fillStyle = '#2a1b26'; g.fillRect(gx - 2, ay - 1, 5, 10); g.fillStyle = '#ffd048'; g.fillRect(gx - 1, ay, 3, 5); g.fillRect(gx - 1, ay + 6, 3, 2); });
       if (gq.bitte.a === 'such') { const was = gq.bitte.was, fx = gast.x * F + 8, fy = gast.y * F + 13, vieh = was === 'schaf' || was === 'huhn'; if (vieh) this.schatten(fx, fy, 5); leg(gast.y, () => { if (vieh) { const b = Bi.viehbild(was === 'schaf' ? 0 : 2, Math.floor(this.t * 2) % 2, Math.sin(this.t * 0.4) < 0); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height + 2)); } else { const b = was === 'rolle' ? Bi.rolle() : Bi.ring(); g.drawImage(b, Math.round(fx - b.width / 2), Math.round(fy - b.height)); } }); if (Math.random() < dt * (z.zeit - gast.ab > 25 ? 6 : 1.5)) this.funken.push({ x: fx + (Math.random() - 0.5) * 14, y: fy - Math.random() * 12, vx: 0, vy: -7, t: 0.8, f: '#fff2a8', schwer: false }); }
     }
+    legeEigenart(g, leg, s, this.t, opt.ruhig, winter, x0, y0, lb, lh, (b, p) => (meins.has(p) ? b : rand1.has(p) ? fernbild(b, fern(p)) : null));
     if (z.ruine) { const p = stueckVon(z.ruine.x, z.ruine.y); legeRuine(g, leg, s, this.t, opt.ruhig, winter, this.ruine, meins.has(p) ? (b) => b : rand1.has(p) ? (b) => fernbild(b, fern(p)) : null); }
     legePuppe(g, leg, s); legeHerberge(g, leg, s, this.t, opt.ruhig); legeBekannte(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh); legeFreunde(g, leg, s, this.t, farbe, winter, x0, y0, lb, lh); legeZierden(g, leg, s, this.t, opt.ruhig, x0, y0, lb, lh);
     // Ein seltenes Tier steht still, dreht sich ab und zu um und macht einen kleinen Satz
@@ -422,6 +424,7 @@ export class Bildwelt {
       const k = this.bau + z.haeuser.length + '.' + z.land.length; if (this.platz.k !== k) this.platz = { k, o: s.besterPlatz(this.bau) }; const o = this.platz.o;
       if (o) { g.fillStyle = '#ffe07a40'; g.fillRect(o.x * F, o.y * F, 32, 32); g.strokeStyle = '#ffe07a'; g.setLineDash([5, 3]); g.lineDashOffset = -this.t * 10; g.strokeRect(o.x * F + 0.5, o.y * F + 0.5, 31, 31); g.setLineDash([]); }
     }
+    if (this.bau) zeigeReichweite(g, s, this.bau, (p) => meins.has(p) || rand1.has(p));
     if (this.bau && (this.fest || this.maus.da)) {
       const m = this.welt(this.maus.x, this.maus.y), bx = this.fest?.x ?? Math.floor(m.x / F - 0.5), by = this.fest?.y ?? Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), b = Bi.hausbild(this.bau, farbe, winter, 0, wuchs(s.startStufe(this.bau)), variante(this.bau, s.z.nr + 1)); g.globalAlpha = 0.8; g.drawImage(b, bx * F - 1, (by + 2) * F + 1 - b.height); g.globalAlpha = 1; g.fillStyle = nein ? '#ff3a3a50' : '#7cff6a40'; g.fillRect(bx * F, by * F, 32, 32); g.strokeStyle = nein ? '#ff6a5a' : '#d8ffb0'; g.strokeRect(bx * F + 0.5, by * F + 0.5, 31, 31);
       if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, traegerWeit(s.z) * F, traegerWeit(s.z) * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
