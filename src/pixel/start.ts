@@ -548,6 +548,7 @@ function kampfblick(): void {
   welt.x = klemme(welt.x, q.r - w / 2 / z, q.l + w / 2 / z); welt.y = klemme(welt.y, q.u - (h / 2 - unten) / z, q.o + (h / 2 - oben) / z);
 }
 function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
+let steht = false;
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) { luecke = jetzt; if (!seite && !baumOffen()) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); return; } let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = s.z.rast || Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
@@ -557,6 +558,7 @@ function bild(jetzt: number): void {
   const v = (dt * 420) / welt.zoom * (devicePixelRatio || 1) * 1.6, t = (a: string, b: string): number => (tasten.has(a) || tasten.has(b) ? 1 : 0); welt.x += (t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft')) * v; welt.y += (t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp')) * v;
   if (halten) { ernte -= dt; if (ernte <= 0) { ernte = griff(); const f = feld(welt.maus.x, welt.maus.y); if (f.ernte) sammle(f.x, f.y); } }
   if (l.wahl && !s.z.haeuser.includes(l.wahl)) waehle(null); if (!seite) rueckNach(Math.min(dt, 0.1));
+  if (seite && !steht) { steht = true; Ui.titel(seite, staende(), platz); return; } // erst das Menü, einen Augenblick später das Dorf dahinter
   if (seite) { zeigeBauleiste(); fahre(jetzt); welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
   schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
