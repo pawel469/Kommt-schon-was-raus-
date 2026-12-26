@@ -11,6 +11,6 @@ const BERUFSROLLE: Partial<Record<Rolle, Typ>> = { hacker: 'holzfaeller', schmie
 /** steht: jemand mit festem Platz aus leben.ts; sonst zählt, wer an diesem Punkt vorbeiläuft */
 export function gruesse(s: Spiel, a: Alltag, steht: Mensch | null, x: number, y: number, nass: number, winter: boolean): void {
   const std = stunde(tagzeit(s.z.zeit)), lage = { std, nass: nass > 0.4, winter };
-  if (steht) { const typ = BERUFSROLLE[steht.rolle] ?? '', n = Math.floor(steht.ph * 1000); a.spruch = { o: { get x() { return steht.sx; }, get y() { return steht.sy; } }, name: namen(n, steht.a.rock), satz: satz({ ...lage, art: steht.a.kind ? 'kind' : 'mann', typ, wache: steht.rolle === 'wache', wohin: typ ? 'arbeit' : '' }), ab: a.t }; return; }
-  const f = a.bei(x, y); if (f) a.spruch = { o: f, name: namen(f.n, f.art === 'frau' || (f.art !== 'mann' && f.n % 2 === 0)), satz: satz({ ...lage, art: f.art, typ: f.haus.typ === 'haus' ? '' : f.haus.typ, wache: f.wache, wohin: f.wohin }), ab: a.t };
+  if (steht) { const typ = BERUFSROLLE[steht.rolle] ?? '', n = Math.floor(steht.ph * 1000); a.spruch = { o: { get x() { return steht.sx; }, get y() { return steht.sy; } }, name: namen(n, steht.a.rock), satz: satz({ ...lage, art: steht.a.kind ? 'kind' : 'mann', typ, wache: steht.rolle === 'wache', wohin: typ ? 'arbeit' : '' }, s), ab: a.t }; return; }
+  const f = a.bei(x, y); if (f) a.spruch = { o: f, name: namen(f.n, f.art === 'frau' || (f.art !== 'mann' && f.n % 2 === 0)), satz: satz({ ...lage, art: f.art, typ: f.haus.typ === 'haus' ? '' : f.haus.typ, wache: f.wache, wohin: f.wohin }, s), ab: a.t };
 }

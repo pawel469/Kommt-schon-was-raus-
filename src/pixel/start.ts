@@ -33,6 +33,7 @@ import { vormale } from './vormalen.ts';
 import { falte, oeffne, vergiss } from './faehnchen.ts';
 import { beginneMenueleben, neueSeite } from './menueleben.ts';
 import { achteAuf, fliege, gleite, hakeAb, ruht } from './regung.ts';
+import { erzaehle } from './chronikworte.ts';
 import { nurNotiz, sagtWachsen } from './ruhe.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
@@ -122,7 +123,7 @@ let geschieht = false; // nur was im Dorf geschieht, kommt in die Chronik, nicht
 function verbinde(): void {
   s.ereignis = (art, d) => {
     if (seite) return; // das Dorf hinter dem Startmenü bleibt still
-    const sag = (t: string): void => { if (nurNotiz(s, art)) s.notiere(t); else Ui.melde(t); }; // Alltag steht still in der Chronik
+    const sag = (t: string): void => { if (nurNotiz(s, art)) s.notiere(erzaehle(s.z, art, t)); else Ui.melde(t); }; // Alltag steht still in der Chronik
     if (art === 'hirsch') { Ui.melde('Ein goldener Hirsch! Schnell anklicken'); geraeusch('hirsch'); }
     else if (art === 'huerde') { sag(d!.text!); welt.spritz(d!.x! * F, d!.y! * F, ['#c98a4a', '#fff2a8', '#7cc850'], 40, 1.8); geraeusch('fund'); }
     else if (art === 'etappe') { if (s.z.lauf === 1) geraeusch('klick', 0.6); }
