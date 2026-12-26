@@ -3,7 +3,8 @@ import { volk } from './baustil.ts';
 import { LAUB, Maler, eiche, grenzbild, leinwand, tanne } from './bilder.ts';
 import type { Zeit } from './bilder.ts';
 import { FARBEN, gewaechs } from './fernbilder.ts';
-import { ADER, BUSCH, EICHE, FELS, TANNE, zufall } from './karte.ts';
+import { fremdform } from './fremdwuchs.ts';
+import { ADER, BUSCH, EICHE, FELS, TANNE, rausch, zufall } from './karte.ts';
 
 type Ball = readonly [x: number, y: number, rx: number, ry: number, ton: 0 | 1 | 2];
 /** Ein Bild auf einem Sammelblatt: Hunderte kleine Bilder liegen auf wenigen großen Flächen, das zeichnet sich schneller */
@@ -126,15 +127,15 @@ const baum = (n: number): boolean => n === EICHE || n === TANNE;
 const GESTALTEN = 30;
 /** Das fertige Bild für ein Gewächs auf Feld (x, y) */
 export function naturbild(insel: string, n: number, x: number, y: number, saat: number, zeit: Zeit, w: Wahl): Fleck {
-  const g = (zufall(x, y, saat + 300) * GESTALTEN) | 0, z = (i: number): number => zufall(g, n, 300 + i), art = (z(0) * 3) | 0, v = (z(1) * 4) | 0, winter = zeit === 3, fremd = insel ? gewaechs(insel, n, art) : null, bio = !['feuer', 'grotte'].includes(insel), gras = w.gras && bio;
+  const hain = baum(n) ? Math.min(2, Math.max(0, Math.floor((rausch(x / 6, y / 6, saat + 310) - 0.5) * 5 + 1 + zufall(x, y, saat + 311)))) : -1, g = hain < 0 ? (zufall(x, y, saat + 300) * GESTALTEN) | 0 : hain * 12 + ((zufall(x, y, saat + 300) * 12) | 0), /* Bäume halten in Hainen zusammen: heller, gewöhnlicher, dunkler */ z = (i: number): number => zufall(g, n, 300 + i), art = (z(0) * 3) | 0, v = (z(1) * 4) | 0, winter = zeit === 3, form2 = z(7) < 0.24 ? -1 : (z(8) * 4) | 0, fremd = insel ? gewaechs(insel, n, art) : null, bio = !['feuer', 'grotte'].includes(insel), gras = w.gras && bio;
   let form = 0, neig = 0, tint = 0; const tot = baum(n) && !fremd && w.klein < 2 && g === 7;
   if (n === EICHE) form = wahl(z(3), w.klein ? [3, 0, 0, 2, 1.4, 2, 3] : [3, 2.5, 2, 2, 1.4, 2, 3]); else if (n === TANNE) form = wahl(z(3), w.klein ? [0, 2, 0, 0, 0, 3] : [2.5, 2, 1.5, 2.5, 1.6, 3]); else if (n === BUSCH) form = wahl(z(3), [2, 2, 1.4]); else form = wahl(z(3), w.klein > 1 ? [2, 2, 2, 2] : [2, 2, 2, 2, 1.3, 1.5]);
-  if (baum(n) && w.klein < 2) { neig = [-2, -1, 0, 0, 1, 2][(z(4) * 6) | 0]!; tint = (z(5) * 4) | 0; } const blaetter = zeit === 0 && n === EICHE && art === 1 && z(6) < 0.35 ? 2 : art; // nicht jede dritte Eiche blüht rosa
-  const moos = gras && z(6) < 0.4, kern = [insel, n, winter && fremd ? 'w' : zeit, w.leer ? 'l' + v : fremd ? art : tot ? 't' + art : form + '.' + blaetter, w.klein > 1 ? 'k' : neig + '.' + tint, moos ? 'm' : '', gras ? v : '-'].join(), k = kern + w.fern + (w.wind ? 'w' : ''), blatt = mappe(zeit), schon = blatt.da.get(k); if (schon) return schon;
+  if (baum(n) && w.klein < 2) { neig = [-2, -1, 0, 0, 1, 2][(z(4) * 6) | 0]!; tint = z(5) < 0.7 ? [1, 0, 2][hain]! : z(5) < 0.8 ? 3 : 0; } const blaetter = zeit === 0 && n === EICHE && art === 1 && z(6) < 0.35 ? 2 : art; // nicht jede dritte Eiche blüht rosa
+  const moos = gras && z(6) < 0.4, kern = [insel, n, winter && fremd ? 'w' : zeit, w.leer ? 'l' + v : fremd ? art + '.' + form2 : tot ? 't' + art : form + '.' + blaetter, w.klein > 1 ? 'k' : neig + '.' + tint, moos ? 'm' : '', gras ? v : '-'].join(), k = kern + w.fern + (w.wind ? 'w' : ''), blatt = mappe(zeit), schon = blatt.da.get(k); if (schon) return schon;
   const nackt = blatt.da.get(kern + '0'); let b = nackt && hole(nackt), r = 8, geteilt = false; const breit = (c: HTMLCanvasElement): number => Math.round(c.width * 0.36);
   if (!b) {
     if (w.leer) b = baum(n) ? stumpf(zeit, bio ? v : 0) : n === BUSCH ? (fremd ?? strauch(zeit, form, art, true)) : schotter(zeit, art), geteilt = !!fremd;
-    else if (fremd) { b = fremd; geteilt = true; if (winter) b = verschneit(b, art); if (baum(n) && w.klein > 1) b = schoessling(b, 19); }
+    else if (fremd) { const q = form2 < 0 ? null : fremdform(insel, n, art, form2); b = q ?? fremd; geteilt = !q; if (winter) b = verschneit(b, art); if (baum(n) && w.klein > 1) b = schoessling(b, 19); }
     else if (n === EICHE) b = w.klein > 1 ? schoessling(laubbaum(zeit, 5, blaetter), 18) : tot ? totholz(zeit, art) : laubbaum(zeit, form, blaetter), geteilt = form === 6;
     else if (n === TANNE) b = w.klein > 1 ? schoessling(nadelbaum(zeit, form % 2 ? 1 : 5, art), 19) : tot ? totholz(zeit, art) : nadelbaum(zeit, form, art), geteilt = form === 5;
     else b = n === BUSCH ? strauch(zeit, form, art, false) : stein(zeit, form, art, n === ADER, moos);

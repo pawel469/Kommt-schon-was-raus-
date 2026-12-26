@@ -2,6 +2,7 @@
 import { Maler, leinwand, ton } from './bilder.ts';
 import type { Zeit } from './bilder.ts';
 import { zufall } from './karte.ts';
+import { erdton } from './wege.ts';
 
 type M = Maler; type Bild = HTMLCanvasElement;
 const H = '#c98a4a', B = '#94603f', D = '#5f3626', HH = '#e6b878', ST = ['#e4e0d4', '#b0aaa4', '#77727e'], SCHNEE = '#ffffff';
@@ -85,8 +86,9 @@ const pferdchen = (m: M): void => { m.r(3, 14, 14, 1, D).r(2, 13, 2, 1, D).r(16,
 const ECKE: Record<string, [number, number, (m: M, z: Zeit, n: number) => void]> = { beet: [50, 36, beet], huehner: [23, 24, huehner], stand: [32, 35, stand], karren: [30, 24, karren], feuer: [33, 20, feuer], stamm: [17, 9, stamm], pferch: [50, 36, pferch], waesche: [46, 24, (m, _, n) => waesche(m, n % 3, (n / 3) | 0)], pferdchen: [20, 16, pferdchen] };
 export const ecke = (id: string, zeit: Zeit, n = 0): Bild => merke('e' + id + zeit + '.' + n, () => { const [b, h, f] = ECKE[id]!, m = new Maler(b, h); f(m, zeit, n); return fertig(m, zeit === 3 && id !== 'beet' && id !== 'feuer', id === 'beet' || id === 'pferch' ? 0.48 : 0.42); });
 /** Festgetretene Erde, damit die Dinge nicht auf dem Rasen schweben. Der Rand zerfällt in Körner */
-export const erde = (b: number, h: number, winter: boolean, art: number): Bild => merke('erde' + b + '.' + h + winter + art, () => {
-  const m = new Maler(b, h); for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) { const q = Math.hypot((x + 0.5 - b / 2) / (b / 2), (y + 0.5 - h / 2) / (h / 2)) + (zufall(x >> 1, y >> 1, art) - 0.5) * 0.45 + (zufall(x, y, art + 9) - 0.5) * 0.25; if (q > 0.86) continue; const z = zufall(x, y, art + 3); m.p(x, y, q > 0.72 ? (winter ? '#c9d2dc' : '#a8854e') : winter ? (z > 0.8 ? '#d9cdbf' : '#c4b6aa') : z > 0.9 ? '#b98f58' : z < 0.12 ? '#e0bd84' : '#cfa76c'); } return m.c;
+export const erde = (b: number, h: number, winter: boolean, art: number, insel = ''): Bild => merke('erde' + b + '.' + h + winter + art + insel, () => {
+  const [rand, dunkel, mittel, hell] = erdton(insel, winter) as [string, string, string, string];
+  const m = new Maler(b, h); for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) { const q = Math.hypot((x + 0.5 - b / 2) / (b / 2), (y + 0.5 - h / 2) / (h / 2)) + (zufall(x >> 1, y >> 1, art) - 0.5) * 0.45 + (zufall(x, y, art + 9) - 0.5) * 0.25; if (q > 0.86) continue; const z = zufall(x, y, art + 3); m.p(x, y, q > 0.72 ? rand : winter ? (z > 0.8 ? hell : mittel) : z > 0.9 ? dunkel : z < 0.12 ? hell : mittel); } return m.c;
 });
 
 // ---------- Leute ----------

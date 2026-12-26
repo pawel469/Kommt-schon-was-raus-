@@ -147,7 +147,7 @@ export class Leben {
 
   // ---------- Bild ----------
   /** Festgetretene Erde liegt unter allem anderen */
-  boden(g: G, winter: boolean, x0: number, y0: number, lb: number, lh: number): void { g.globalAlpha = 0.85; for (const f of this.flecken) if (f.x > x0 - 30 && f.x < x0 + lb + 30 && f.y > y0 - 20 && f.y < y0 + lh + 20) g.drawImage(L.erde(f.b, f.h, winter, f.art), Math.round(f.x - f.b / 2), Math.round(f.y - f.h / 2)); g.globalAlpha = 1; }
+  boden(g: G, winter: boolean, x0: number, y0: number, lb: number, lh: number): void { g.globalAlpha = 0.85; for (const f of this.flecken) if (f.x > x0 - 30 && f.x < x0 + lb + 30 && f.y > y0 - 20 && f.y < y0 + lh + 20) g.drawImage(L.erde(f.b, f.h, winter, f.art, this.s.z.feld ? '' : this.s.z.insel), Math.round(f.x - f.b / 2), Math.round(f.y - f.h / 2)); g.globalAlpha = 1; }
   lege(g: G, leg: Leg, x0: number, y0: number, lb: number, lh: number): void {
     const t = this.t, z = this.zeit, blass = this.bau ? 0.45 : 1, sicht = (x: number, y: number): boolean => x > x0 - 28 && x < x0 + lb + 28 && y > y0 - 4 && y < y0 + lh + 34;
     for (const d of this.dinge) { if (!sicht(d.x, d.y) || (d.id === 'schneemann' && z !== 3)) continue; const n = d.id === 'waesche' ? d.n * 3 + (this.nass > 0.4 || z === 3 && this.finster > 0.5 ? 2 : opt.ruhig ? 0 : Math.floor(t * (0.8 + this.wind() * 0.1) + d.n) % 2) : d.n; leg(d.y / F, () => { const b = d.art === 'ecke' ? L.ecke(d.id, z, n) : L.kram(d.id, z); if (blass < 1) g.globalAlpha = blass; g.drawImage(b, Math.round(d.x) - (b.width >> 1), Math.round(d.y) - b.height + 3); if (blass < 1) g.globalAlpha = 1; if (d.id === 'feuer') this.flamme(g, Math.round(d.x), Math.round(d.y) - 7); }); }

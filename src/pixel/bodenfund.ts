@@ -138,16 +138,16 @@ const LISTE: Record<string, readonly (readonly [string, Ort, number])[]> = {
 const WEISS: readonly (readonly [string, Ort, number])[] = LISTE['nord']!, K = 5; // je Kästchen von 5 × 5 Feldern liegt höchstens eines
 const BODENART: Record<Ort, number> = { gras: GRAS, hain: GRAS, sand: SAND, ufer: SAND, fels: BERG, flach: FLACH };
 /** Legt die Fundstücke einer Kachel; was über den Rand ragt, malt die Nachbarkachel genauso */
-export function* legeFunde(g: CanvasRenderingContext2D, k: Karte, ox: number, oy: number, saat: number, heim: (x: number, y: number) => { id: string; q: Palette }, at: At): Generator<void, void> {
+export function* legeFunde(g: CanvasRenderingContext2D, k: Karte, ox: number, oy: number, saat: number, voll: Uint8Array, heim: (x: number, y: number) => { id: string; q: Palette }, at: At): Generator<void, void> {
   const feld = (x: number, y: number): number => (x < 0 || y < 0 || x >= B || y >= B ? -1 : k.boden[y * B + x]!), bei = (x: number, y: number): number => (x < 0 || y < 0 || x >= B || y >= B ? 0 : k.natur[y * B + x]!), baum = (x: number, y: number): boolean => { const q = bei(x, y); return q === EICHE || q === TANNE; };
   const passt = (o: Ort, x: number, y: number): boolean => {
-    const b = BODENART[o]; if (feld(x, y) !== b || Math.hypot(x - 45, y - 45) < 6) return false; let wasser = 0, land = 0, baeume = 0;
+    const b = BODENART[o]; if (feld(x, y) !== b || Math.hypot(x - 45, y - 45) < 6 || voll[y * B + x]) return false; let wasser = 0, land = 0, baeume = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const q = feld(x + u, y + v); if (q < 0) return false; if (q <= FLACH) wasser++; else land++; if (baum(x + u, y + v)) baeume++; if (!v && q !== b && !(o === 'flach' && q <= FLACH)) return false; if (!v && bei(x + u, y) && !(o === 'hain' && u)) return false; }
     if (baum(x, y + 1) || baum(x, y + 2)) return false; // sonst steht eine Krone davor
     return o === 'ufer' ? wasser > 0 : o === 'flach' ? land === 0 && [-3, -2, 2, 3].some((u) => feld(x + u, y) >= SAND || feld(x, y + u) >= SAND) : o === 'hain' ? baeume > 1 : o === 'gras' ? baeume < 2 && !wasser : o === 'sand' ? !wasser : feld(x, y + 1) === b;
   };
   for (let Y = oy / F / K - 1; Y <= oy / F / K + STK / K; Y++) for (let X = ox / F / K - 1; X <= ox / F / K + STK / K; X++) {
-    yield; if (X < 0 || Y < 0 || X >= B / K || Y >= B / K || zufall(X, Y, saat + 701) > 0.62) continue; const { id, q } = heim(X * K + 2, Y * K + 2), l = q.winter ? WEISS : LISTE[id] ?? LISTE['']!;
+    yield; if (X < 0 || Y < 0 || X >= B / K || Y >= B / K || zufall(X, Y, saat + 701) > 0.62) continue; const { id, q } = heim(X * K + 2, Y * K + 2), l = q.winter ? WEISS : (id !== 'nord' && LISTE[id]) || LISTE['']!; // im Sommer liegt auch im Norden kein Eis
     for (let v = 0; v < 9; v++) { // würfelt Stück und Platz, bis beides zusammenpasst
       let w = zufall(X * 9 + v, Y, saat + 702) * l.reduce((a, e) => a + e[2], 0), i = 0; while (i < l.length - 1 && w > l[i]![2]) w -= l[i++]![2]; const [was, ort] = l[i]!, x = X * K + ((zufall(X * 9 + v, Y, saat + 703) * K) | 0), y = Y * K + ((zufall(X * 9 + v, Y, saat + 704) * K) | 0); if (!passt(ort, x, y)) continue;
       const cx = x * F + 8, cy = y * F + 9, art = BODENART[ort], p: Setz = (u, t, f) => { const a = Math.round(cx + u), b = Math.round(cy + t), o = at(a, b); if (o === art || (art === FLACH && o >= 0 && o < FLACH)) { g.fillStyle = f; g.fillRect(a - ox, b - oy, 1, 1); } }; // nie über die Kante des Bodens hinaus
