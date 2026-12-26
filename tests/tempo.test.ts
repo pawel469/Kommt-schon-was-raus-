@@ -31,3 +31,18 @@ test('Alltag steht nur in der Chronik, Wichtiges springt weiter auf', () => {
   const s = new Spiel(neuerStand(2)); assert.ok(nurNotiz(s, 'heimkehr') && nurNotiz(s, 'trophaee')); assert.ok(!nurNotiz(s, 'truhe') && !nurNotiz(s, 'huerde')); assert.ok(sagtWachsen(s));
   s.z.lauf = 2; for (const a of ['truhe', 'huerde', 'dorf', 'tau']) assert.ok(nurNotiz(s, a), a); for (const a of ['unheil', 'gegner', 'rabea', 'ausfall', 'belagerung', 'stern', 'erfolg', 'fund', 'hirsch', 'sieg']) assert.ok(!nurNotiz(s, a), a); assert.ok(!sagtWachsen(s));
 });
+
+test('Ideen, die eine Regel ändern: Licht, Dächer, Festtag, Siedler, Räuber und Gräben', () => {
+  const s = mit(), z = s.z, k = (id: string): number => { const vor = s.global(); z.forsch.push(id); const q = s.global() / vor; z.forsch.pop(); return q; }; z.insel = 'moor'; z.zeit = 10; assert.ok(Math.abs(k('fenster') - 1) < 1e-9); z.zeit = 230; assert.ok(Math.abs(k('fenster') - 2.5) < 1e-9);
+  z.haeuser = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, typ: 'haus' as const, x: 0, y: 0, st: 1 })); assert.ok(Math.abs(k('daecher') - 1.6) < 1e-9); z.haeuser = [];
+  z.forsch = ['jahrmarkt']; z.schub = []; for (let i = 0; i < 3; i++) { z.auftraege = [{ wer: 'x', will: {}, lohn: {}, siegel: 1 }]; assert.equal(s.erfuelle(0), null); z.zeit += 5; } assert.equal(z.schub.length, 1); assert.equal(s.schub('alles'), 1.5);
+  z.forsch = []; z.land = [40, 41, 42]; const n = s.leute(); z.forsch = ['feldmesser']; assert.equal(s.leute(), n + 6); s.karte.fund[31] = 3; assert.ok(s.landPreis(31).staerke); z.forsch = ['speere']; assert.equal(s.landPreis(31).staerke, undefined);
+  z.unheil = { id: 'brand', stufe: 1, ab: 0, bis: 1e9, kraft: 1, hilf: 0, ziele: [] }; const d = s.schaden(); z.forsch = ['graben']; assert.ok(Math.abs(s.schaden() / d - 0.25) < 1e-9);
+});
+test('Ideen kosten auf reicheren Inseln mehr, daheim und in Prüfungen nicht', () => {
+  const s = mit(), p = s.ideenPreis('axt').holz!; assert.equal(p, 240); s.z.insel = 'bluete'; assert.equal(s.ideenPreis('axt').holz, 240); let vor = 0; for (const i of ['wald', 'moor', 'duenen', 'nord', 'stein', 'feuer', 'grotte', 'herz', 'fest']) { s.z.insel = i; const q = s.ideenPreis('axt').holz!; assert.ok(q > vor, i); vor = q; }
+});
+test('Umzug: das beste Haus behält die halbe Stufe, ein alter Stand mit Gelerntem lädt unverändert', () => {
+  const s = new Spiel(neuerStand(5)); s.z.haeuser = [{ id: 1, typ: 'holzfaeller', x: 46, y: 50, st: 31 }]; s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 6), null); s.z.erbe.haus = 2; s.brichAuf(); assert.deepEqual(s.z.haeuser.map((h) => h.st), [15, 1]);
+  const a = neuerStand(3), ids = FORSCHUNG.map((f) => f.id), erbe = { gabel: 1, krone: 1, haus: 3, trost: 4, segen: 16 }; a.forsch = ids; a.erbe = { ...erbe }; a.steine = 7; const q = lade(JSON.stringify(a))!; assert.deepEqual(q.z.forsch, ids); assert.deepEqual(q.z.erbe, erbe); assert.equal(q.z.steine, 7);
+});
