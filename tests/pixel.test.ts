@@ -149,7 +149,7 @@ test('Rückkehrbericht: sechs Waren, Schiffe, Stockung und das nächste Ziel, oh
 });
 test('Einzahl: Bei 1 steht in allen Sprachen die Einzahl, andere Zahlen bleiben, wie sie sind', () => {
   const alle: ['de' | 'en' | 'es' | 'fr', [string, string][]][] = [['de', [['Besitze 1 Stücke Land', 'Besitze 1 Stück Land'], ['Schiffe sind zurück: +1 Perlen', 'Schiffe sind zurück: +1 Perle'], ['+21 Perlen', '+21 Perlen'], ['1,1 Perlen', '1,1 Perlen'], ['vor 1 Tagen', 'vor 1 Tag'], ['Es fehlen noch 1 Inseln in deinem Reich.', 'Es fehlt noch 1 Insel in deinem Reich.'], ['Stufe 1', 'Stufe 1']]],
-    ['en', [['Besitze 1 Stücke Land', 'Own 1 plot of land'], ['Besitze 2 Stücke Land', 'Own 2 plots of land'], ['+1 Perlen', '+1 pearl'], ['„Hast du ein Brot für einen alten Mann?“', '„Do you have some bread for an old man?“'], ['+5,5 %', '+5.5%'], ['12,5', '12.5'], ['×2,5', '×2.5'], ['1.234.567', '1,234,567'], [`${GEFAEHRTEN[0]!.name} hilft hier: +5,5 %`, `${GEFAEHRTEN[0]!.name} helps here: +5.5%`]]], ['es', [['vor 1 Tagen', 'hace 1 día'], ['+5,5 %', '+5,5 %']]], ['fr', [['Erfülle 1 Aufträge', 'Remplis 1 commande'], ['+1 Stufen', '+1 niveau']]]];
+    ['en', [['Besitze 1 Stücke Land', 'Own 1 plot of land'], ['Besitze 2 Stücke Land', 'Own 2 plots of land'], ['+1 Perlen', '+1 pearl'], ['„Hast du ein Brot für einen alten Mann?“', '“Do you have some bread for an old man?”'], ['+5,5 %', '+5.5%'], ['12,5', '12.5'], ['×2,5', '×2.5'], ['1.234.567', '1,234,567'], [`${GEFAEHRTEN[0]!.name} hilft hier: +5,5 %`, `${GEFAEHRTEN[0]!.name} helps here: +5.5%`]]], ['es', [['vor 1 Tagen', 'hace 1 día'], ['+5,5 %', '+5,5 %']]], ['fr', [['Erfülle 1 Aufträge', 'Remplis 1 commande'], ['+1 Stufen', '+1 niveau']]]];
   for (const [l, q] of alle) { stelleSprache(l); for (const [a, b] of q) assert.equal(sage(a), b); } stelleSprache('de');
 });
 test('Anfang: langsam, aber nie lange ohne etwas zu tun', () => {
@@ -599,4 +599,11 @@ test('Album: eine Karte je Ort, die neueste gilt, Kaputtes fällt beim Laden weg
   assert.deepEqual(liesAlbum(JSON.stringify(l)), l); assert.deepEqual(liesAlbum(JSON.stringify([...l, null, { id: 'x' }, { ...l[0], bild: 'x" onerror="y' }, { ...l[0], ort: '<b>' }])), l); assert.deepEqual(liesAlbum('kaputt'), []); assert.deepEqual(liesAlbum(null), []); assert.equal(albumTafel([]), '');
   const eigen = 'data:image/png;base64,BBBB', m = klebeEin(l, aufnahme(s, l, eigen)); assert.equal(m.at(-1)!.selbst, s.z.lauf); const heim = karte(s, m, () => png)!; assert.equal(heim.bild, eigen); assert.equal(heim.selbst, undefined); s.z.lauf++; assert.equal(karte(s, m, () => png)!.bild, png); // das eigene Bild gilt nur für seinen Lauf
   s.z.haeuser.length = 2; assert.equal(karte(s, l, () => png), null);
+});
+test('Sprachen: Zusammengesetzte Meldungen, Namen vor der Rede und Anführungszeichen', () => {
+  for (const [l, probe] of [['en', 'Veit: “The cart is rolling again!”'], ['es', 'Veit: «¡El carro vuelve a rodar!»'], ['fr', 'Veit\u00a0: «\u00a0La charrette roule à nouveau\u00a0!\u00a0»']] as const) {
+    stelleSprache(l); assert.equal(sage('Veit: „Der Karren rollt wieder!“'), probe);
+    for (const g of GAESTE) sage(`${g.name.split(',')[0]}: „${g.dank}“`); for (const u of UNHEIL) { sage(`${u.name} III`); sage(`${u.name} bezwungen!`); sage(`Dein Schutz reicht: ${u.schutz} II`); } for (const a of AUFGABEN) sage(`${a.name} geschafft!`);
+    for (const t of ['3 Std. 0 Min. gespielt, 5 Gebäude, 10 Inseln', 'Dornenkranz herunternehmen', 'Alwin hilft dort doppelt so gut.', 'selten', 'Reparieren']) sage(t); assert.deepEqual([...fehlt], [], l);
+  } stelleSprache('de');
 });

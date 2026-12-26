@@ -47,10 +47,13 @@ function satz(t: string, tief = 0): string | null {
 }
 /** Allgemeine Baumuster: „Name: Rest“ und „Rest (Zusatz)“ (1), Zahl oder Zeichen davor (2), Satzzeichen oder Stufe dahinter (3) */
 const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3], [/^(.+)( [IVX]+)$/, 3]];
+const GAENSE: Record<Sprache, [string, string]> = { de: ['„', '“'], en: ['“', '”'], es: ['«', '»'], fr: ['«\u00a0', '\u00a0»'] };
+/** Anführungszeichen, die außen um einen Satz stehen, im Stil der Sprache. Im Französischen steht vor : ! ? ein geschütztes Leerzeichen */
+const gaense = (t: string): string => t.replace(/[„“]/g, (c) => GAENSE[jetzt][c === '„' ? 0 : 1]).replace(/^[:!?]/, jetzt === 'fr' ? '\u00a0$&' : '$&');
 /** Mehrere Sätze, Aufzählungen und Satzteile hintereinander */
 function teile(t: string, tief: number): string | null {
   const ganz = satz(t, tief); if (ganz !== null) return ganz;
-  if (tief < 6) for (const [re, bau] of FORMEN) { const g = re.exec(t); if (!g) continue; const [x, y] = [g[1]!, g[2]!], r = bau === 1 ? teile(x, tief + 1) : x, q = bau === 2 || bau === 1 ? teile(y, tief + 1) : y; if (bau === 3) { const v = teile(x, tief + 1); if (v !== null) return v + y; continue; } if (r !== null && q !== null) return r + (bau === 1 ? ' ' : '') + q; }
+  if (tief < 6) for (const [re, bau] of FORMEN) { const g = re.exec(t); if (!g) continue; const [x, y] = [g[1]!, g[2]!], r = bau === 1 ? teile(x, tief + 1) : gaense(x), q = bau === 2 || bau === 1 ? teile(y, tief + 1) : y; if (bau === 3) { const v = teile(x, tief + 1); if (v !== null) return v + gaense(y); continue; } if (r !== null && q !== null) return r + (bau === 1 ? ' ' : '') + q; }
   for (const q of [/((?<=[.!?…][“"]?) +(?=[A-ZÄÖÜ„\ue000-\ue0ff]))/, /(, | und | oder |: | \()/]) { const l = t.split(q); if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1))); if (r.every((x) => x !== null)) return r.join(''); }
   return null;
 }
