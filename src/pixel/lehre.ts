@@ -66,7 +66,7 @@ export const RUFE: { id: string; wenn: (s: Spiel) => boolean; text: string }[] =
   { id: 'erfolg', wenn: (s) => s.z.erfolge.length > 0, text: 'Dein erster Erfolg! Jeder macht alles ein bisschen schneller, und zwar für immer.' },
   { id: 'segen', wenn: (s) => s.zahl('steinkreis') > 0, text: 'Am Steinkreis kannst du den Segen rufen, oben rechts oder mit der Leertaste. Eine Weile geht dann alles viel schneller.' },
   { id: 'gabe', wenn: (s) => gabeDa(s), text: 'Dieses Gebäude kann nur dein Volk! Es weckt eine Gabe. Ruf sie oben rechts oder mit der Taste G, alle vier Minuten geht das wieder.' },
-  { id: 'unheil', wenn: (s) => !!s.z.unheil, text: 'Unheil! Auf der ersten Insel lässt es sich noch nicht aufhalten, aber jeder Klick mildert den Schaden. Kein Haus geht je verloren. Echten Schutz gibt es später für Grenzsteine.' },
+  { id: 'unheil', wenn: (s) => !!s.z.unheil, text: 'Unheil! Auf der ersten Insel lässt es sich noch nicht aufhalten, aber wer richtig anpackt, mildert den Schaden. Oben steht, was hilft. Kein Haus geht je verloren. Echten Schutz gibt es später für Grenzsteine.' },
   { id: 'neu', wenn: (s) => s.z.lauf === 1 && s.ertrag() >= 5, text: 'Geht es nur noch zäh voran? Dann fang unter „Grenze“ neu an. Du lässt die Insel zurück, bekommst aber Grenzsteine für den Erinnerungsbaum, und was dort wächst, bleibt für immer. So wird jede Insel schneller als die letzte.' },
   { id: 'erbe', wenn: (s) => s.z.lauf > 1, text: 'Eine frische Insel! Alles, was am Erinnerungsbaum gewachsen ist, wirkt schon. Du wirst sehen, wie flott es diesmal geht.' },
   { id: 'schutz', wenn: (s) => s.z.lauf > 1 && s.schutzDa(), text: 'Unter „Schutz“ rüstest du dich für immer gegen Unheil. Reicht die Stufe, kannst du es besiegen und wirst dafür belohnt.' },

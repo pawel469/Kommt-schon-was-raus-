@@ -43,3 +43,9 @@ test('Worte passen zur Lage, jeder Beruf hat seinen Satz, Gedankenstriche gibt e
   assert.equal(worte({ ...q, wohin: 'hut' }), HUT); assert.equal(worte({ ...q, wohin: 'staunen' }), STAUNEN); assert.equal(worte({ ...q, nass: true }), REGEN); assert.equal(worte({ ...q, art: 'kind' }), KINDER); assert.equal(worte({ ...q, wache: true, std: 'nacht' }), WACHE); assert.ok(ABENDS.every((t) => worte({ ...q, std: 'abend' }).includes(t)));
   for (const typ of Object.keys(DEF) as Typ[]) for (const t of worte({ ...q, typ, winter: true, std: 'mittag' })) assert.ok(!/[–—]/.test(t) && t.length < 60, t); let vor = ''; for (let i = 0; i < 60; i++) { const t = satz(q); assert.notEqual(t, vor); vor = t; } for (let i = 0; i < 99; i++) assert.ok(namen(i, i % 2 === 0));
 });
+test('Aus einem eingebauten Haus gehen die Leute durch das nächste Haus mit Ausgang', () => {
+  const s = dorf(9, 6), a = new Alltag(), innen = s.z.haeuser.find((h) => [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, 2], [2, -2], [-2, -2]].every(([u, v]) => !s.inBurg(h.x + u!, h.y + v!) && !s.inBurg(h.x + u! + 1, h.y + v! + 1)))!;
+  s.z.haeuser = s.z.haeuser.filter((h) => h === innen || Math.max(Math.abs(h.x - innen.x), Math.abs(h.y - innen.y)) > 3); for (const v of [-2, 0, 2]) for (const u of [-2, 0, 2]) if (u || v) s.z.haeuser.push({ id: ++s.z.nr, typ: 'haus', x: innen.x + u, y: innen.y + v, st: 1 }); s.ordne();
+  uhr(s, 5); lebe(s, a, 2); const p = a as unknown as { netz: Netz; tuer(h: unknown): number; eigeneTuer(h: unknown): number; schwelle(h: unknown): [number, number] }; assert.ok(p.netz); assert.equal(p.eigeneTuer(innen), -1);
+  const k = p.tuer(innen); assert.ok(k >= 0, 'kein Ausgang'); assert.ok(p.netz.tief[k]); assert.ok(p.netz.teil.filter((q) => q === p.netz.teil[k]).length >= 12); const [x, y] = p.schwelle(innen); assert.ok(Math.hypot(x / 16 - innen.x, y / 16 - innen.y) < 13);
+});

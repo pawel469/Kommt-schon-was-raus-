@@ -10,7 +10,9 @@ import { AUSBAU, FUNDE, REISEN } from './hafen.ts';
 import { BURG_DACH } from './huerden.ts';
 import { B } from './karte.ts';
 import { INSELN, KONTOR, inselVon } from './reich.ts';
+import { heileReise } from './reisebuch.ts';
 import type { Stand } from './regeln.ts';
+import { heileRunden } from './gegenmittel.ts';
 import { UNHEIL } from './unheil.ts';
 
 type Ding = Record<string, unknown>;
@@ -40,7 +42,7 @@ function ordneInhalt(z: Stand): void {
   if (z.reich) z.reich = nur(z.reich, (id) => id === FESTLAND.id || kennt(INSELN)(id)); if (z.wesen) z.wesen = nur(z.wesen, kennt(GEGNER)); if (z.gaeste) z.gaeste = nur(z.gaeste, kennt(GAESTE)); if (z.forsch) z.forsch = nur(z.forsch, () => true); if (z.land) z.land = nur(z.land, () => true); if (z.hafen?.funde) z.hafen.funde = nur(z.hafen.funde, kennt(FUNDE));
   for (const k of ['sterne', 'erfolge', 'geschafft', 'gelernt', 'faelle', 'etappen'] as const) if (z[k]) z[k] = nur(z[k], (e) => typeof e === 'string'); if (z.hafen?.fahrten) z.hafen.fahrten = z.hafen.fahrten.filter((f) => ding(f) && !!REISEN[f.ziel] && zahl(f.rest) && zahl(f.ganz));
   if (z.auftraege) z.auftraege = z.auftraege.filter((a) => waren(a.will) && waren(a.lohn) && zahl(a.siegel)); if (z.schub) z.schub = z.schub.filter((b) => zahl(b.k) && zahl(b.bis) && (b.was === 'alles' || Object.hasOwn(DEF, b.was)));
-  if (z.unheil && (!kennt(UNHEIL)(z.unheil.id) || z.unheil.stufe < 1)) z.unheil = null; if (z.kampf) { const l = GEGNER[z.kampf.nr]?.angriffe ?? []; z.kampf.dinge = Array.isArray(z.kampf.dinge) ? z.kampf.dinge.filter((d) => ding(d) && !!l[d.a] && [d.x, d.y, d.n, d.ab, d.bis].every(zahl)) : []; for (const k of ['naechst', 'a'] as const) if (!zahl(z.kampf[k]) || (k === 'a' && !Number.isInteger(z.kampf.a))) delete (z.kampf as Partial<typeof z.kampf>)[k]; const f = z.kampf; if (f.list && !Object.hasOwn(LISTEN, f.list)) delete f.list; if (f.schild && !(zahl(f.schild.ab) && zahl(f.schild.bis))) delete f.schild; for (const k of ['prall', 'hand', 'bogen'] as const) if (k in f && !zahl(f[k])) delete f[k]; }
+  if (z.unheil && (!kennt(UNHEIL)(z.unheil.id) || z.unheil.stufe < 1)) z.unheil = null; if (z.unheil && 'runden' in z.unheil && !heileRunden(z.unheil.runden)) delete z.unheil.runden; if (z.kampf) { const l = GEGNER[z.kampf.nr]?.angriffe ?? []; z.kampf.dinge = Array.isArray(z.kampf.dinge) ? z.kampf.dinge.filter((d) => ding(d) && !!l[d.a] && [d.x, d.y, d.n, d.ab, d.bis].every(zahl)) : []; for (const k of ['naechst', 'a'] as const) if (!zahl(z.kampf[k]) || (k === 'a' && !Number.isInteger(z.kampf.a))) delete (z.kampf as Partial<typeof z.kampf>)[k]; const f = z.kampf; if (f.list && !Object.hasOwn(LISTEN, f.list)) delete f.list; if (f.schild && !(zahl(f.schild.ab) && zahl(f.schild.bis))) delete f.schild; for (const k of ['prall', 'hand', 'bogen'] as const) if (k in f && !zahl(f[k])) delete f[k]; }
   // Das Festland gibt es nur mit Feldzug und den Feldzug nur dort
   if (z.insel !== FESTLAND.id) z.feld = null; else { const land = new Set(z.land ?? []), f = (z.feld ??= { ...neuerFeldzug(), frei: PROVINZEN_ALLE.filter((p) => p === HEIMAT || stuecke(p).every((q) => land.has(q))) }), k = f.krieg, r = f.rabea, prov = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) < 9 && p !== HEIMAT;
     f.frei = [HEIMAT, ...nur(f.frei, prov)]; f.phase = Math.max(-1, Math.min(BESTE, Math.floor(f.phase))); if (!zahl(f.ab)) f.ab = 0; if (!ding(k) || !prov(k.p) || !zahl(k.rest) || !zahl(k.naechster)) f.krieg = null; else if (k.ausfall && !(zahl(k.ausfall.bis) && zahl(k.ausfall.kraft))) k.ausfall = null;
@@ -52,6 +54,6 @@ export function heile(z: Stand, muster: Stand): Stand {
   for (const k of Object.keys(m)) { if (!(k in q)) continue; if (k in NUR) { const v = q[k]; if (v !== null && (!ding(v) || !NUR[k]!.every((n) => zahl(v[n])))) delete q[k]; } else if (!passt(q[k], m[k])) delete q[k]; }
   for (const k of Object.keys(m)) { const l = q[k]; if (Array.isArray(l) && k !== 'haeuser') q[k] = l.filter((e) => (k === 'land' ? Number.isInteger(e) && e >= 0 && e < 81 : k === 'vor' ? zahl(e) : k === 'schub' || k === 'auftraege' ? ding(e) : k === 'forsch' ? FORSCHUNG.some((f) => f.id === e) : e !== null)); }
   if (q.stamm !== undefined && !STAEMME[z.stamm]) delete q.stamm; if (z.ziel > ZIELE.length) z.ziel = ZIELE.length; if (z.kampf && !GEGNER[z.kampf.nr]) z.kampf = null; if (z.unheil && !Array.isArray(z.unheil.ziele)) z.unheil = null; if (z.feld && !Array.isArray(z.feld.frei)) z.feld = null; if (z.auftraege) z.auftraege = z.auftraege.filter((a) => ding(a.will) && ding(a.lohn));
-  if (Array.isArray(z.haeuser)) for (const h of z.haeuser) if (h && !(zahl(h.st) && h.st >= 1)) h.st = 1; ordneInhalt(z); heileHalle(z);
+  if (Array.isArray(z.haeuser)) for (const h of z.haeuser) if (h && !(zahl(h.st) && h.st >= 1)) h.st = 1; ordneInhalt(z); heileHalle(z); heileReise(z);
   for (const k of Object.keys(m)) if (ding(m[k]) && ding(q[k])) q[k] = { ...m[k], ...(q[k] as Ding) }; return z; // der Stand daheim in einer Prüfung geht selbst durch lade
 }

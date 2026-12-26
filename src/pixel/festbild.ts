@@ -50,7 +50,8 @@ const koenigbild = (auge: string, takt: number): HTMLCanvasElement => merke('koe
   for (const x of [50, 70]) m.r(x - 1, 45, 11, 9, '#241c3c').r(x + 1, 47, 7, 5, auge).r(x + 3, 48, 3, 3, '#ffffff'); m.r(48, 42, 12, 2, n[2]!).r(69, 42, 12, 2, n[2]!).r(54, 61, 20, 6, '#241c3c'); for (let i = 0; i < 5; i++) m.r(55 + i * 4, 61, 2, 3, '#ece6ff'); return m.c;
 });
 const AUGE: Record<string, string> = { brand: '#ff8a2e', flut: '#4fc4f0', raub: '#ff5060', plage: '#b8e048', eis: '#d0f4ff', drache: '#ff50c0' };
-const winzling = (): HTMLCanvasElement => merke('winzling', () => { const c = leinwand(12, 21), g = c.getContext('2d')!; g.drawImage(leutebild(NEBEL, '#ffd048', false, 0, false, false), 0, 4); g.fillStyle = '#ffd048'; for (const x of [3, 5, 8]) g.fillRect(x, 2, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(3, 9, 6, 2); return c; });
+/** Der Nebelkönig, wie er wirklich ist */
+export const winzling = (): HTMLCanvasElement => merke('winzling', () => { const c = leinwand(12, 21), g = c.getContext('2d')!; g.drawImage(leutebild(NEBEL, '#ffd048', false, 0, false, false), 0, 4); g.fillStyle = '#ffd048'; for (const x of [3, 5, 8]) g.fillRect(x, 2, 1, 3); g.fillStyle = '#ffffff'; g.fillRect(3, 9, 6, 2); return c; });
 const sichtbar = (s: Spiel, p: number): boolean => p !== HEIMAT && (s.frei(p) || s.angreifbar(p));
 
 export function legeFeldzug(g: G, leg: Leg, s: Spiel, t: number, farbe: string, x0: number, y0: number, b: number, h: number): void {

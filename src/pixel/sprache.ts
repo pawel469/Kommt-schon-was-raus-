@@ -45,8 +45,8 @@ function satz(t: string, tief = 0): string | null {
   for (const m of muster) { if (m.fest > k.length) continue; const g = m.re.exec(k); if (!g) continue; const teil: string[] = []; let gut = true; for (let i = 1; i < g.length; i++) { const r = g[i] === k ? null : teile(g[i]!, tief + 1); if (r === null) { gut = false; break; } teil.push(r); } if (gut) return m.ziel.replace(/\{(\d+)\}/g, (_, n: string) => teil[+n]!); }
   return null;
 }
-/** Allgemeine Baumuster: „Name: Rest“ und „Rest (Zusatz)“ (1), Zahl oder Zeichen davor (2), Satzzeichen dahinter (3) */
-const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3]];
+/** Allgemeine Baumuster: „Name: Rest“ und „Rest (Zusatz)“ (1), Zahl oder Zeichen davor (2), Satzzeichen oder Stufe dahinter (3) */
+const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3], [/^(.+)( [IVX]+)$/, 3]];
 /** Mehrere Sätze, Aufzählungen und Satzteile hintereinander */
 function teile(t: string, tief: number): string | null {
   const ganz = satz(t, tief); if (ganz !== null) return ganz;
@@ -60,7 +60,7 @@ export function sage(text: string): string {
   if (jetzt === 'de' && !muster.length) return hatEins(text) ? einzahl(text.replace(EINZELN, EINS), 'de') : text;
   if (LEER.test(text)) return jetzt === 'de' ? text : jetzt === 'en' ? text.replace(ZAHL, zahl).replace(/(\d) %/g, '$1%') : text.replace(ZAHL, zahl); const zahlen: string[] = [], k = text.replace(/\u00a0/g, ' ').replace(ZAHL, (z) => { zahlen.push(z); return String.fromCharCode(MARKE + zahlen.length - 1); }); if (zahlen.length > 250) return text;
   let r = merk.get(k); if (r === undefined) { r = teile(k, 0) ?? saetze(k).map((q) => teile(q, 0) ?? (fehlt.add(q.replace(/[\ue000-\ue0ff]/g, '#')), q)).join(' '); if (merk.size > 6000) merk.clear(); merk.set(k, r); }
-  if (jetzt === 'en') r = r.replace(/([\ue000-\ue0ff]) %/g, '$1%');
+  if (jetzt !== 'de') r = r.replace(/([\ue000-\ue0ff]) %/g, jetzt === 'en' ? '$1%' : '$1\u00a0%'); // das Prozentzeichen rutscht nie allein in die nächste Zeile
   if (zahlen.includes('1')) r = einzahl(r.replace(/[\ue000-\ue0ff]/g, (c) => (zahlen[c.charCodeAt(0) - MARKE] === '1' ? EINS : c)), jetzt);
   return r.replace(/[\ue000-\ue0ff]/g, (c) => zahl(zahlen[c.charCodeAt(0) - MARKE]!));
 }

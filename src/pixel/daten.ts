@@ -208,10 +208,10 @@ export const BERUFE: Record<Typ, string[]> = {
 };
 
 /** Besondere Inseln: eine erschwerte Regel, geschafft mit dem zweiten Abschnitt des Grenzmals, Lohn für immer */
-export interface Aufgabe { id: string; name: string; regel: string; lohn: string; bild: Ware | 'leute' | 'land' }
+export interface Aufgabe { id: string; name: string; regel: string; lohn: string; bild: Ware | 'leute' | 'land' | 'flocke' }
 export const AUFGABE_MAL = 2;
 export const AUFGABEN: Aufgabe[] = [
-  { id: 'winter', name: 'Ewiger Winter', regel: 'Es bleibt immer Winter', lohn: 'Im Winter arbeitet alles doppelt so schnell', bild: 'stein' },
+  { id: 'winter', name: 'Ewiger Winter', regel: 'Es bleibt immer Winter', lohn: 'Im Winter arbeitet alles doppelt so schnell', bild: 'flocke' },
   { id: 'klein', name: 'Kleine Insel', regel: 'Höchstens 9 Stücke Land', lohn: 'Neues Land kostet die Hälfte', bild: 'land' },
   { id: 'hunger', name: 'Hungerland', regel: 'Niemand wird satt', lohn: 'Satte Leute arbeiten doppelt statt anderthalbmal so schnell', bild: 'brot' },
   { id: 'einsam', name: 'Einsame Insel', regel: 'Nur halb so viele Leute', lohn: 'Ein Viertel mehr Leute', bild: 'leute' },

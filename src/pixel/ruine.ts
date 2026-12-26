@@ -16,7 +16,7 @@ export const WIRKUNGEN: Record<Wirkung, { name: string; text: string }> = {
   weit: { name: 'Lange Karren', text: 'Trägerhäuser helfen doppelt so weit' },
   dicht: { name: 'Enge Gassen', text: 'Gebäude dürfen Wand an Wand stehen' },
   lage: { name: 'Guter Boden', text: 'Kein Platz ist schlechter als 150 %' },
-  frei: { name: 'Offene Pfade', text: 'Kein Hindernis versperrt mehr neues Land' },
+  frei: { name: 'Offene Pfade', text: 'Kein Hindernis versperrt mehr neues Land, und es kostet nur die Hälfte' },
 };
 /** was: So sieht man sie zuerst, steht: der Eintrag, wenn sie fertig ist */
 export interface Bauwerk { id: string; name: string; was: string; steht: string; wahl: [Wirkung, Wirkung] }

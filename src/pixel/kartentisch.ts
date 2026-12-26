@@ -98,8 +98,11 @@ export const tischOffen = (s: Spiel): boolean => !s.z.pruef && s.z.weltreich > 0
 export const istMischung = (m: unknown): m is string[] => Array.isArray(m) && m.length === 4 && m.every((id, i) => typeof id === 'string' && kaertchen(id)?.platz === i);
 export const mut = (m: string[]): number => m.reduce((n, id) => n + kaertchen(id)!.mut, 0);
 const FRAGT: [string, string, string][] = [['feuer', 'maurer', 'In Lava findet niemand Lehm. Er ist dort schon Ziegel.']];
+const streit = (m: string[]): [string, string, string] | undefined => FRAGT.find(([a, b]) => m.includes(a) && m.includes(b));
 /** Manches passt einfach nicht zusammen, dann steht hier, warum */
-export const passtNicht = (m: string[]): string | null => FRAGT.find(([a, b]) => m.includes(a) && m.includes(b))?.[2] ?? null;
+export const passtNicht = (m: string[]): string | null => streit(m)?.[2] ?? null;
+/** Die beiden Kärtchen, die sich nicht vertragen */
+export const zanken = (m: string[]): string[] => streit(m)?.slice(0, 2) ?? [];
 export const zielVon = (m: string[]): { w: Wunschziel; n: number } => { const w = WUENSCHE[m[2]!]!, n = m.reduce((k, id) => k * (w.klein?.[id] ?? 1), m[3] === 'doppelt' ? w.mehr : w.n), k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return { w, n: Math.round(n / k) * k }; };
 /** So viele neue Kärtchen bringt die Mischung, solange es noch welche gibt */
 export const fundzahl = (m: string[]): number => { const k = mut(m); return 1 + (k >= 4 ? 1 : 0) + (k >= 6 ? 1 : 0) + (m[3] === 'fund' ? 1 : m[3] === 'doppelt' ? 2 : 0); };

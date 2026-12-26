@@ -27,6 +27,7 @@ let gezeigt: Ansicht[] = [];
 /** Das Album des laufenden Spiels, für alle Tafeln */
 export const zeigeAlbum = (l: Ansicht[]): void => { gezeigt = l; };
 /** Das eigene Dorf von damals, zum Antippen. Leer, wenn es keine Karte gibt */
+export const damalsBild = (id: string): Ansicht | null => gezeigt.find((k) => k.id === id) ?? null;
 export const damals = (id: string): string => { const i = gezeigt.findIndex((k) => k.id === id); return i < 0 ? '' : `<button class="damals" data-ansicht="${i}" aria-label="Ansichtskarte"><img src="${gezeigt[i]!.bild}" alt=""></button>`; };
 export const albumTafel = (album = gezeigt): string => (album.length ? `<h2 class="kopf">Album</h2><div class="album">${album.map((k, i) => `<button data-ansicht="${i}"><img src="${k.bild}" alt=""><b>${k.ort}</b></button>`).join('')}</div>` : '');
 export const ansichtText = (k: Ansicht): string => `<div class="postkarte"><img src="${k.bild}" alt=""><b>${k.ort}</b><small>${zeile(k)}</small></div><div class="knopfe"><button class="knopf breit" data-w="ok">Zurück</button></div>`;

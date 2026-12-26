@@ -13,7 +13,7 @@ const DING: Record<string, readonly string[]> = {
   mechthild: [' r y ', 'gygrg', ' ggg ', 'bbbbb', 'bobob', ' bbb '], jorinde: ['wwwwww', 'wrgggw', 'wggrbw', 'wgbbrw', 'wwwwww'], eira: ['  y  ', ' yoy ', ' oro ', ' ooo ', '  b  ', '  b  ', '  b  ', '  b  '], ingrun: ['ddddd', 'dgggd', 'ddddd', '  b  ', '  b  ', '  b  ', '  b  '], lorenz: ['  g  ', '  g  ', '  b  ', '  b  ', '  b  ', '  b  ', '  b  ', '  b  ', '  b  ', '  b  '],
 };
 const FARBE = { b: '#8a5230', s: '#e8e0d0', g: '#a8b8c8', f: '#6fb8e0', r: '#e85a4a', y: '#ffd95c', o: '#ff8a2f', w: '#fff2d0', d: '#5e6472' }, gemalt = new Map<string, HTMLCanvasElement>();
-function figur(id: string, schritt: number): HTMLCanvasElement {
+export function freundfigur(id: string, schritt: number): HTMLCanvasElement {
   const da = gemalt.get(id + schritt); if (da) return da; const q = gefaehrteVon(id)!, m = new Maler(20, 19), hand = new Maler(9, 13); hand.karte(1, 1, DING[id]!, id === 'mechthild' ? { ...FARBE, g: '#5f9e3a' } : id === 'jorinde' ? { ...FARBE, g: '#8ac050', b: '#6fb8e0' } : FARBE).rand();
   m.g.drawImage(leutebild(q.sieht[2], q.sieht[4], q.sieht[5].includes('l'), 0, false, false), 0, 2); if (q.sieht[5].includes('b')) m.r(4, 9, 5, 2, q.sieht[1]); m.g.drawImage(hand.c, 10, 5 + schritt); gemalt.set(id + schritt, m.c); return m.c;
 }
@@ -27,7 +27,7 @@ export function legeFreunde(g: CanvasRenderingContext2D, leg: (y: number, f: () 
   for (const { id, ort } of orte(s)) {
     const o = freundOrt(s, ort); if (!o || o[0] < x0 - 20 || o[0] > x0 + lb + 20 || o[1] < y0 - 5 || o[1] > y0 + lh + 30) continue; const [x, y] = [Math.round(o[0]), Math.round(o[1])], ruft = ort === 'neu' || (!!wunschVon(s, id) && wunschWeit(s, id) >= 1);
     leg(ort === 'neu' || ort === 'burg' || ort === 'schiff' ? y / F : y / F - 1, () => {
-      g.fillStyle = '#1a203050'; g.fillRect(x - 5, y - 2, 11, 3); g.drawImage(figur(id, Math.floor(t * 2 + x) % 2), x - 6, y - 18);
+      g.fillStyle = '#1a203050'; g.fillRect(x - 5, y - 2, 11, 3); g.drawImage(freundfigur(id, Math.floor(t * 2 + x) % 2), x - 6, y - 18);
       if (ruft) { const a = y - 30 + (Math.floor(t * 3) % 2); g.fillStyle = '#2a1b26'; g.fillRect(x - 2, a - 1, 5, 10); g.fillStyle = '#ffd048'; g.fillRect(x - 1, a, 3, 5); g.fillRect(x - 1, a + 6, 3, 2); }
     });
   }

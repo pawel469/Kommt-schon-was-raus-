@@ -35,7 +35,7 @@ test('Herberge: Was die Gäste ändern', () => {
   const o = auf(), haus = (s: Spiel) => s.z.haeuser[0]!, rund = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 3 + b * 0.01, `${a} statt ${b}`), nah = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9 * b, `${a} statt ${b}`);
   rund(menge(mit('nord').stufenPreis(haus(o))), 0.75 * menge(o.stufenPreis(haus(o)))); rund(menge(mit('nord').preis('hof')), 2 * menge(o.preis('hof'))); rund(menge(mit('moor').stufenPreis(haus(o))), 1.4 * menge(o.stufenPreis(haus(o))));
   rund(menge(mit('heim').ideenPreis('axt')), 0.5 * menge(o.ideenPreis('axt'))); nah(mit('heim').global(), 0.9 * o.global()); rund(menge(mit('wald').landPreis(31)), 0.5 * menge(o.landPreis(31))); rund(menge(mit('stein').malPreis()!), 0.75 * menge(o.malPreis()!));
-  for (const q of GRUPPEN) for (const t in q.typ) assert.equal(gastTyp(mit(q.id).z, t as Typ), q.typ[t as Typ]); assert.equal(mit('duenen').typKraft('markt'), 2 * o.typKraft('markt')); const h = auf('herz'); nah(mit('ring').reiseDauer(0), h.reiseDauer(0) * 2 / 3);
+  for (const q of GRUPPEN) for (const t in q.typ) assert.equal(gastTyp(mit(q.id).z, t as Typ), q.typ[t as Typ]); assert.equal(mit('duenen').typKraft('markt'), 2 * o.typKraft('markt')); const h = auf('herz'); nah(mit('ring').reiseDauer(0), h.reiseDauer(0) * 0.75);
   const g = mit('grotte'), a = g.z.haeuser, p = g.besterPlatz('steinkreis')!; a.push({ id: ++g.z.nr, typ: 'steinkreis', x: p.x, y: p.y, st: 1 }); g.rufeSegen(); assert.equal(g.z.segenAb - g.z.zeit, 105);
 });
 test('Herberge: Bauen und gleich wieder abreißen bringt auch mit allen Nachlässen nichts ein', () => {

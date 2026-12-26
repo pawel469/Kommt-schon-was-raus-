@@ -52,6 +52,7 @@ export function baueKarte(saat: number, art = ''): Karte {
   if (fest) for (let i = 0; i < 9; i++) if (i !== 4) { const X = (i % 3) * 30 + 15, Y = ((i / 3) | 0) * 30 + 15; for (let y = Y - 5; y < Y + 4; y++) for (let x = X - 5; x < X + 5; x++) if (Math.hypot(x - X + 0.5, y - Y + 0.5) < 5) { boden[y * B + x] = GRAS; natur[y * B + x] = 0; } }
   // Startstück: ein Hain links, ein paar Felsen rechts, damit die ersten Klicks gelingen
   for (const [x, y, a] of [[40, 41, 1], [41, 40, 2], [40, 43, 1], [41, 42, 1], [40, 46, 2], [41, 48, 1], [43, 40, 1], [49, 41, 3], [48, 40, 3], [49, 43, 3], [48, 49, 4], [40, 49, 1], [45, 49, 6], [49, 47, 6]] as const) { boden[y * B + x] = GRAS; natur[y * B + x] = a; }
+  for (let y = 49; y < 51; y++) for (let x = 46; x < 50; x++) if (natur[y * B + x] === EICHE || natur[y * B + x] === TANNE) natur[y * B + x] = 0; // vor dem Grenzmal wächst kein Baum, seine Krone läge vor dem Sockel
   for (let p = 0; p < fund.length; p++) { const r = ringVon(p), z = zufall(p, 77, saat); if (fest && r > 1) continue; if (r === 1) fund[p] = z < 0.4 ? 1 : 0; else if (r > 1) fund[p] = z < 0.26 ? 1 : z < 0.38 ? 2 : z < 0.38 + 0.1 * r ? 3 : 0; }
   return { boden, natur, fund };
 }

@@ -52,3 +52,6 @@ test('Bekannte: Speichern und Laden, alte Stände ohne Hallen, kaputte Hallen, u
   assert.deepEqual(halle(q.z).map((b) => b.p + b.wer), ['1nord', '3feuer']); assert.equal(halle(q.z)[1]!.da, false); assert.ok(halle(q.z)[1]!.ab <= q.z.zeit + ANREISE); q.schritt(1);
   assert.equal(s.neuanfang(0, 8, '', 'fest'), null); assert.deepEqual(halle(s.z), []); assert.equal(s.neuanfang(0, 8, '', 'ring'), null); assert.equal(s.z.feld, null);
 });
+test('Hilft jemand bei der Prüfung, nennt der Satz dieselbe Zahl wie der Zähler', () => {
+  const s = dort([1, 3], []); PROVINZEN.forEach((q, p) => { if (!q.pruefung) return; assert.equal(s.pruefsatz(p), q.pruefung); if (q.ziel < 3) return; const n = q.ziel - 1; (s as { pruefziel: (p: number) => number }).pruefziel = () => n; const satz = s.pruefsatz(p); assert.notEqual(satz, q.pruefung, q.pruefung); assert.ok(satz.includes(String(n)) || satz.endsWith(' IV'), satz); delete (s as { pruefziel?: unknown }).pruefziel; });
+});

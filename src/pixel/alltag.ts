@@ -71,7 +71,7 @@ export function route(n: Netz, von: number, nach: number, x: number, y: number, 
 }
 
 // ---------- Die Leute ----------
-const MITTAGS = 0.8, WEIT = 44; // Anteil, der mittags ausgeht; längster Weg in Feldern
+const MITTAGS = 0.8, WEIT = 44, WINKEL = 12, DURCH = 9; // Anteil, der mittags ausgeht; längster Weg in Feldern; kleinere Flecken sind nur ein Winkel; so weit darf das Haus mit dem Ausgang weg sein
 export class Alltag {
   leute: Figur[] = []; /** Wer gerade zu sehen ist */ sichtbar: Figur[] = []; netz: Netz | null = null; private s!: Spiel; private bau: Generator<void, Netz> | null = null; private nr = -1; private vergeben = new Map<number, Figur>(); private besetzt = ''; private L!: Lage; private zeiger = 0; private std: Stunde = 'arbeit';
   /** Höchstens eine Blase zugleich */ blase: { f: Figur; was: string; bis: number } | null = null; private blaseAb = 3; t = 0; /** Späne und Tropfen von der Arbeit, holt sich das Bild ab */ splitter: [number, number, string[]][] = [];
@@ -96,7 +96,14 @@ export class Alltag {
   private raeume(f: Figur): void { if (f.platz >= 0 && this.vergeben.get(f.platz) === f) this.vergeben.delete(f.platz); f.platz = -1; if (f.mit) { f.mit.mit = null; f.mit = null; } if (this.blase?.f === f) this.blase = null; if (this.hut?.f === f) { this.hut = null; f.hutlos = false; } }
   private feld(f: Figur): number { return Math.floor(f.y / F) * B + Math.floor(f.x / F); }
   /** Das Feld vor der Tür. Ist dort kein Platz, geht es seitlich hinaus */
-  private tuer(h: Haus): number { const n = this.netz!; let z = -1; for (const k of [(h.y + 2) * B + h.x, (h.y + 2) * B + h.x + 1, (h.y + 1) * B + h.x - 1, (h.y + 1) * B + h.x + 2]) if (n.tief[k]) { if (!n.wald[k]) return k; if (z < 0) z = k; } return z; }
+  private tuer(h: Haus): number { return this.eigeneTuer(this.durch(h)); }
+  /** Ist ein Haus ringsum eingebaut oder führt seine Tür nur in einen Winkel, gehen die Leute durch das nächste Haus, das einen richtigen Ausgang hat */
+  private durch(h: Haus): Haus {
+    if (this.ausNetz !== this.netz) { this.ausNetz = this.netz; this.aus.clear(); this.gross.clear(); for (const t of this.netz!.teil) if (t) this.gross.set(t, (this.gross.get(t) ?? 0) + 1); } const da = this.aus.get(h.id); if (da) return da;
+    const gut = (q: Haus): boolean => { const k = this.eigeneTuer(q); return k >= 0 && this.gross.get(this.netz!.teil[k]!)! >= WINKEL; }; let best = h, g = DURCH; if (!gut(h)) for (const q of this.s.z.haeuser) { const w = Math.hypot(q.x - h.x, q.y - h.y); if (q !== h && w < g && gut(q)) { g = w; best = q; } } this.aus.set(h.id, best); return best;
+  }
+  private aus = new Map<number, Haus>(); private gross = new Map<number, number>(); private ausNetz: Netz | null = null;
+  private eigeneTuer(h: Haus): number { const n = this.netz!; let z = -1; for (const k of [(h.y + 2) * B + h.x, (h.y + 2) * B + h.x + 1, (h.y + 1) * B + h.x - 1, (h.y + 1) * B + h.x + 2]) if (n.tief[k]) { if (!n.wald[k]) return k; if (z < 0) z = k; } return z; }
 
   // ---------- Entscheidungen ----------
   /** Schickt jemanden los; false, wenn es dorthin keinen brauchbaren Weg gibt */
@@ -107,7 +114,7 @@ export class Alltag {
   }
   private heim(f: Figur, eil = false): void { if (f.ort === 'drin' || (f.ort === 'weg' && f.wohin === 'heim')) { f.eil = f.eil || (eil && !opt.ruhig); return; } const d = f.haus.typ, was = f.wohin === 'arbeit' && DEF[d].lage && DEF[d].raus ? (Object.keys(DEF[d].raus!)[0] as Ware) : f.wohin === 'gang' && DEF[d].rein ? (Object.keys(DEF[d].rein!)[0] as Ware) : null; if (!this.geh(f, this.tuer(f.haus), 'heim', was ? '' : f.ding, was, eil)) this.verschwinde(f); }
   private verschwinde(f: Figur): void { this.raeume(f); f.ort = 'drin'; f.da = 0; f.ruhe = 3; [f.x, f.y] = this.schwelle(f.haus); f.weg.length = 0; f.was = null; f.ding = ''; }
-  private schwelle(h: Haus): [number, number] { const k = this.netz ? this.tuer(h) : -1, a = k % B, w = k >= 0 && this.netz!.wald[k] ? 1 : 5; return k >= 0 && a < h.x ? [h.x * F - w, (h.y + 2) * F - 3] : k >= 0 && a > h.x + 1 ? [(h.x + 2) * F + w, (h.y + 2) * F - 3] : [(h.x + 1) * F + (k >= 0 && !this.netz!.tief[k + 1] && a === h.x ? -5 : k >= 0 && a > h.x ? 5 : 0), (h.y + 2) * F + 4]; }
+  private schwelle(h0: Haus): [number, number] { const h = this.netz ? this.durch(h0) : h0, k = this.netz ? this.eigeneTuer(h) : -1, a = k % B, w = k >= 0 && this.netz!.wald[k] ? 1 : 5; return k >= 0 && a < h.x ? [h.x * F - w, (h.y + 2) * F - 3] : k >= 0 && a > h.x + 1 ? [(h.x + 2) * F + w, (h.y + 2) * F - 3] : [(h.x + 1) * F + (k >= 0 && !this.netz!.tief[k + 1] && a === h.x ? -5 : k >= 0 && a > h.x ? 5 : 0), (h.y + 2) * F + 4]; }
   private leer(k: number): boolean { const n = this.netz!; return !!n.tief[k] && !n.wald[k] && !this.vergeben.has(k); }
   /** Zu zweit ist es ein Schwatz, zu fünft ein Gedränge */
   private voll(k: number): boolean { let n = 0; for (let v = -2; v < 3; v++) for (let u = -3; u < 4; u++) if (this.vergeben.has(k + v * B + u)) { n++; if (v && Math.abs(v) < 2 && Math.abs(u) < 2) return true; } return n > 1; }
@@ -124,7 +131,7 @@ export class Alltag {
     if (tor === 'mittag' && f.n % 10 < MITTAGS * 10) { if (this.geh(f, this.treffpunkt(f), 'treff', f.art === 'frau' ? 'korb' : f.art === 'alt' ? 'krueckstock' : '')) return; }
     if (f.art === 'kind') { const k = this.nahe(f.x / F, f.y / F, 7, (q) => !this.s.hausAuf(q % B, ((q / B) | 0) + 1)); this.geh(f, k, 'spiel', f.n % 2 ? (L.winter ? 'schlitten' : 'reifen') : '', null, true); return; }
     if (f.art === 'alt') { this.geh(f, Math.random() < 0.5 ? this.treffpunkt(f) : this.nahe(f.x / F, f.y / F + 1, 4, (q) => !this.s.hausAuf(q % B, ((q / B) | 0) + 1)), 'treff', 'krueckstock'); return; }
-    if (d.lage) { const k = this.nahe(h.x + 1, h.y + 1, 6, (q) => this.seite(q, d.lage) !== 0 && !this.s.hausAuf(q % B, ((q / B) | 0) + 1), 60); if (this.geh(f, k, 'arbeit', werkzeug)) return; }
+    if (d.lage) { const a = this.durch(h), k = this.nahe(a.x + 1, a.y + 1, 6, (q) => this.seite(q, d.lage) !== 0 && !this.s.hausAuf(q % B, ((q / B) | 0) + 1), 60); if (this.geh(f, k, 'arbeit', werkzeug)) return; }
     if (h.typ === 'kaserne') { const k = this.nahe(f.x / F, f.y / F, 10, () => true); if (this.geh(f, k, 'gang', 'speer')) return; }
     if (d.raus && Math.random() < 0.7) { if (this.geh(f, this.treffpunkt(f), 'gang', '', Object.keys(d.raus)[0] as Ware)) return; }
     // Besuch bei den Nachbarn, Träger bringen dabei etwas mit

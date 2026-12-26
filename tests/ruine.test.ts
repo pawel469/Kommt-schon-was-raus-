@@ -39,6 +39,7 @@ test('Ruine: Was die Wirkungen tun', () => {
   const l = mit('lage'); for (let i = 0; i < 40; i++) assert.ok(l.lage('holzfaeller', 41 + (i % 8), 41 + (i >> 3)) >= 1.5);
   const f = mit('frei'); f.z.ruine!.wahl = ''; const zu = [31, 39, 41, 49].filter((p) => hindernis(f, p)); assert.ok(zu.length > 0); f.z.ruine!.wahl = 'frei'; for (const p of zu) { assert.equal(hindernis(f, p), null); assert.ok(hindernis(f, p, true)); }
   { const p = zu.find((q) => f.kaufbar(q))!, texte: string[] = []; f.ereignis = ((a: string) => { texte.push(a); }) as typeof f.ereignis; assert.equal(f.kaufeLand(p), null); assert.ok(texte.includes('huerde')); } // was hinter dem Hindernis lag, gibt es trotzdem
+  { const summe = (): number => Object.values(f.landPreis(31)).reduce((a, b) => a + b, 0), halb = summe(); f.z.ruine!.wahl = ''; const ganz = summe(); f.z.ruine!.wahl = 'frei'; assert.ok(Math.abs(halb - ganz / 2) <= 3 + ganz * 0.01, `${halb} statt ${ganz / 2}`); } // und es kostet nur die Hälfte
   const d = mit('dicht'), m = d.z.haeuser[0]!, eng = [[2, 0], [-2, 0], [0, 2], [0, -2]].map(([a, b]) => [m.x + a!, m.y + b!] as const), wieviel = (): number => eng.filter(([x, y]) => d.baubar('haus', x, y) === null).length; assert.ok(wieviel() > 0); d.z.ruine!.wahl = ''; assert.equal(wieviel(), 0);
 });
 test('Ruine: Im nächsten Lauf steht sie noch, gewählt wird neu, und in Prüfungen gibt es keine', () => {

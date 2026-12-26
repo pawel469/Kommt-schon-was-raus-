@@ -1,5 +1,6 @@
 // Ein einfacher Spieler, der immer das kauft, was sich am schnellsten lohnt. Misst, wie schnell das Spiel vorangeht.
 // node tests/pixel-tempo.ts [Saat] [Minuten] [Läufe]
+import { dran, hochwasser, packHaus, packRaeuber, raeuber } from '../src/pixel/gegenmittel.ts';
 import { GEGNER } from '../src/pixel/gegner.ts';
 import { UNHEIL } from '../src/pixel/unheil.ts';
 import { DEF, FORSCHUNG, TYPEN, WERT, ZIELE } from '../src/pixel/daten.ts';
@@ -55,7 +56,7 @@ export function zug(s: Spiel, klicks: number): void {
   { const p = s.burgPreis(); if (p && s.burgReif() && Object.entries(p).every(([w, n]) => s.z.w[w as Ware] > n * (s.z.burg < malBurg(s) || s.z.haeuser.some((h) => h.st >= s.hoechstStufe()) ? 1 : 1.5))) s.baueBurg(); }
   if (s.hafenOffen()) { for (let i = REISEN.length - 1; i >= 0; i--) if (i < 3) s.schicke(i); for (const id of ['schiff', 'lotse', 'glanz', 'segel', 'kran', 'stein', 'buch', 'fracht']) if (s.ausbauPreis(id) < 60 || s.z.hafen.perlen > 200) s.kaufeAusbau(id); }
   if (s.kontorOffen()) { s.z.auftraege.forEach((a, i) => { if (Object.entries(a.will).every(([w, n]) => s.z.w[w as Ware] > n * 1.6)) s.erfuelle(i); }); for (const id of ['tafel', 'zunft', 'marsch', 'bote', 'ruf', 'schreiber']) if (s.kontorPreis(id) <= 8 || s.z.siegel > s.kontorPreis(id) * 1.5) s.kaufeKontor(id); }
-  if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); if (s.schaeden()) s.flicke(); }
+  if (s.schutzDa()) { for (const u of UNHEIL) if (s.schutz(u.id) < s.unheilStufe(u.id)) s.kaufeSchutz(u.id); if (!s.z.unheil) for (const u of UNHEIL) if (s.besiegt(u.id) < u.stufen && !s.fordere(u.id)) break; for (let i = 0; i < 8; i++) s.helfe(); packeAn(s); if (s.schaeden()) s.flicke(); }
   if (!s.z.kampf?.tobt) wehre(s); s.wehreAb(8); if (s.fall() && s.waehle(false)) s.waehle(true); if (s.z.gast) { s.beschenke(); const g = s.z.gast; if (g && s.z.zeit - g.ab > 20) s.finde(); }
   if (s.z.feld) for (let p = 0; p < 9; p++) if (s.angreifbar(p) && s.bestanden(p)) s.belagere(p);
   if (s.z.feld) { for (let i = 0; i < 8; i++) s.stuerme(); for (const u of UNHEIL) if (s.schutz(u.id) < u.stufen) s.kaufeSchutz(u.id); s.ruesteKoenig(); }
@@ -76,6 +77,9 @@ export function zug(s: Spiel, klicks: number): void {
   let best = -1, bp = Infinity; for (let p = 0; p < 81; p++) if (s.kaufbar(p) && !versperrt(s, p)) { const m = s.landPreis(p); if ((m.staerke ?? 0) > s.z.w.staerke) continue; /* bewachtes Land lockt erst, wenn die Stärke da ist */ let berg = 0; for (let k = 0; k < 100; k++) if (s.karte.boden[(((p / 9) | 0) * 10 + ((k / 10) | 0)) * B + (p % 9) * 10 + (k % 10)] === 4) berg++; const r = s.z.ruine, g = wert(m) * (berg > 12 && !s.besterPlatz('erzmine') ? 0.3 : 1) * (r && ((r.y / 10) | 0) * 9 + ((r.x / 10) | 0) === p ? 0.6 : 1); if (g < bp) { bp = g; best = p; } }
   if (best >= 0) { const m = s.landPreis(best); let a = 0; for (const w in m) a = Math.max(a, m[w as Ware]! / Math.max(1, s.z.w[w as Ware])); if (a < 0.6 || (a < 1 && !s.besterPlatz('erzmine'))) s.kaufeLand(best); }
 }
+/** Packt gegen Großbrand, Sturmflut und Räuber richtig an, wie ein aufmerksamer Mensch: höchstens ein Griff je Zug */
+export function packeAn(s: Spiel): void { const d = dran(s), u = s.z.unheil; if (!d || !u || OHNE_GRIFF) return; const i = raeuber(s).findIndex((q) => q.sack); if (i >= 0) packRaeuber(s, i); else if (d.haeuser[0] && !(u.id === 'flut' && hochwasser(u, s.z.zeit))) packHaus(s, d.haeuser[0].id); }
+const OHNE_GRIFF = !!process.env.OHNE_GRIFF;
 /** Kämpft mit 20 Schlägen je Zug, das sind vier je Sekunde bei einem Zug alle fünf Sekunden. Wartet lieber kurz, wenn es aussichtslos ist */
 export const kaempfe: string[] = [];
 /** Schreibt jeden Sieg mit, auch die der Bogenschützen */

@@ -218,7 +218,7 @@ test('mit genug Schutz hält jede Stufe, auch ohne Klicken; danach wird es schwe
   assert.equal(s.siegeAlle(), STUFEN_ALLE); assert.equal(STUFEN_ALLE, 28); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id));
 });
 test('Klicken und halber Schutz mildern den Schaden, nichts geht für immer verloren', () => {
-  const s = reich(4); pflanze(s); s.z.lauf = 2; rufe(s, 'brand'); s.schritt(0.5); s.schritt(0.6); const voll = s.schaden(); for (let i = 0; i < 100; i++) s.helfe(); assert.ok(s.schaden() < voll * 0.6); const n = s.z.haeuser.length, holz = s.z.w.holz; spiele(s, 50); assert.equal(s.z.haeuser.length, n); assert.ok(s.z.w.holz > holz * 0.7);
+  const s = reich(4); pflanze(s); s.z.lauf = 2; rufe(s, 'eis'); s.schritt(0.5); s.schritt(0.6); const voll = s.schaden(); for (let i = 0; i < 100; i++) s.helfe(); assert.ok(s.schaden() < voll * 0.6); const n = s.z.haeuser.length, holz = s.z.w.kohle; spiele(s, 50); assert.equal(s.z.haeuser.length, n); assert.ok(s.z.w.kohle >= holz * 0.7);
   const weh = s.z.haeuser.find((h) => s.z.kaputt[h.id])!; assert.equal(s.kraft(weh), 0); for (let i = 0; i < 160; i++) { s.schritt(1); s.sekunde(); if (s.z.unheil) s.z.unheil = null; } assert.equal(s.z.kaputt[weh.id], undefined); assert.ok(s.kraft(weh) > 0); rufe(s, 'flut'); spiele(s, 50); assert.ok(s.schaeden()); assert.equal(s.flicke(), null); assert.equal(s.schaeden(), 0);
 });
 test('Schutz und Siege überstehen Neuanfang und Speichern, Abwesende werden verschont', () => {

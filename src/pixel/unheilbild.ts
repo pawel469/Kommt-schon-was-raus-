@@ -3,6 +3,8 @@ import { Maler, leinwand, leutebild, schein, ton } from './bilder.ts';
 import { zufall } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { VORWARNUNG } from './unheil.ts';
+import { mittel } from './gegenmittel.ts';
+import { getroffen, maleGegenmittel, wasser } from './gegenmittelbild.ts';
 
 const F = 16; type G = CanvasRenderingContext2D;
 const da = new Map<unknown, HTMLCanvasElement>(), merke = (k: unknown, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
@@ -29,15 +31,15 @@ export function drachenort(s: Spiel, t: number): { x: number; y: number; links: 
 /** Zeichnet das laufende Unheil über die Karte. x0, y0, b, h: der sichtbare Ausschnitt */
 export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b: number, h: number): void {
   const u = s.z.unheil; if (!u) return; const z = s.z.zeit, laeuft = z >= u.ab, auf = Math.min(1, laeuft ? 1 : 1 - (u.ab - z) / VORWARNUNG), k = laeuft ? (s.haelt() ? 0.35 + 0.65 * u.kraft : 1) : 0;
-  const ziele = u.ziele.map((id) => s.z.haeuser.find((q) => q.id === id)).filter((q): q is Haus => !!q), hin = (q: Haus): [number, number] => [(q.x + 1) * F, (q.y + 2) * F];
+  const eigen = !!mittel(s), nass = wasser(s), ziele = eigen ? getroffen(s) : u.ziele.map((id) => s.z.haeuser.find((q) => q.id === id)).filter((q): q is Haus => !!q), hin = (q: Haus): [number, number] => [(q.x + 1) * F, (q.y + 2) * F];
   const farbe = { brand: '#ff6a2020', flut: '#10406038', raub: '#30101828', plage: '#40480028', eis: '#a0d0ff30', drache: '#30081830' }[u.id] ?? '#10182830'; g.globalAlpha = auf; g.fillStyle = farbe; g.fillRect(x0, y0, b, h); g.globalAlpha = 1;
   if (u.id === 'brand') { // Flammen auf den Dächern, Funken im Wind
     if (k) for (const q of ziele) { const [x, y] = hin(q); g.globalAlpha = 0.35 + Math.sin(t * 9 + q.id) * 0.06; g.drawImage(schein(34, '#ff8a2f'), x - 34, y - 52); g.globalAlpha = 1; for (const [dx, dy, n] of [[-9, -12, 15], [8, -9, 13], [-1, -20, 20]] as const) flamme(g, x + dx, y + dy, n * (0.4 + 0.6 * k), t + dx); }
     for (let i = 0; i < 46 * auf; i++) { const v = 14 + zufall(i, 3) * 26; g.fillStyle = i % 3 ? '#ff942e' : '#fff2a8'; g.fillRect(Math.round(x0 + ((zufall(i, 1) * b + t * v) % b)), Math.round(y0 + h - ((zufall(i, 2) * h + t * v * 0.8) % h)), 1 + (i % 2), 1); }
   }
   if (u.id === 'flut') { // Wellenkämme rollen durchs Dorf
-    if (k) { for (const q of ziele) { const [x, y] = hin(q); for (let i = -20; i < 20; i++) { const d = (4 + 8 * k + Math.sin(t * 4 + i * 0.4 + q.id) * 1.5) * Math.sqrt(1 - (i / 21) ** 2); g.fillStyle = '#3a94c8d8'; g.fillRect(x + i, Math.round(y + 3 - d), 1, Math.ceil(d)); g.fillStyle = '#e8fbff'; g.fillRect(x + i, Math.round(y + 3 - d), 1, 2); } }
-      for (let w = 0; w < 5; w++) { const y = y0 + ((w * h) / 5 + t * 26) % (h + 20) - 10; for (let i = 0; i < b; i += 2) { const d = Math.sin(i * 0.05 + w * 2 + t) * 6 + Math.sin(i * 0.13 + t * 2) * 2; g.fillStyle = '#58b4e070'; g.fillRect(x0 + i, Math.round(y + d - 9), 2, 9); g.fillStyle = '#f0fcffc0'; g.fillRect(x0 + i, Math.round(y + d), 2, 2); } } }
+    if (k) { for (const q of ziele) { const [x, y] = hin(q); for (let i = -20; i < 20; i++) { const d = nass * (4 + 8 * k + Math.sin(t * 4 + i * 0.4 + q.id) * 1.5) * Math.sqrt(1 - (i / 21) ** 2); g.fillStyle = '#3a94c8d8'; g.fillRect(x + i, Math.round(y + 3 - d), 1, Math.ceil(d)); g.fillStyle = '#e8fbff'; g.fillRect(x + i, Math.round(y + 3 - d), 1, 2); } }
+      g.globalAlpha = eigen ? Math.max(0, nass * 1.3 - 0.3) : 1; for (let w = 0; w < 5; w++) { const y = y0 + ((w * h) / 5 + t * 26) % (h + 20) - 10; for (let i = 0; i < b; i += 2) { const d = Math.sin(i * 0.05 + w * 2 + t) * 6 + Math.sin(i * 0.13 + t * 2) * 2; g.fillStyle = '#58b4e070'; g.fillRect(x0 + i, Math.round(y + d - 9), 2, 9); g.fillStyle = '#f0fcffc0'; g.fillRect(x0 + i, Math.round(y + d), 2, 2); } } g.globalAlpha = 1; }
     g.fillStyle = '#cfe8f8'; g.globalAlpha = 0.6; for (let i = 0; i < 160 * auf; i++) { const v = 240 + zufall(i, 3) * 120, y = (zufall(i, 2) * h + t * v) % h, x = (((zufall(i, 1) * b - t * v * 0.5) % b) + b) % b; g.fillRect(Math.round(x0 + x), Math.round(y0 + y), 1, 5); } g.globalAlpha = 1;
   }
   if (u.id === 'raub') for (const [n, q] of ziele.entries()) { // Räuber kommen näher und rütteln an den Türen
@@ -56,6 +58,7 @@ export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b:
     g.fillStyle = '#1a203050'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 96), 30, 9, 0, 0, 7); g.fill(); g.drawImage(c, Math.round(x) - 42, Math.round(y) - 31);
     if (laeuft && Math.sin(t * 1.7) > 0) { const r = links ? -1 : 1; for (let i = 0; i < 46; i++) { const q = i / 46; g.fillStyle = q < 0.3 ? '#fffbe0' : q < 0.6 ? '#ffd048' : '#ff7a2f'; g.fillRect(Math.round(x + r * (32 + q * 52)), Math.round(y - 5 + q * 58 + Math.sin(t * 20 + i) * q * 9), 2 + Math.round(q * 4), 2 + Math.round(q * 3)); } }
   }
+  if (eigen) maleGegenmittel(g, s, t);
 }
 /** Wappen für Tafel und Reiter */
 export const unheilzeichen = (id: string): HTMLCanvasElement => merke('zeichen' + id, () => {
