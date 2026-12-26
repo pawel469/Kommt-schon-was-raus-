@@ -6,7 +6,8 @@ import type { Ding } from './gegner.ts';
 import { HEIMAT, festung } from './festland.ts';
 import { B, SAND, zufall } from './karte.ts';
 import type { Spiel } from './regeln.ts';
-import { dingbild, figur } from './wesenbild.ts';
+import { HEBT } from './kriegslist.ts';
+import { dingbild, figur, schildbild } from './wesenbild.ts';
 
 const F = 16, da = new Map<string, HTMLCanvasElement>(), merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
 /** Alle schauen nach rechts, zur Burg. takt 0 oder 1 */
@@ -54,6 +55,9 @@ export function maleWesen(g: CanvasRenderingContext2D, s: Spiel, t: number, tref
   const k = s.z.kampf; if (!k) return; const w = GEGNER[k.nr]!, weg0 = k.dinge.some((d) => w.angriffe[d.a]!.bild === 'huegel'), stuermt = k.dinge.find((d) => w.angriffe[d.a]!.bild === 'ansturm'), { x, y } = wesenort(s), geht = k.tobt && k.weg < 1, beisst = k.tobt && k.weg >= 1 && !k.aus, stoss = stuermt ? Math.sin(t * 26) * 3 - 10 : beisst ? Math.max(0, Math.sin(t * 6)) * 9 : 0, c = wesenbild(k.nr, Math.floor(t * (w.fliegt ? 7 : geht || stuermt ? 6 : 1.6)) % 2), h = c.height, hoch = w.fliegt ? 14 + Math.sin(t * 2.4) * 4 : 0;
   const eins = (dx: number, dy: number): void => { const px = Math.round(x + dx + stoss - (treffer > 0 ? 3 : 0)), py = Math.round(y + dy - hoch); g.fillStyle = '#1a203050'; g.beginPath(); g.ellipse(px, Math.round(y + dy), c.width * 0.42, 4 + c.width * 0.05, 0, 0, 7); g.fill(); g.drawImage(c, px - (c.width >> 1), py - h + 3); if (treffer > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.drawImage(c, px - (c.width >> 1), py - h + 3); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } };
   if (w.id === 'woelfe') { eins(-16, -9); if (!k.dinge.length) eins(6, 0); eins(-22, 12); } else if (!weg0) eins(0, 0);
+  if (k.schild && k.tobt && s.z.zeit < k.schild.bis) { // der Schild kommt von unten hoch, bleibt stehen und sinkt am Ende wieder
+    const c = schildbild(), auf = Math.min(1, (s.z.zeit - k.schild.ab) / HEBT, (k.schild.bis - s.z.zeit) / 0.35), H = Math.max(1, Math.round(c.height * auf)); g.drawImage(c, 0, 0, c.width, H, Math.round(x) + 19 - (treffer > 0 ? 2 : 0), Math.round(y) + 4 - H, c.width, H);
+  }
   const b = 46, oben = Math.round(y - h - hoch - 8 - (w.id === 'woelfe' ? 6 : 0)), l = Math.round(x) - (b >> 1); if (k.tobt) { g.fillStyle = '#2a1b26'; g.fillRect(l - 1, oben - 1, b + 2, 7); g.fillStyle = '#5a2a34'; g.fillRect(l, oben, b, 5); g.fillStyle = s.durch() < 1 ? '#8a8aa8' : '#e8483a'; g.fillRect(l, oben, Math.ceil((b * Math.max(0, k.leben)) / s.wesenLeben(k.nr)), 5); }
   else { const a = oben - (Math.floor(t * 3) % 2); g.fillStyle = '#2a1b26'; g.fillRect(Math.round(x) - 3, a - 8, 7, 13); g.fillStyle = '#e8483a'; g.fillRect(Math.round(x) - 2, a - 7, 5, 7); g.fillRect(Math.round(x) - 2, a + 1, 5, 3); }
   const turm = s.z.erbe.turm ?? 0, lahm = k.dinge.some((d) => w.angriffe[d.a]!.laehmt); if (k.tobt && !k.aus && turm && !lahm && !weg0) for (let i = 0; i < Math.min(5, turm); i++) { const q = (t * 1.6 + i * 0.37) % 1, vx = 45.5 * F + (i - 2) * 9, vy = 42 * F, px = vx + (x - vx) * q, py = vy + (y - h * 0.5 - vy) * q - Math.sin(q * 3.14) * 24; g.fillStyle = '#2a1b26'; g.fillRect(Math.round(px) - 3, Math.round(py) - 1, 7, 3); g.fillStyle = '#f4e4b8'; g.fillRect(Math.round(px) - 2, Math.round(py), 5, 1); }

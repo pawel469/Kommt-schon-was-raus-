@@ -1,4 +1,6 @@
 // Naturwesen: vier versperren die erste Insel, je eines wartet auf jeder fremden Insel, zwei Gegner auf dem Festland. Jedes greift anders an
+import { LIST_ANGRIFFE } from './kriegslist.ts';
+import type { List, Plan, Schau } from './kriegslist.ts';
 import type { Spiel } from './regeln.ts';
 
 /** Ein Angriff lässt Ziele auf der Karte erscheinen. Wer sie rechtzeitig wegklickt, bleibt verschont */
@@ -10,6 +12,8 @@ export interface Angriff {
   heilt?: number; // Anteil seines Lebens, den das Wesen je Sekunde und Ziel zurückbekommt
   schirm?: number; // so viel weniger richtest du je Ziel an
   laehmt?: boolean; // die Bogenschützen kommen nicht zum Schuss
+  list?: List; // kommt nur, wenn Rabea diese List gewählt hat
+  prallt?: number; // kein Ziel, sondern ein Schild vor dem Wesen: Jeder Schlag darauf kostet diesen Anteil der Burg
 }
 export interface Gegner {
   id: string; ort: string; name: string; kommt: string; eigenart: string; sieg: string; fliegt?: boolean; gross?: boolean;
@@ -58,9 +62,9 @@ export const GEGNER: Gegner[] = [
   { id: 'vogel', ort: 'fest', name: 'Donnervogel', kommt: 'Die Wolken haben Flügel bekommen', eigenart: 'Das Naturwesen des Festlands. Wo es leuchtet, schlägt gleich der Blitz ein', sieg: 'Der Donnervogel zieht weiter, und der Himmel ist wie frisch gewaschen', fliegt: true, gross: true, ...passend(17), lohn: 2500, trost: 1000, wenn: frei(5),
     angriffe: [{ bild: 'blitz', ruf: 'Gleich blitzt es! Klick auf die hellen Stellen', alle: 9, zahl: 4, schlaege: 1, dauer: 4.5, wo: 'burg', schlag: 0.05 }] },
   { id: 'rabea2', ort: 'fest', name: 'Rabea von Krähenfels', kommt: '„Diesmal habe ich geübt!“', eigenart: 'Raben schützen sie, und Brandpfeile fliegen auf die Burg', sieg: 'Rabea hebt ihren Helm auf: „Warum bauen die Leute bei dir eigentlich freiwillig?“', ...passend(18), lohn: 4000, trost: 1500, wenn: frei(6),
-    angriffe: [{ bild: 'rabe', ruf: 'Raben! Verscheuch sie', alle: 10, zahl: 3, schlaege: 1, dauer: 12, wo: 'wesen', schirm: 0.3 }, { bild: 'pfeil', ruf: 'Brandpfeile! Schlag sie herunter', alle: 10, zahl: 4, schlaege: 1, dauer: 4.5, wo: 'flug', schlag: 0.05 }] },
+    angriffe: [{ bild: 'rabe', ruf: 'Raben! Verscheuch sie', alle: 10, zahl: 3, schlaege: 1, dauer: 12, wo: 'wesen', schirm: 0.3 }, { bild: 'pfeil', ruf: 'Brandpfeile! Schlag sie herunter', alle: 10, zahl: 4, schlaege: 1, dauer: 4.5, wo: 'flug', schlag: 0.05 }, ...LIST_ANGRIFFE] },
   { id: 'rabea3', ort: 'fest', name: 'Rabea von Krähenfels', kommt: '„Der König hat gesagt, ohne Sieg brauche ich nicht heimzukommen.“', eigenart: 'Ihr letztes Aufgebot: Raben, Brandpfeile und ein Sturmangriff', sieg: 'Rabea legt das Schwert hin', ...passend(19), lohn: 8000, trost: 2500, wenn: frei(8),
-    angriffe: [{ bild: 'rabe', ruf: 'Raben! Verscheuch sie', alle: 9, zahl: 3, schlaege: 1, dauer: 12, wo: 'wesen', schirm: 0.3 }, { bild: 'pfeil', ruf: 'Brandpfeile! Schlag sie herunter', alle: 9, zahl: 4, schlaege: 1, dauer: 4.5, wo: 'flug', schlag: 0.05 }, { bild: 'ansturm', ruf: 'Sturmangriff! Halt sie auf', alle: 9, zahl: 1, schlaege: 7, dauer: 4.5, wo: 'wesen', schlag: 0.22 }] },
+    angriffe: [{ bild: 'rabe', ruf: 'Raben! Verscheuch sie', alle: 9, zahl: 3, schlaege: 1, dauer: 12, wo: 'wesen', schirm: 0.3 }, { bild: 'pfeil', ruf: 'Brandpfeile! Schlag sie herunter', alle: 9, zahl: 4, schlaege: 1, dauer: 4.5, wo: 'flug', schlag: 0.05 }, { bild: 'ansturm', ruf: 'Sturmangriff! Halt sie auf', alle: 9, zahl: 1, schlaege: 7, dauer: 4.5, wo: 'wesen', schlag: 0.22 }, ...LIST_ANGRIFFE] },
 ];
 export const ERSTE = GEGNER.filter((g) => !g.ort).length;
 /** Die Wesen eines Orts, in der Reihenfolge, in der sie kommen. Alle Nummern gelten für die ganze Liste */
@@ -68,11 +72,11 @@ export const wesenVon = (ort: string): number[] => GEGNER.map((_, i) => i).filte
 /** Ein Ziel auf der Karte, in Feldern; a: welcher Angriff, n: so viele Klicks fehlen noch */
 export interface Ding { a: number; x: number; y: number; n: number; ab: number; bis: number }
 /** burg: Leben der Burg; aus: die Burg ist gefallen; naechst: Sekunden bis zum nächsten Angriff, a: welcher dann kommt */
-export interface Kampf { nr: number; tobt: boolean; leben: number; weg: number; burg: number; aus: boolean; dinge: Ding[]; naechst: number; a: number; /** Der Zweite Atem ist verbraucht */ glut?: boolean }
+export interface Kampf { nr: number; tobt: boolean; leben: number; weg: number; burg: number; aus: boolean; dinge: Ding[]; naechst: number; a: number; /** Der Zweite Atem ist verbraucht */ glut?: boolean; /** Rabeas List in diesem Kampf und ihr Schild; prall: so viele Schläge kamen zurück; hand, bogen: Schaden bisher */ list?: List; schild?: { ab: number; bis: number } | null; prall?: number; hand?: number; bogen?: number }
 
 // ---------- Rabeas Züge auf dem Festland ----------
 export interface Zug { art: 'ueberfall' | 'schanze' | 'rabe'; p: number; bis: number; kraft: number; x: number; y: number }
-export interface Rivalin { ab: number; zug: Zug | null; besetzt: { p: number; kraft: number } | null; schanzen: number[]; freund: boolean; abgewehrt: number }
+export interface Rivalin { ab: number; zug: Zug | null; besetzt: { p: number; kraft: number } | null; schanzen: number[]; freund: boolean; abgewehrt: number; /** Was sie dir abgeschaut hat, und ihre List für den nächsten Kampf */ schau?: Schau; plan?: Plan; /** Ihr letzter Zug, damit sie nicht zweimal dasselbe versucht */ zuletzt?: Zug['art'] }
 export const neueRivalin = (zeit: number): Rivalin => ({ ab: zeit + 150, zug: null, besetzt: null, schanzen: [], freund: false, abgewehrt: 0 });
 export const ZUG_ZEIT = 40, SCHANZE = 0.6, FREUND = 1.5, DIEB = 0.12;
 export const RABEA_SAGT: Record<Zug['art'] | 'pech' | 'sieg', string[]> = {

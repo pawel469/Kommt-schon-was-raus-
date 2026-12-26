@@ -165,6 +165,12 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 - **Korbinian, der Rabe:** Gelingt es ihm, sind 12 % der Vorräte weg.
 - Jeder Klick wirft einen Zug um 5 % zurück, geübte Kasernen helfen je Rang 0,2 % je Sekunde. Eine Abwehr bringt Waren. Wer nicht da ist, wird verschont.
 - Dreimal fordert sie zum Kampf, nach der dritten, sechsten und achten Festung, jedes Mal mit einem Angriff mehr: Raben, Brandpfeile, Sturmangriff. Nach der fünften kommt der **Donnervogel**, das Naturwesen des Festlands, mit Blitzen. Solange einer lauert, ruht der Feldzug.
+- **Kriegslisten:** Beim ersten Kampf und beim Donnervogel schaut Rabea nur zu. In ihrem zweiten und dritten Kampf bringt sie je eine List mit, die auf deine stärkste Gewohnheit antwortet, im dritten immer eine neue. Vor dem Kampf steht da, was sie gesehen hat und was sie mitbringt, nach einer Niederlage auch das Gegenmittel. Bis du gewinnst, bleibt die List dieselbe. Regeln in `kriegslist.ts`.
+  - Viel von Hand geschlagen: Sie hebt für sechs Sekunden einen Schild. Jeder Schlag darauf kostet die eigene Burg 4 %. Mittel: warten, bis er sinkt.
+  - Viel den Bogenschützen überlassen: Schutzdächer halten die Pfeile ab. Mittel: zuerst zerschlagen.
+  - Viel auf die Mauer verlassen: Sturmleitern zehren immer schneller an der Burg. Mittel: zuerst umstoßen.
+- Auch ihre Züge richten sich nach dir: Sie überfällt die Provinz mit den meisten Gebäuden, schanzt am liebsten vor einer Festung, deren Prüfung bestanden ist, und versucht möglichst nicht zweimal hintereinander dasselbe. Nach ihrer ersten Niederlage sagt sie auch, warum. Häufiger kommt sie dadurch nicht.
+- Gewollt sind ein bis zwei Niederlagen gegen sie je Durchgang.
 - Nach dem dritten Sieg wechselt sie die Seite: Belagerungen und der Kampf gegen den Nebelkönig gehen anderthalbmal so schnell, ihre Schanzen verschwinden, und sie steht vor der Burg.
 - Mit jedem Weltreich haben alle vier dreimal so viel Leben. Dann kommt sie auch wieder als Gegnerin.
 

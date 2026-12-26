@@ -82,9 +82,11 @@ export const kaempfe: string[] = [];
 export const merkeSiege = (s: Spiel): void => { s.ereignis = (a, d) => { if (a === 'kampfsieg' || a === 'wegfrei' || a === 'freundin') kaempfe.push(`${Math.round((s.z.dauer + s.z.zeit) / 60)}: besiegt ${GEGNER.find((g) => d?.text?.startsWith(g.sieg))?.id ?? 'rabea3'}`); if (a === 'rabeasieg') kaempfe.push('Rabeas Zug gelingt'); }; };
 export function wehre(s: Spiel, klicks = 20): void {
   const k = s.z.kampf; if (!k) return; const uhr = Math.round((s.z.dauer + s.z.zeit) / 60);
-  if (k.aus) { kaempfe.push(`${uhr}: verliert gegen ${GEGNER[k.nr]!.id} (${Math.round((1 - k.leben / s.wesenLeben(k.nr)) * 100)} %)`); s.nochmal(); for (let i = 0; i < 40; i++) { const l = ['klinge', 'turm', 'wall', 'segen'].filter((id) => s.erbePreis(id) <= s.z.steine).sort((a, b) => s.erbePreis(a) - s.erbePreis(b)); if (!l.length || s.kaufeErbe(l[0]!)) break; } return; }
-  if (k.tobt) for (let i = 0; i < 20 && k.dinge.length; i++, klicks--) s.triff(k.dinge[0]!);
-  if (!k.tobt) { s.stelleDich(); return; } s.schlage(Math.max(0, klicks));
+  if (k.aus) { kaempfe.push(`${uhr}: verliert gegen ${GEGNER[k.nr]!.id}${k.list ? ' ' + k.list : ''} (${Math.round((1 - k.leben / s.wesenLeben(k.nr)) * 100)} %)`); s.nochmal(); for (let i = 0; i < 40; i++) { const l = ['klinge', 'turm', 'wall', 'segen'].filter((id) => s.erbePreis(id) <= s.z.steine).sort((a, b) => s.erbePreis(a) - s.erbePreis(b)); if (!l.length || s.kaufeErbe(l[0]!)) break; } return; }
+  // Rabeas Kriegslist: Erst nach einer Niederlage kennt er das Gegenmittel. KLUG=1 kennt es sofort, STUR=1 lernt es nie
+  const kennt = !process.env.STUR && (!!process.env.KLUG || (s.z.feld?.rabea?.plan?.nr === k.nr && s.z.feld.rabea.plan.fehl > 0)), a = GEGNER[k.nr]!.angriffe, ziel = () => (kennt ? k.dinge.find((d) => a[d.a]!.list) : undefined) ?? k.dinge[0]!;
+  if (k.tobt) for (let i = 0; i < 20 && k.dinge.length; i++, klicks--) s.triff(ziel());
+  if (!k.tobt) { s.stelleDich(); return; } if (kennt && s.schild()) return; s.schlage(Math.max(0, klicks));
 }
 if (process.argv[1]?.endsWith('pixel-tempo.ts')) {
   const saat = +(process.argv[2] ?? 1), minuten = +(process.argv[3] ?? 60), laeufe = +(process.argv[4] ?? 1), s = new Spiel(neuerStand(saat)); let gesamt = 0;
