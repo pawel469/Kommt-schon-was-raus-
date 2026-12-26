@@ -66,7 +66,7 @@ export const ERFOLGE: Erfolg[] = [
   { id: 'fest2', name: 'Alle Schlüssel', text: 'Erobere acht Festungen', bild: 'eisen', n: 8, wert: zaehl('festung') },
   { id: 'fest3', name: 'Ohne Grenzen', text: 'Besiege den Nebelkönig', bild: 'gold', n: 1, wert: zaehl('weltreich') },
   { id: 'gast', name: 'Offenes Tor', text: 'Hilf allen zwölf Gästen am Burgtor', bild: 'brot', n: 12, wert: (s) => s.z.gaeste.length },
-  { id: 'wesen', name: 'Freund des Waldes', text: 'Bezwinge den Alten Hain', bild: 'holz', n: 1, wert: (s) => (s.wegFrei() ? 1 : 0) },
+  { id: 'wesen', name: 'Mit Wurzeln gerungen', text: 'Bezwinge den Alten Hain', bild: 'holz', n: 1, wert: (s) => (s.wegFrei() ? 1 : 0) },
   { id: 'wesen2', name: 'Wesenkunde', text: 'Bezwinge die Naturwesen von fünf fremden Inseln', bild: 'tuch', n: 5, wert: fremde },
   { id: 'wesen3', name: 'Mit allen befreundet', text: 'Bezwinge die Naturwesen aller zehn Inseln', bild: 'kristall', n: 10, wert: fremde },
   { id: 'rabea1', name: 'Nicht mit mir', text: 'Wehre 10 Züge von Rabea ab', bild: 'staerke', n: 10, wert: zaehl('rabea') },

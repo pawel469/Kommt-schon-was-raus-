@@ -3577,4 +3577,10 @@ export const FR: Record<string, string> = {
   "Fips": "Fips",
   "Elsbeth": "Elsbeth",
   "Ansgar": "Ansgar",
+  "Mit Wurzeln gerungen": "Aux prises avec les racines",
+  "Unbekannte Fährte": "Traces inconnues",
+  "Ganz frisch!": "Toutes fraîches !",
+  "Es kommt sicher bald wieder": "Il reviendra sûrement bientôt",
+  "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Certains ne vivent que sur une île, les autres partout où c'est vert.",
+  "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "S'il reste des traces, l'animal repassera par là.",
 };

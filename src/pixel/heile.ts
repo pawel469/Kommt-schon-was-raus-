@@ -1,6 +1,7 @@
 // Spielstände von außen: Was fehlt oder die falsche Form hat, fällt weg, dann greift die Vorgabe aus neuerStand. So bleibt ein angeschlagener Stand spielbar, statt mitten im Bild hängen zu bleiben
 import { heileHalle } from './bekannte.ts';
 import { DEF, ERBE, FORSCHUNG, GRENZMAL, STAEMME, WAREN, ZIELE } from './daten.ts';
+import { heileFaehrten } from './faehrten.ts';
 import { KARTEN } from './fest.ts';
 import { BESTEN, FESTLAND, HEIMAT, neuerFeldzug, stuecke } from './festland.ts';
 import { GAESTE } from './gast.ts';
@@ -13,6 +14,7 @@ import { INSELN, KONTOR, inselVon } from './reich.ts';
 import { heileReise } from './reisebuch.ts';
 import type { Stand } from './regeln.ts';
 import { heileRunden } from './gegenmittel.ts';
+import { TIERE } from './tierbuch.ts';
 import { UNHEIL } from './unheil.ts';
 
 type Ding = Record<string, unknown>;
@@ -40,6 +42,7 @@ function ordneInhalt(z: Stand): void {
     z.haeuser = z.haeuser.filter((h) => { if (!h || !Number.isInteger(h.x) || !Number.isInteger(h.y)) return true; /* lehnt lade ab */ const l = [0, 1, B, B + 1].map((d) => h.y * B + h.x + d); if (h.x < 0 || h.y < 0 || h.x > B - 2 || h.y > B - 2 || l.some((i) => belegt.has(i))) return false; for (const i of l) belegt.add(i); if (!Number.isInteger(h.id) || h.id < 1 || nummern.has(h.id)) h.id = ++n; nummern.add(h.id); h.st = Math.floor(h.st); if ('k' in h && !(zahl(h.k) && h.k > 0 && h.k < 0.5)) delete h.k; return true; }); z.nr = n; }
   if (z.insel && !inselVon(z.insel)) z.insel = ''; const mal = (z.insel ? inselVon(z.insel)!.stufen : GRENZMAL.length); for (const [k, max] of [['ziel', ZIELE.length], ['mal', mal], ['burg', BURG_DACH.length - 1], ['wacht', 99], ['lauf', Infinity], ['dorf', 81], ['weltreich', 99], ['feuer', 99], ['siege', Infinity]] as const) if (zahl(z[k])) z[k] = Math.min(max, Math.floor(z[k])); if (z.lauf < 1) z.lauf = 1;
   if (z.reich) z.reich = nur(z.reich, (id) => id === FESTLAND.id || kennt(INSELN)(id)); if (z.wesen) z.wesen = nur(z.wesen, kennt(GEGNER)); if (z.gaeste) z.gaeste = nur(z.gaeste, kennt(GAESTE)); if (z.forsch) z.forsch = nur(z.forsch, () => true); if (z.land) z.land = nur(z.land, () => true); if (z.hafen?.funde) z.hafen.funde = nur(z.hafen.funde, kennt(FUNDE));
+  if (z.faehrten) z.faehrten = heileFaehrten(z.faehrten, kennt(TIERE));
   for (const k of ['sterne', 'erfolge', 'geschafft', 'gelernt', 'faelle', 'etappen'] as const) if (z[k]) z[k] = nur(z[k], (e) => typeof e === 'string'); if (z.hafen?.fahrten) z.hafen.fahrten = z.hafen.fahrten.filter((f) => ding(f) && !!REISEN[f.ziel] && zahl(f.rest) && zahl(f.ganz));
   if (z.auftraege) z.auftraege = z.auftraege.filter((a) => waren(a.will) && waren(a.lohn) && zahl(a.siegel)); if (z.schub) z.schub = z.schub.filter((b) => zahl(b.k) && zahl(b.bis) && (b.was === 'alles' || Object.hasOwn(DEF, b.was)));
   if (z.unheil && (!kennt(UNHEIL)(z.unheil.id) || z.unheil.stufe < 1)) z.unheil = null; if (z.unheil && 'runden' in z.unheil && !heileRunden(z.unheil.runden)) delete z.unheil.runden; if (z.kampf) { const l = GEGNER[z.kampf.nr]?.angriffe ?? []; z.kampf.dinge = Array.isArray(z.kampf.dinge) ? z.kampf.dinge.filter((d) => ding(d) && !!l[d.a] && [d.x, d.y, d.n, d.ab, d.bis].every(zahl)) : []; for (const k of ['naechst', 'a'] as const) if (!zahl(z.kampf[k]) || (k === 'a' && !Number.isInteger(z.kampf.a))) delete (z.kampf as Partial<typeof z.kampf>)[k]; const f = z.kampf; if (f.list && !Object.hasOwn(LISTEN, f.list)) delete f.list; if (f.schild && !(zahl(f.schild.ab) && zahl(f.schild.bis))) delete f.schild; for (const k of ['prall', 'hand', 'bogen'] as const) if (k in f && !zahl(f[k])) delete f[k]; }

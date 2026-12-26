@@ -3,6 +3,7 @@ import { ALBUM_AB, albumTafel, aufnahme, karte, klebeEin, liesAlbum } from '../s
 import { CHRONIK } from '../src/pixel/regeln.ts';
 import { LESEZEIT, neuesAm, oeffne, vergiss, waehleOffen } from '../src/pixel/faehnchen.ts'; import type { Anliegen } from '../src/pixel/faehnchen.ts';
 import { TIERE, artenZahl, tierZeit, trageEin } from '../src/pixel/tierbuch.ts';
+import { LIEGT, abdruecke } from '../src/pixel/faehrten.ts';
 import { Wache } from '../src/pixel/fenster.ts'; import { plane } from '../src/pixel/komfort.ts'; import { opt } from '../src/pixel/optionen.ts';
 import { ERSTE, GEGNER, wesenVon } from '../src/pixel/gegner.ts';
 import type { Rivalin, Zug } from '../src/pixel/gegner.ts';
@@ -11,7 +12,7 @@ import { fehlt, sage, setzeTafel, stelleSprache, wunschSprache } from '../src/pi
 import { volk } from '../src/pixel/baustil.ts'; import { BURG_NAMEN, WUCHS } from '../src/pixel/daten.ts';
 import { ideenZahl } from '../src/pixel/baumtafel.ts'; import { ERINNERUNG, WISSENSBAUM } from '../src/pixel/baumplan.ts'; import { neuerSchwung, schwinge, schwungZeit, waehleGeschenk } from '../src/pixel/fest.ts';
 import { AUFGABEN, DEF, ERBE, FORSCHUNG, GRENZMAL, MEISTER_MAX, MEISTER_PLUS, MEISTER_STUFEN, STAEMME, TYPEN, WAREN, ZIELE, nacht, wuchs } from '../src/pixel/daten.ts'; import type { Typ, Ware } from '../src/pixel/daten.ts';
-import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
+import { ADER, B, BERG, EICHE, FELS, GRAS, MITTE, SAND, TANNE, TIEF, baueKarte } from '../src/pixel/karte.ts';
 import { Spiel, kurz, lade, neuerStand } from '../src/pixel/regeln.ts';import type { Haus } from '../src/pixel/regeln.ts';
 import { AUSBAU, FUNDE, REISEN } from '../src/pixel/hafen.ts';
 import { ERFOLGE } from '../src/pixel/erfolge.ts';
@@ -545,6 +546,15 @@ test('Naturbuch: jede Art ist zu finden, bleibt für immer und kommt ohne Meldun
   for (const o of orte) { s.z.insel = o; s.ereignis = (a) => rief.push(a); for (let t = 200; t < 1080 * 25 && TIERE.some((q) => !s.z.natur[q.id] && q.wenn(s) === true || !s.z.natur[q.id] && !o && TIERE.indexOf(q) < 10); t += 7) { s.z.zeit = t; s.z.hier.tierAb = 0; tierZeit(s); if (s.z.tier) { assert.ok(s.mein(s.z.tier.x, s.z.tier.y)); trageEin(s); } } }
   assert.equal(artenZahl(s), 20); assert.deepEqual(rief, []); s.z.insel = ''; s.z.zeit = 200; const da = s.global(); assert.ok(da > k); s.z.ruhm = 1e9; assert.equal(s.neuanfang(0, 2), null); assert.equal(artenZahl(s), 20);
   const alt = JSON.parse(s.speichere()); delete alt.natur; delete alt.tier; assert.deepEqual(lade(JSON.stringify(alt))!.z.natur, {});
+});
+test('Fährten: ein unbekanntes Tier lässt eine Spur, kehrt dorthin zurück und trägt sich mit ihr aus', () => {
+  for (const saat of [1, 2, 3, 4, 5]) { const s = new Spiel(neuerStand(saat)); s.z.insel = 'duenen'; s.z.zeit = 300; tierZeit(s); const q = s.z.tier!; assert.equal(q.id, 'fennek'); const f = s.z.faehrten[0]!; assert.deepEqual([f.id, f.x, f.y], ['fennek', q.x, q.y]);
+    for (const a of abdruecke(s, f)) assert.ok(s.mein(Math.floor(a.x), Math.floor(a.y)) && !s.hausAuf(Math.floor(a.x), Math.floor(a.y)) && s.karte.boden[Math.floor(a.y) * B + Math.floor(a.x)]! >= SAND);
+    s.z.zeit = q.bis + 1; s.z.hier.tierAb = 1e9; tierZeit(s); assert.equal(s.z.tier, null); assert.equal(s.z.faehrten.length, 1); assert.deepEqual(lade(s.speichere())!.z.faehrten, s.z.faehrten);
+    let zurueck = false; for (let i = 0; i < 60 && !zurueck; i++) { s.z.tier = null; s.z.hier.tierAb = 0; tierZeit(s); const t = s.z.tier as { x: number; y: number } | null; zurueck = t?.x === q.x && t.y === q.y; } assert.ok(zurueck); assert.ok(trageEin(s)!.neu); assert.deepEqual(s.z.faehrten, []);
+    s.z.tier = null; s.z.hier.tierAb = 0; tierZeit(s); assert.deepEqual(s.z.faehrten, []); } // Bekannte lassen keine Fährte
+  const s = new Spiel(neuerStand(1)); s.z.insel = 'duenen'; s.z.zeit = 300; tierZeit(s); s.z.tier = null; s.z.hier.tierAb = 1e9; s.z.zeit += LIEGT + 1; tierZeit(s); assert.deepEqual(s.z.faehrten, []); // verweht
+  const alt = JSON.parse(s.speichere()); delete alt.faehrten; assert.deepEqual(lade(JSON.stringify(alt))!.z.faehrten, []); alt.faehrten = [null, { id: 'drache', x: 1, y: 1, r: 0, ab: 0 }, { id: 'igel', x: 1, y: 999, r: 0, ab: 0 }, { id: 'igel', x: 40, y: 41, r: 9, ab: 0 }, { id: 'igel', x: 40, y: 41, r: 3, ab: 5 }]; assert.deepEqual(lade(JSON.stringify(alt))!.z.faehrten, [{ id: 'igel', x: 40, y: 41, r: 3, ab: 5 }]);
 });
 test('Schwung wächst beim Sammeln, bricht aus und klingt ab', () => {
   const s = new Spiel(neuerStand(3)), w = neuerSchwung(); for (let i = 0; i < 300; i++) assert.deepEqual(schwinge(s, w, 0), { mal: 1, voll: false, rausch: false }); s.z.forsch.push('hand1', 'hand2'); assert.equal(schwinge(s, w, 0.01).mal, 8); assert.equal(w.v, 0); s.z.forsch.push('hand3'); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 50; i++) schwinge(s, w, 0.9); assert.equal(schwinge(s, w, 0.9).mal, 1.5); let r = 0; for (let i = 0; i < 95; i++) if (schwinge(s, w, 0.9).rausch) r++; assert.equal(r, 1); assert.equal(schwinge(s, w, 0.9).mal, 3); assert.equal(schwinge(s, w, 0.01).mal, 24); schwungZeit(w, 9); assert.equal(schwinge(s, w, 0.9).mal, 1); for (let i = 0; i < 9; i++) schwungZeit(w, 1); assert.equal(w.v, 0);

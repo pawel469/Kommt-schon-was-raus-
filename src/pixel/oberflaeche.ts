@@ -289,7 +289,7 @@ export function freundin(): void { dialog(`<div class="mitte"><img class="wesen"
 /** Alle Gegner, die schon bezwungen sind. Die anderen bleiben Schatten */
 
 function naturbuch(s: Spiel): string {
-  const n = artenZahl(s); return albumTafel() + `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
+  const n = artenZahl(s); return albumTafel() + `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Manche leben nur auf einer Insel, die anderen überall, wo es grün ist. Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
 }
 function wesenbuch(s: Spiel): string {
   const l = GEGNER.map((g, i) => ({ g, i })).filter(({ g }) => !/^rabea[12]$/.test(g.id)), n = l.filter(({ g }) => s.z.wesen.includes(g.id)).length;

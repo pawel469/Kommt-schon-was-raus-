@@ -3577,4 +3577,10 @@ export const ES: Record<string, string> = {
   "Fips": "Fips",
   "Elsbeth": "Elsbeth",
   "Ansgar": "Ansgar",
+  "Mit Wurzeln gerungen": "Lucha con raíces",
+  "Unbekannte Fährte": "Huellas desconocidas",
+  "Ganz frisch!": "¡Muy frescas!",
+  "Es kommt sicher bald wieder": "Seguro que vuelve pronto",
+  "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Algunos viven solo en una isla, los demás en cualquier lugar verde.",
+  "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "Si quedan huellas, el animal volverá a pasar por allí.",
 };

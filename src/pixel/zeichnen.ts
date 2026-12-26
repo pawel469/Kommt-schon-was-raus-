@@ -30,6 +30,7 @@ import { legeFreunde } from './gefaehrtenbild.ts';
 import { Leben } from './leben.ts';
 import { legeZierden, zierlichter } from './zierdenbild.ts';
 import { legeRuine, ruinenlicht } from './ruinenbild.ts';
+import { faehrteBei, faehrteSpricht, maleFaehrten } from './faehrtenbild.ts';
 import { legePuppe, maleSpuren, puppeBei, puppeSpricht } from './spurenbild.ts';
 import { legeBekannte } from './bekanntenbild.ts';
 import { legeHerberge } from './herbergenbild.ts';
@@ -317,7 +318,7 @@ export class Bildwelt {
     // Glitzern auf dem Wasser
     if (!winter) for (let y = ay; y <= ey; y++) for (let x = ax; x <= ex; x++) if (s.karte.boden[y * B + x]! <= FLACH) { const q = GLITZER[y * B + x]!, t = (this.t * 0.35 + q * 5) % 5; if (t < 1 && q > 0.3) { const l = 2 + Math.round(Math.sin(t * 3.14) * 5), u = x * F + 4 + ((q * 97) % 8), v = y * F + 3 + ((q * 53) % 10); g.fillStyle = fa ? fa.glanz : s.karte.boden[y * B + x] === TIEF ? '#6fb8e0' : '#c4f4fa'; g.fillRect(u - (l >> 1), v | 0, l, 1); } else if (q < 0.05 && !opt.ruhig && insel !== 'feuer') { const r = Math.floor(((this.t * 0.4 + q * 200) % 9) * 3); if (r > 0 && r < 6) { const u = x * F + 8, v = y * F + 8, h = r >> 1; g.fillStyle = fa ? fa.glanz : '#c4f4fa'; g.fillRect(u - r + 1, v - h, r * 2 - 1, 1); g.fillRect(u - r + 1, v + h, r * 2 - 1, 1); if (h) { g.fillRect(u - r, v - h + 1, 1, h * 2 - 1); g.fillRect(u + r, v - h + 1, 1, h * 2 - 1); } } } } // hier sprang ein Fisch
     const le = this.leben; le.schritt(s, dt, this.t, zeit, this.netz, s.dunkel() ? 0.72 : this.nachtAn ? nacht(z.zeit) : 0, this.nass, this.maus.da ? this.welt(this.maus.x, this.maus.y) : null, !!this.bau); le.boden(g, winter, x0, y0, lb, lh);
-    maleSpuren(g, s, winter, x0, y0, lb, lh); maleDeiche(g, s, winter, x0, y0, lb, lh);
+    maleSpuren(g, s, winter, x0, y0, lb, lh); maleFaehrten(g, s, winter, x0, y0, lb, lh); maleDeiche(g, s, winter, x0, y0, lb, lh);
     // Fremdes Land liegt im Schatten, der zum eigenen hin ausfranst; was darauf steht, wird gleich dunkler gemalt
     for (let q = Math.max(0, qa); q <= Math.min(REIHE - 1, qe); q++) for (let p = Math.max(0, pa); p <= Math.min(REIHE - 1, pe); p++) { const n = q * REIHE + p; if (meins.has(n) || !rand1.has(n)) continue; g.globalAlpha = FERN[fern(n)]!; g.drawImage(fernrand((meins.has(n - REIHE) ? 1 : 0) | (p < REIHE - 1 && meins.has(n + 1) ? 2 : 0) | (meins.has(n + REIHE) ? 4 : 0) | (p && meins.has(n - 1) ? 8 : 0)), p * CP, q * CP); } g.globalAlpha = 1;
     g.imageSmoothingEnabled = false;
@@ -474,7 +475,7 @@ export class Bildwelt {
   private nass = 0;
   readonly leben = new Leben();
   /** Antippen: Tier oder Mensch hüpft; gibt das Geräusch dazu zurück */
-  tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); const le = this.leben; le.gruss = null; if (puppeBei(this.s, m.x, m.y)) { puppeSpricht(this.s, this.alltag); return null; } const r = le.tippe(m.x, m.y, this.alltag.sichtbar, this.zeit() === 3 ? [] : this.vieh); if (!this.s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F))) gruesse(this.s, this.alltag, le.gruss, m.x, m.y, this.nass, this.zeit() === 3); return r; }
+  tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); const le = this.leben; le.gruss = null; if (puppeBei(this.s, m.x, m.y)) { puppeSpricht(this.s, this.alltag); return null; } const spur = faehrteBei(this.s, m.x, m.y); if (spur) { faehrteSpricht(this.s, this.alltag, spur); return null; } const r = le.tippe(m.x, m.y, this.alltag.sichtbar, this.zeit() === 3 ? [] : this.vieh); if (!this.s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F))) gruesse(this.s, this.alltag, le.gruss, m.x, m.y, this.nass, this.zeit() === 3); return r; }
   private schatten(x: number, y: number, r: number): void { const g = this.g; g.fillStyle = '#1a203044'; schattenfleck(g, Math.round(x), Math.round(y), Math.round(r)); }
   private beschrieben = true; // steht noch etwas auf der Schriftebene?
   private text(t: string, x: number, y: number, f: string, gr: number): void { t = sage(t); const g = this.go; this.beschrieben = true; g.font = `${gr}px Pixel, monospace`; g.lineWidth = Math.max(3, gr * 0.22); g.strokeStyle = '#2a1b26'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = f; g.fillText(t, x, y); }
