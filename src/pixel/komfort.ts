@@ -82,8 +82,8 @@ export function komfortTafel(s: Spiel, menge: number): string {
 }
 /** Der Knopf zum Aufwerten auf der Karte einer Gebäudeart */
 export function stufenKnopf(s: Spiel, t: Typ, menge: number): string {
-  if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return '<button class="knopf zwei hoch" disabled aria-label="Höchste Stufe">Max.</button>';
-  return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
+  if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höchste Stufe">Max.</button>`;
+  return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${DEF[t].name}: ${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
 }
 /** Was der Knopf zum Aufwerten bringt und kostet */
 export function stufenTipp(s: Spiel, t: Typ, menge: number): string { const p = plane(s, t, komfortDa(s) ? menge : 1); return p ? vorschau(s, p.teile) + `<div class="kosten">${preis(s, p.preis)}</div>` : ''; }

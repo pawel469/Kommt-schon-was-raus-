@@ -954,7 +954,6 @@ export const FR: Record<string, string> = {
   "Prächtiger geht es nicht.": "Impossible de faire plus somptueux.",
   "Steht schon": "Déjà bâti",
   "Leute fehlen: Wohnhaus bauen": "Trop peu de gens : bâtis une maison",
-  "Höchste Stufe": "Niveau maximal",
   "Noch verborgen": "Encore caché",
   "Baue zuerst: {0}": "Bâtis d’abord : {0}",
   "Nur für dein Volk": "Réservé à ton peuple",
@@ -3583,4 +3582,9 @@ export const FR: Record<string, string> = {
   "Es kommt sicher bald wieder": "Il reviendra sûrement bientôt",
   "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Certains ne vivent que sur une île, les autres partout où c'est vert.",
   "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "S'il reste des traces, l'animal repassera par là.",
+  "{0}: Höchste Stufe": "{0} : Niveau maximal",
+  "Pfeile, Eingabe": "Flèches, Entrée",
+  "beim Bauen Platz wählen": "choisir l’emplacement en construisant",
+  "Umschalt+Tab": "Maj+Tab",
+  "durch die Knöpfe gehen": "passer d’un bouton à l’autre",
 };

@@ -212,7 +212,26 @@ function geheHin(w: Hin): void {
   if (w === 'tisch') { anTisch(); return; } if (w === 'pruef') { geraeusch('klick'); pruefungen(); return; }
   geraeusch('klick'); if (opt.schmal) klappeMenue(); l.reiter = w === 'fest' || w === 'sterne' ? 'reich' : 'erfolge'; if (w === 'sterne') waehleInsel(ohneStern(s)); Ui.male(s, l); document.querySelector('#inhalt ' + { fest: '.festland', sterne: '.seekarte', natur: '.naturbuch', erfolge: '.buchkarte' }[w])?.scrollIntoView({ block: w === 'fest' ? 'center' : 'start' });
 }
-function waehleBau(t: Typ | null): void { l.bau = welt.bau = t; welt.fest = null; if (t) { l.wahl = welt.wahl = null; l.ruine = welt.ruine = false; } c.classList.toggle('baut', !!t); male(); }
+function waehleBau(t: Typ | null): void {
+  l.bau = welt.bau = t; welt.fest = null; if (t) { l.wahl = welt.wahl = null; l.ruine = welt.ruine = false; } c.classList.toggle('baut', !!t); male();
+  if (t && (amFinger() || (perTaste && !welt.maus.da))) schlageVor(t); // mit Finger und Tasten steht gleich ein Vorschlag da
+  if (t && perTaste) { const e = document.activeElement; if (e instanceof HTMLElement && e !== c) vorKarte = e; c.focus({ preventScroll: true }); } else if (!t && vorKarte) { if (perTaste && vorKarte.isConnected) vorKarte.focus(); vorKarte = null; }
+}
+/** Zuletzt eine Taste gedrückt und keine Maus bewegt. vorKarte: dorthin kehrt der Fokus nach dem Bauen zurück */
+let perTaste = false, vorKarte: HTMLElement | null = null;
+/** Der beste Bauplatz, den man gerade ganz sieht: nicht unter Tafeln und mit Luft für die Knöpfe darunter */
+function vorschlag(t: Typ): { x: number; y: number } | null {
+  const d = devicePixelRatio || 1, w = c.clientWidth * d, h = c.clientHeight * d, o = s.besterPlatz(t, (x, y) => { const a = welt.schirm(x * F, (y - 1) * F), b = welt.schirm((x + 2) * F, (y + 2) * F); return a.x > 8 * d && a.y > 8 * d && b.x < w - 8 * d && b.y < h - 62 * d && !Ui.sperren.some((q) => a.x < q.r && b.x > q.l && a.y < q.u && b.y > q.o); }); return o && { x: o.x, y: o.y };
+}
+/** Ist im Bild kein Platz frei, gleitet die Karte zum besten auf eigenem Land. Eine Berührung hält sie an */
+let fahrt: { x: number; y: number } | null = null;
+function schlageVor(t: Typ): void { fahrt = null; const v = welt.fest = vorschlag(t); if (v) return; const o = s.besterPlatz(t); if (o) { welt.fest = { x: o.x, y: o.y }; fahrt = { x: (o.x + 1) * F, y: (o.y + 1) * F }; } }
+function fahreHin(dt: number): void { if (!fahrt) return; if (!l.bau || !welt.fest || zieh || finger.aktiv || tasten.size) { fahrt = null; return; } const k = ruht() ? 1 : 1 - Math.exp(-dt * 6), dx = fahrt.x - welt.x, dy = fahrt.y - welt.y; welt.x += dx * k; welt.y += dy * k; if (Math.hypot(dx, dy) < 1) fahrt = null; }
+addEventListener('resize', () => setTimeout(() => { if (l.bau && welt.fest && amFinger()) schlageVor(l.bau); }, 350)); // nach dem Drehen liegt der Platz oft außerhalb
+/** Beim Bauen rücken die Pfeile die Vorschau, die Karte folgt am Rand */
+function ruecke(dx: number, dy: number): void {
+  const v = welt.fest!; v.x = Math.max(0, Math.min(B - 2, v.x + dx)); v.y = Math.max(0, Math.min(B - 2, v.y + dy)); const d = devicePixelRatio || 1, q = welt.schirm((v.x + 1) * F, (v.y + 1) * F), r = 70 * d; if (q.x < r || q.x > c.clientWidth * d - r) welt.x += dx * F; if (q.y < r || q.y > c.clientHeight * d - r) welt.y += dy * F;
+}
 function waehle(h: Haus | null): void { if (h && schautZu) return; if (h && h !== l.wahl) welt.federe(h); l.wahl = welt.wahl = h; l.ruine = welt.ruine = false; male(); }
 function zeigeRuine(): void { if (schautZu) return; const an = !l.ruine; waehle(null); l.ruine = welt.ruine = an; geraeusch('klick'); male(); }
 const ruineHier = (x: number, y: number): boolean => { const m = welt.welt(x, y); return ruineMein(s) && !s.z.kampf?.tobt && ruineBei(s, m.x, m.y); };
@@ -296,7 +315,7 @@ const finger = new Finger({
 const bauleiste = new Bauleiste(document.getElementById('buehne')!, () => { const v = welt.fest; if (v) baueHier(v.x, v.y); }, () => waehleBau(null), sage);
 sprachWechsel = () => bauleiste.neu();
 function zeigeBauleiste(): void { const v = welt.fest, d = devicePixelRatio || 1, q = v && welt.schirm((v.x + 1) * F, (v.y + 2) * F + 6); bauleiste.zeige(!!l.bau && !seite && amFinger(), q ? { x: q.x / d, y: q.y / d } : null, !!v && !!l.bau && !s.baubar(l.bau, v.x, v.y)); }
-function baueHier(bx: number, by: number, nochEins = false): void { const t = l.bau!; if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!nochEins || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); male(); sichere(); }
+function baueHier(bx: number, by: number, nochEins = false): void { const t = l.bau!; if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!nochEins || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); else if (welt.fest) schlageVor(t); male(); sichere(); }
 
 c.addEventListener('pointerdown', (e) => {
   wecke(); c.focus({ preventScroll: true }); const [x, y] = ort(e); try { c.setPointerCapture(e.pointerId); } catch { /* der Finger ist schon wieder weg */ } if (istFinger(e)) { welt.maus.da = false; finger.runter(e.pointerId, x, y); return; }
@@ -304,7 +323,7 @@ c.addEventListener('pointerdown', (e) => {
   zieh = { x, y, kx: welt.x, ky: welt.y, weit: false, taste: e.button };
 });
 c.addEventListener('pointermove', (e) => {
-  const [x, y] = ort(e); if (istFinger(e)) { finger.zieh(e.pointerId, x, y); return; } welt.maus = { x, y, da: true };
+  const [x, y] = ort(e); if (istFinger(e)) { finger.zieh(e.pointerId, x, y); return; } welt.maus = { x, y, da: true }; if (!amFinger()) welt.fest = null;
   if (zieh) { const dx = x - zieh.x, dy = y - zieh.y; if (Math.hypot(dx, dy) > 5) zieh.weit = true; if (zieh.weit) { const k = (devicePixelRatio || 1) / welt.zoom; welt.x = zieh.kx - dx * k; welt.y = zieh.ky - dy * k; c.classList.add('zieht'); } }
   const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y) || ruineHier(x, y) || puppeBei(s, m.x, m.y) || !!faehrteBei(s, m.x, m.y)));
 });
@@ -330,14 +349,17 @@ c.addEventListener('dblclick', (e) => { if (l.bau || seite || s.z.kampf?.tobt) r
 let rad = 0; c.addEventListener('wheel', (e) => { e.preventDefault(); rad += e.deltaY; if (Math.abs(rad) < 40) return; const [x, y] = ort(e), v = welt.welt(x, y); welt.zoom = Math.max(1, Math.min(8, welt.zoom - Math.sign(rad))); rad = 0; const n = welt.welt(x, y); welt.x += v.x - n.x; welt.y += v.y - n.y; }, { passive: false });
 
 // ---------- Tasten ----------
-const tasten = new Set<string>();
+const tasten = new Set<string>(), PFEILE: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest('textarea')) { if (Ui.optionenOffen()) { Ui.dialog(null); return; } if (!Ui.offenerDialog()) { zeigeOptionen(); return; } }
   if (baumOffen() && document.getElementById('dialog')!.className !== 'auf') { if ((e.code === 'Escape' || e.code === 'KeyB') && !s.z.rast) { schliesseBaum(); geraeusch('reiter'); male(); } return; }
-  if (e.code === 'Escape' && Ui.offenerDialog()) { const l = document.querySelectorAll<HTMLElement>('#dialog [data-w]'); ([...l].find((b) => b.dataset.w === 'nein') ?? (l.length === 1 ? l[0] : undefined))?.click(); return; } if (e.code === 'Escape' && seite && seite !== 'start') { menue('seite:start'); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return; tasten.add(e.code);
-  if (e.code === 'Escape') { if (schautZu) zeigeAnsicht(false); else if (l.bau) waehleBau(null); else if (l.wahl || l.ruine) waehle(null); else zeigeTitel(); }
-  else if (/^Tab$/.test(e.code) && !e.shiftKey && (perMaus || !(e.target as Element).matches('button'))) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
+  if (e.code === 'Escape' && Ui.offenerDialog()) { const l = document.querySelectorAll<HTMLElement>('#dialog [data-w]'); ([...l].find((b) => b.dataset.w === 'nein') ?? (l.length === 1 ? l[0] : undefined))?.click(); if ([...l].some((b) => b.dataset.w === 'heim')) Ui.dialog(null); return; } if (e.code === 'Escape' && seite && seite !== 'start') { menue('seite:start'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('textarea, input') || Ui.offenerDialog() || seite) return;
+  const pfeil = l.bau && welt.fest && PFEILE[e.code]; if (pfeil) { e.preventDefault(); ruecke(...pfeil); return; }
+  if (l.bau && welt.fest && /Enter$/.test(e.code) && !(e.target as Element).closest('button')) { e.preventDefault(); if (!e.repeat) baueHier(welt.fest.x, welt.fest.y, e.shiftKey); return; } tasten.add(e.code);
+  if (e.code === 'Escape') { if (schautZu) zeigeAnsicht(false); else if (Ui.klappeZu()) male(); else if (l.bau) waehleBau(null); else if (l.wahl || l.ruine) waehle(null); else zeigeTitel(); }
+  else if (/^Tab$/.test(e.code) && !e.shiftKey && perMaus) { e.preventDefault(); klappeMenue(); geraeusch('klick'); male(); } // wer mit Umschalt+Tab durch die Knöpfe geht, kommt mit Tab weiter
+  else if (/^Tab$/.test(e.code) && e.shiftKey && !(e.target as Element).matches('button')) { e.preventDefault(); document.querySelector<HTMLElement>('#reiter button.an, #reiter button')?.focus(); } // der erste Schritt in die Knöpfe
   else if (e.code === 'KeyM') stumm();
   else if (e.code === 'KeyL') zeigeLand();
   else if (e.code === 'KeyF') zeigeAnsicht(!schautZu);
@@ -348,7 +370,10 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'Space' && !(e.target as Element).closest('button') && s.zahl('steinkreis')) { e.preventDefault(); segen(); }
   else if (/^Digit[1-9]$/.test(e.code) && !schautZu) { const t = Ui.sichtbar(s)[+e.code[5]! - 1]; if (t) wunschBau(t); }
 });
-addEventListener('keyup', (e) => tasten.delete(e.code)); addEventListener('blur', () => { tasten.clear(); halten = false; finger.weg(); });
+addEventListener('keyup', (e) => tasten.delete(e.code)); 
+/** Im Hintergrund oder beim Drehen hört man Loslassen nicht mehr: Dann gilt alles als losgelassen */
+const lassLos = (): void => { tasten.clear(); halten = schlagen = false; zieh = null; c.classList.remove('zieht'); finger.weg(); };
+addEventListener('blur', lassLos); document.addEventListener('visibilitychange', () => { if (document.hidden) lassLos(); });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */
 function spruehe(x: number, y: number): void { if (ruht()) return; for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
 /** Ein Schlag gegen das Naturwesen, höchstens zwölf je Sekunde */
@@ -525,7 +550,7 @@ function horche(dt: number): void {
 let luecke = 0; /* wann zuletzt ein Bild ausgelassen wurde */ let vorher = performance.now(), rest = 0, sek = 0, uiUhr = 0, sicherUhr = 0, wachUhr = 1;
 let tat = '', ruhe = 0;
 /** Zeigt den nächsten Schritt: bei den ersten Zielen gleich, später erst, wenn man eine Weile nichts tut */
-addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { if (/^Tab$/.test(e.code) && e.shiftKey) perMaus = false; }, true);
+addEventListener('pointerdown', () => { gleitet = 0; perMaus = true; }, true); addEventListener('keydown', (e) => { perTaste = true; if (/^Tab$/.test(e.code) && e.shiftKey) perMaus = false; }, true); for (const a of ['pointerdown', 'pointermove']) addEventListener(a, () => { perTaste = false; }, true);
 /** Zeigt der Pfeil unter eine Tafel oder aus dem Bild, rückt die Karte sanft nach: je neuem Ziel einmal, nach zwanzig Sekunden ohne Fortschritt noch einmal, und nie gegen die Hand des Spielers */
 let pfeilZiel = '', gleitet = 0;
 function rueckNach(dt: number): void {
@@ -537,7 +562,7 @@ function rueckNach(dt: number): void {
 function hilf(): void {
   let k = s.z.ziel + '.' + s.z.haeuser.length + '.' + s.z.land.length + '.' + s.z.forsch.length + '.' + s.z.burg + '.' + s.z.mal + '.' + s.z.steine + '.' + (l.bau ?? ''); for (const h of s.z.haeuser) k += h.st; if (k !== tat) { tat = k; ruhe = 0; } else ruhe += 0.25; if (ruhe > 0 && ruhe % 20 === 0) pfeilZiel = '';
   const w = Ui.zielwahl; if (w.zeig >= 0 && !s.offeneZiele().includes(w.zeig)) w.zeig = -1; const dran = w.zeig >= 0 ? w.zeig : s.z.ziel; // nur auf Wunsch, beim allerersten Klick oder wenn am Anfang lange nichts geschieht
-  const h = !Ui.offenerDialog() && !s.z.kampf?.tobt && (w.zeig >= 0 || !s.zielZahl() || (s.zielZahl() < 5 && ruhe > 20)) ? hinweis(s, l.bau, l.wahl, dran) : null; welt.pfeil = h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
+  const h = !Ui.offenerDialog() && !s.z.kampf?.tobt && (w.zeig >= 0 || !s.zielZahl() || (s.zielZahl() < 5 && ruhe > 20)) ? hinweis(s, l.bau, l.wahl, dran) : null; welt.pfeil = welt.fest ? null : h?.feld ?? null; Ui.winke(l, h?.knopf, h?.reiter);
   const neu = reiterDa(s); for (const r of neu) if (!da.includes(r) && r !== 'erfolge' && r !== 'schatz' && s.z.lauf === 1) Ui.melde(r === 'forschung' ? 'Neu: Unter „Wissen“ kannst du forschen' : r === 'grenze' ? 'Neu: Unter „Grenze“ wartet das Grenzmal' : r === 'kontor' ? 'Neu: Im Kontor hängen Aufträge aus' : r === 'schutz' ? 'Neu: Unter „Schutz“ rüstest du dich für immer' : r === 'reich' ? 'Neu: Unter „Reich“ liegt eine Seekarte' : 'Neu: Der Hafen ist offen'); da = neu; if (!da.includes(l.reiter)) l.reiter = 'bauen';
 }
 /** Im Kampf bleibt das ganze Kampffeld neben den Tafeln sichtbar: Der Zoom ist begrenzt, und die Karte lässt sich nur so weit schieben. Danach gilt wieder der alte Zoom */
@@ -551,7 +576,7 @@ function kampfblick(): void {
 function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
 let steht = false;
 function bild(jetzt: number): void {
-  requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!s.z.kampf?.tobt)) { luecke = jetzt; if (!seite && !baumOffen()) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); return; } let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
+  requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!fahrt || !!s.z.kampf?.tobt)) { luecke = jetzt; if (!seite && !baumOffen()) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); return; } let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
   const ruht = s.z.rast || Ui.offenerDialog() && !s.z.haeuser.length && s.z.zeit < 1; if (!ruht) { rest += Math.min(dt, 30); while (rest >= 0.1) { s.schritt(0.1); rest -= 0.1; sek += 0.1; if (sek >= 1) { sek -= 1; s.sekunde(); } } }
   if (schlagen && s.z.kampf?.tobt && (schlagZeit -= dt) <= 0) schlage(0, 0);
   if (s.z.kampf?.aus && !seite && !Ui.offenerDialog()) Ui.verloren(s, () => { Ui.dialog(null); const fremd = !!s.z.insel; if (nein(s.nochmal())) return; if (!fremd) neuesSpiel(s); l.reiter = 'bauen'; male(); sichere(); });
@@ -562,7 +587,7 @@ function bild(jetzt: number): void {
   if (seite && !steht) { steht = true; Ui.titel(seite, staende(), platz); return; } // erst das Menü, einen Augenblick später das Dorf dahinter
   if (seite) { zeigeBauleiste(); fahre(jetzt); welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
-  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
+  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; fahreHin(Math.min(dt, 0.1)); welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); if (winter) Ui.melde(s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen'); else if (!nurNotiz(s, 'tau')) Ui.melde('Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
   if (jetzt - luecke > 1000 && !eben(jetzt) && !zieh && !halten) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); // auf langsamen Geräten bleibt kein Bild aus, dann eben hier

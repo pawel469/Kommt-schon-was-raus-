@@ -111,6 +111,8 @@ const GRUPPEN: [string, Ware[]][] = [['Baustoffe', ['holz', 'stein', 'brett', 't
 export const LOSE = 4; // so viele Waren stehen am Anfang noch einzeln da
 let offeneGruppe = '';
 export const klappe = (g: string): void => { offeneGruppe = offeneGruppe === g ? '' : g; };
+/** Schließt die aufgeklappten Waren: mit Escape und am Finger mit einem Tipp daneben. Am PC bleiben sie offen, solange man will */
+export function klappeZu(): boolean { const war = !!offeneGruppe; offeneGruppe = ''; if (war) for (const e of document.querySelectorAll('.gruppe.offen')) e.classList.remove('offen'); return war; }
 /** Was die Leiste gerade zeigt. Große Sprünge zählen kurz hoch, statt umzuspringen */
 const sicht = new Map<Ware, number>(); let sichtSpiel: Spiel | null = null, zaehlt = false, zaehlUhr = 0;
 function zeigt(s: Spiel, w: Ware): number { const n = s.z.w[w]; if (sichtSpiel !== s) { sicht.clear(); sichtSpiel = s; } const v = sicht.get(w); if (v === undefined || ruht() || Math.abs(n - v) <= Math.max(1, n * 0.02)) { sicht.set(w, n); return n; } zaehlt = true; return v; }
@@ -203,7 +205,7 @@ function burgkarte(s: Spiel, farbe: string, winter: boolean): string {
 }
 /** Am Finger gibt es kein Darüberfahren: Dort öffnet ein Antippen denselben Tipp, das nächste schließt ihn */
 let getippt: HTMLElement | null = null, finger = false;
-addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; }, true);
+addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; if (finger && !(e.target as Element).closest('.gruppe')) klappeZu(); }, true);
 document.addEventListener('click', (e) => { const q = finger ? (e.target as Element).closest<HTMLElement>('button, .karte[data-art], [title]') : null, neu = q && !q.matches('button') && q !== getippt ? q : null; if (neu !== getippt) { getippt = neu; if (neu && !neu.closest('#dialog, #titel')) requestAnimationFrame(() => tippJetzt()); } }, true);
 let tippJetzt = (): void => {};
 /** Beschreibung zu der Zeile im Reiter Bauen, über der die Maus steht oder die angetippt wurde */
@@ -218,7 +220,7 @@ function bauen(s: Spiel, l: Lage, farbe: string, winter: boolean): string[] {
   da.forEach((t) => {
     const d = DEF[t], n = s.zahl(t), p = s.preis(t), voll = !!d.hoechstens && n >= d.hoechstens, leute = wach + d.leute <= alle, nein = verbot(s, t);
     h.push(`<div class="karte bau" data-art="${t}"><img style="background-image:url(${boden(winter, d.lage === 'wasser')})" src="${url(hausbild(t, farbe, winter))}" alt=""><h3>${d.name} <span>${n ? n + '×' : 'neu'}</span></h3><div>${voll ? '<span class="klein">Steht schon</span>' : nein ? `<span class="klein">${nein}</span>` : leute ? preis(s, p) : '<span class="preis fehlt">Leute fehlen</span>'}</div>`
-      + `<div class="knopfe">${voll ? '' : `<button class="knopf" data-bau="${t}" ${s.reicht(p) && leute && !nein ? '' : 'disabled'}>${l.bau === t ? 'Abbrechen' : 'Bauen'}</button>`}${stufenKnopf(s, t, opt.menge)}</div></div>`);
+      + `<div class="knopfe">${voll ? '' : `<button class="knopf" data-bau="${t}" aria-label="${l.bau === t ? 'Abbrechen' : 'Bauen'}: ${d.name}" ${s.reicht(p) && leute && !nein ? '' : 'disabled'}>${l.bau === t ? 'Abbrechen' : 'Bauen'}</button>`}${stufenKnopf(s, t, opt.menge)}</div></div>`);
   });
   const zu = (t: Typ, titel: string): string => `<div class="karte bau zu"><img src="${url(hausbild(t, farbe, false))}" alt=""><h3>${titel}</h3><p>Baue zuerst: ${DEF[DEF[t].nach!].name}</p></div>`;
   if (naechste) h.push(zu(naechste, 'Noch verborgen')); if (eigen !== naechste && !s.offen(eigen) && s.zahl('haus') && s.bekannt(DEF[eigen].nach!)) h.push(zu(eigen, 'Nur für dein Volk'));
@@ -321,7 +323,7 @@ function erfolge(s: Spiel): string {
 const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 /** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */
 const steuerung = (): string => amFinger() ? tasten([['Tippen', 'sammeln und auswählen'], ['Halten', 'weiter sammeln'], ['Wischen', 'Karte bewegen'], ['Zwei Finger', 'näher und weiter'], ['Karte antippen', 'zeigt die Beschreibung'], ['Fahne unten links', 'Preise für neues Land']])
-  : tasten([['Klick, halten', 'Holz und Stein sammeln'], ['Ziehen, WASD', 'Karte bewegen'], ['Mausrad', 'näher und weiter'], ['Umschalt', 'beim Bauen gleich noch eins'], ['1–9', 'Gebäude aus der Liste'], ['U', 'gewähltes Haus aufwerten'], ['Leertaste', 'Segen'], ['G', 'Gabe deines Volkes'], ['N, Doppelklick', 'nächstes Haus dieser Art'], ['B', 'Baum des Wissens'], ['L', 'Preise für neues Land'], ['F', 'Dorf ansehen, ohne Menüs'], ['Tab', 'Menü ein- und ausklappen'], ['O', 'Optionen'], ['M', 'Ton aus und an'], ['Esc', 'abbrechen, dann Startmenü']]);
+  : tasten([['Klick, halten', 'Holz und Stein sammeln'], ['Ziehen, WASD', 'Karte bewegen'], ['Mausrad', 'näher und weiter'], ['Umschalt', 'beim Bauen gleich noch eins'], ['Pfeile, Eingabe', 'beim Bauen Platz wählen'], ['1–9', 'Gebäude aus der Liste'], ['U', 'gewähltes Haus aufwerten'], ['Leertaste', 'Segen'], ['G', 'Gabe deines Volkes'], ['N, Doppelklick', 'nächstes Haus dieser Art'], ['B', 'Baum des Wissens'], ['L', 'Preise für neues Land'], ['F', 'Dorf ansehen, ohne Menüs'], ['Tab', 'Menü ein- und ausklappen'], ['Umschalt+Tab', 'durch die Knöpfe gehen'], ['O', 'Optionen'], ['M', 'Ton aus und an'], ['Esc', 'abbrechen, dann Startmenü']]);
 let ganzeChronik = false;
 export const klappeChronik = (): void => { ganzeChronik = !ganzeChronik; };
 /** Was zuletzt geschah, zum Nachlesen. Erst die letzten sechs, auf Wunsch alles */
@@ -363,7 +365,14 @@ function stelleZu(): void {
 }
 
 let aufWahl = 0, inselWahl = '';
-export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { const d = $('dialog'), titel = (): string => d.querySelector('h1, h2')?.textContent ?? '', vorher = titel(), stelle = d.querySelector('.tafel')?.scrollTop ?? 0; d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; uebersetze(d); d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus({ preventScroll: true }); if (html && titel() === vorher) d.querySelector('.tafel')!.scrollTop = stelle; }
+/** Wo der Fokus stand, bevor ein Dialog aufging */
+let vorDialog: HTMLElement | null = null;
+/** Hinter einem Dialog ist nichts anzusteuern. Danach steht der Fokus wieder, wo er war */
+function verriegle(zu: boolean): void {
+  const d = $('dialog'), war = d.className === 'auf'; if (zu && !war) vorDialog = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  for (const e of document.body.children) if (e !== d && !/^(SCRIPT|STYLE)$/.test(e.tagName)) (e as HTMLElement).inert = zu; if (!zu && war) { if (vorDialog?.isConnected) vorDialog.focus({ preventScroll: true }); vorDialog = null; }
+}
+export function dialog(html: string | null, klick: (was: string) => void = () => {}): void { verriegle(!!html); const d = $('dialog'), titel = (): string => d.querySelector('h1, h2')?.textContent ?? '', vorher = titel(), stelle = d.querySelector('.tafel')?.scrollTop ?? 0; d.className = html ? 'auf' : ''; d.innerHTML = html ? `<div class="tafel" role="dialog" aria-modal="true">${html}</div>` : ''; uebersetze(d); d.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-w]'); if (b) klick(b.dataset.w!); }; d.querySelector<HTMLElement>('.knopf')?.focus({ preventScroll: true }); if (html && titel() === vorher) d.querySelector('.tafel')!.scrollTop = stelle; }
 /** Ruhige Ansicht: nur das Dorf, ein Sucher und zwei Knöpfe. zustand: '' zu, 'da' offen, 'klebt' gerade aufgenommen */
 export function sucher(zustand: '' | 'da' | 'klebt', foto: boolean): void { document.body.classList.toggle('ansicht', !!zustand); setze('sucher', zustand ? `<div class="rahmen">${zustand === 'klebt' ? '<i></i>' : ''}</div><nav>${foto ? `<button class="knopf" data-tu="foto">${zustand === 'klebt' ? 'Klebt im Album' : 'Als Ansichtskarte behalten'}</button>` : ''}<button class="knopf zwei" data-tu="ansicht">Zurück</button></nav>` : ''); }
 export const offenerDialog = (): boolean => $('dialog').className === 'auf' || baumOffen();

@@ -13,8 +13,10 @@ const EINHEIT: Record<Exclude<Sprache, 'de'>, string[]> = {
   en: ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No'], es: [' mil', ' M', ' mil M', ' B', ' mil B', ' T', ' mil T', ' C', ' mil C', ' Q'], fr: [' k', ' M', ' Md', ' Bn', ' Bd', ' Tn', ' Td', ' Qn', ' Qd', ' Qt'],
 };
 const ZAHL = /\d{1,3}(?:\.\d{3})+(?!\d)|\d{1,3}(?: \d{3})+(?!\d)|\d+(?:,\d+)?(?: (?:Tsd|Mio|Mrd|Bio|Brd|Trio|Trd|Quadrd|Quad|Quint)\.)?/g, MARKE = 0xe000;
-/** Satzgrenzen: nach . ! ? … vor einem neuen Satz */
-export const saetze = (t: string): string[] => t.split(/(?<=[.!?…][“"]?) +(?=[A-ZÄÖÜ„{\ue000-\ue0ff])/);
+/** Satzgrenzen: nach . ! ? … vor einem neuen Satz. Ohne Rückschau im Muster, daran scheitert Safari vor iPadOS 16.4 schon beim Lesen des Programms */
+export const saetze = (t: string): string[] => t.replace(/([.!?…][“"]?) +(?=[A-ZÄÖÜ„{\ue000-\ue0ff])/g, '$1\0').split('\0');
+/** Dasselbe, die Lücken bleiben als eigene Stücke stehen */
+const mitLuecken = (t: string): string[] => t.replace(/([.!?…][“"]?)( +)(?=[A-ZÄÖÜ„\ue000-\ue0ff])/g, '$1\0$2\0').split('\0');
 
 interface Muster { re: RegExp; ziel: string; fest: number }
 let jetzt: Sprache = 'de', tafel: Record<string, string> = {}, muster: Muster[] = []; const merk = new Map<string, string>();
@@ -54,13 +56,13 @@ const gaense = (t: string): string => t.replace(/[„“]/g, (c) => GAENSE[jetzt
 function teile(t: string, tief: number): string | null {
   const ganz = satz(t, tief); if (ganz !== null) return ganz;
   if (tief < 6) for (const [re, bau] of FORMEN) { const g = re.exec(t); if (!g) continue; const [x, y] = [g[1]!, g[2]!], r = bau === 1 ? teile(x, tief + 1) : gaense(x), q = bau === 2 || bau === 1 ? teile(y, tief + 1) : y; if (bau === 3) { const v = teile(x, tief + 1); if (v !== null) return v + gaense(y); continue; } if (r !== null && q !== null) return r + (bau === 1 ? ' ' : '') + q; }
-  for (const q of [/((?<=[.!?…][“"]?) +(?=[A-ZÄÖÜ„\ue000-\ue0ff]))/, /(, | und | oder |: | \()/]) { const l = t.split(q); if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1))); if (r.every((x) => x !== null)) return r.join(''); }
+  for (const l of [mitLuecken(t), t.split(/(, | und | oder |: | \()/)]) { if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1))); if (r.every((x) => x !== null)) return r.join(''); }
   return null;
 }
 const hatEins = (t: string): boolean => /(?:^|[^\d.,])1[ \u00a0]/.test(t);
 /** Übersetzt einen fertigen deutschen Text. Auf Deutsch wird nur die Einzahl nachgebessert */
 export function sage(text: string): string {
-  if (jetzt === 'de' && !muster.length) return hatEins(text) ? einzahl(text.replace(EINZELN, EINS), 'de') : text;
+  if (jetzt === 'de' && !muster.length) return hatEins(text) ? einzahl(text.replace(EINZELN, '$1' + EINS), 'de') : text;
   if (LEER.test(text)) return jetzt === 'de' ? text : jetzt === 'en' ? text.replace(ZAHL, zahl).replace(/(\d) %/g, '$1%') : text.replace(ZAHL, zahl); const zahlen: string[] = [], k = text.replace(/\u00a0/g, ' ').replace(ZAHL, (z) => { zahlen.push(z); return String.fromCharCode(MARKE + zahlen.length - 1); }); if (zahlen.length > 250) return text;
   let r = merk.get(k); if (r === undefined) { r = teile(k, 0) ?? saetze(k).map((q) => teile(q, 0) ?? (fehlt.add(q.replace(/[\ue000-\ue0ff]/g, '#')), q)).join(' '); if (merk.size > 6000) merk.clear(); merk.set(k, r); }
   if (jetzt !== 'de') r = r.replace(/([\ue000-\ue0ff]) %/g, jetzt === 'en' ? '$1%' : '$1\u00a0%'); // das Prozentzeichen rutscht nie allein in die nächste Zeile

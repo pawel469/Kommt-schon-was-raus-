@@ -954,7 +954,6 @@ export const EN: Record<string, string> = {
   "Prächtiger geht es nicht.": "It doesn’t get any grander.",
   "Steht schon": "Already built",
   "Leute fehlen: Wohnhaus bauen": "No free people: build a house",
-  "Höchste Stufe": "Highest level",
   "Noch verborgen": "Still hidden",
   "Baue zuerst: {0}": "Build first: {0}",
   "Nur für dein Volk": "Only for your folk",
@@ -3583,4 +3582,9 @@ export const EN: Record<string, string> = {
   "Es kommt sicher bald wieder": "It will surely be back soon",
   "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Some live on one island only, the others wherever it is green.",
   "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "If tracks stay behind, the animal will come by there again.",
+  "{0}: Höchste Stufe": "{0}: Highest level",
+  "Pfeile, Eingabe": "Arrows, Enter",
+  "beim Bauen Platz wählen": "choose a spot while building",
+  "Umschalt+Tab": "Shift+Tab",
+  "durch die Knöpfe gehen": "step through the buttons",
 };

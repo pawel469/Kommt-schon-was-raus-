@@ -11,9 +11,9 @@ const WOERTER: Record<Sprache, string> = {
 };
 const bereit = new Map<Sprache, [RegExp, Map<string, string>]>();
 function regel(l: Sprache): [RegExp, Map<string, string>] {
-  let r = bereit.get(l); if (!r) { const m = new Map(WOERTER[l].split('; ').flatMap((q) => { const [a, b] = q.split(': ') as [string, string]; const gross = (w: string): string => w[0]!.toUpperCase() + w.slice(1); return (a.includes('~') ? [[a.replace('~', EINS), b.replace('~', EINS)]] : [[`${EINS} ${a}`, `${EINS} ${b}`], [`${EINS} ${gross(a)}`, `${EINS} ${gross(b)}`]]) as [string, string][]; })); r = [new RegExp(`(?<!\\p{L})(?:${[...m.keys()].join('|')})(?!\\p{L})`, 'gu'), m]; bereit.set(l, r); } return r;
+  let r = bereit.get(l); if (!r) { const m = new Map(WOERTER[l].split('; ').flatMap((q) => { const [a, b] = q.split(': ') as [string, string]; const gross = (w: string): string => w[0]!.toUpperCase() + w.slice(1); return (a.includes('~') ? [[a.replace('~', EINS), b.replace('~', EINS)]] : [[`${EINS} ${a}`, `${EINS} ${b}`], [`${EINS} ${gross(a)}`, `${EINS} ${gross(b)}`]]) as [string, string][]; })); r = [new RegExp(`(^|[^\\p{L}])(${[...m.keys()].join('|')})(?!\\p{L})`, 'gu'), m]; bereit.set(l, r); } return r;
 }
 /** Setzt nach jeder EINS die Einzahl und macht daraus wieder eine 1 */
-export function einzahl(t: string, l: Sprache): string { const [re, m] = regel(l); return t.replace(re, (q) => m.get(q)!).replaceAll(EINS, '1'); }
-/** Eine 1, die für sich steht und vor einem Wort: nicht 21, nicht 1,5 und nicht „1 / 4“ */
-export const EINZELN = /(?<![\d.,])1(?=[ \u00a0]\p{L})/gu;
+export function einzahl(t: string, l: Sprache): string { const [re, m] = regel(l); return t.replace(re, (_, vor: string, q: string) => vor + m.get(q)!).replaceAll(EINS, '1'); }
+/** Eine 1, die für sich steht und vor einem Wort: nicht 21, nicht 1,5 und nicht „1 / 4“. Das Zeichen davor steht in $1 */
+export const EINZELN = /(^|[^\d.,])1(?=[ \u00a0]\p{L})/gu;

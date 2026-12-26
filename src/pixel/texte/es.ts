@@ -954,7 +954,6 @@ export const ES: Record<string, string> = {
   "Prächtiger geht es nicht.": "Más espléndido, imposible.",
   "Steht schon": "Ya está construido",
   "Leute fehlen: Wohnhaus bauen": "Falta gente: construye una vivienda",
-  "Höchste Stufe": "Nivel máximo",
   "Noch verborgen": "Aún oculto",
   "Baue zuerst: {0}": "Construye antes: {0}",
   "Nur für dein Volk": "Solo para tu pueblo",
@@ -3583,4 +3582,9 @@ export const ES: Record<string, string> = {
   "Es kommt sicher bald wieder": "Seguro que vuelve pronto",
   "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Algunos viven solo en una isla, los demás en cualquier lugar verde.",
   "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "Si quedan huellas, el animal volverá a pasar por allí.",
+  "{0}: Höchste Stufe": "{0}: Nivel máximo",
+  "Pfeile, Eingabe": "Flechas, Intro",
+  "beim Bauen Platz wählen": "elegir sitio al construir",
+  "Umschalt+Tab": "Mayús+Tab",
+  "durch die Knöpfe gehen": "pasar por los botones",
 };

@@ -6,7 +6,7 @@ const dev = process.argv.includes('--dev'), lies = (p) => readFileSync(p, 'utf8'
 mkdirSync('dist', { recursive: true });
 async function baue(ziel, start, seite, stil) {
   const r = await build({
-    entryPoints: [start], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !dev, charset: 'utf8',
+    entryPoints: [start], bundle: true, write: false, format: 'iife', target: ['es2022', 'safari16'], minify: !dev, charset: 'utf8',
     loader: { '.css': 'text' }, legalComments: 'none', logLevel: 'warning',
   });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');

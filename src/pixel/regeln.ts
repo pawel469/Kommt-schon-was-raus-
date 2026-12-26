@@ -125,12 +125,12 @@ export class Spiel {
     if (DEF[t].lage === 'wasser') { if (this.gegend('feuer', x, y)) return 'Nicht an Lava'; for (let b = y - 2; b < y + 4; b++) for (let a = x - 2; a < x + 4; a++) if (a >= 0 && b >= 0 && a < B && b < B && this.karte.boden[b * B + a]! <= FLACH) nass = true; if (!nass) return 'Muss ans Wasser'; }
     return null;
   }
-  /** Bester freier Platz auf eigenem Land */
-  besterPlatz(t: Typ): { x: number; y: number; g: number } | null {
+  /** Bester freier Platz auf eigenem Land. nur: darf der Platz es sein, etwa weil man ihn gerade sieht? */
+  besterPlatz(t: Typ, nur?: (x: number, y: number) => boolean): { x: number; y: number; g: number } | null {
     let best: { x: number; y: number; g: number } | null = null; const weit = traegerWeit(this.z), wem = t === 'traeger' ? this.z.haeuser.filter((h) => DEF[h.typ].raus).map((h) => [h.x, h.y, 1 / (1 + 4 * this.traegerBei(h.x, h.y))] as const) : []; // Träger gehören dorthin, wo sie den meisten helfen
     const merk = new Uint8Array(B * B), kraft = this.meisterKraft('traeger'), mal = traegerMal(this.z), tr = this.z.haeuser.filter((h) => h.typ === 'traeger').map((h) => [h.x, h.y, (0.25 + h.st * 0.01) * kraft] as const), bei = (x: number, y: number): number => { let s = 0; for (const [u, v, k] of tr) if (Math.hypot(u - x, v - y) <= weit) s += k; return s * mal; }; // wie traegerBei, nur nicht für jeden Platz alle Häuser durchgehen
     for (const p of this.z.land) for (let k = 0; k < 100; k++) {
-      const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if (this.baubar(t, x, y)) continue;
+      const x = (p % 9) * 10 + (k % 10), y = ((p / 9) | 0) * 10 + ((k / 10) | 0); if ((nur && !nur(x, y)) || this.baubar(t, x, y)) continue;
       let baum = 0; for (let d = 0; d < 4; d++) { const n = this.karte.natur[(y + (d >> 1)) * B + x + (d & 1)]!; if (n && n <= ADER) baum++; }
       const g = (t === 'traeger' ? wem.reduce((n, [u, v, k]) => (Math.hypot(u - x, v - y) <= weit ? n + k : n), 0) : this.lage(t, x, y, merk) * (1 + bei(x, y))) - Math.hypot(x - 44, y - 44) * 0.002 - baum * 0.06; if (!best || g > best.g) best = { x, y, g }; // lieber nichts zerstören
     }
