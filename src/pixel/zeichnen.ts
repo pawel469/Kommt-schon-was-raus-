@@ -475,8 +475,6 @@ export class Bildwelt {
   readonly leben = new Leben();
   /** Antippen: Tier oder Mensch hüpft; gibt das Geräusch dazu zurück */
   tippe(px: number, py: number): [string, number, number] | null { const m = this.welt(px, py); const le = this.leben; le.gruss = null; if (puppeBei(this.s, m.x, m.y)) { puppeSpricht(this.s, this.alltag); return null; } const r = le.tippe(m.x, m.y, this.alltag.sichtbar, this.zeit() === 3 ? [] : this.vieh); if (!this.s.hausAuf(Math.floor(m.x / F), Math.floor(m.y / F))) gruesse(this.s, this.alltag, le.gruss, m.x, m.y, this.nass, this.zeit() === 3); return r; }
-  /** Fährt gerade ein Boot im Bild? */
-  bootNah(): boolean { return this.boote.some((b) => Math.abs(b.x - this.x) < 220 && Math.abs(b.y - this.y) < 130); }
   private schatten(x: number, y: number, r: number): void { const g = this.g; g.fillStyle = '#1a203044'; schattenfleck(g, Math.round(x), Math.round(y), Math.round(r)); }
   private beschrieben = true; // steht noch etwas auf der Schriftebene?
   private text(t: string, x: number, y: number, f: string, gr: number): void { t = sage(t); const g = this.go; this.beschrieben = true; g.font = `${gr}px Pixel, monospace`; g.lineWidth = Math.max(3, gr * 0.22); g.strokeStyle = '#2a1b26'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = f; g.fillText(t, x, y); }

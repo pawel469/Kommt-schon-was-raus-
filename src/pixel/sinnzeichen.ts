@@ -84,9 +84,7 @@ const MALEN: Record<string, (m: Stift) => unknown> = {
   kleeblatt: (m) => m.ball(5.5, 5, 2.9, 2.9, GRUEN).ball(10.5, 5, 2.9, 2.9, GRUEN).ball(5.5, 9.8, 2.9, 2.9, GRUEN).ball(10.5, 9.8, 2.9, 2.9, GRUEN).r(7, 7, 2, 2, GRUEN[0]).l(8, 9, 10, 14, GRUEN[2]),
 };
 const fertig = new Map<string, HTMLCanvasElement>();
-export const hatZeichen = (id: string): boolean => id in MALEN;
 export const sinnzeichen = (id: string): HTMLCanvasElement => { let c = fertig.get(id); if (!c) { const m = new Stift(16, 16); MALEN[id]!(m); fertig.set(id, (c = m.rand().c)); } return c; };
-export const ZEICHEN = Object.keys(MALEN);
 
 /** Welches Zeichen zu welcher Idee, welchem Erbe, welchem Ausbau gehört. Was fehlt, behält sein Warenzeichen */
 const IDEEN : Record<string, string> = { axt: 'axt', hand1: 'handschuh', keil: 'keil', pflug: 'pflug', netz: 'netz', ofen: 'ofen', gatter: 'saege', hand2: 'faust', waage: 'waage', karren: 'karren', axt2: 'saege', keil2: 'kran', stollen: 'stollen', balg: 'balg', winterkorn: 'aehre', hand3: 'herz', pflug2: 'keim', drill: 'schild', gilde: 'amboss', strassen: 'weg', stollen2: 'rad', krone: 'krone', schur: 'schere', maentel: 'mantel', meiler: 'feuer', scheibe: 'topf', daecher: 'dach', rohr: 'glas', fenster: 'fenster', pfanne: 'pfanne', orden: 'orden', werkzeug: 'hammer', schliff: 'juwel', linse: 'linse', schreibstube: 'feder', bautrupp: 'kelle', werkbank: 'amboss', familien: 'haus', feldmesser: 'karte', ochsen: 'ochse', meisterbrief: 'brief', boeden: 'keim', jahrmarkt: 'zelt', speere: 'speer', graben: 'mauer' };

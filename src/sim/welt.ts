@@ -154,7 +154,6 @@ export class Welt {
     if (bo === TIEF || bo === GIPFEL || (bo === FLACH && !this.eis)) return false;
     return this.gebAuf[i] === 0;
   }
-  istWasser(i: number): boolean { return this.boden[i]! <= FLACH; }
   /** Die erste Stammburg eines Volkes, falls noch eine steht */
   burgVon(v: number): Gebaeude | undefined { for (const g of this.gebaeude.values()) if (g.v === v && g.typ === 'burg') return g; return undefined; }
   winter(): boolean { return this.takt % JAHR >= WINTER_AB; }

@@ -19,10 +19,12 @@ Danach `dist/index.html` im Browser öffnen. Die Datei enthält alles und läuft
 |---|---|
 | `npm run build` | beide Einzeldateien bauen |
 | `npm run typen` | Typen prüfen |
+| `npm run pruefen` | alles auf einmal: Typen, Bau, alle Tests, alle Browserprüfungen (braucht Playwright); `-- herberge` prüft nur Teile mit diesem Namen |
 | `npm test` | Regeln, Spielstände, Anleitung und ganze Partien prüfen |
 | `npm run klicken` | echte Klicks und Fingertipps im Browser (braucht Playwright) |
 | `npm run bilder` | Prüfbilder der 3D-Fassung für PC, Handy hoch und quer (braucht Playwright) |
 | `npm run tempo` | ein Testspieler misst, wie schnell es vorangeht |
+| `npm run reise -- 1 5` | ein Testspieler macht die ganze Reise (Saat, Sekunden je Zug) |
 | `npm run partien` | 3D-Fassung: Computer gegen Computer |
 
 ## Aufbau

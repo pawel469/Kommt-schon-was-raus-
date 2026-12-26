@@ -6,7 +6,7 @@ const fehler = []; p.on('pageerror', (e) => fehler.push(e.message)); p.on('conso
 const seite = 'file://' + process.cwd() + '/dist/index.html'; await p.goto(seite + '?pruefen');
 const z = (f, a) => p.evaluate(f, a), ok = (t) => console.log('ok  ' + t);
 /** Bildschirmpunkt zu einem Feld */
-const ruhig = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => { const k = welt.x + '.' + welt.y, still = window.kam === k; window.kam = k; return still; }, null, { polling: 150 }); };
+const ruhig = async () => { await z(() => { window.kam = null; }); await p.waitForFunction(() => { const k = welt.x + '.' + welt.y, w = (window.kam ??= { k: '', n: 0 }); w.n = w.k === k ? w.n + 1 : 0; w.k = k; return w.n >= 3; }, null, { polling: 60 }); }; // die Karte steht, wenn drei Messungen hintereinander gleich sind
 const punkt = async (x, y) => (await ruhig(), z(([x, y]) => { const r = document.getElementById('welt').getBoundingClientRect(), d = devicePixelRatio, q = welt.schirm(x * 16, y * 16); return { x: r.left + q.x / d, y: r.top + q.y / d }; }, [x, y]));
 // Startmenü: Unterseiten, neues Spiel, Zurück ohne Schaden
 await p.waitForSelector('#titel h1'); assert.equal(await p.locator('[data-m=weiter]').count(), 0); assert.equal(await p.locator('#rechts:visible').count(), 0); await p.waitForTimeout(700); assert.equal(await p.locator('#meldungen div').count(), 0);

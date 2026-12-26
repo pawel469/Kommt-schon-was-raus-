@@ -54,7 +54,6 @@ export const BERUFE: Record<Beruf, BerufDef> = {
   bogen: { name: 'Bogenschütze' },
   hauptmann: { name: 'Hauptmann' },
 };
-export const SOLDATEN: Beruf[] = ['schwert', 'bogen', 'hauptmann'];
 /** Hier dürfen Waren eingelagert und wieder abgeholt werden */
 export const istLager = (t: Typ): boolean => t === 'burg' || t === 'lager' || t === 'vogtei';
 export const istSoldat = (b: Beruf): boolean => b === 'schwert' || b === 'bogen' || b === 'hauptmann';
@@ -273,7 +272,6 @@ export const LAGERPLATZ = 80; // Gesamtmenge je Lagerplatz
 // Jahreslauf
 export const JAHR = 6000; // 10 Minuten bei einfachem Tempo
 export const WINTER_AB = 4300; // danach friert das Wasser zu
-export const FROST_WUNDER = 900;
 
 // Kampf
 export const LP = { schwert: [100, 135, 180], bogen: [70, 95, 125], hauptmann: [320, 320, 320] };

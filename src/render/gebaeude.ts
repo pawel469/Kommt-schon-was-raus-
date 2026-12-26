@@ -577,4 +577,3 @@ export function saegeblatt(): THREE.BufferGeometry {
   m.quader(0, -0.35, 0, 0.03, 0.75, 0.14, 0xb9c2c8).quader(0, 0.4, 0, 0.3, 0.06, 0.08, BALKEN).quader(0, -0.38, 0, 0.3, 0.06, 0.08, BALKEN);
   return m.geometrie();
 }
-export const ALLE_TYPEN = Object.keys(GEB) as Typ[];
