@@ -212,7 +212,7 @@ function anTisch(): void { geraeusch('klick'); tischWahl(s, Ui.dialog, (m) => { 
 /** Vom Reisebuch dorthin, wo es weitergeht: ein Fenster oder die passende Stelle im Menü */
 function geheHin(w: Hin): void {
   if (schautZu) zeigeAnsicht(false); if (w === 'tisch') { anTisch(); return; } if (w === 'pruef') { geraeusch('klick'); pruefungen(); return; }
-  geraeusch('klick'); if (opt.schmal) klappeMenue(); l.reiter = w === 'fest' || w === 'sterne' ? 'reich' : 'erfolge'; if (w === 'sterne') waehleInsel(ohneStern(s)); Ui.male(s, l); document.querySelector('#inhalt ' + { fest: '.festland', sterne: '.seekarte', natur: '.naturbuch', erfolge: '.buchkarte' }[w])?.scrollIntoView({ block: w === 'fest' ? 'center' : 'start' });
+  geraeusch('klick'); if (opt.schmal) klappeMenue(); l.reiter = w === 'fest' || w === 'sterne' ? 'reich' : 'erfolge'; if (w === 'sterne') waehleInsel(ohneStern(s)); if (w === 'natur' || w === 'erfolge') schlageAuf(w); Ui.male(s, l); document.querySelector('#inhalt ' + { fest: '.festland', sterne: '.seekarte', natur: '.naturbuch', erfolge: '.buchkarte' }[w])?.scrollIntoView({ block: w === 'fest' ? 'center' : 'start' });
 }
 function waehleBau(t: Typ | null): void {
   l.bau = welt.bau = t; welt.fest = null; if (t) { l.wahl = welt.wahl = null; l.ruine = welt.ruine = false; } c.classList.toggle('baut', !!t); male();
