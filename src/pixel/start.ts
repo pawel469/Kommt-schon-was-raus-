@@ -455,7 +455,7 @@ document.addEventListener('click', (e) => {
   else if (d.auf && l.wahl) werteAuf(l.wahl, +d.auf);
   else if (d.forsch) { if (!nein(s.erforsche(d.forsch))) geraeusch('wissen'); }
   else if (d.fahrt) { if (!nein(s.schicke(+d.fahrt))) { geraeusch('ablegen'); welt.segel(false); sichere(); } }
-  else if (d.werft) { if (!nein(s.kaufeAusbau(d.werft))) { geraeusch('kauf'); sichere(); } }
+  else if (d.werft) { waehleStueck('werft', d.werft); if (!nein(s.kaufeAusbau(d.werft))) { geraeusch('kauf'); sichere(); } }
   else if (d.tu === 'lotse') { s.z.hafen.lotse = !s.z.hafen.lotse; geraeusch('klick'); }
   else if (d.tu === 'feuer') { if (!nein(s.schuereFeuer())) { geraeusch('feuer'); welt.x = 46 * F; welt.y = 45 * F; welt.spritz(48 * F, 44.5 * F, ['#ffd048', '#ff8a2f', '#fffbe0'], 40, 1.5); sichere(); } }
   else if (d.tu === 'burg') { if (!nein(s.baueBurg())) { geraeusch('wachsen', 1, 0, 40); Ui.melde(`Deine Burg ist jetzt eine ${BURG_NAMEN[s.z.burg]}!`); welt.x = 46 * F; welt.y = 43 * F; welt.burgAb = welt.t; for (const x of [43.5, 45, 46.5]) welt.spritz(x * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff', STAEMME[s.z.stamm]!.farbe], 24, 1.7); male(); sichere(); } }
@@ -484,8 +484,8 @@ document.addEventListener('click', (e) => {
   else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); schliesseHalle(); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
   else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
-  else if (d.stell) { if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
-  else if (d.ab) { if (!nein(nimmAb(s, d.ab))) { geraeusch('klick'); sichere(); } }
+  else if (d.stell) { waehleStueck('schatz', d.stell); if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
+  else if (d.ab) { waehleStueck('schatz', d.ab); if (!nein(nimmAb(s, d.ab))) { geraeusch('klick'); sichere(); } }
   else if (d.tu === 'ruine') { if (!nein(setzeInstand(s))) sichere(); }
   else if (d.ruinwahl) { merkeWirkung(d.ruinwahl); geraeusch('klick'); }
   else if (d.tu === 'ruinefest') { if (!nein(waehleWirkung(s, gemerkteWirkung()))) { merkeWirkung(''); geraeusch('stern'); sichere(); } }

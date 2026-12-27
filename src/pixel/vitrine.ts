@@ -2,6 +2,7 @@
 import { FESTLAND } from './festland.ts';
 import { GEGNER } from './gegner.ts';
 import { FUNDE } from './hafen.ts';
+import { gewaehlt } from './halle.ts';
 import { INSELN, inselVon } from './reich.ts';
 import type { Spiel } from './regeln.ts';
 import { TROPHAEEN, trophaee } from './trophaeen.ts';
@@ -49,7 +50,15 @@ function trophaeenWink(s: Spiel, id: string): string {
   const ort = GEGNER.find((g) => g.id === id)!.ort; if (!ort) return 'Das hat jemand, der gleich nebenan wohnt'; if (!kennt(s, ort)) return 'Das hat jemand, den du noch nicht kennst'; return `Das hat jemand an diesem Ort: ${ort === FESTLAND.id ? FESTLAND.name : inselVon(ort)!.name}`;
 }
 
-// ---------- Leere Plätze in den Tafeln ----------
+// ---------- Regale in den Tafeln ----------
+/** Ein Schrank mit allen Plätzen, vollen wie leeren, darunter genau eine Karte: die zum gewählten Stück. an: leuchtet, steht also auf einem Sockel oder ist bezahlbar */
+export interface Platz { id: string; bild?: string; name: string; da: boolean; an?: boolean; /** statt eines Bilds */ inhalt?: string; karte: () => string }
+export function schrank(wand: string, l: Platz[], sonst?: string): string {
+  const id = gewaehlt(wand, l.map((q) => q.id), sonst), w = l.find((q) => q.id === id);
+  return `<div class="schrank ${wand}">${l.map((q) => `<button data-wand="${wand}:${q.id}" class="${q.da ? 'da' : ''}${q.an ? ' oben' : ''}${q === w ? ' an' : ''}" aria-pressed="${q === w}" aria-label="${q.name}" title="${q.name}">${q.inhalt ?? (q.bild ? `<img src="${q.bild}" alt="">` : '<b>?</b>')}</button>`).join('')}</div>${w ? w.karte() : ''}`;
+}
+/** Die Karte zu einem leeren Platz */
+export const leerkarte = (kopf: string, q: Leer): string => `<div class="karte ${q.bild ? 'klein-bild' : 'schmal'} zu">${q.bild ? `<img src="${q.bild}" alt="">` : ''}<h3>${kopf}</h3><p>${q.wink}</p></div>`;
 /** Ein leerer Platz: bild fehlt, wenn noch nicht einmal der Umriss verraten wird */
 export interface Leer { id: string; bild?: string; wink: string }
 let offen = '';

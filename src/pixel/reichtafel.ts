@@ -40,7 +40,7 @@ function karte(s: Spiel, q: Insel): string {
 /** Auf einer fremden Insel ersetzt diese Tafel das nächste Ziel */
 export function inselTafel(s: Spiel): string {
   if (s.z.feld) return festTafel(s);
-  const q = s.insel()!, z = s.z; return `<div class="tafel aufgabe">${zielkopf(s.angeschlossen(q.id) ? 'Insel im Reich' : 'Fremde Insel', `${q.zeichen.replace(/^(Der|Die|Das) (.)/, (_, a, b: string) => b.toUpperCase())}: ${Math.min(z.mal, q.stufen)} von ${q.stufen}`)}<b>${q.name}</b><span class="klein">${q.regel}</span><ul class="wuensche">${q.wuensche.map((w, i) => { const da = s.wunschDa(i); return `<li>${stern(da)}<span>${w.text}${da ? '' : balken(s.erfuellt(w.wenn))}</span></li>`; }).join('')}</ul></div>`;
+  const q = s.insel()!, z = s.z; return `<div class="tafel aufgabe">${zielkopf(s.angeschlossen(q.id) ? 'Insel im Reich' : 'Fremde Insel', `${q.zeichen.replace(/^Der (\S+e) /, 'Der $1r ').replace(/^(Der|Die|Das) (.)/, (_, a, b: string) => b.toUpperCase())}: ${Math.min(z.mal, q.stufen)} von ${q.stufen}`)}<b>${q.name}</b><span class="klein">${q.regel}</span><ul class="wuensche">${q.wuensche.map((w, i) => { const da = s.wunschDa(i); return `<li>${stern(da)}<span>${w.text}${da ? '' : balken(s.erfuellt(w.wenn))}</span></li>`; }).join('')}</ul></div>`;
 }
 export function zeichenTafel(s: Spiel): string {
   if (s.z.feld && s.z.mal < s.malStufen()) return `<h2 class="kopf">${FESTLAND.zeichen}</h2><div class="mal">${bauwerk(...[s.z.mal, 9].map((n) => url(wahrzeichen('fest', n, 9, STAEMME[s.z.stamm]!.farbe))) as [string, string])}<p class="klein">${s.z.mal} von 9 Abschnitten. Er wächst mit jeder eroberten Festung, das letzte Stück fehlt bis zum Sieg über den Nebelkönig. Jeder Abschnitt macht alle Arbeit anderthalbmal so schnell.</p></div>`;

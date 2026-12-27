@@ -1,0 +1,14 @@
+// Fünf kleine Bilder für die Ziele im Hafen, von der Sandbank bis zum Rand der Karte
+import { Maler } from './bilder.ts';
+
+const WASSER = ['#7cd0ec', '#3f9cc8', '#2c74a8'], SAND = ['#ffeab0', '#e8c478', '#b88a4c'];
+const meer = (m: Maler, y: number, f = WASSER): void => { m.r(0, y, 24, 24 - y, f[1]!).r(0, y, 24, 1, f[0]!); for (const [x, q] of [[2, 3], [13, 4], [7, 6], [18, 7], [3, 8]] as const) if (y + q < 24) m.r(x, y + q, 4, 1, q % 2 ? f[0]! : f[2]!); };
+const BILD: ((m: Maler) => void)[] = [
+  (m) => { m.r(0, 0, 24, 24, '#a8dcf0').r(3, 4, 6, 2, '#ffffff').r(5, 3, 3, 1, '#ffffff').r(18, 2, 4, 4, '#ffe07a'); meer(m, 13); m.ball(12, 15, 8, 2.6, SAND); m.r(12, 7, 2, 8, '#94603f').r(8, 6, 4, 2, '#62ac3c').r(14, 6, 4, 2, '#62ac3c').r(7, 8, 2, 2, '#2f6e38').r(17, 8, 2, 2, '#2f6e38').r(11, 4, 4, 3, '#a8dc50').r(6, 14, 2, 1, '#e8503a'); },
+  (m) => { m.r(0, 0, 24, 24, '#b4bccc'); meer(m, 14, ['#a8c0cc', '#6c8ca4', '#4c6c88']); m.r(10, 7, 5, 8, '#5a6074').r(11, 5, 3, 2, '#5a6074').r(12, 8, 1, 2, '#ffe07a'); for (const [x, y, b] of [[0, 4, 10], [14, 6, 10], [2, 10, 13], [11, 12, 13], [0, 16, 9]] as const) m.r(x, y, b, 2, '#e4e8f0').r(x + 1, y + 2, Math.max(1, b - 4), 1, '#ccd4e0'); },
+  (m) => { m.r(0, 0, 24, 24, '#2c84b8').r(0, 0, 24, 3, '#7cd0ec').r(0, 3, 24, 5, '#3f9cc8').r(0, 20, 24, 4, SAND[1]!).r(0, 20, 24, 1, SAND[0]!); for (const [x, h, f, d] of [[3, 9, '#ff7a90', '#c0405c'], [17, 11, '#ffb04c', '#cc7430']] as const) m.r(x, 20 - h, 2, h, f).r(x - 2, 20 - h + 2, 2, 2, f).r(x + 2, 20 - h + 4, 2, 2, d).r(x - 2, 20 - h + 6, 2, 2, d); m.ball(11, 18, 3.6, 2.6, ['#ffe0ec', '#f4a0bc', '#b05c84']).r(10, 16, 3, 3, '#ffffff').p(12, 18, '#b0a8d8').r(9, 9, 4, 2, '#ffd048').p(13, 9, '#ffd048').p(13, 10, '#ffd048'); },
+  (m) => { m.r(0, 0, 24, 24, '#1c4a7c').r(0, 0, 24, 3, '#3f86b8').r(0, 3, 24, 4, '#2a6898').r(0, 20, 24, 4, '#123458'); for (const x of [3, 9, 15]) m.r(x, 10, 3, 11, '#8ab0b8').r(x, 10, 1, 11, '#c4e0e0').r(x - 1, 9, 5, 1, '#c4e0e0'); m.r(2, 6, 17, 3, '#8ab0b8').r(2, 6, 17, 1, '#c4e0e0').r(20, 16, 2, 5, '#8ab0b8').r(7, 15, 1, 3, '#ffe07a').r(13, 15, 1, 3, '#ffe07a').r(21, 7, 1, 1, '#a8dcf0').r(20, 11, 2, 2, '#7cd0ec').r(18, 20, 3, 1, '#62ac3c'); },
+  (m) => { m.r(0, 0, 24, 24, '#221c44'); for (const [x, y] of [[3, 3], [9, 6], [19, 3], [14, 2], [21, 9], [6, 9]] as const) m.p(x, y, '#ffffff'); m.r(15, 5, 3, 1, '#ffe07a').r(16, 4, 1, 3, '#ffe07a'); m.r(0, 13, 13, 11, '#3f9cc8').r(0, 13, 13, 1, '#7cd0ec'); m.r(13, 13, 3, 11, '#a8dcf0').r(14, 14, 1, 10, '#ffffff').r(16, 16, 2, 8, '#5aa8d0').r(2, 17, 5, 1, '#7cd0ec').r(6, 20, 4, 1, '#2c74a8').r(18, 21, 3, 1, '#8a94c0').r(20, 18, 2, 1, '#5a5a8c'); m.r(5, 10, 6, 3, '#94603f').r(7, 5, 1, 5, '#5f3626').r(8, 5, 3, 4, '#fff6e4'); },
+];
+const da = new Map<number, HTMLCanvasElement>();
+export const zielbild = (i: number): HTMLCanvasElement => { let c = da.get(i); if (!c) { const m = new Maler(24, 24); BILD[i % BILD.length]!(m); c = m.c; da.set(i, c); } return c; };
