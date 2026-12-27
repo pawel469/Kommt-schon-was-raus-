@@ -315,6 +315,7 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 ## Menüs und Meldungen
 
 - **Tafeln:** Leisten sind aus Holz, Tafeln aus Papier, mit Efeu, Laub oder Schnee je nach Jahreszeit (`tafelbild.ts`). Über jeder Menüseite arbeitet und spricht jemand auf einer kleinen Bühne, die Spielstand, Wetter und Tageszeit zeigt. Bewegungen dauern höchstens eine halbe Sekunde, jeder Knopf reagiert sofort.
+- **Die Halle:** Der Reiter Erfolge ist eine Bücherwand (`halle.ts`): Gefährten, Erfolge, Wesen, Tiere, Gäste, Ruinen und Album, jedes mit seinem Stand auf dem Regal. Darunter liegt nur das eine Buch, das aufgeschlagen ist. Gefährten und Gäste hängen als Gesichter an der Wand, das gewählte steht darunter ausführlich. Wartet ein Gefährte mit erfüllter Bitte, trägt sein Buch ein Siegel.
 - **Eine offene Tafel:** Neben dem Ziel ist höchstens eine Tafel offen, alles andere hängt als Fähnchen am Rand. Ging eine Tafel von allein auf und eilt nicht, wird sie nach 20 Sekunden selbst zum Fähnchen, außer die Maus liegt darauf (`faehnchen.ts`).
 - **Meldungen:** Höchstens zwei zugleich. Die letzten 40 stehen als Chronik auf der Seite „Mehr“. Neue Meisterränge, heimkehrende Schiffe, neue Trophäen und wartende Gefährten stehen nur dort, ab der zweiten Insel auch Schatztruhen, Dörfer, geräumte Hürden und das Tauwetter (`ruhe.ts`).
 - **Zahl am Reiter:** Sie zählt nur, was seit dem letzten Blick auf die Seite dazugekommen ist.

@@ -4327,4 +4327,11 @@ export const ES: Record<string, string> = {
   "Viele kleine Inseln ohne Winter: Land kostet die Hälfte.": "Muchas islitas sin invierno: la tierra cuesta la mitad.",
   "Fischer nah an einem Schwarm fangen fünfmal so viel, aber Lehmgruben trüben das Wasser und vertreiben ihn": "Los pescadores cerca de un banco de peces pescan cinco veces más, pero los barreros enturbian el agua y lo ahuyentan",
   "Neun Steine stehen auf der Insel, und jeder verdoppelt nah bei sich das Handwerk seiner Heimat": "En la isla hay nueve piedras, y cada una duplica cerca de ella los oficios de su tierra",
+  "Schiff": "Barco",
+  "Ohne Platz": "Sin puesto",
+  "Gefährten": "Compañeros",
+  "Wesen": "Bestias",
+  "Tiere": "Animales",
+  "Gäste": "Visitas",
+  "Ruinen": "Ruinas",
 };

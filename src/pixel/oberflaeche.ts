@@ -50,7 +50,7 @@ import { BEUTE, ERSTE, GEGNER, WESEN_PLUS } from './gegner.ts';
 import { wesenbild } from './gegnerbild.ts';
 import { freundkopf } from './gefaehrtenbild.ts';
 import { gefaehrten, helferzeile, wartetTafel } from './gefaehrtentafel.ts';
-import { freundZahl } from './gefaehrten.ts';
+import { GEFAEHRTEN, freundZahl } from './gefaehrten.ts';
 import { schatzkammer } from './schatztafel.ts';
 import { schatzZahl } from './trophaeen.ts';
 import { rabeakopf } from './wesenbild.ts';
@@ -59,11 +59,13 @@ import { GAESTE, GAST_PLUS, gastVon, richtung } from './gast.ts';
 import { boden, eigenbild, gastbild, gastkopf, marthe, marthekopf, reiterbild, sinnbild } from './szenen.ts';
 import { ideensinn, baumtext, ideenZahl } from './baumtafel.ts';
 import { baumOffen, ort } from './baumort.ts';
-import { albumTafel } from './album.ts';
+import { albumTafel, albumZahl } from './album.ts';
 import { buchOffen } from './reisebuch.ts';
 import { buchkarte } from './reisebuchtafel.ts';
+import { RUINEN } from './ruine.ts';
 import { baumtor } from './baumbild.ts';
 import { festRuf } from './festwahl.ts';
+import { halle, koepfe, gewaehlt } from './halle.ts';
 import { ruinenbuch, ruinentafel } from './ruinentafel.ts';
 import { herbergentafel } from './herbergentafel.ts';
 import { bauwerk, balken, bild, dauer, perle, preis, siegel, uhr, zielkopf } from './teile.ts';
@@ -292,7 +294,7 @@ export function freundin(): void { dialog(`<div class="mitte"><img class="wesen"
 /** Alle Gegner, die schon bezwungen sind. Die anderen bleiben Schatten */
 
 function naturbuch(s: Spiel): string {
-  const n = artenZahl(s); return albumTafel() + `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Manche leben nur auf einer Insel, die anderen überall, wo es grün ist. Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
+  const n = artenZahl(s); return `<h2 class="kopf">Naturbuch: ${n} von ${TIERE.length}</h2><p class="klein">Seltene Tiere kommen leise. Entdeckst du eins auf deinem Land, klick es an. Manche leben nur auf einer Insel, die anderen überall, wo es grün ist. Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei. Jede Art macht für immer alles ${Math.round(TIER_PLUS * 100)} % schneller.</p><div class="wesenbuch naturbuch">${TIERE.map((t) => { const da = s.z.natur[t.id]; return `<div class="${da ? '' : 'fremd'}" title="${da ? t.text : t.wo}"><img class="wesen" src="${url(tierbild(t.id, 0))}" alt=""><span>${da ? t.name : t.wo}</span></div>`; }).join('')}</div>`;
 }
 function wesenbuch(s: Spiel): string {
   const l = GEGNER.map((g, i) => ({ g, i })).filter(({ g }) => !/^rabea[12]$/.test(g.id)), n = l.filter(({ g }) => s.z.wesen.includes(g.id)).length;
@@ -304,7 +306,7 @@ function gastTafel(s: Spiel): string {
   const unten = p ? `<div class="knopfe"><button class="knopf breit" data-tu="schenken" ${s.reicht(p) ? '' : 'disabled'}>Schenken <span class="preis">${bild((b as { w: Ware }).w)}${kurz(g.n)}</span></button></div>` : b.a === 'such' ? (s.z.zeit - g.ab > 25 ? `<p class="klein">Marthe meint, ${richtung(g.x, g.y)} funkelt etwas.</p>` : '') : `<div class="balken"><i style="width:${Math.round(v * 100)}%"></i></div>`;
   return `<div class="tafel gast"><small>Besuch am Tor: ${q.name}</small><div class="rede">${gastbild(q.id)}<p>„${q.text}“</p></div><b>${q.tun}</b>${unten}</div>`;
 }
-function gaestebuch(s: Spiel): string { const n = s.z.gaeste.length; return `<h2 class="kopf">Gästebuch: ${n} von ${GAESTE.length}</h2><p class="klein">Wer Hilfe bekam, erzählt es weiter. Jeder Eintrag macht für immer alles ${Math.round(GAST_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * GAST_PLUS * 100)} %.</p>` + s.z.gaeste.map((id) => gastVon(id)).map((q) => (q ? `<div class="karte klein-bild fertig">${gastbild(q.id)}<h3>${q.name}</h3><p>„${q.dank}“</p></div>` : '')).join(''); }
+function gaestebuch(s: Spiel): string { const n = s.z.gaeste.length, wahl = gewaehlt('gaeste', s.z.gaeste), w = gastVon(wahl), l = s.z.gaeste.flatMap((id) => gastVon(id) ?? []); return `<h2 class="kopf">Gästebuch: ${n} von ${GAESTE.length}</h2><p class="klein">Wer Hilfe bekam, erzählt es weiter. Jeder Eintrag macht für immer alles ${Math.round(GAST_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * GAST_PLUS * 100)} %.</p>` + (w ? koepfe('gaeste', l.map((q) => ({ id: q.id, bild: gastbild(q.id), name: q.name.split(',')[0]! })), wahl) + `<div class="karte klein-bild fertig">${gastbild(w.id)}<h3>${w.name}</h3><p>„${w.dank}“</p></div>` : ''); }
 export function gesellenbrief(): void { dialog(`<h1>Der Gesellenbrief</h1><div class="brief">${marthe()}<p>„Der Grundstein liegt, und du brauchst mich nicht mehr bei jedem Schritt. Ab jetzt arbeiten deine Leute mit voller Kraft.“</p></div><p><b>So geht es weiter:</b> Baue das Grenzmal, Abschnitt für Abschnitt. Irgendwann geht es nur noch zäh voran. Das ist kein Fehler, sondern der Moment für einen <b>Neuanfang</b>: Du lässt die Insel zurück und bekommst dafür Grenzsteine. Damit kaufst du Vorteile, die für immer bleiben.</p><p>Jede neue Insel geht schneller als die letzte. Und hinter dem ersten Grenzmal wartet noch viel mehr: ein Hafen, zehn fremde Inseln, Unheil und ein König aus Nebel.</p><div class="mitte"><button class="knopf" data-w="ok">Danke, Marthe!</button></div>`, () => dialog(null)); }
 /** Die besondere Insel steht unter dem Ziel */
 function aufgabeTafel(s: Spiel): string {
@@ -317,9 +319,12 @@ export const zeigeAbzeichen = (id: string): void => { abzeichen = abzeichen === 
 function erfolge(s: Spiel): string {
   const n = s.z.erfolge.length, da = (id: string): boolean => s.z.erfolge.includes(id), weit = (e: Erfolg): number => Math.min(1, e.wert(s) / e.n);
   const karte = (e: Erfolg): string => `<div class="karte klein-bild${da(e.id) ? ' fertig' : ''}">${eigenbild('erfolg', e.id, () => bild(e.bild))}<h3>${e.name}</h3><p>${e.text}</p>${da(e.id) ? '<p>Geschafft</p>' : `<div class="balken"><i style="width:${Math.floor(weit(e) * 100)}%"></i></div>`}</div>`;
-  const nah = ERFOLGE.filter((e) => !da(e.id)).map((e) => [e, weit(e)] as const).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e]) => karte(e)).join(''), wahl = ERFOLGE.find((e) => e.id === abzeichen);
-  return (buchOffen(s) ? buchkarte(s) : '') + gefaehrten(s) + `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>`
-    + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2>${wahl ? '' : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="abzeichen">${wahl ? karte(wahl) : ''}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>` + ruinenbuch(s) + naturbuch(s) + wesenbuch(s) + gaestebuch(s);
+  const nah = ERFOLGE.filter((e) => !da(e.id)).map((e) => [e, weit(e)] as const).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([e]) => karte(e)).join(''), wahl = ERFOLGE.find((e) => e.id === abzeichen);
+  const abz = (): string => `<h2 class="kopf">${n} von ${ERFOLGE.length} Erfolgen</h2><p class="klein">Jeder Erfolg macht für immer alles ${Math.round(ERFOLG_PLUS * 100)} % schneller. Zusammen: +${Math.round(n * ERFOLG_PLUS * 100)} %.</p>`
+    + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2>${wahl ? '' : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="abzeichen">${wahl ? karte(wahl) : ''}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>`, v = s.z.freunde, album = albumZahl(), wesen = GEGNER.filter((g) => !/^rabea[12]$/.test(g.id));
+  return (buchOffen(s) ? buchkarte(s) : '') + halle([...(v.da.length || v.neu ? [{ id: 'freunde' as const, name: 'Gefährten', n: v.da.length, m: GEFAEHRTEN.length, ruft: freundZahl(s), seite: () => gefaehrten(s) }] : []), { id: 'erfolge', name: 'Erfolge', n, m: ERFOLGE.length, seite: abz },
+    { id: 'wesen', name: 'Wesen', n: wesen.filter((g) => s.z.wesen.includes(g.id)).length, m: wesen.length, seite: () => wesenbuch(s) }, { id: 'natur', name: 'Tiere', n: artenZahl(s), m: TIERE.length, seite: () => naturbuch(s) }, { id: 'gaeste', name: 'Gäste', n: s.z.gaeste.length, m: GAESTE.length, seite: () => gaestebuch(s) },
+    ...(s.z.ruinen.length ? [{ id: 'ruinen' as const, name: 'Ruinen', n: s.z.ruinen.length, m: RUINEN.length, seite: () => ruinenbuch(s) }] : []), ...(album ? [{ id: 'album' as const, name: 'Album', n: album, m: Infinity, seite: () => albumTafel() }] : [])]);
 }
 const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 /** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */

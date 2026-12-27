@@ -38,6 +38,7 @@ import { nurNotiz, sagtWachsen } from './ruhe.ts';
 import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
+import { schlageAuf, waehle as waehleStueck } from './halle.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
 import { puppeBei } from './spurenbild.ts';
@@ -337,7 +338,7 @@ function tippe(x: number, y: number, cx: number, cy: number, nochEins: boolean):
   const m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F);
   if (l.bau) { baueHier(Math.floor(m.x / F - 0.5), Math.floor(m.y / F - 0.5), nochEins); return; }
   const gruss = welt.tippe(x, y); if (gruss) geraeusch(gruss[0], gruss[1], pan(fx) * 0.5, gruss[2]);
-  if (!s.z.kampf?.tobt && !s.tobt() && freundBei(s, m.x, m.y)) { zeigeReiter('erfolge'); geraeusch('klick'); waehle(null); return; }
+  if (!s.z.kampf?.tobt && !s.tobt() && freundBei(s, m.x, m.y)) { schlageAuf('freunde', freundBei(s, m.x, m.y)); zeigeReiter('erfolge'); geraeusch('klick'); waehle(null); return; }
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { if (!mittel(s)) helfe(cx, cy, 2); else { const g = packHaus(s, h.id); if (g) packe((h.x + 1) * F, h.y * F - 8, g); } return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (ruineHier(x, y)) { zeigeRuine(); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p) && !schautZu) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
@@ -440,6 +441,8 @@ document.addEventListener('click', (e) => {
   else if (d.menge) { opt.menge = +d.menge; merkeOpt(); geraeusch('klick'); }
   else if (d.spring) { const t = d.spring as Typ, h = springZu(s, t, l.wahl); if (h) zeigeHaus(h); else { document.querySelector(`[data-bau=${t}]`)?.scrollIntoView({ block: 'center' }); wunschBau(t); } }
   else if (d.ansicht) { geraeusch('klick'); const k = album[+d.ansicht]; if (k) Ui.dialog(ansichtText(k), () => Ui.dialog(null)); }
+  else if (d.buch) { schlageAuf(d.buch); geraeusch('klick'); }
+  else if (d.wand) { const [w, id] = d.wand.split(':'); waehleStueck(w!, id!); geraeusch('klick'); }
   else if (d.erfolg) { Ui.zeigeAbzeichen(d.erfolg); geraeusch('klick'); }
   else if (d.tu === 'chronik') { Ui.klappeChronik(); geraeusch('klick'); }
   else if (d.gruppe) { Ui.klappe(d.gruppe); geraeusch('klick'); }

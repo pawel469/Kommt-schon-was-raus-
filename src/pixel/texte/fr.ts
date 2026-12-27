@@ -4327,4 +4327,11 @@ export const FR: Record<string, string> = {
   "Viele kleine Inseln ohne Winter: Land kostet die Hälfte.": "Beaucoup de petites îles sans hiver : la terre coûte moitié prix.",
   "Fischer nah an einem Schwarm fangen fünfmal so viel, aber Lehmgruben trüben das Wasser und vertreiben ihn": "Les pêcheurs près d’un banc de poissons attrapent cinq fois plus, mais les glaisières troublent l’eau et le font fuir",
   "Neun Steine stehen auf der Insel, und jeder verdoppelt nah bei sich das Handwerk seiner Heimat": "Neuf pierres se dressent sur l’île, et chacune double près d’elle les métiers de son pays",
+  "Schiff": "Bateau",
+  "Ohne Platz": "Sans poste",
+  "Gefährten": "Compagnons",
+  "Wesen": "Créatures",
+  "Tiere": "Animaux",
+  "Gäste": "Visiteurs",
+  "Ruinen": "Ruines",
 };

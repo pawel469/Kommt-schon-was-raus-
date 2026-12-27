@@ -5,6 +5,7 @@ import { GEFAEHRTEN, freundIn, gefaehrteVon, hilfe, kannHelfen, kapitelVon, magO
 import type { Freund } from './gefaehrten.ts';
 import { kurz } from './regeln.ts';
 import type { Haus, Spiel } from './regeln.ts';
+import { gewaehlt, koepfe } from './halle.ts';
 import { balken, bild } from './teile.ts';
 
 const prozent = (n: number): string => (Math.round(n * 1000) / 10).toString().replace('.', ',');
@@ -19,12 +20,15 @@ export function wartetTafel(s: Spiel): string {
   return `<div class="tafel gast freund"><small>${q.name}, ${q.beruf}</small><div class="rede">${freundbild(q.id)}<p>„${q.hallo}“</p></div>${bitteText(s, q.id, 'Willkommen heißen')}</div>`;
 }
 const ortName = (s: Spiel, f: Freund): string => { if (!f.ort) return 'Sucht noch einen Platz.'; const p = prozent(hilfe(s, f)); if (f.ort === 'burg') return `In der Burg: Alle arbeiten ${p} % schneller.`; if (f.ort === 'schiff') return `Auf dem Schiff: Fahrten dauern ${p} % kürzer.`; const h = s.z.haeuser.find((g) => g.id === +f.ort); return h ? `${DEF[h.typ].name}, Stufe ${h.st}: Das Haus schafft ${p} % mehr.` : ''; };
-/** Abschnitt oben im Reiter Erfolge */
+const ortKurz = (s: Spiel, f: Freund): string => { if (f.ort === 'burg') return 'Burg'; if (f.ort === 'schiff') return 'Schiff'; const h = s.z.haeuser.find((g) => g.id === +f.ort); return h ? DEF[h.typ].name : 'Ohne Platz'; };
+/** Das Buch der Gefährten in der Halle: alle Gesichter mit ihrem Platz, darunter das gewählte ausführlich. Ohne Wahl steht vorn, wessen Bitte erfüllt ist */
 export function gefaehrten(s: Spiel): string {
-  const v = s.z.freunde; if (!v.da.length && !v.neu) return ''; const neu = v.neu && gefaehrteVon(v.neu.id);
-  return `<h2 class="kopf">Gefährten: ${v.da.length} von ${GEFAEHRTEN.length}</h2><p class="klein">Gefährten bleiben für immer bei dir. Jeder hilft dort, wo er steht. Klicke ein Haus an, um dort jemanden arbeiten zu lassen.</p>`
+  const v = s.z.freunde; if (!v.da.length && !v.neu) return ''; const neu = v.neu && gefaehrteVon(v.neu.id), reif = (f: Freund): boolean => !!f.bitte && wunschWeit(s, f.id) >= 1;
+  const wahl = gewaehlt('freunde', v.da.map((f) => f.id), (v.da.find(reif) ?? v.da.find((f) => f.bitte) ?? v.da[0])?.id);
+  return `<h2 class="kopf">Gefährten: ${v.da.length} von ${GEFAEHRTEN.length}</h2>${v.da.length < 4 ? '<p class="klein">Gefährten bleiben für immer bei dir. Jeder hilft dort, wo er steht. Klicke ein Haus an, um dort jemanden arbeiten zu lassen.</p>' : ''}`
     + (neu ? `<div class="karte freund ruft">${freundbild(neu.id)}<h3>${neu.name}</h3><p>„${neu.hallo}“</p>${bitteText(s, neu.id, 'Willkommen heißen')}</div>` : '')
-    + v.da.map((f) => {
+    + (v.da.length > 1 ? koepfe('freunde', v.da.map((f) => ({ id: f.id, bild: freundbild(f.id), name: gefaehrteVon(f.id)!.name, unten: ortKurz(s, f), ruft: reif(f) })), wahl) : '')
+    + v.da.filter((f) => f.id === wahl).map((f) => {
       const q = gefaehrteVon(f.id)!, k = kapitelVon(f), platz = (o: string, text: string): string => (f.ort === o ? '' : `<button class="knopf zwei" data-freundort="${f.id}:${o}">${text}</button>`);
       return `<div class="karte freund">${freundbild(f.id)}<h3><span>${q.name}</span><span class="herzen" title="${f.kap} von 3 Kapiteln">${[0, 1, 2].map((i) => `<i class="${i < f.kap ? 'an' : ''}"></i>`).join('')}</span></h3><p class="klein">${q.beruf}</p><p>${ortName(s, f)}</p><p class="klein">${q.ortText}</p>${k ? (f.bitte ? `<p>„${k.bitte}“</p>${bitteText(s, f.id, 'Geschichte hören')}` : `<p class="klein">Bald hat ${q.name} eine neue Bitte.</p>`) : `<p><b>${q.gabe}</b></p><p>${q.gabeText}</p>`}<div class="knopfe">${platz('burg', 'In die Burg')}${s.hafenOffen() ? platz('schiff', 'Aufs Schiff') : ''}${f.kap ? `<button class="knopf zwei" data-freundbuch="${f.id}">Nachlesen</button>` : ''}</div></div>`;
     }).join('');
