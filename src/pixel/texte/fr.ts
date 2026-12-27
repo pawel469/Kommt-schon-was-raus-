@@ -3562,7 +3562,7 @@ export const FR: Record<string, string> = {
   "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Certains ne vivent que sur une île, les autres partout où c'est vert.",
   "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "S'il reste des traces, l'animal repassera par là.",
   "{0}: Höchste Stufe": "{0} : Niveau maximal",
-  '{0}: Höher geht es erst, wenn du die Burg ausbaust': "{0} : Pour aller plus haut, agrandis d’abord le château",
+  "{0}: Höher geht es erst, wenn du die Burg ausbaust": "{0} : Pour aller plus haut, agrandis d’abord le château",
   "Pfeile, Eingabe": "Flèches, Entrée",
   "beim Bauen Platz wählen": "choisir l’emplacement en construisant",
   "Umschalt+Tab": "Maj+Tab",

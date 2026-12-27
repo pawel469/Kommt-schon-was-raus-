@@ -3562,7 +3562,7 @@ export const ES: Record<string, string> = {
   "Manche leben nur auf einer Insel, die anderen überall, wo es grün ist.": "Algunos viven solo en una isla, los demás en cualquier lugar verde.",
   "Bleibt eine Fährte liegen, kommt das Tier dort wieder vorbei.": "Si quedan huellas, el animal volverá a pasar por allí.",
   "{0}: Höchste Stufe": "{0}: Nivel máximo",
-  '{0}: Höher geht es erst, wenn du die Burg ausbaust': "{0}: Para subir más, amplía antes el castillo",
+  "{0}: Höher geht es erst, wenn du die Burg ausbaust": "{0}: Para subir más, amplía antes el castillo",
   "Pfeile, Eingabe": "Flechas, Intro",
   "beim Bauen Platz wählen": "elegir sitio al construir",
   "Umschalt+Tab": "Mayús+Tab",
