@@ -62,7 +62,7 @@ export function leuteliste(s: Spiel): { name: string; kopf: HTMLCanvasElement; s
     { name: 'Der Nebelkönig', kopf: winzling(), sagt: 'Heute hat mich jemand gegrüßt. Einfach so. Ich habe zurückgegrüßt.' }];
 }
 function leuteseite(s: Spiel): string {
-  const g = s.z.gaeste.filter((id) => gastVon(id)); return `<div class="leute">${leuteliste(s).map((q) => `<div><img src="${url(q.kopf)}" alt=""><p><b>${q.name}</b><span>${q.sagt}</span></p></div>`).join('')}</div>${g.length ? `<div class="besuch"><span>Im Gästebuch stehen</span>${g.map((id) => `<img src="${url(gastkopf(id))}" alt="${gastVon(id)!.name}" title="${gastVon(id)!.name}">`).join('')}</div>` : ''}`;
+  const g = s.z.gaeste.filter((id) => gastVon(id)); return `<div class="leute">${leuteliste(s).map((q) => `<div><img src="${url(q.kopf)}" alt=""><p><b>${q.name}</b><span>${q.sagt}</span></p></div>`).join('')}</div>${g.length ? `<div class="besuch"><span>Im Gästebuch stehen</span>${g.map((id) => `<span><img src="${url(gastkopf(id))}" alt=""><b>${gastVon(id)!.name}</b></span>`).join('')}</div>` : ''}`;
 }
 
 // ---------- Was noch wartet ----------

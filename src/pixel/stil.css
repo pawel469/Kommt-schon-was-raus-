@@ -312,3 +312,16 @@ body.ansicht > .geschafft, body.ansicht > .flug { display: none; }
 @media (max-aspect-ratio: 1/1) { .schrank { grid-template-columns: repeat(9, 1fr); } .schrank.funde { grid-template-columns: repeat(12, 1fr); } #inhalt .schrank ~ .karte.klein-bild, .karte.wirkt, .karte.paare { grid-column: 1 / -1; } .wirkt ul, .paare ul { grid-template-columns: 1fr 1fr; } }
 .schrank.werft { grid-template-columns: repeat(4, 1fr); background: #6b432c; } .schrank.werft button { height: 50px; } .schrank small { position: absolute; right: 6px; bottom: 3px; min-width: 16px; font-size: 15px; line-height: 14px; text-align: center; color: #fff2d6; background: var(--rand); } .schrank small:empty { display: none; } @media (max-aspect-ratio: 1/1) { .schrank.werft { grid-template-columns: repeat(8, 1fr); } }
 .schrank.werft { --zg: var(--z2); } .karte.klein-bild.kauf:not(.ziel):has(> img.zeichen) { grid-template-columns: calc(var(--z2) + 8px) minmax(0, 1fr) auto; } /* sonst ragt der Knopf über den Zettel */
+/* Mit dem Finger auf schmalem Schirm: Nichts liegt über dem, was man antippen soll */
+.besuch span { display: inline-flex; align-items: center; gap: 4px; } .besuch b { font-weight: normal; } .ausgelegt { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (pointer: coarse) { .reisebuch nav button { min-height: 44px; } .reisekarte button::after { content: ''; position: absolute; inset: -6px -2px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 760px) {
+  .baumwink { left: calc(var(--l) + 14px); right: calc(var(--l) + 14px); width: auto; } .erbe .baumwink, .erbe .baumkarte, .erbe .baumkarte.rechts { bottom: calc(86px - var(--o)); } .baumkarte, .baumkarte.rechts, .erbe .baumkarte.rechts { right: calc(var(--l) + 14px); width: auto; }
+  body:not(.kampf):has(#unheil :is(.droht, .tobt, .rabea)) #ziel { display: none; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 560px) {
+  #unheil .tobt > .rat ~ .klein { display: none; } .karte.bau.burg { grid-column: 1 / -1; } .ausgelegt .gut { clear: left; } .fernregal div { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .karte.bau > h3 { font-size: 16px; overflow-wrap: anywhere; } .karte.bau .knopf { min-width: 46px; padding-inline: 2px; }
+  .ausgelegt { grid-template-columns: 1fr 1fr; } .ausgelegt button { display: block; } .ausgelegt i { display: block; } .ausgelegt img { width: 72px; float: left; margin: 0 6px 2px 0; } .ausgelegt b { text-align: left; } #dialog .mitte .knopf { padding-inline: 14px; }
+}
+@media (pointer: coarse) { .fernregal button { min-height: 44px; } }

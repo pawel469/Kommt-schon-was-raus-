@@ -337,7 +337,7 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 
 ## Bedienung
 
-- **Finger:** Tippen, halten, wischen, mit zwei Fingern zoomen. „Bauen“ schlägt den besten Platz im Bild vor, „Hier bauen“ bestätigt, ein Tipp woanders versetzt die Vorschau. Bei Land und Bäumen zeigt der erste Tipp Preis oder Beschreibung, erst der zweite kauft. Hochkant füllen die Bäume den Schirm (`finger.ts`).
+- **Finger:** Tippen, halten, wischen, mit zwei Fingern zoomen. „Bauen“ schlägt den besten Platz im Bild vor, „Hier bauen“ bestätigt, ein Tipp woanders versetzt die Vorschau. Bei Land und Bäumen zeigt der erste Tipp Preis oder Beschreibung, erst der zweite kauft. Hochkant füllen die Bäume den Schirm (`finger.ts`). „Hinsehen“ und „Hinschauen“ rücken die Karte so, dass Haus, Zeitbalken und jede Wahl neben den Tafeln liegen, wenn nötig ein Stück weiter weg (`blickfeld.ts`). Auf schmalem Schirm verschwindet die Zieltafel, solange Unheil oder Rabea wartet.
 - **Tasten:** B Wissensbaum, F Ruhige Ansicht, G Volksgabe, L Landpreise, M Ton, N nächstes Haus, O Optionen, U Aufwerten, 1 bis 9 bauen, Leertaste Segen, Tab Menü. Umschalt+Tab führt in die Knöpfe. Beim Bauen wählen die Pfeile den Platz, Eingabe baut. Escape schließt immer das Oberste, zuletzt kommt das Startmenü. Hinter einem Dialog ist nichts anzusteuern.
 - **iPad:** Das Spiel muss auf iPadOS 16.0 starten (`tests/safari.test.ts`).
 

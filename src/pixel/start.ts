@@ -24,7 +24,8 @@ import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
 import { ansichtText, aufnahme, karte, zeigeAlbum, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
-import { antwort, blick, griffBei, mittel, packHaus } from './gegenmittel.ts'; import type { Griff } from './gegenmittel.ts';
+import { rundum, rueckeFrei, schauplatz } from './blickfeld.ts'; import type { Feld } from './landschild.ts';
+import { antwort, griffBei, mittel, packHaus } from './gegenmittel.ts'; import type { Griff } from './gegenmittel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
 import type { Ding } from './gegner.ts';
 import { gastVon } from './gast.ts';
@@ -167,7 +168,7 @@ function verbinde(): void {
     else if (art === 'meister') { s.notiere(d!.text!); } // steht still in der Chronik
     else if (art === 'bezwungen') { Ui.melde(d!.text!); geraeusch('sieg'); welt.spritz(45 * F, 44 * F, ['#ffd048', '#fff2a8', '#ffffff'], 50, 1.8); sichere(); }
     else if (art === 'getroffen') { Ui.melde(d!.text!); geraeusch('getroffen'); sichere(); }
-    else if (art === 'belagerung') { Ui.melde(d!.text!); geraeusch('warnung'); welt.x = d!.x! * F; welt.y = (d!.y! - 2.5) * F; }
+    else if (art === 'belagerung') { Ui.melde(d!.text!); geraeusch('warnung'); zeigeFrei(rundum(d!.x! * F, d!.y! * F, 32, 76, 20)); }
     else if (art === 'ausfall') { Ui.melde(d!.text!); geraeusch('unheil'); }
     else if (art === 'ausfallweg') { Ui.melde(d!.text!); geraeusch('ziel'); }
     else if (art === 'ausfalldurch') { Ui.melde(d!.text!, true); geraeusch('getroffen'); }
@@ -227,6 +228,8 @@ let perTaste = false, vorKarte: HTMLElement | null = null;
 function vorschlag(t: Typ): { x: number; y: number } | null {
   const d = devicePixelRatio || 1, w = c.clientWidth * d, h = c.clientHeight * d, o = s.besterPlatz(t, (x, y) => { const a = welt.schirm(x * F, (y - 1) * F), b = welt.schirm((x + 2) * F, (y + 2) * F); return a.x > 8 * d && a.y > 8 * d && b.x < w - 8 * d && b.y < h - 62 * d && !Ui.sperren.some((q) => a.x < q.r && b.x > q.l && a.y < q.u && b.y > q.o); }); return o && { x: o.x, y: o.y };
 }
+/** Zeigt einen Ort so, dass keine Tafel darauf liegt. fern: Die Karte darf dafür kleiner werden */
+function zeigeFrei(f: Feld, fern = false): void { const d = devicePixelRatio || 1; rueckeFrei(welt, c.clientWidth * d, c.clientHeight * d, Ui.sperren, f, fern ? Math.min(welt.zoom, Math.ceil(1.5 * d)) : welt.zoom); }
 /** Ist im Bild kein Platz frei, gleitet die Karte zum besten auf eigenem Land. Eine Berührung hält sie an */
 let fahrt: { x: number; y: number } | null = null;
 function schlageVor(t: Typ): void { fahrt = null; const v = welt.fest = vorschlag(t); if (v) return; const o = s.besterPlatz(t); if (o) { welt.fest = { x: o.x, y: o.y }; fahrt = { x: (o.x + 1) * F, y: (o.y + 1) * F }; } }
@@ -435,7 +438,7 @@ document.addEventListener('click', (e) => {
   else if (d.tu === 'stellen') { nein(s.stelleDich()); male(); }
   else if (d.tu === 'schlagen') schlage(e.clientX, e.clientY);
   else if (d.tu === 'wehreab') wehreAb(e.clientX, e.clientY);
-  else if (d.tu === 'rabeahin') { const r = s.z.feld?.rabea, o = r?.zug ?? (r?.besetzt ? festung(r.besetzt.p) : null); if (o) { welt.x = o.x * F; welt.y = o.y * F; geraeusch('klick'); } }
+  else if (d.tu === 'rabeahin') { const r = s.z.feld?.rabea, o = r?.zug ?? (r?.besetzt ? festung(r.besetzt.p) : null); if (o) { zeigeFrei(rundum(o.x * F, o.y * F, 44, 48, 36), true); geraeusch('klick'); } }
   else if (d.tu === 'schenken') nein(s.beschenke());
   else if (d.tu === 'optionen') zeigeOptionen();
   else if (d.tu === 'ansicht') zeigeAnsicht(!schautZu);
@@ -477,11 +480,11 @@ document.addEventListener('click', (e) => {
   else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
   else if (d.kontor) { if (!nein(s.kaufeKontor(d.kontor))) { geraeusch('kauf'); sichere(); } }
   else if (d.tu === 'helfe') helfe(e.clientX, e.clientY);
-  else if (d.tu === 'hinsehen') { const o = blick(s); if (o) { welt.x = o.x; welt.y = o.y - 24; geraeusch('klick'); male(); } }
+  else if (d.tu === 'hinsehen') { const o = schauplatz(s); if (o) { zeigeFrei(o, true); geraeusch('klick'); male(); } }
   else if (d.tu === 'stuerme') stuerme(e.clientX, e.clientY);
   else if (d.tu === 'koenig') { if (!nein(s.ruesteKoenig())) sichere(); }
   else if (d.belagere) { if (!nein(s.belagere(+d.belagere))) sichere(); }
-  else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); schliesseHalle(); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) { welt.x = o.x * F; welt.y = o.y * F; } }
+  else if (d.prov) { const p = +d.prov, o = festung(p); waehleProvinz(p); schliesseHalle(); geraeusch('klick'); if (p === HEIMAT || s.frei(p) || s.angreifbar(p)) zeigeFrei(rundum(o.x * F, o.y * F, 32, 40, 20)); }
   else if (d.tu === 'flicke') { if (!nein(s.flicke())) { geraeusch('bauen'); sichere(); } }
   else if (d.schutz) { if (!nein(s.kaufeSchutz(d.schutz))) { geraeusch('kauf'); sichere(); } }
   else if (d.stell) { waehleStueck('schatz', d.stell); if (!nein(stelleAuf(s, d.stell))) { geraeusch('kauf'); sichere(); } }
