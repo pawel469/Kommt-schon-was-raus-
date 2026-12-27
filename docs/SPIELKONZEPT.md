@@ -183,9 +183,10 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 **Eigenart dreier Inseln:** Sie liegt sichtbar auf der Karte und gilt nicht in Prüfungen oder am Kartentisch (`eigenart.ts`). Beim Bauen zeigen gepunktete Kreise die Reichweite. Der umrandete Vorschlag vertreibt keine Fische und lässt die Hügel frei, entscheiden muss man selbst.
 
 - Nebelmoor: fünf feste Hügel. Auf jeden passt ein Haus, ein Betrieb schafft dort das Dreifache und darf über Stufe 25 wachsen. Wer bekommt den Platz?
-- Tempo der Wahrzeichen: Im Blütental wird jeder Abschnitt 16-mal so teuer wie der vorige, am Feuerberg 28-mal. So dauern beide nicht mehr viel länger als ihre Nachbarn.
 - Korallenring: Fischschwärme vor der Küste. Fischer höchstens sechs Felder daneben fangen das Fünffache, sonst nur das Übliche. Eine Lehmgrube so nah trübt das Wasser und vertreibt den Schwarm, bis sie wieder weg ist. Der Leuchtturm, das Wahrzeichen, braucht Nahrung und Ziegel: Welche Bucht wird wofür genutzt?
 - Herz der See: neun Steine, einer für jede Insel. Jeder verdoppelt im Umkreis von fünfeinhalb Feldern das Handwerk seiner Heimat. Welches Land zuerst, und was kommt an den knappen Platz am Stein?
+
+**Tempo der Wahrzeichen:** Im Blütental wird jeder Abschnitt 16-mal so teuer wie der vorige, am Feuerberg 28-mal. So dauern beide nicht mehr viel länger als ihre Nachbarn.
 
 ## Hafen und Kontor
 
@@ -264,7 +265,7 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 
 **Der Nebelkönig:**
 
-- Er stellt sich erst, wenn alle acht Festungen erobert und alle sechs Arten Schutz auf voller Stufe sind. Dazu kommt eine Rüstung aus Tuch, Ziegeln, Glas, Schmuck, Stahl, Kristall und Stärke, je Ware 50 Billiarden wert (vorher 200, damit nach der letzten Festung nur wenige Minuten Pause bleiben), bei Stärke ein Zehntel davon. Sie wird nur einmal bezahlt.
+- Er stellt sich erst, wenn alle acht Festungen erobert und alle sechs Arten Schutz auf voller Stufe sind. Dazu kommt eine Rüstung aus Tuch, Ziegeln, Glas, Schmuck, Stahl, Kristall und Stärke, je Ware 50 Billiarden wert, damit nach der letzten Festung nur wenige Minuten Pause bleiben, bei Stärke ein Zehntel davon. Sie wird nur einmal bezahlt.
 - Er schickt sechs Phasen in voller Stufe: Großbrand, Sturmflut, Räuberheer, Heuschrecken, Eissturm, Drache. Die erste kommt nach 8 Sekunden, jede weitere nach 6.
 - Anders als beim gewöhnlichen Unheil reicht voller Schutz hier nicht: Jede Phase dauert höchstens 45 Sekunden, ohne Hilfe bräuchte der Sieg 80. Jeder Klick nimmt 2 %, geübte Kasernen und der Segen helfen wie bei der Belagerung. Beim ersten Mal hilft Rabea, dann gelingt es schon ab Meisterschaft 2 der Kasernen auch ohne Klicken. Bei jeder Wiederholung braucht es mehr.
 - Misslingt eine Phase, gibt es Schäden wie bei jedem Unheil und der König zieht sich zurück. Nach 45 Sekunden darf man ihn wieder fordern, von der ersten Phase an. Wird das Spiel mitten im Kampf geschlossen, beginnt er ebenfalls von vorn.
