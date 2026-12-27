@@ -446,6 +446,8 @@ test('Zwei Fenster: das jüngere übernimmt, das ältere sichert vorher', () => 
   assert.equal(a.lage(1), 'frei'); assert.equal(a.bitte(1), false); a.nimm(1); assert.equal(a.lage(1), 'mein'); assert.equal(b.lage(2), 'frei');
   assert.equal(b.bitte(1), true); assert.equal(a.lage(1), 'bittet'); assert.equal(b.bereit(1), false); a.gibAb(1); assert.equal(b.bereit(1), true); assert.equal(a.lage(1), 'fremd'); a.geh(1); assert.equal(b.lage(1), 'mein'); b.geh(1); assert.equal(a.lage(1), 'frei');
   const c = new Wache({ lies: () => null, schreib: () => false }); assert.equal(c.bitte(1), false); assert.equal(c.lage(1), 'mein'); assert.ok(c.bereit(1)); // ohne Speicher spielt jedes Fenster für sich
+  // Das ältere Fenster antwortet, noch bevor das jüngere seinen Zettel nachliest: Es darf den Speicher deshalb nicht für kaputt halten, sonst hielte es nie wieder an
+  { const l = new Map<string, string>([['grenzstein-fenster-1', 'a!']]), alt = new Wache({ lies: (k) => l.get(k) ?? null, schreib: (k, v) => { l.set(k, v!); return true; } }, 'a'), neu = new Wache({ lies: (k) => l.get(k) ?? null, schreib: (k, v) => { l.set(k, v!); alt.gibAb(1); return true; } }, 'b'); assert.equal(neu.bitte(1), true); assert.equal(neu.ohne, false); assert.ok(neu.bereit(1)); neu.nimm(1); new Wache({ lies: (k) => l.get(k) ?? null, schreib: (k, v) => { l.set(k, v!); return true; } }, 'c').bitte(1); assert.equal(neu.lage(1), 'bittet'); }
 });
 test('Mengenwahl: verteilt Stufen auf die niedrigsten Häuser und zahlt genau den gezeigten Preis', () => {
   const s = new Spiel(neuerStand(1)); s.z.lauf = 2; s.z.burg = 5; s.z.haeuser = [5, 1, 3].map((st, i) => ({ id: i + 1, typ: 'saegewerk' as const, x: 40 + i * 2, y: 50, st })); s.ordne();

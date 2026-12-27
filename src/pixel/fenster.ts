@@ -17,5 +17,5 @@ export class Wache {
   /** Das ältere Fenster hat gesichert und gibt ab */
   gibAb(platz: number): void { const v = this.a.lies(this.k(platz)); if (v?.endsWith('?')) this.a.schreib(this.k(platz), v.slice(0, -1) + '!'); }
   geh(platz: number): void { if (this.lage(platz) === 'mein') this.a.schreib(this.k(platz), null); }
-  private schreib(platz: number, z: string): void { const k = this.k(platz), v = this.id + z; if (!this.a.schreib(k, v) || this.a.lies(k) !== v) this.ohne = true; }
+  private schreib(platz: number, z: string): void { const k = this.k(platz), v = this.id + z; if (!this.a.schreib(k, v) || this.a.lies(k) === null) this.ohne = true; } // steht dort etwas anderes, war ein anderes Fenster schneller: Speicher gibt es also
 }

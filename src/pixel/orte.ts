@@ -7,18 +7,20 @@ import type { Karte } from './karte.ts';
 
 const F = 16, R = 24;
 export interface Ort { /** Mitte in Feldern */ x: number; y: number; id: string }
+/** Liegt auf dem Feld schon etwas Festes: Ruine, Hügel oder Inselstein? */
+type Belegt = (x: number, y: number) => boolean;
 const merk = new WeakMap<Karte, { k: string; l: Ort[]; da: Uint8Array }>();
 /** Sucht freie Flecken von 3 × 3 Feldern: einen nahe der Burg, die anderen weiter draußen, auf dem Festland je Provinz einen */
-function suche(k: Karte, saat: number, insel: string, fest: boolean): { k: string; l: Ort[]; da: Uint8Array } {
+function suche(k: Karte, saat: number, insel: string, fest: boolean, belegt: Belegt): { k: string; l: Ort[]; da: Uint8Array } {
   const s = saat + insel + fest, alt = merk.get(k); if (alt?.k === s) return alt; const kand: { x: number; y: number; m: number; w: number }[] = [];
-  for (let y = 3; y < B - 4; y++) for (let x = 3; x < B - 3; x++) { const m = Math.hypot(x - 44.5, y - 44.5), b = k.boden[y * B + x]!; if (m < 9 || (b !== GRAS && (b !== SAND || !['duenen', 'ring'].includes(insel)))) continue; let gut = true; for (let v = -1; v <= 2 && gut; v++) for (let u = -1; u <= 1; u++) { const q = (y + v) * B + x + u, n = k.natur[q]!; if (v < 2 ? k.boden[q] !== b || (n && n !== BLUME) : n === EICHE || n === TANNE) { gut = false; break; } } if (gut) kand.push({ x, y, m, w: zufall(x, y, saat + 801) }); }
+  for (let y = 3; y < B - 4; y++) for (let x = 3; x < B - 3; x++) { const m = Math.hypot(x - 44.5, y - 44.5), b = k.boden[y * B + x]!; if (m < 9 || (b !== GRAS && (b !== SAND || !['duenen', 'ring'].includes(insel)))) continue; let gut = true; for (let v = -1; v <= 2 && gut; v++) for (let u = -1; u <= 1; u++) { const q = (y + v) * B + x + u, n = k.natur[q]!; if (v < 2 ? k.boden[q] !== b || (n && n !== BLUME) || belegt(x + u, y + v) : n === EICHE || n === TANNE) { gut = false; break; } } if (gut) kand.push({ x, y, m, w: zufall(x, y, saat + 801) }); }
   kand.sort((a, b) => a.w - b.w); const l: Ort[] = [];
   if (fest) PROVINZEN.forEach((p, i) => { if (i === HEIMAT) return; const q = kand.find((c) => provinzBei(c.x, c.y) === i && Math.hypot((c.x % 30) - 15, (c.y % 30) - 15) > 9); if (q) l.push({ x: q.x, y: q.y, id: p.id }); });
   else for (const [von, bis] of [[9, 19], [19, 30], [28, 45]] as const) { const q = kand.find((c) => c.m >= von && c.m < bis && l.every((o) => Math.hypot(o.x - c.x, o.y - c.y) > 14)); if (q) l.push({ x: q.x, y: q.y, id: insel }); }
   const da = new Uint8Array(B * B); for (const o of l) for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) da[(o.y + v) * B + o.x + u] = 1; const e = { k: s, l, da }; merk.set(k, e); return e;
 }
 /** Felder unter einem besonderen Ort: Dort wächst keine Blume und liegt kein Fundstück */
-export const ortfelder = (k: Karte, saat: number, insel: string, fest: boolean): Uint8Array => suche(k, saat, insel, fest).da;
+export const ortfelder = (k: Karte, saat: number, insel: string, fest: boolean, belegt: Belegt): Uint8Array => suche(k, saat, insel, fest, belegt).da;
 
 /** u, v: Abstand von der Mitte, v gestreckt, damit alles schräg von oben gesehen liegt; r Abstand, w Winkel 0 bis 1, z Würfel, t weiches Rauschen */
 type Bild = (u: number, v: number, r: number, w: number, z: number, t: number, q: Palette) => string | null;
@@ -37,8 +39,8 @@ const BILD: Record<string, Bild> = {
   herz: (_, v, r, w, z, t, q) => { if (r > 21 || (t > 0.72 && r > 12)) return null; if (r > 19) return v < 0 ? '#e8d4a0' : '#a8803c'; const fuge = r > 6 && (Math.abs(r - 13) < 0.7 || zack(w, 12) < 0.06); if (fuge) return z > 0.5 ? q.P.gras[2]! : '#b08c50'; return r < 6 ? (r > 5 ? '#c08a2c' : '#ffd860') : zack(w, 12) * 14 < 15 - r + 3 ? '#f4c850' : '#ecdcb0'; }, // Sonnenplatz
 };
 /** Malt die Orte, soweit sie in die Kachel ragen. at sagt, welcher Boden an einem Weltpixel zu sehen ist */
-export function* legeOrte(g: CanvasRenderingContext2D, k: Karte, ox: number, oy: number, saat: number, insel: string, fest: boolean, palette: (x: number, y: number) => Palette, at: (x: number, y: number) => number, kachel: number): Generator<void, void> {
-  for (const o of suche(k, saat, insel, fest).l) {
+export function* legeOrte(g: CanvasRenderingContext2D, k: Karte, ox: number, oy: number, saat: number, insel: string, fest: boolean, belegt: Belegt, palette: (x: number, y: number) => Palette, at: (x: number, y: number) => number, kachel: number): Generator<void, void> {
+  for (const o of suche(k, saat, insel, fest, belegt).l) {
     const cx = o.x * F + 8, cy = o.y * F + 8, f = BILD[o.id] ?? BILD['']!, b = k.boden[o.y * B + o.x]!, x0 = Math.max(ox, cx - R), x1 = Math.min(ox + kachel, cx + R), y0 = Math.max(oy, cy - R + 2), y1 = Math.min(oy + kachel, cy + R - 2); if (x0 >= x1 || y0 >= y1) continue; const q = palette(o.x, o.y);
     for (let y = y0; y < y1; y++) { if (y % 8 === 0) yield; for (let x = x0; x < x1; x++) { if (at(x, y) !== b) continue; const u = x + 0.5 - cx, v = (y + 0.5 - cy) * 1.22; let c = f(u, v, Math.hypot(u, v), (Math.atan2(v, u) / 6.28319 + 1) % 1, zufall(x, y, 811), rausch(x / 6, y / 5, 812), q); if (!c) continue; if (q.winter && o.id !== 'nord') c = mische(c, '#e8f0f8', zufall(x, y, 813) < 0.35 ? 0.95 : 0.6); g.fillStyle = c; g.fillRect(x - ox, y - oy, 1, 1); } }
   }

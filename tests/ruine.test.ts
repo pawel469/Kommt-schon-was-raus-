@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { orte, ortsfest } from '../src/pixel/eigenart.ts';
 import { hindernis } from '../src/pixel/huerden.ts';
 import { B, FLACH, MITTE, baueKarte, ringVon, stueckVon } from '../src/pixel/karte.ts';
+import { ortfelder } from '../src/pixel/orte.ts';
 import { traegerWeit } from '../src/pixel/pruefungen.ts';
 import { INSELN } from '../src/pixel/reich.ts';
 import { Spiel, lade, neuerStand } from '../src/pixel/regeln.ts';
@@ -23,6 +25,19 @@ test('Ruine: Sie steht auf trockenem Land direkt neben dem Startland und nichts 
   for (const q of RUINEN) for (const saat of [1, 2, 3, 77]) {
     const z = neuerStand(saat); z.insel = q.id === 'heim' ? '' : q.id; const s = new Spiel(z), r = z.ruine!; assert.ok(r, q.id); const p = stueckVon(r.x, r.y); assert.notEqual(p, MITTE); assert.equal(ringVon(p), 1); assert.equal(hindernis(s, p), null); assert.equal(stueckVon(r.x + RUINE_B - 1, r.y + RUINE_H - 1), p);
     z.land.push(p); for (let v = 0; v < RUINE_H; v++) for (let u = 0; u < RUINE_B; u++) { assert.ok(s.karte.boden[(r.y + v) * B + r.x + u]! > FLACH); assert.equal(s.karte.natur[(r.y + v) * B + r.x + u], 0); assert.ok(s.inBurg(r.x + u, r.y + v)); assert.notEqual(s.baubar('haus', r.x + u, r.y + v), null); }
+  }
+});
+test('Ruine: Aus einem verdorbenen Spielstand steht sie nie im See, auf der Burg oder über zwei Stücken Land', () => {
+  for (const q of RUINEN) for (const saat of [1, 9, 40]) {
+    const z = neuerStand(saat); z.insel = q.id === 'heim' ? '' : q.id; const { boden } = baueKarte(saat, z.insel), nass: [number, number][] = []; for (let y = 32; y < 58; y++) for (let x = 32; x < 58; x++) if (boden[y * B + x]! <= FLACH) nass.push([x, y]);
+    for (const [x, y] of [...nass.filter((_, i) => i % 25 === 0), [44, 44], [48, 38]] as [number, number][]) { z.ruine = { x, y, st: 2, wahl: '', preis: null }; const r = new Spiel(z).z.ruine!; assert.equal(r.st, 2); assert.notDeepEqual([r.x, r.y], [x, y]); assert.notEqual(stueckVon(r.x, r.y), MITTE); for (let v = 0; v < RUINE_H; v++) for (let u = 0; u < RUINE_B; u++) assert.ok(boden[(r.y + v) * B + r.x + u]! > FLACH); }
+  }
+});
+test('Boden: Besondere Orte, Hügel, Steine und Strohpuppe liegen trocken, und kein besonderer Ort liegt unter etwas Festem', () => {
+  for (const q of RUINEN) for (let saat = 1; saat < 9; saat++) {
+    const z = neuerStand(saat * 7919); z.insel = q.id === 'heim' ? '' : q.id; const s = new Spiel(z), trocken = (x: number, y: number): boolean => s.karte.boden[y * B + x]! > FLACH, da = ortfelder(s.karte, z.saat, z.insel, !!z.feld, (x, y) => ortsfest(s, x, y)); assert.ok(da.some((n) => n)); assert.ok(trocken(42, 48) && trocken(43, 47) && trocken(43, 48));
+    da.forEach((n, k) => { if (n) { assert.ok(trocken(k % B, (k / B) | 0)); assert.ok(!ortsfest(s, k % B, (k / B) | 0), `${q.id} ${z.saat}`); } });
+    for (const o of orte(s)) if (o.art !== 'schwarm') for (let v = 0; v < (o.art === 'huegel' ? 3 : 1); v++) for (let u = 0; u < (o.art === 'huegel' ? 3 : 1); u++) assert.ok(trocken(o.x + u, o.y + v)); else assert.ok(!trocken(o.x, o.y));
   }
 });
 test('Ruine: Erst Land und Markt, dann drei Schritte mit festem Preis, dann eine Wahl', () => {

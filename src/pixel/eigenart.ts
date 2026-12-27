@@ -20,6 +20,8 @@ export const orte = (s: Spiel): Ort[] => da.get(s.karte) ?? KEINE;
 /** Vom Haus aus gemessen, dessen linke obere Ecke auf x, y liegt */
 const nah = (o: Ort, x: number, y: number, weit: number): boolean => Math.hypot(o.x + 0.5 - x - 1, o.y + 0.5 - y - 1) <= weit;
 export const aufStein = (s: Spiel, x: number, y: number): boolean => orte(s).some((o) => o.art === 'stein' && o.x === x && o.y === y);
+/** Was für immer auf der Karte steht: Ruine, Hügel und Inselsteine. Der Boden darunter bekommt kein eigenes Bild */
+export const ortsfest = (s: Spiel, x: number, y: number): boolean => aufRuine(s.z, x, y) || orte(s).some((o) => (o.art === 'huegel' ? x >= o.x && x < o.x + HUEGEL_B && y >= o.y && y < o.y + HUEGEL_B : o.art === 'stein' && o.x === x && o.y === y));
 /** Steht ein Haus ganz auf einem festen Hügel? Es passt immer nur eines darauf */
 export const aufHuegel = (s: Spiel, x: number, y: number): boolean => orte(s).some((o) => o.art === 'huegel' && x >= o.x && x + 2 <= o.x + HUEGEL_B && y >= o.y && y + 2 <= o.y + HUEGEL_B);
 const streift = (s: Spiel, x: number, y: number): boolean => orte(s).some((o) => o.art === 'huegel' && x + 2 >= o.x && x <= o.x + HUEGEL_B && y + 2 >= o.y && y <= o.y + HUEGEL_B);

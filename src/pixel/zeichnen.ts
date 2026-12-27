@@ -20,6 +20,7 @@ import { Pfuetzen, Wandel, maleNebel } from './wetterbild.ts';
 import { ballen, fernrand, schattenfleck, streue, wolkendecke } from './bodenbild.ts';
 import { bodenton, grund, legeFunde } from './bodenfund.ts';
 import { RAND } from './bodenrand.ts';
+import { ortsfest } from './eigenart.ts';
 import { legeOrte, ortfelder } from './orte.ts';
 import { FERN, fernbild, male, naturbild, pfahlbild, raeumeNatur } from './naturbild.ts';
 import type { Fleck } from './naturbild.ts';
@@ -161,7 +162,7 @@ export class Bildwelt {
     // Blumen, Halme, Pilze und Steinchen gehören zum Boden und kosten später nichts mehr
     if (drin) {
       const q = fest ? provinzBei((px + 0.5) * STK, (py + 0.5) * STK) : 0, f = alle[q]!, sicht = (x: number, y: number): number => (x < ox - R || y < oy - R || x >= ox + CP + R || y >= oy + CP + R ? -1 : at(x - ox, y - oy));
-      const insel = this.s.z.insel === 'heim' ? '' : this.s.z.insel; yield* legeOrte(g, this.s.karte, ox, oy, sa, insel, fest, (x, y) => alle[fest ? provinzBei(x, y) : 0]!, sicht, CP); yield* legeFunde(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest), (x, y) => { const i = fest ? provinzBei(x, y) : 0; return { id: art(i), q: alle[i]! }; }, sicht); yield* streue(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest), zeit, art(q), f.P.tupf[0]!, f.P.tupf[1]!, f.winter, f.Be, sicht);
+      const insel = this.s.z.insel === 'heim' ? '' : this.s.z.insel; const zu = (x: number, y: number): boolean => ortsfest(this.s, x, y); yield* legeOrte(g, this.s.karte, ox, oy, sa, insel, fest, zu, (x, y) => alle[fest ? provinzBei(x, y) : 0]!, sicht, CP); yield* legeFunde(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest, zu), (x, y) => { const i = fest ? provinzBei(x, y) : 0; return { id: art(i), q: alle[i]! }; }, sicht); yield* streue(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest, zu), zeit, art(q), f.P.tupf[0]!, f.P.tupf[1]!, f.winter, f.Be, sicht);
     }
     this.grund.set(k, c);
   }

@@ -83,9 +83,14 @@ function mangel(s: Spiel, x: number, y: number): number {
   }
   return n;
 }
-/** Sucht einmal je Insel den Platz und räumt ihn frei. Steht dort ein Haus aus einem alten Spielstand, geht sie woandershin */
+/** Trocken, auf einem einzigen Stück Land und nicht auf dem Startland. Ein beschädigter oder von Hand geänderter Spielstand kann sie sonst in den See stellen */
+const stehtGut = (s: Spiel, r: Ruine): boolean => {
+  const p = stueckVon(r.x, r.y); if (p === MITTE || stueckVon(r.x + RUINE_B - 1, r.y + RUINE_H - 1) !== p) return false;
+  for (let v = 0; v < RUINE_H; v++) for (let u = 0; u < RUINE_B; u++) if (s.karte.boden[(r.y + v) * B + r.x + u]! <= FLACH || s.hausAuf(r.x + u, r.y + v)) return false; return true;
+};
+/** Sucht einmal je Insel den Platz und räumt ihn frei. Steht sie im Wasser oder auf einem Haus aus einem alten Spielstand, geht sie woandershin */
 export function ordneRuine(s: Spiel): void {
-  const z = s.z; if (z.pruef) { z.ruine = null; return; } let r = z.ruine; if (r && r.x < 0) r = null; if (r) for (let v = 0; v < RUINE_H; v++) for (let u = 0; u < RUINE_B; u++) if (r && s.hausAuf(r.x + u, r.y + v)) r = null;
+  const z = s.z; if (z.pruef) { z.ruine = null; return; } let r = z.ruine; if (r && (r.x < 0 || !stehtGut(s, r))) r = null;
   if (!r) {
     let best = Infinity, X = -1, Y = -1; for (let p = 0; p < REIHE * REIHE; p++) {
       const ring = ringVon(p); if (p === MITTE || ring > 2 || s.karte.fund[p]! > 1 || (z.feld && ring > 1)) continue; const px = p % REIHE, py = (p / REIHE) | 0, im = !!hindernis(s, p), grund = (ring === 2 ? 20 : px !== 4 && py !== 4 ? 4 : 0) + (im ? 9 : 0) + zufall(p, 58, z.saat) * 1.5 + (s.karte.fund[p] ? 0.6 : 0); if (grund >= best) continue;
