@@ -83,7 +83,7 @@ export class Spiel {
   z: Stand; karte: Karte; rate: Record<Ware, number> = leer(); // Änderung je Sekunde, fürs Anzeigen
   last = new Map<number, number>(); // Auslastung je Haus 0..1
   satt = true; ereignis: (art: string, daten?: { x?: number; y?: number; text?: string }) => void = () => {};
-  private lagen = new Map<number, number>(); private belegt = new Map<number, Haus>();
+  private lagen = new Map<number, number>(); /** Betriebe am Inselstein brauchen nicht mehr Zutaten als anderswo */ private sparen = new Map<number, number>(); private belegt = new Map<number, Haus>();
   constructor(z?: Stand) { this.z = z ?? neuerStand((Math.random() * 1e9) | 0); this.karte = baueKarte(this.z.saat, this.z.insel); this.ordne(); this.praege(); }
   /** Erst findet die Ruine ihren Platz, dann kommen die Spuren früherer Anläufe auf die Karte */
   private praege(): void { if (this.z.spuren?.nr.length) { legeSpuren(this); this.ordne(); } }
@@ -97,10 +97,10 @@ export class Spiel {
   imHof(x: number, y: number): boolean { return (x >= 42 && x < 50 && y >= 46 && y < 49) || (x >= 47 && x < 49 && y >= 49 && y < 51); } // der Streifen vor dem Grenzmal bleibt frei, sonst verdeckt ein Haus seinen Fuß
   /** Nach jeder Veränderung: belegte Felder und Lagewerte neu bestimmen */
   ordne(): void {
-    this.belegt.clear(); this.lagen.clear();
+    this.belegt.clear(); this.lagen.clear(); this.sparen.clear();
     for (const h of this.z.haeuser) for (let d = 0; d < 4; d++) this.belegt.set((h.y + (d >> 1)) * B + h.x + (d & 1), h);
     ordneRuine(this); ordneOrte(this);
-    for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h));
+    for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h)); if (this.da('herz')) for (const h of this.z.haeuser) if (DEF[h.typ].rein) { const k = ortsKraft(this, h.typ, h.x, h.y); if (k > 1) this.sparen.set(h.id, k); }
   }
   traegerBei(x: number, y: number): number { let s = 0; const weit = traegerWeit(this.z); for (const h of this.z.haeuser) if (h.typ === 'traeger' && Math.hypot(h.x - x, h.y - y) <= weit) s += (0.25 + h.st * 0.01) * this.meisterKraft('traeger'); return s * traegerMal(this.z); }
   /** Zählt dieses Feld für die Lage? */
@@ -490,6 +490,8 @@ export class Spiel {
     for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = this.brutto(w) * sek * 0.6; if (q > 0) m[w] = q; }
     return m;
   }
+  /** Um so viel weniger Zutaten braucht das Haus, gemessen an dem, was es schafft */
+  spart(h: Haus): number { return this.sparen.get(h.id) ?? 1; }
   brutto(w: Ware): number { let s = 0, g = -1; const tk = new Map<Typ, number>(); for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (!r || this.z.kaputt[h.id]) continue; if (g < 0) g = this.global(); let k = tk.get(h.typ); if (k === undefined) tk.set(h.typ, (k = this.typKraft(h.typ))); s += r * (this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * k * g); } return s; } // wie kraft, aber Gemeinsames nur einmal
   /** Faktor aus allen gelernten Ideen auf Preise, Leute oder Kampf */
   idee(was: 'neu' | 'stufe' | 'land' | 'idee' | 'leute' | 'hieb' | 'burg'): number { let k = festKraft(this.z, was) * tischIdee(this.z, was) * gastPreis(this.z, was); if (this.z.forsch.length) for (const f of BESONDERE) if (f[was] && this.z.forsch.includes(f.id)) k *= f[was]!; return k; }
@@ -597,9 +599,9 @@ export class Spiel {
     const g = this.global(), bedarf = this.bedarf(), nach = new Map<Typ, Haus[]>(); for (const h of z.haeuser) { const l = nach.get(h.typ); if (l) l.push(h); else nach.set(h.typ, [h]); }
     for (const t of TYPEN) { // die Reihenfolge der Liste ist die der Verarbeitung
       const d = DEF[t]; if (!d.raus) continue; const hs = nach.get(t); if (!hs) continue; const tk = this.typKraft(t);
-      let summe = 0; const ks = hs.map((h) => { if (z.kaputt[h.id]) return 0; const k = this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * tk * g * dt; summe += k; return k; });
-      let a = 1; if (d.rein) for (const w in d.rein) { const will = d.rein[w as Ware]! * summe * bedarf; if (will > 0) a = Math.min(a, z.w[w as Ware] * this.anteil(w as Ware, t) / will); }
-      if (d.rein) for (const w in d.rein) z.w[w as Ware] -= d.rein[w as Ware]! * summe * bedarf * a;
+      let summe = 0, ein = 0; const ks = hs.map((h) => { if (z.kaputt[h.id]) return 0; const k = this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * tk * g * dt; summe += k; ein += k / this.spart(h); return k; });
+      let a = 1; if (d.rein) for (const w in d.rein) { const will = d.rein[w as Ware]! * ein * bedarf; if (will > 0) a = Math.min(a, z.w[w as Ware] * this.anteil(w as Ware, t) / will); }
+      if (d.rein) for (const w in d.rein) z.w[w as Ware] -= d.rein[w as Ware]! * ein * bedarf * a;
       for (const w in d.raus) { const m = d.raus[w as Ware]! * summe * a; z.w[w as Ware] += m; z.ruhm += m * WERT[w as Ware]; }
       hs.forEach((h, i) => { if (ks[i]) this.last.set(h.id, a); });
     }

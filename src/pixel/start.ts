@@ -42,6 +42,7 @@ import { freundBei } from './gefaehrtenbild.ts';
 import { schlageAuf, waehle as waehleStueck } from './halle.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
+import { steinspruch } from './eigenartbild.ts';
 import { puppeBei } from './spurenbild.ts';
 import { besuchBei } from './besuchsbild.ts';
 import { faehrteBei } from './faehrtenbild.ts';
@@ -347,6 +348,7 @@ function tippe(x: number, y: number, cx: number, cy: number, nochEins: boolean):
   if (stueckBei(s, m.x, m.y)) { geraeusch('klick'); waehle(null); return; } // welt.tippe hat schon gesagt, woher es kommt
   const h = hausBei(x, y); if (h && s.tobt() && s.z.unheil!.ziele.includes(h.id)) { if (!mittel(s)) helfe(cx, cy, 2); else { const g = packHaus(s, h.id); if (g) packe((h.x + 1) * F, h.y * F - 8, g); } return; } if (s.z.kampf?.tobt) return; if (h) { geraeusch('klick'); waehle(l.wahl === h ? null : h); return; }
   if (ruineHier(x, y)) { zeigeRuine(); return; }
+  const amStein = welt.welt(x, y), stein = steinspruch(s, amStein.x, amStein.y); if (stein && !hausBei(x, y)) { geraeusch('klick'); Ui.melde(stein); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p) && !schautZu) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
   if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(cx, cy, 2); return; } waehleProvinz(q); zeigeReiter('reich'); geraeusch('klick'); male(); return; } }
   if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { zeigeReiter('bauen'); geraeusch('klick'); waehle(null); return; }

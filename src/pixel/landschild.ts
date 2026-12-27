@@ -1,6 +1,7 @@
 // Holzschilder auf der Karte: neues Land, Dörfer, Bewachtes und Hindernisse. Sie erscheinen nur auf Wunsch (Fahnenknopf, Taste L), sonst allein am Stück unter Maus oder Finger
 import type { Ware } from './daten.ts';
 import { Maler, ton, zeichen } from './bilder.ts';
+import { ortsschild } from './eigenartbild.ts';
 import { hindernis } from './huerden.ts';
 import { opt } from './optionen.ts';
 import { kurz } from './regeln.ts';
@@ -29,7 +30,7 @@ interface Leinen { g: CanvasRenderingContext2D; d: number; text: (t: string, x: 
 /** Malt das Schild für Stück p. m: Wunschort, g: erlaubter Bereich, beides in Bildschirmpunkten */
 export function landschild(s: Spiel, p: number, nah: boolean, m: { x: number; y: number }, g: Feld, sperren: Feld[], { g: c, d, text }: Leinen): void {
   const e = Math.max(1, Math.round(2 * d)), gr = Math.round((opt.gross ? 21 : 18) * d), zg = 16 * e, im = hindernis(s, p), zu = im && im.hat < im.braucht ? im : null, fund = s.karte.fund[p]!, preis = zu ? [] : (Object.entries(s.landPreis(p)) as [Ware, number][]), kann = !zu && preis.every(([w, n]) => s.z.w[w] >= n), wenig = s.z.land.length < 4;
-  c.font = `${gr}px Pixel, monospace`; const breit = (t: string): number => c.measureText(t).width, name = nah || kann || wenig || fund > 1 ? (zu ? (nah || wenig ? zu.q.name : '') : fund === 3 ? 'Bewacht!' : fund === 2 ? 'Dorf' : 'Neues Land') : '', l = nah || kann ? preis : [], spalten = l.length > 2 ? 2 : 1, zeilen = Math.ceil(l.length / spalten);
+  c.font = `${gr}px Pixel, monospace`; const breit = (t: string): number => c.measureText(t).width, name = nah || kann || wenig || fund > 1 ? (zu ? (nah || wenig ? zu.q.name : '') : fund === 3 ? 'Bewacht!' : fund === 2 ? 'Dorf' : ortsschild(s, p) ?? 'Neues Land') : '', l = nah || kann ? preis : [], spalten = l.length > 2 ? 2 : 1, zeilen = Math.ceil(l.length / spalten);
   const hilfe = zu ? `${sage(zu.q.wer)} ` : '', stand = zu ? `${zu.hat}/${zu.braucht}` : '', pfeil = zu ? 9 * e : 0, titel = sage(name), je = l.length ? Math.max(...l.map(([, n]) => breit(kurz(n)))) + zg + 4 * e : 0, zh = Math.round(gr * 1.15), ph = zg + e;
   const innen = Math.max(name ? breit(titel) : 0, zu ? breit(hilfe) + pfeil + breit(stand) : 0, je * spalten + (spalten - 1) * 5 * e, name || zu ? 0 : zg), hoch = (name ? zh : 0) + (zu ? zh : 0) + zeilen * ph + (!name && !zu ? zg : 0), b = Math.ceil(innen / e / 2) * 2 + 12, h = Math.ceil(hoch / e) + 7;
   const o = rueckeFrei(m.x, m.y, (b * e) / 2 + 2 * e, ((h + 9) * e) / 2, g, sperren); if (!o) return; const x = Math.round(o[0]), oben = Math.round(o[1] - ((h + 9) * e) / 2), bb = brett(b, h, zu || fund === 3 ? 'halt' : kann ? 'kann' : 'land', nah, s.winter());

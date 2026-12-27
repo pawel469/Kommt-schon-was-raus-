@@ -38,8 +38,8 @@ export function vorschau(s: Spiel, teile: [Haus, number][]): string {
   const h = teile[0]?.[0]; if (!h) return ''; const t = h.typ, d = DEF[t], alle = s.zahl(t), n = teile.reduce((a, q) => a + q[1], 0), einzeln = teile.length === 1, z: string[] = [], reihe = (icon: string, name: string, wert: string): void => { z.push(`<dt>${icon}${name}</dt><dd>${wert}</dd>`); };
   const messe = <T>(f: () => T): [T, T] => [f(), mitStufen(teile, f)], gruppe = einzeln ? [h] : s.z.haeuser.filter((q) => q.typ === t);
   if (d.raus) {
-    const [k0, k1] = messe(() => gruppe.reduce((a, q) => a + s.kraft(q), 0)), a = auslastung(s, t), knapp = a < 0.95, e0 = k0 * a, e1 = knapp ? e0 : k1;
-    for (const w in d.raus) reihe(bild(w as Ware), WNAME[w as Ware], vonAuf(d.raus[w as Ware]! * e0, d.raus[w as Ware]! * e1)); for (const w in d.rein) reihe(bild(w as Ware), `braucht ${WNAME[w as Ware]}`, vonAuf(d.rein[w as Ware]! * k0 * s.bedarf(), d.rein[w as Ware]! * k1 * s.bedarf()));
+    const [k0, k1] = messe(() => gruppe.reduce((a, q) => a + s.kraft(q), 0)), a = auslastung(s, t), knapp = a < 0.95, e0 = k0 * a, e1 = knapp ? e0 : k1, [r0, r1] = messe(() => gruppe.reduce((a, q) => a + s.kraft(q) / s.spart(q), 0));
+    for (const w in d.raus) reihe(bild(w as Ware), WNAME[w as Ware], vonAuf(d.raus[w as Ware]! * e0, d.raus[w as Ware]! * e1)); for (const w in d.rein) reihe(bild(w as Ware), `braucht ${WNAME[w as Ware]}`, vonAuf(d.rein[w as Ware]! * r0 * s.bedarf(), d.rein[w as Ware]! * r1 * s.bedarf()));
     z.push(knapp ? `<p class="rot">Es fehlt ${WNAME[knappste(s, t)!]}. Mehr Stufen helfen erst, wenn davon genug da ist.</p>` : '');
     const m = MARKEN.find((q) => teile.some(([x, k]) => x.st < q && x.st + k >= q)); if (m) z.push(`<p>Stufe ${m} verdoppelt die Arbeit.</p>`);
   } else if (t === 'haus') { const [a, b] = messe(() => s.leute()); reihe(bild('leute'), 'Leute', vonAuf(a, b, String)); }

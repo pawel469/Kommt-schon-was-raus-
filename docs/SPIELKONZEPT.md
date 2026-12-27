@@ -180,11 +180,11 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 | Kristallgrotte | immer dunkel, Höfe halb, der Segen wirkt sechsfach und kommt doppelt so oft | Korallenring und Steinmeer |
 | Herz der See | kein Winter, neun Inselsteine | alle neun |
 
-**Eigenart dreier Inseln:** Sie liegt sichtbar auf der Karte und gilt nicht in Prüfungen oder am Kartentisch (`eigenart.ts`). Beim Bauen zeigen gepunktete Kreise die Reichweite. Der umrandete Vorschlag vertreibt keine Fische und lässt die Hügel frei, entscheiden muss man selbst.
+**Eigenart dreier Inseln:** Sie liegt sichtbar auf der Karte und gilt nicht in Prüfungen oder am Kartentisch (`eigenart.ts`). Beim Bauen zeigen gepunktete Kreise die Reichweite, und über dem Haus steht, ob es dort steht oder Fische vertreibt. Das Schild von neuem Land nennt Stein oder Schwarm, ein Tipp auf einen Stein nennt sein Handwerk. Gemessen (`tests/pixel-orte.ts`, drei Saaten, fünf Karten): Wer die Orte nutzt, braucht für den Korallenring rund 14 statt 18 Minuten, für das Herz der See rund 31 statt 38. Einzelne Karten streuen stark. Der umrandete Vorschlag vertreibt keine Fische und lässt die Hügel frei, entscheiden muss man selbst.
 
 - Nebelmoor: fünf feste Hügel. Auf jeden passt ein Haus, ein Betrieb schafft dort das Dreifache und darf über Stufe 25 wachsen. Wer bekommt den Platz?
-- Korallenring: Fischschwärme vor der Küste. Fischer höchstens sechs Felder daneben fangen das Fünffache, sonst nur das Übliche. Eine Lehmgrube so nah trübt das Wasser und vertreibt den Schwarm, bis sie wieder weg ist. Der Leuchtturm, das Wahrzeichen, braucht Nahrung und Ziegel: Welche Bucht wird wofür genutzt?
-- Herz der See: neun Steine, einer für jede Insel. Jeder verdoppelt im Umkreis von fünfeinhalb Feldern das Handwerk seiner Heimat. Welches Land zuerst, und was kommt an den knappen Platz am Stein?
+- Korallenring: Fischschwärme vor der Küste. Fischer höchstens vier Felder daneben fangen das Zehnfache, sonst nur das Übliche. Eine Lehmgrube so nah trübt das Wasser und vertreibt den Schwarm, bis sie wieder weg ist. Der Leuchtturm, das Wahrzeichen, braucht Nahrung und Ziegel: Welche Bucht wird wofür genutzt?
+- Herz der See: neun Steine, einer für jede Insel. Im Umkreis von vier Feldern schafft das Handwerk seiner Heimat das Vierfache und braucht dafür nicht mehr Zutaten. An einen Stein passen nur drei oder vier Häuser. Welches Land zuerst, und was kommt an den knappen Platz am Stein?
 
 **Tempo der Wahrzeichen:** Im Blütental wird jeder Abschnitt 16-mal so teuer wie der vorige, am Feuerberg 28-mal. So dauern beide nicht mehr viel länger als ihre Nachbarn.
 

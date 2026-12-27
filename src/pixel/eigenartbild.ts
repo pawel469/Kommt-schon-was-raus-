@@ -1,8 +1,10 @@
 // Bilder zu eigenart.ts: feste Hügel, Fischschwärme und die neun Inselsteine
 import { Maler } from './bilder.ts';
-import { HUEGEL_B, betrifft, orte } from './eigenart.ts';
+import { HUEGEL_B, STEINE, aufHuegel, betrifft, orte, ortsKraft, vertreibt } from './eigenart.ts';
+import { DEF } from './daten.ts';
 import type { Typ } from './daten.ts';
 import { stueckVon, zufall } from './karte.ts';
+import { INSELN } from './reich.ts';
 import type { Spiel } from './regeln.ts';
 
 const F = 16, da = new Map<string, HTMLCanvasElement>(), merke = (k: string, neu: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) da.set(k, (c = neu())); return c; };
@@ -26,6 +28,17 @@ const steinbild = (id: string, winter: boolean): HTMLCanvasElement => merke('s' 
   m.r(6, 11, 10, 10, '#4a4058').karte(8, 13, ZEICHEN[id]!, { a: f[0], b: f[1] }).r(5, 23, 12, 2, f[1]).r(5, 23, 12, 1, f[0]); if (!winter) m.r(3, 25, 2, 4, '#6a9a3c').r(17, 27, 2, 2, '#8fb84c').r(4, 24, 1, 2, '#9fcc5a'); else m.r(6, 2, 10, 2, '#ffffff');
   return m.rand().c;
 });
+/** Wie der besondere Ort heißt, der diesem Betrieb hier hilft */
+export const ortsname = (s: Spiel, t: Typ, x: number, y: number): string => (ortsKraft(s, t, x, y) <= 1 ? '' : aufHuegel(s, x, y) ? 'Fester Hügel' : t === 'fischer' && s.z.insel === 'ring' ? 'Fischschwarm' : 'Inselstein');
+/** Beim Bauen steht das unter der Prozentzahl: ob der Platz an einem besonderen Ort liegt oder dort etwas verdirbt */
+export const ortswort = (s: Spiel, t: Typ, x: number, y: number): { text: string; gut: boolean } | null => { if (vertreibt(s, t, x, y)) return { text: 'Vertreibt die Fische', gut: false }; const n = ortsname(s, t, x, y); return n ? { text: n, gut: true } : null; };
+/** Wer einen Inselstein antippt, erfährt, wem er hilft */
+export function steinspruch(s: Spiel, wx: number, wy: number): string | null {
+  const o = orte(s).find((q) => q.art === 'stein' && s.mein(q.x, q.y) && Math.abs(wx - q.x * F - 8) < 11 && wy > q.y * F - 18 && wy < q.y * F + 16); if (!o) return null;
+  return `Stein von: ${INSELN.find((q) => q.id === o.id)!.name}. Er hilft: ${STEINE.find((q) => q.id === o.id)!.hilft.map((t) => DEF[t].name).join(', ')}`;
+}
+/** Was auf dem Schild von neuem Land steht: Ein Stein oder ein Schwarm lohnt den Kauf */
+export function ortsschild(s: Spiel, p: number): string | null { const o = orte(s).find((q) => stueckVon(q.x, q.y) === p); return !o ? null : o.art === 'stein' ? `Stein für ${DEF[STEINE.find((q) => q.id === o.id)!.hilft[0]!].name}` : o.art === 'schwarm' ? 'Fischschwarm' : 'Fester Hügel'; }
 export type Matt = (b: HTMLCanvasElement, p: number) => HTMLCanvasElement | null;
 /** Hügel und Schwärme liegen flach, ein Stein steht zwischen den Häusern. matt macht fremdes Land blasser und lässt weg, was man noch nicht sieht */
 export function legeOrte(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel, t: number, ruhig: boolean, winter: boolean, x0: number, y0: number, lb: number, lh: number, matt: Matt): void {

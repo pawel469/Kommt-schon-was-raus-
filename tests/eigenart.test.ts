@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HUEGEL, HUEGEL_B, HUEGEL_MAL, SCHWARM_MAL, STEINE, STEIN_MAL, aufHuegel, betrifft, orte, ortsKraft } from '../src/pixel/eigenart.ts';
+import { HUEGEL, HUEGEL_B, HUEGEL_MAL, SCHWARM_MAL, STEINE, STEIN_MAL, aufHuegel, betrifft, orte, ortsKraft, ortsfest } from '../src/pixel/eigenart.ts';
 import { B, FLACH, GRAS, MITTE, ringVon, stueckVon } from '../src/pixel/karte.ts';
+import { ortfelder } from '../src/pixel/orte.ts';
 import { plane } from '../src/pixel/komfort.ts';
 import { INSELN } from '../src/pixel/reich.ts';
 import { Spiel, lade, neuerStand } from '../src/pixel/regeln.ts';
@@ -30,15 +31,22 @@ test('Nebelmoor: Aufwerten nach Art hebt erst alle auf weichem Boden bis 25, dan
   const s = auf('moor'), o = orte(s)[0]!, h = stelle(s, 'ziegelei', o.x, o.y, 30), [x, y] = platz(s, 'ziegelei', (a, b) => !aufHuegel(s, a, b)), n = stelle(s, 'ziegelei', x, y, 20);
   let p = plane(s, 'ziegelei', 100)!; assert.equal(p.zahl, 5); assert.deepEqual(p.teile.map(([q]) => q.id), [n.id]); n.st = 25; p = plane(s, 'ziegelei', 10)!; assert.deepEqual(p.teile.map(([q, k]) => [q.id, k]), [[h.id, 10]]);
 });
-test('Korallenring: Ein Schwarm macht den Fischer nebenan fünfmal so stark, eine Lehmgrube vertreibt ihn, bis sie wieder weg ist', () => {
+test('Korallenring: Ein Schwarm macht den Fischer nebenan zehnmal so stark, eine Lehmgrube vertreibt ihn, bis sie wieder weg ist', () => {
   const s = auf('ring'), [x, y] = platz(s, 'fischer', (a, b) => ortsKraft(s, 'fischer', a, b) > 1), f = stelle(s, 'fischer', x, y), vor = s.kraft(f), da = betrifft(s, 'fischer').length; assert.equal(ortsKraft(s, 'fischer', x, y), SCHWARM_MAL);
   assert.ok(platz(s, 'fischer', (a, b) => ortsKraft(s, 'fischer', a, b) === 1)); // nicht jedes Ufer hat Fische
-  let l: [number, number]; do { l = platz(s, 'lehmgrube', (a, b) => orte(s).some((o) => !o.trueb && Math.hypot(o.x - a, o.y - b) < 5 && Math.hypot(o.x - x, o.y - y) < 7)); stelle(s, 'lehmgrube', ...l); } while (ortsKraft(s, 'fischer', x, y) > 1); // zwei Schwärme können nah sein
+  let l: [number, number]; do { l = platz(s, 'lehmgrube', (a, b) => orte(s).some((o) => !o.trueb && Math.hypot(o.x - a, o.y - b) < 3 && Math.hypot(o.x - x, o.y - y) < 7)); stelle(s, 'lehmgrube', ...l); } while (ortsKraft(s, 'fischer', x, y) > 1); // zwei Schwärme können nah sein
   assert.ok(betrifft(s, 'fischer').length < da); assert.ok(Math.abs(vor / s.kraft(f) - SCHWARM_MAL) < 1e-9); s.z.haeuser = [f]; s.ordne(); assert.equal(s.kraft(f), vor);
   const o = s.besterPlatz('lehmgrube')!; stelle(s, 'lehmgrube', o.x, o.y); assert.equal(betrifft(s, 'fischer').length, da, 'der Vorschlag vertreibt keine Fische');
 });
 test('Herz der See: Jeder Stein hilft nur dem Handwerk seiner Insel, und zu jedem gibt es einen Bauplatz', () => {
   for (const saat of [1, 2, 3, 5, 8]) { const s = auf('herz', saat); for (const q of STEINE) { const t = q.hilft[0]!, [x, y] = platz(s, t, (a, b) => ortsKraft(s, t, a, b) === STEIN_MAL); assert.equal(ortsKraft(s, 'taucher', x, y), 1, q.id); } }
+});
+test('Herz der See: Am Stein kommt das Vierfache heraus, die Zutaten bleiben dieselben', () => {
+  const lauf = (amStein: boolean): [number, number] => { const s = auf('herz', 5); stelle(s, 'weberei', ...platz(s, 'weberei', (a, b) => (ortsKraft(s, 'weberei', a, b) > 1) === amStein)); s.z.w.tuch = 0; s.z.w.wolle = 1e6; s.schritt(1); return [s.z.w.tuch, 1e6 - s.z.w.wolle]; };
+  const [t1, w1] = lauf(true), [t0, w0] = lauf(false); assert.ok(w0 > 0); assert.ok(Math.abs(t1 / t0 - STEIN_MAL) < 1e-6); assert.ok(Math.abs(w1 / w0 - 1) < 1e-3);
+});
+test('Eigenart: Zierorte im Boden liegen auf keinem Stein, keinem Hügel und unter keinem Schwarm', () => {
+  for (const insel of ['moor', 'ring', 'herz']) for (let saat = 1; saat <= 40; saat++) { const s = auf(insel, saat), da = ortfelder(s.karte, saat, insel, false, (x, y) => ortsfest(s, x, y)); let n = 0; for (let k = 0; k < B * B; k++) if (da[k]) { n++; const x = k % B, y = (k / B) | 0; assert.ok(!ortsfest(s, x, y), insel + saat); assert.ok(!orte(s).some((o) => o.art === 'schwarm' && Math.abs(o.x - x) < 2 && Math.abs(o.y - y) < 2), insel + saat); } assert.ok(n > 0, insel + saat); }
 });
 test('Eigenart: In Prüfungen gilt das alles nicht, und ein geladener Stand sieht dieselben Orte', () => {
   { const p = auf('moor'); p.z.pruef = {} as never; p.ordne(); assert.equal(orte(p).length, 0); }
