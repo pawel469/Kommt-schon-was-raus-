@@ -152,11 +152,14 @@ Wer mit mindestens fünf Gebäuden aufbricht, behält ohne Meldung eine Ansichts
 - **Wann:** Erst ab zwölf Gebäuden und einem Markt, im allerersten Lauf frühestens nach 20 Minuten, in jedem späteren nach sieben. Dazwischen liegen im ersten Lauf 17 bis 26 Minuten, danach 11 bis 18. Jedes kündigt sich 40 Sekunden vorher an und tobt höchstens 45 Sekunden. Wer nicht da ist, wird verschont.
 - **Schutz** kauft man im Reiter „Schutz“ mit Grenzsteinen, er bleibt für immer. Ist er mindestens so hoch wie die Stufe des Unheils, ist der Sieg sicher und Anpacken macht ihn schneller. Am Anfang fehlen dafür die Grenzsteine.
 - **Reicht der Schutz nicht,** ist das Unheil nicht zu bezwingen, und solange es tobt, geht alles halb so schnell. Anpacken und halber Schutz mildern den Schaden: Häuser stehen 2,5 Minuten still, höchstens ein Viertel einiger Vorräte geht verloren. Reparieren geht sofort gegen Holz und Stein. Kein Haus geht je verloren.
-- **Drei eigene Gegenmittel** (`gegenmittel.ts`): Bei Großbrand, Sturmflut und Räuberheer bringt schnelles Tippen nichts. Es gibt fünf Runden zu neun Sekunden, je Runde genügt ein richtiger Griff auf der Karte. Nach einem falschen hat das Volk drei Sekunden alle Hände voll. Fünf gute Runden mildern so viel wie anderswo 40 Klicks, oder sie beschleunigen den Sieg. Zwei Runden lassen sich schon in der Warnzeit erledigen. Gerettete Häuser trifft es zuletzt.
+- **Eigene Gegenmittel** (`gegenmittel.ts`): Bei jedem Unheil stellt sich eine andere kleine Frage, schnelles Tippen bringt nichts. Es gibt fünf Runden zu neun Sekunden, je Runde genügt ein richtiger Griff auf der Karte. Nach einem falschen hat das Volk drei Sekunden alle Hände voll. Fünf gute Runden mildern so viel wie beim Nebelkönig 40 Klicks, oder sie beschleunigen den Sieg. Zwei Runden lassen sich schon in der Warnzeit erledigen. Gerettete Häuser trifft es zuletzt.
   - Großbrand fragt nach dem Ort: Funken zeigen, welches Haus als Nächstes brennt, das macht man nass. Was schon brennt, ist nicht zu retten.
   - Sturmflut fragt nach der Zeit: Säcke halten nur bei Ebbe, während der Welle spült es sie weg.
   - Räuberheer fragt nach dem Richtigen: Von vier Räubern trägt einer den Sack. In der Warnzeit versteckt man die Truhen.
-  - Heuschrecken, Eissturm, Drache und jedes Unheil des Nebelkönigs bleiben beim Anpacken mit jedem Klick.
+  - Heuschrecken fragen woher: Windsack und Schwarm zeigen den Wind, das Stroh auf der Seite, wo er herkommt, zieht Rauch übers Haus.
+  - Eissturm fragt wie viel: So viele Scheite nachlegen, wie große Eiszapfen am Haus hängen. Daneben sagt es zu wenig oder zu viel.
+  - Drache fragt was: Er schwebt über dem Haus und denkt an Wasser, Futter oder Schlaf. Man bringt ihm Fass, Schinken oder Kissen.
+  - Jedes Unheil des Nebelkönigs bleibt beim Anpacken mit jedem Klick.
 - **Sieg:** Er weckt die nächste Stufe. Der erste Sieg über eine Stufe bringt Tempo und Grenzsteine. Wer bereit ist, kann das Unheil selbst herausfordern.
 - **Schutzbauten** stehen auf jeder Insel sichtbar da und wachsen mit ihrer Stufe: Löschbrunnen, Deiche, Wehrmauern, Vogelscheuchen und Speicher, Feuerschalen, Himmelsarmbrust. Sie belegen keinen Bauplatz und versperren keinen Weg.
 

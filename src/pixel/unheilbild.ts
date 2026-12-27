@@ -3,8 +3,9 @@ import { Maler, leinwand, leutebild, schein, ton } from './bilder.ts';
 import { zufall } from './karte.ts';
 import type { Haus, Spiel } from './regeln.ts';
 import { VORWARNUNG } from './unheil.ts';
-import { mittel } from './gegenmittel.ts';
-import { getroffen, maleGegenmittel, wasser } from './gegenmittelbild.ts';
+import { opt } from './optionen.ts';
+import { drachenziel, mittel } from './gegenmittel.ts';
+import { getroffen, maleGegenmittel, trift, wasser } from './gegenmittelbild.ts';
 
 const F = 16; type G = CanvasRenderingContext2D;
 const da = new Map<unknown, HTMLCanvasElement>(), merke = (k: unknown, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
@@ -26,7 +27,7 @@ export const drachenbild = (takt: number, links = false): HTMLCanvasElement => m
 export function flamme(g: G, x: number, y: number, h: number, t: number): void { for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.76], ['#ffd048', 0.5], ['#fffbe0', 0.25]] as const) { g.fillStyle = f; for (let i = 0; i < h * k; i++) { const q = i / (h * k), b = Math.max(1, Math.round((1 - q) * h * 0.32 * k * (0.8 + Math.sin(q * 3.1) * 0.6))); g.fillRect(Math.round(x - b + Math.sin(t * 8 + i * 0.6 + x) * q * 2), Math.round(y - i), b * 2, 1); } } }
 
 /** Wo der Drache gerade kreist */
-export function drachenort(s: Spiel, t: number): { x: number; y: number; links: boolean } { const u = s.z.unheil!, z = s.z.zeit, w = t * 0.55, weit = z >= u.ab ? 1 : 1 + (1.4 * (u.ab - z)) / VORWARNUNG; return { x: 45 * F + Math.cos(w) * 175 * weit, y: 44 * F + Math.sin(w * 2) * 58 * weit - 8, links: Math.sin(w) > 0 }; }
+export function drachenort(s: Spiel, t: number): { x: number; y: number; links: boolean } { const u = s.z.unheil!, z = s.z.zeit, w = t * 0.55, ort = drachenziel(s); if (ort) { const r = opt.ruhig ? 0 : 1; return { x: ort.vonX + (ort.x - ort.vonX) * ort.q + Math.cos(w) * 7 * r, y: ort.vonY + (ort.y - ort.vonY) * ort.q + Math.sin(w * 2) * 4 * r, links: ort.q < 1 && ort.x < ort.vonX }; } const weit = z >= u.ab ? 1 : 1 + (1.4 * (u.ab - z)) / VORWARNUNG; return { x: 45 * F + Math.cos(w) * 175 * weit, y: 44 * F + Math.sin(w * 2) * 58 * weit - 8, links: Math.sin(w) > 0 }; }
 
 /** Zeichnet das laufende Unheil über die Karte. x0, y0, b, h: der sichtbare Ausschnitt */
 export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b: number, h: number): void {
@@ -46,7 +47,7 @@ export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b:
     const [x, y] = hin(q); for (let i = 0; i < 3; i++) { const w = zufall(q.id, i, 9) * 6.3, fern = 26 + (1 - auf) * 130, px = x + Math.cos(w + n) * fern, py = y + 5 + Math.sin(w + n) * fern * 0.45, lb = leutebild('#5a2030', i % 2 ? '#2a1b26' : '#7a2a2a', false, laeuft ? Math.floor(t * 6 + i) % 2 : 1 + (Math.floor(t * 7 + i) % 2), px > x, laeuft); g.globalAlpha = Math.min(1, auf * 2) * (0.3 + 0.7 * (laeuft ? k : 1)); g.drawImage(lb, Math.round(px) - 6, Math.round(py) - 16); flamme(g, Math.round(px) + (px > x ? -6 : 6), Math.round(py) - 11, 7, t + i); g.globalAlpha = 1; }
   }
   if (u.id === 'plage') { // Wolken aus kleinen Fressern
-    const n = Math.round(900 * auf * (laeuft ? 0.3 + 0.7 * k : 0.5)); for (let i = 0; i < n; i++) { const q = laeuft && ziele.length && i % 3 ? ziele[i % ziele.length]! : null, w = t * (2 + zufall(i, 1) * 3) + i, r = 12 + zufall(i, 2) * 26, x = q ? (q.x + 1) * F + Math.cos(w) * r : x0 + ((zufall(i, 3) * b + t * 60 + Math.sin(w) * 9) % b), y = q ? (q.y + 1) * F - 8 + Math.sin(w * 1.3) * r * 0.7 : y0 + zufall(i, 4) * h + Math.cos(w) * 7; g.fillStyle = i % 4 ? '#33360c' : '#b8b034'; g.fillRect(Math.round(x), Math.round(y), 3, i % 3 ? 1 : 2); g.fillStyle = '#e8e8c090'; g.fillRect(Math.round(x), Math.round(y) - 1 - (Math.floor(t * 14 + i) % 2), 1, 1); }
+    const [wx, wy] = eigen ? trift(s, t) : [t * 60, 0], um = (v: number, m: number): number => ((v % m) + m) % m, n = Math.round(900 * auf * (laeuft ? 0.3 + 0.7 * k : 0.5)); for (let i = 0; i < n; i++) { const q = laeuft && ziele.length && i % 3 ? ziele[i % ziele.length]! : null, w = t * (2 + zufall(i, 1) * 3) + i, r = 12 + zufall(i, 2) * 26, x = q ? (q.x + 1) * F + Math.cos(w) * r : x0 + um(zufall(i, 3) * b + wx + Math.sin(w) * 9, b), y = q ? (q.y + 1) * F - 8 + Math.sin(w * 1.3) * r * 0.7 : y0 + um(zufall(i, 4) * h + wy, h) + Math.cos(w) * 7; g.fillStyle = i % 4 ? '#33360c' : '#b8b034'; g.fillRect(Math.round(x), Math.round(y), 3, i % 3 ? 1 : 2); g.fillStyle = '#e8e8c090'; g.fillRect(Math.round(x), Math.round(y) - 1 - (Math.floor(t * 14 + i) % 2), 1, 1); }
   }
   if (u.id === 'eis') { // Eiszapfen und waagerechter Schnee
     if (k) for (const q of ziele) { const [x, y] = hin(q); g.fillStyle = '#c8ecff90'; g.fillRect(x - 17, y - 28, 34, 30); for (let i = 0; i < 9; i++) { const l = (5 + zufall(q.id, i, 4) * 12) * (0.4 + 0.6 * k); for (let j = 0; j < l; j++) { const d = Math.max(1, Math.round((1 - j / l) * 4)); g.fillStyle = j < 2 ? '#ffffff' : i % 2 ? '#a8dcf8' : '#d8f4ff'; g.fillRect(x - 17 + i * 4, Math.round(y - 28 + j), d, 1); } } g.fillStyle = '#ffffff'; g.fillRect(x - 18, y - 30, 36, 3); }
@@ -56,9 +57,9 @@ export function maleUnheil(g: G, s: Spiel, t: number, x0: number, y0: number, b:
     const { x, y, links } = drachenort(s, t), c = drachenbild([0, 1, 2, 1][Math.floor(t * 5) % 4]!, links); 
     for (const q of k ? ziele : []) { const [px, py] = hin(q); flamme(g, px - 4, py - 12, 16 * k + 4, t + q.id); flamme(g, px + 7, py - 9, 11 * k + 3, t); }
     g.fillStyle = '#1a203050'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y + 96), 30, 9, 0, 0, 7); g.fill(); g.drawImage(c, Math.round(x) - 42, Math.round(y) - 31);
-    if (laeuft && Math.sin(t * 1.7) > 0) { const r = links ? -1 : 1; for (let i = 0; i < 46; i++) { const q = i / 46; g.fillStyle = q < 0.3 ? '#fffbe0' : q < 0.6 ? '#ffd048' : '#ff7a2f'; g.fillRect(Math.round(x + r * (32 + q * 52)), Math.round(y - 5 + q * 58 + Math.sin(t * 20 + i) * q * 9), 2 + Math.round(q * 4), 2 + Math.round(q * 3)); } }
+    if (laeuft && !eigen && Math.sin(t * 1.7) > 0) { const r = links ? -1 : 1; for (let i = 0; i < 46; i++) { const q = i / 46; g.fillStyle = q < 0.3 ? '#fffbe0' : q < 0.6 ? '#ffd048' : '#ff7a2f'; g.fillRect(Math.round(x + r * (32 + q * 52)), Math.round(y - 5 + q * 58 + Math.sin(t * 20 + i) * q * 9), 2 + Math.round(q * 4), 2 + Math.round(q * 3)); } }
   }
-  if (eigen) maleGegenmittel(g, s, t);
+  if (eigen) maleGegenmittel(g, s, t, u.id === 'drache' && laeuft ? drachenort(s, t) : undefined);
 }
 /** Wappen für Tafel und Reiter */
 export const unheilzeichen = (id: string): HTMLCanvasElement => merke('zeichen' + id, () => {

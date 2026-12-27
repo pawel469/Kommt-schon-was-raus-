@@ -385,7 +385,7 @@ function triff(d: Ding): void { const o = dingort(s, d); if (!s.triff(d)) return
 function wehreAb(x: number, y: number): void { s.wehreAb(); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 /** Mit anpacken, solange Unheil tobt */
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
-/** Ein überlegter Griff gegen Großbrand, Sturmflut oder Räuber. Was daraus wurde, steht kurz an Ort und Stelle */
+/** Ein überlegter Griff gegen das Unheil. Was daraus wurde, steht kurz an Ort und Stelle */
 function packe(x: number, y: number, g: Griff | null): void { if (!g) return; const gut = g === 'gut'; if (gut) geraeusch('ziel', 0.6); else geraeusch('klick', 0.6); welt.sage(x, y, sage(antwort(s, g)), undefined, gut ? '#c8f08a' : '#ffd8b0', true); if (gut) welt.spritz(x, y, ['#fff2a8', '#9adcff', '#ffffff'], 16, 1); male(); }
 function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (nein(verbot(s, t))) return; if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein(DEF[t].hoechstens! > 1 ? `Mehr als ${DEF[t].hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
