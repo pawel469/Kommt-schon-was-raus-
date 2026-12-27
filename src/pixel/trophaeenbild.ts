@@ -28,7 +28,7 @@ const BILD: Record<string, (m: M) => void> = {
   rabea3: (m) => { m.ball(9, 5, 5, 3, ['#b0a0f0', '#7a62c0', '#46307c']).ball(5, 9, 2.6, 4, ['#b0a0f0', '#7a62c0', '#46307c']); m.ball(13, 11, 7.5, 6.5, ['#f2f6fa', '#a8b4c0', '#6c7886']).r(6, 12, 15, 7, '#a8b4c0').r(6, 12, 4, 7, '#d8e0e8').r(18, 12, 3, 7, '#6c7886').r(6, 19, 4, 2, '#a8b4c0').r(17, 19, 4, 2, '#6c7886'); m.r(9, 13, 10, 2, DUNKEL).r(13, 13, 2, 8, DUNKEL).r(6, 11, 15, 1, GOLD[1]!).r(13, 5, 2, 6, GOLD[1]!).p(13, 5, GOLD[0]!); },
 };
 /** 24 × 24 */
-export const trophaeenbild = (id: string): HTMLCanvasElement => merke(id, () => { const m = new Maler(24, 24); BILD[id]!(m); return m.rand().c; });
+export const trophaeenbild = (id: string): HTMLCanvasElement => merke(id, () => { const m = new Maler(24, 24); BILD[id]!(m); return m.rand().zu().c; });
 /** Ein Stück Kammer mit Sockel, 30 × 50. Nebeneinander ergeben sie einen Raum. zu: der Sockel kommt erst später */
 export const sockelbild = (id: string, zu: boolean, i: number): HTMLCanvasElement => merke('sockel' + id + zu + (i % 2), () => {
   const m = new Maler(30, 50); m.r(0, 0, 30, 50, '#3a3050'); for (let y = 0; y < 43; y += 7) for (let x = (y / 7) % 2 ? -7 : 0; x < 30; x += 15) m.r(Math.max(0, x), y, Math.min(14, 14 + x), 6, '#463a5e').r(Math.max(0, x), y, Math.min(14, 14 + x), 1, '#54476e');

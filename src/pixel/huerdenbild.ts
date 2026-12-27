@@ -32,7 +32,7 @@ const BILD: Record<string, (m: Maler, v: number) => void> = {
 function welke(m: Maler): void { const d = m.g.getImageData(0, 0, 80, 50), q = d.data; for (let i = 0; i < q.length; i += 4) { const r = q[i]!, g = q[i + 1]!, b = q[i + 2]!; if (!q[i + 3] || g <= r || g <= b) continue; const h = (r + g + b) / 3; q[i] = h * 0.95 + 14; q[i + 1] = h * 0.98 + 12; q[i + 2] = h * 1.02 + 22; } m.g.putImageData(d, 0, 0); }
 const da = new Map<string, HTMLCanvasElement>();
 export function huerdenbild(id: string, v = 0, winter = false, kahl = false): HTMLCanvasElement {
-  const k = id + v + winter + kahl; let c = da.get(k); if (c) return c; const m = new Maler(80, 50); m.g.translate(2, 2); BILD[id]!(m, v); m.g.setTransform(1, 0, 0, 1, 0, 0); if (winter) welke(m); m.rand();
+  const k = id + v + winter + kahl; let c = da.get(k); if (c) return c; const m = new Maler(80, 50); m.g.translate(2, 2); BILD[id]!(m, v); m.g.setTransform(1, 0, 0, 1, 0, 0); if (winter) welke(m); m.rand().zu();
   if (id !== 'schlucht' && !kahl) for (let i = 0; i < 13; i++) { const x = 6 + i * 5.4 + zufall(i, v, 37) * 3, h = 2 + zufall(i, v, 38) * 4, y = 49 - Math.round(Math.abs(i - 6) * (id === 'sumpf' ? 0.9 : 0.35)); m.r(x, y - h, 1, h, winter ? '#ffffff' : '#8ad45a').r(x + 1, y - h + 1, 1, h - 1, winter ? '#c3d5e8' : '#4f9136'); } // Halme davor
   da.set(k, (c = winter ? verschneit(m.c, v) : m.c)); return c;
 }

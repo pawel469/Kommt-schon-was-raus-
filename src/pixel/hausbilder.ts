@@ -58,7 +58,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
     m.ball(15, 38, 10, 5, ['#8a8488', '#6b6573', '#4c4858']).ball(15, 39, 8, 3.4, ['#5f5a68', '#4c4858', '#3a3646']);
     if (gr >= 3) k.lage(() => { k.wand(1, 30, 10, 10, STEINW); k.dach(0, 22, 13, 10, k.art === 2 ? 'giebel' : 'links', '#7f8698'); k.tuer(3, 31); }); if (k.art === 2) k.lage(() => k.leiter(13, o + 4, 34 - o)); else if (k.art === 1) k.lage(() => { k.kiste(12, 37, 6, 5); });
     k.lage((m) => { const a = k.je(4, 2, 0, -2, -4, -6, -7); m.linie(25, 39, 25, a, BALKEN, 2).linie(25, a, 25, 39, HELL).linie(31, 40, 26, a + 12, LATTE).linie(26, a, 11, a + 5, LATTE, 2).linie(26, a + 1, 12, a + 6, DUNKEL).linie(26, a + 14, 17, a + 4, LATTE); k.w && m.linie(26, a - 1, 12, a + 4, '#ffffff');
-      const y = a + 13 + [0, 3, 6, 3][k.ph]! + (gr > 2 ? 4 : 0); m.linie(12, a + 6, 12, y, '#efe3c4').r(8, y, 9, 7, '#cfc8bb').r(8, y, 9, 1, '#fffaf0').r(8, y + 6, 9, 1, '#7c7580').r(16, y, 1, 7, '#7c7580').r(12, y, 1, 7, '#e6d9b8'); if (gr >= 4) k.rad(27, a + 24, 6); if (gr >= 5) k.fahne(25, a - 7, 7); });
+      const y = a + 13 + [0, 3, 6, 3][k.ph]! + (gr > 2 ? 4 : 0); m.linie(12, a + 6, 12, y, '#efe3c4').r(8, y, 9, 7, '#cfc8bb').r(8, y, 9, 1, '#fffaf0').r(8, y + 6, 9, 1, '#7c7580').r(16, y, 1, 7, '#7c7580').r(12, y, 1, 7, '#e6d9b8'); if (gr >= 4) k.rad(27, a + 24, 6); if (gr >= 5) k.fahne(25, a - 9, 9, k.farbe, true); });
     k.lage(() => { k.m.r(20, 37, 6, 5, '#d8d0c2').r(20, 37, 6, 1, '#ffffff').r(25, 37, 1, 5, '#857d86').r(27, 38, 5, 4, '#b8b0a8').r(27, 38, 5, 1, '#efe9dc').r(20, 41, 12, 1, '#857d86'); if (gr >= 2) k.m.r(22, 33, 6, 4, '#c4bcb0').r(22, 33, 6, 1, '#fffaf0'); });
     if (gr >= 1) k.laterne(2, 42); goldkante(k, 20, 37, 6);
   },
@@ -76,7 +76,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
   /** Scheune mit geknicktem Dach, davor ein Kornfeld mit Vogelscheuche, später ein Silo */
   hof(k) {
     const { gr, w } = k, F = '#b8452f', h = k.je(7, 9, 11, 15, 17, 21, 23), u = 33, o = u - h; for (let y = 32; y < 45; y++) for (let x = 1; x < 33; x++) k.boden.p(x, y, w ? '#e4ecf4a0' : (y % 3 ? '#8a5c30b0' : '#6b4424b0'));
-    if (gr >= 3) k.lage((m) => { const s = o - k.je(0, 0, 0, 1, 2, 3, 3); k.rund(27, s, u + 1, () => 4.6, k.v === 3 ? STAHL : PUTZ, 5); m.ball(27, s, 5.4, 5, w ? ['#ffffff', '#ffffff', '#cbdcec'] : [ton(k.farbe, 1.3), k.farbe, ton(k.farbe, 0.7)]).r(25, s + 6, 4, 4, NACHT).r(22, u - 7, 10, 1, BALKEN); if (gr >= 5) k.fahne(27, s - 13, 9); });
+    if (gr >= 3) k.lage((m) => { const s = o - k.je(0, 0, 0, 1, 2, 3, 3); k.rund(27, s, u + 1, () => 4.6, k.v === 3 ? STAHL : PUTZ, 5); m.ball(27, s, 5.4, 5, w ? ['#ffffff', '#ffffff', '#cbdcec'] : [ton(k.farbe, 1.3), k.farbe, ton(k.farbe, 0.7)]).r(25, s + 6, 4, 4, NACHT).r(22, u - 7, 10, 1, BALKEN); if (gr >= 5) k.fahne(27, s - 13, 9, k.farbe, true); });
     k.lage((m) => { k.wand(3, o, 20, h, HOLZW); k.dach(0, o - 13, 26, 15, 'scheune', F); m.r(7, u - 9, 12, 9, '#fff0d8').r(8, u - 8, 10, 8, ['#8f3a2a', '#3f7a5a', '#b8781f'][k.art]!).linie(8, u - 8, 17, u - 1, '#fff0d8').linie(17, u - 8, 8, u - 1, '#fff0d8').r(12, u - 8, 1, 8, '#fff0d8'); m.r(10, o - 6, 6, 5, NACHT).r(11, o - 4, 4, 3, '#ffd95c').r(10, o - 7, 6, 1, '#fff0d8'); });
     if (gr >= 4) k.schmuck(13, o - 13); k.licht = [13, 28];
     k.lage((m) => { for (let r = 0; r < 2; r++) for (let x = 1 + r; x < 32; x += 2) { const y = 37 + r * 3, q = (x / 2 + r + k.bild) % 3 < 1 ? 1 : 0; if (w) m.r(x, y + 1, 1, 2, '#c9a878'); else m.r(x, y - 1, 1, 4, r ? '#d9982a' : '#b8781f').r(x + q * (x < 30 ? 1 : 0), y - 3, 1, 3, r ? '#ffe07a' : '#f0b83c'); } });
@@ -115,7 +115,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
   /** Speicher auf Stelzen, am Ausleger hängt eine Kiste, unten steht der beladene Karren */
   traeger(k) {
     const { gr } = k, F = k.v < 0 ? k.farbe : ton(k.farbe, 0.85), h = k.je(8, 9, 10, 16, 17, 20, 21), u = 26, o = u - h; pfad(k, 17, 38, 17, 7);
-    if (gr >= 4) k.lage((m) => { const y = o - 8; k.wand(2, y, 9, 14, FACH); m.r(5, y + 3, 3, 3, '#ffd96a'); k.haube(6, y + 1, 6, F); });
+    if (gr >= 4) k.lage((m) => { const y = o - 8; k.wand(2, y, 9, 14, FACH); m.r(5, y + 3, 3, 3, '#ffd96a'); k.haube(7, y + 1, 6, F); });
     k.lage((m) => { m.r(3, u, 20, 13, '#3a2428'); for (const x of [2, 12, 22]) k.pfosten(x, u, 15); m.linie(4, u + 5, 8, u + 1, LATTE).linie(21, u + 5, 17, u + 1, LATTE); k.wand(2, o, 22, h, FACH); k.balken(1, u - 1, 24, 2); });
     k.lage((m) => { k.dach(-1, o - 13, 28, 15, 'giebel', F); m.r(10, o - 5, 6, 6, NACHT).r(11, o - 4, 4, 5, '#ffd96a'); }); for (let y = u - 8, n = 0; y > o - 1; y -= 8, n++) k.lage((m) => { m.r(9, y, 8, 7, NACHT).r(5, y, 4, 7, LATTE).r(17, y, 4, 7, LATTE).r(5, y, 4, 1, HELL).r(17, y, 4, 1, HELL).linie(5, y + 6, 8, y + 1, BALKEN).linie(17, y + 1, 20, y + 6, BALKEN); if (n === 1) { k.sack(9, y + 1); k.sack(12, y + 1); } else { k.kiste(10, y + 2, 5, 5); if (n) m.r(11, y, 4, 2, k.farbe); } }); k.licht = [12, 32]; // offene Ladeluken statt Fenster: Hier wohnt niemand
     k.lage((m) => { const y = k.je(24, 23, 22, 18, 17, 12, 12) + k.bild; k.balken(16, o - 9, 17, 2); m.linie(24, o - 1, 30, o - 8, LATTE).r(29, o - 7, 1, y - o + 7, '#efe3c4'); k.kiste(26, y, 7, 6); });
@@ -142,7 +142,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
     k.lage((m) => { k.rund(18, o + 3, 41, (t) => 6 + (t < 0.55 ? t * 6 : 3.3 + (t - 0.55) * 3.5), HOCHOFEN); for (const y of [o + 9, Math.round((o + 41) / 2)]) m.r(9, y, 18, 2, '#5b6076').r(9, y, 18, 1, '#8c9bb0'); m.r(10, o, 16, 4, '#8f8790').r(10, o, 16, 1, w ? '#ffffff' : '#c4bcc8').r(12, o, 12, 1, k.bild ? '#ffb03a' : '#ff7a26').r(14, o - 2 - k.bild, 7, 2 + k.bild, k.bild ? '#ffd048' : '#ff9a3a').r(16, o - 4 + k.bild, 2, 2, '#ffe88a'); }); k.rauch.push([18, o - 3]);
     k.glut(13, 29, 10, 9); k.licht = [18, 32];
     k.lage((m) => { m.r(14, 38, 8, 4, NACHT).r(15, 38, 6, 4, k.bild ? '#ffd048' : '#ff9a3a').r(17, 38, 2, 4, '#fff2a8').r(6, 40, 9, 2, NACHT).r(6, 40, 9, 1, k.bild ? '#ff9a3a' : '#ffd048'); });
-    k.lage((m) => { for (let i = 0; i < k.je(2, 2, 3, 4); i++) m.r(25 + (i % 2), 40 - i * 2, 7, 2, '#8fa4bd').r(25 + (i % 2), 40 - i * 2, 7, 1, '#e4f0fa'); }); if (gr >= 1) k.laterne(3, 42); if (gr >= 5) k.fahne(27, o + 2, 13); goldkante(k, 9, o + 9, 18);
+    k.lage((m) => { for (let i = 0; i < k.je(2, 2, 3, 4); i++) m.r(25 + (i % 2), 40 - i * 2, 7, 2, '#8fa4bd').r(25 + (i % 2), 40 - i * 2, 7, 1, '#e4f0fa'); }); if (gr >= 1) k.laterne(3, 42); if (gr >= 5) k.fahne(23, o - 11, 12); goldkante(k, 9, o + 9, 18);
   },
   /** Übungshof hinter spitzen Pfählen: Wachturm links, Zielscheibe rechts */
   kaserne(k) {
@@ -240,7 +240,7 @@ const MALE: Record<Typ, (k: Bau) => void> = {
   badehaus(k) {
     const { gr, w, m } = k, F = '#d8735a', h = k.je(10, 10, 11, 12, 13), u = 33, o = u - h; pfad(k, 17, 39, 17, 6, w ? undefined : '#c8bda8');
     k.lage(() => { const a = k.je(6, 7, 8, 5, 6, 8, 9), n = k.je(1, 1, 1, 2); for (let i = n; i > 0; i--) { const y = o - 7 - i * (a + 5), b = 20 - i * 2; k.wand(17 - b / 2, y + 7, b, a + 1, FACH); for (let x = 17 - b / 2 + 2; x < 17 + b / 2 - 6; x += 6) k.fenster(x + 1, y + 9); k.dach(17 - b / 2 - 4, y - 1, b + 8, 9, 'spitz', F); } });
-    k.lage((m) => { m.r(3, o, 28, h, '#7a4a48'); for (const x of [3, 10, 21, 28]) m.r(x, o, 3, h, '#eee6da').r(x, o, 1, h, '#ffffff').r(x + 2, o, 1, h, '#b0a49c'); k.wand(12, o, 9, h, FACH); k.dach(-2, o - 9, 38, 10, 'walm', F); m.r(13, u - 8, 7, 8, k.farbe).r(13, u - 8, 1, 8, ton(k.farbe, 1.3)).r(16, u - 8, 1, 8, ton(k.farbe, 0.7)); }); k.licht = [17, 30];
+    k.lage((m) => { m.r(3, o, 28, h, '#7a4a48'); for (const x of [3, 10, 21, 28]) m.r(x, o, 3, h, '#eee6da').r(x, o, 1, h, '#ffffff').r(x + 2, o, 1, h, '#b0a49c'); k.wand(12, o, 9, h, FACH); k.dach(0, o - 9, 34, 10, 'walm', F); m.r(13, u - 8, 7, 8, k.farbe).r(13, u - 8, 1, 8, ton(k.farbe, 1.3)).r(16, u - 8, 1, 8, ton(k.farbe, 0.7)); }); k.licht = [17, 30];
     k.lage((m) => { m.ball(17, 38, 15, 4.6, ['#fffaf0', '#d6cfc2', '#8f8790']).ball(17, 37.6, 12.6, 3.2, ['#b8f4fa', '#6fd4e4', '#48acd0']); for (let i = 0; i < 4; i++) m.r(8 + i * 5 + k.bild * 2, 36 + (i % 2) * 2, 3, 1, '#ffffff'); m.ball(24, 36, 1.6, 1.6, ['#ffe0c0', '#f4c79a', '#c89068']).p(23, 34, '#7a4a28').p(24, 34, '#7a4a28'); });
     for (const [x, y] of [[9, 31], [19, 29], [27, 32]] as const) for (let i = 0; i < 4; i++) m.p(x + ((i + k.ph) & 1), y - i * 2, '#ffffffc0'); k.rauch.push([17, 30]); if (gr >= 1) { k.lage((m) => m.r(1, 38, 4, 4, '#ffffff').r(1, 39, 4, 1, '#ff7a6a').r(30, 38, 3, 4, '#ffffff').r(30, 39, 3, 1, '#5fb8e0')); } if (gr >= 5) k.fahne(3, o - 22, 15); goldkante(k, 0, o, 34);
   },

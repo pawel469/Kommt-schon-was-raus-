@@ -1,5 +1,6 @@
 // Zeichnet die Insel von oben: Boden, Wege, Häuser, Leute, Tiere und kleine Effekte
 import { hindernis } from './huerden.ts';
+import { freierWeg } from './tierweg.ts';
 import { huerdenbild } from './huerdenbild.ts';
 import { mische } from './baustil.ts';
 import { sage } from './sprache.ts';
@@ -378,7 +379,7 @@ export class Bildwelt {
     this.segler = this.segler.filter((q) => q.t < 9);
     for (const q of this.segler) { q.t += dt; q.x += q.vx * dt; const a = Math.min(1, q.t / 2, (9 - q.t) / 2), y = Math.round(q.y + Math.sin(this.t * 1.5) * 1.5), x = Math.round(q.x); leg(q.y / F, () => { g.globalAlpha = Math.max(0, a); g.fillStyle = '#c4f4fa90'; g.fillRect(x - 21, y + 12, 42, 2); g.fillRect(x - (q.vx > 0 ? 34 : -20), y + 15, 14, 1); g.drawImage(Bi.schiffbild(farbe, q.vx < 0, bild), x - 23, y - 29); g.globalAlpha = 1; }); }
     if (!winter) for (const q of this.vieh) { // Vieh grast, im Winter steht es im Stall
-      if (q.ruhe > 0) { q.ruhe -= dt; if (q.ruhe <= 0) for (let i = 0; i < 12; i++) { const x = q.hof.x - 2 + ((Math.random() * 6) | 0), y = q.hof.y - 1 + ((Math.random() * 6) | 0), k = y * B + x; if (x > 0 && y > 0 && x < B && y < B && s.karte.boden[k] === GRAS && (!s.karte.natur[k] || s.karte.natur[k] === BLUME) && !s.hausAuf(x, y) && !s.inBurg(x, y) && s.mein(x, y)) { q.zx = x * F + 8; q.zy = y * F + 12; break; } } }
+      if (q.ruhe > 0) { q.ruhe -= dt; if (q.ruhe <= 0) for (let i = 0; i < 30; i++) { const x = q.hof.x - 2 + ((Math.random() * 6) | 0), y = q.hof.y - 1 + ((Math.random() * 6) | 0), k = y * B + x; if (x > 0 && y > 0 && x < B && y < B && s.karte.boden[k] === GRAS && (!s.karte.natur[k] || s.karte.natur[k] === BLUME) && !s.hausAuf(x, y) && !s.inBurg(x, y) && s.mein(x, y) && freierWeg((u, v) => { const o = v * B + u; return u > 0 && v > 0 && u < B && v < B && s.karte.boden[o]! > FLACH && s.karte.natur[o] !== FELS && !s.hausAuf(u, v) && !s.inBurg(u, v); }, q.x, q.y, x * F + 8, y * F + 12, 6)) { q.zx = x * F + 8; q.zy = y * F + 12; break; } } }
       else { const dx = q.zx - q.x, dy = q.zy - q.y, l = Math.hypot(dx, dy); if (l < 1) q.ruhe = 2 + Math.random() * 6; else { q.x += (dx / l) * dt * 9; q.y += (dy / l) * dt * 9; q.links = dx < 0; q.ph += dt * 5; } }
       const steht = q.ruhe > 0, b = Bi.viehbild(q.art, steht ? (Math.sin(this.t * 0.7 + q.ph * 2) > 0 ? 2 : 0) : Math.floor(q.ph) % 2, q.links); this.schatten(q.x, q.y, b.width * 0.35); leg(q.y / F, () => { g.drawImage(b, Math.round(q.x) - (b.width >> 1), Math.round(q.y) - b.height + 1); });
     }

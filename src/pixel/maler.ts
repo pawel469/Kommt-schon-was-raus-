@@ -26,6 +26,13 @@ export class Maler {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.b; x++) if (!voll(x, y) && (voll(x - 1, y) || voll(x + 1, y) || voll(x, y - 1) || voll(x, y + 1))) this.p(x, y, f);
     return this;
   }
+  /** Was bis an den Bildrand reicht, bekommt dort die dunkle Linie, statt offen abgeschnitten zu enden. Nach rand() aufrufen */
+  zu(f = RAND): this {
+    const d = this.g.getImageData(0, 0, this.b, this.h).data, k = (x: number, y: number): void => { if (d[(y * this.b + x) * 4 + 3]! > 100) this.p(x, y, f); };
+    for (let x = 0; x < this.b; x++) { k(x, 0); k(x, this.h - 1); } for (let y = 0; y < this.h; y++) { k(0, y); k(this.b - 1, y); } return this;
+  }
+  /** Dasselbe Bild mit einem freien Punkt links, rechts und oben, damit der dunkle Rand überall Platz hat; die Mitte und der Fuß bleiben, wo sie waren */
+  luft(): Maler { const n = new Maler(this.b + 2, this.h + 1); n.g.drawImage(this.c, 1, 1); return n; }
   karte(x: number, y: number, z: readonly string[], f: Record<string, string>): this { z.forEach((q, j) => [...q].forEach((c, i) => { if (f[c]) this.p(x + i, y + j, f[c]!); })); return this; }
 }
 /** Wie ton, aber in 32 Stufen gerundet und gemerkt: für Flächen, die Punkt für Punkt getönt werden */

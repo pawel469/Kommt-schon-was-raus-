@@ -11,7 +11,7 @@ const spiegle = (b: Bild): Bild => { const c = leinwand(b.width, b.height), q = 
 const strich = (m: M, x: number, y: number, u: number, v: number, f: string): void => { const n = Math.max(Math.abs(u - x), Math.abs(v - y)) || 1; for (let i = 0; i <= n; i++) m.p(Math.round(x + ((u - x) * i) / n), Math.round(y + ((v - y) * i) / n), f); };
 /** Schatten unten, dann das Bild; im Winter liegt auf jeder Spalte etwas Schnee */
 function fertig(m: M, winter: boolean, breit = 0.45): Bild {
-  m.rand(); if (winter) { const d = m.g.getImageData(0, 0, m.b, m.h).data; for (let x = 1; x < m.b - 1; x++) for (let y = 1; y < m.h * 0.8; y++) if (d[(y * m.b + x) * 4 + 3]! > 100) { m.r(x, y, 1, 1 + (zufall(x, m.b) > 0.45 ? 1 : 0), SCHNEE); break; } }
+  m.rand().zu(); if (winter) { const d = m.g.getImageData(0, 0, m.b, m.h).data; for (let x = 1; x < m.b - 1; x++) for (let y = 1; y < m.h * 0.8; y++) if (d[(y * m.b + x) * 4 + 3]! > 100) { m.r(x, y, 1, 1 + (zufall(x, m.b) > 0.45 ? 1 : 0), SCHNEE); break; } }
   const c = leinwand(m.b, m.h + 2), g = c.getContext('2d')!, r = Math.round(m.b * breit), x = m.b >> 1; g.fillStyle = '#1a203040'; g.fillRect(x - r + 1, m.h - 3, r * 2 - 1, 4); g.fillRect(x - r, m.h - 2, r * 2 + 1, 2); g.drawImage(m.c, 0, 0); return c;
 }
 const haufen = (f: string[]) => (m: M): void => { for (const [x, y, r] of [[3.5, 10, 2.8], [8, 10.4, 3], [12.5, 10, 2.8], [5.6, 6.8, 2.8], [10.2, 6.8, 2.8], [8, 3.8, 2.6]] as const) m.ball(x, y, r, r, [f[2]!, f[2]!, f[2]!]).ball(x - 0.4, y - 0.5, r - 0.7, r - 0.8, f, 0.5, x | 0); };

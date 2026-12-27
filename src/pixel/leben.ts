@@ -10,6 +10,7 @@ import type { Aussehen, Haltung } from './lebenbild.ts';
 import { leinwand } from './bilder.ts';
 import type { Zeit } from './bilder.ts';
 import { opt } from './optionen.ts';
+import { freierWeg } from './tierweg.ts';
 import type { Spiel } from './regeln.ts';
 
 const F = 16; type G = CanvasRenderingContext2D; type Leg = (y: number, f: () => void) => void;
@@ -127,12 +128,13 @@ export class Leben {
     const nacht = this.finster > 0.6; for (const q of this.tiere) {
       const nah = Math.hypot(q.x - this.maus.x, q.y - 4 - this.maus.y); if (q.flucht > 0) q.flucht -= dt; if (nacht && q.art !== 3 && q.flucht <= 0) { q.ruhe = 1; continue; }
       if (q.art === 0 && nah < 9 && q.flucht <= 0) this.scheuche(q, this.maus.x, this.maus.y, 0.7);
-      if (q.ruhe > 0) { q.ruhe -= dt; if (q.ruhe > 0) continue; for (let i = 0; i < 6; i++) { const x = q.hx + (Math.random() - 0.5) * q.weit, y = q.hy + (Math.random() - 0.5) * q.weit * 0.55; if (q.art === 1 || q.art === 4 || this.betretbar(x, y)) { q.zx = x; q.zy = y; break; } } }
+      if (q.ruhe > 0) { q.ruhe -= dt; if (q.ruhe > 0) continue; for (let i = 0; i < 6; i++) { const x = q.hx + (Math.random() - 0.5) * q.weit, y = q.hy + (Math.random() - 0.5) * q.weit * 0.55; if (q.art === 1 || q.art === 4 || freierWeg(this.feldfrei, q.x, q.y, x, y, 3)) { q.zx = x; q.zy = y; break; } } }
       const dx = q.zx - q.x, dy = q.zy - q.y, l = Math.hypot(dx, dy), v = (q.flucht > 0 ? 46 : [9, 12, 20, 13, 6][q.art]!) * dt; if (l < v + 0.4) { q.ruhe = q.flucht > 0 ? 0.3 : 1 + Math.random() * [3, 1.5, 6, 9, 6][q.art]!; q.zx = q.x; q.zy = q.y; } else { q.x += (dx / l) * v; q.y += (dy / l) * v; q.links = dx < 0; q.ph += dt * (q.flucht > 0 ? 16 : 7); }
     }
   }
-  private betretbar(x: number, y: number): boolean { const a = Math.floor(x / F), b = Math.floor(y / F); return a > 0 && b > 0 && a < B - 1 && b < B - 1 && this.s.karte.boden[b * B + a]! >= SAND && !this.s.hausAuf(a, b) && !this.s.inBurg(a, b); }
-  private scheuche(q: Tier, x: number, y: number, t: number): void { const w = Math.atan2(q.y - y, q.x - x) + (Math.random() - 0.5); for (const r of [26, 16, 8]) { const u = q.x + Math.cos(w) * r, v = q.y + Math.sin(w) * r * 0.7; if (this.betretbar(u, v)) { q.zx = u; q.zy = v; q.ruhe = 0; q.flucht = t; return; } } }
+  private feldfrei = (a: number, b: number): boolean => a > 0 && b > 0 && a < B - 1 && b < B - 1 && this.s.karte.boden[b * B + a]! >= SAND && !this.s.hausAuf(a, b) && !this.s.inBurg(a, b);
+  private betretbar(x: number, y: number): boolean { return this.feldfrei(Math.floor(x / F), Math.floor(y / F)); }
+  private scheuche(q: Tier, x: number, y: number, t: number): void { const w = Math.atan2(q.y - y, q.x - x) + (Math.random() - 0.5); for (const r of [26, 16, 8]) { const u = q.x + Math.cos(w) * r, v = q.y + Math.sin(w) * r * 0.7; if (this.betretbar(u, v) && freierWeg(this.feldfrei, q.x, q.y, u, v, 3)) { q.zx = u; q.zy = v; q.ruhe = 0; q.flucht = t; return; } } }
   /** Spatzen picken am Weg und fliegen auf, wenn man ihnen zu nahe kommt */
   private fliege(dt: number): void {
     const weg = this.finster > 0.35 || this.da < 0.5; this.vogelUhr -= dt; if (!this.voegel.length) { if (this.vogelUhr > 0 || weg || this.zeit === 3 && Math.random() < 0.7) return; this.vogelUhr = 5; const f = this.flecken[(Math.random() * this.flecken.length) | 0]; if (!f || opt.ruhig) return; const x = f.x + (Math.random() - 0.5) * 60, y = f.y + 12 + Math.random() * 20; if (!this.betretbar(x, y)) return; for (let i = 0; i < 5; i++) this.voegel.push({ x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 14, vx: 0, vy: 0, weg: -1, ph: i * 1.3 }); return; }

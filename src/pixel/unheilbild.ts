@@ -22,7 +22,7 @@ export const drachenbild = (takt: number, links = false): HTMLCanvasElement => m
   fluegel(9, ['#8a2a3a', '#6a2036', '#4a1830']); m.ball(34, 36, 14, 8, leib, 0.2, 2); m.r(27, 41, 16, 2, bauch).r(30, 43, 10, 1, bauch);
   for (let i = 0; i < 12; i++) m.ball(46 + i, 33 - i * 0.9, 5 - i * 0.1, 5 - i * 0.1, leib); m.ball(61, 21, 6.5, 5.5, leib).ball(68, 23, 5, 3.2, leib).r(66, 26, 7, 1, '#fff6da').r(62, 19, 3, 3, '#fff2a8').r(64, 19, 1, 3, '#2a1b26').r(71, 21, 1, 1, '#2a1b26');
   m.r(55, 13, 2, 5, '#f0d8a0').r(54, 11, 2, 3, '#f0d8a0').r(59, 12, 2, 5, '#f0d8a0').r(58, 10, 2, 3, '#f0d8a0'); for (let i = 0; i < 8; i++) m.r(18 + i * 5, 27 + Math.abs(i - 4) * 0.7, 2, 3, '#ffb03c'); m.r(28, 43, 3, 6, leib[2]!).r(40, 43, 3, 6, leib[2]!).r(28, 48, 5, 2, '#f0d8a0').r(40, 48, 5, 2, '#f0d8a0');
-  fluegel(0, ['#ff9a6a', '#d8483a', '#8a2a3a']); const c = m.rand().c; if (!links) return c; const d = leinwand(84, 62), g = d.getContext('2d')!; g.translate(84, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return d;
+  fluegel(0, ['#ff9a6a', '#d8483a', '#8a2a3a']); const c = m.rand().zu().c; if (!links) return c; const d = leinwand(84, 62), g = d.getContext('2d')!; g.translate(84, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return d;
 });
 export function flamme(g: G, x: number, y: number, h: number, t: number): void { for (const [f, k] of [['#d8432f', 1], ['#ff8a2f', 0.76], ['#ffd048', 0.5], ['#fffbe0', 0.25]] as const) { g.fillStyle = f; for (let i = 0; i < h * k; i++) { const q = i / (h * k), b = Math.max(1, Math.round((1 - q) * h * 0.32 * k * (0.8 + Math.sin(q * 3.1) * 0.6))); g.fillRect(Math.round(x - b + Math.sin(t * 8 + i * 0.6 + x) * q * 2), Math.round(y - i), b * 2, 1); } } }
 
