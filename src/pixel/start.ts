@@ -210,7 +210,7 @@ function pruefungen(): void { pruefWahl(s, Ui.dialog, (id, volk) => { if (nein(t
 function anTisch(): void { geraeusch('klick'); tischWahl(s, Ui.dialog, (m) => { if (nein(fahreLos(s, m))) return; neuesSpiel(s); welt.x = welt.y = 45 * F; geraeusch('neu'); l.reiter = 'bauen'; }); }
 /** Vom Reisebuch dorthin, wo es weitergeht: ein Fenster oder die passende Stelle im Menü */
 function geheHin(w: Hin): void {
-  if (w === 'tisch') { anTisch(); return; } if (w === 'pruef') { geraeusch('klick'); pruefungen(); return; }
+  if (schautZu) zeigeAnsicht(false); if (w === 'tisch') { anTisch(); return; } if (w === 'pruef') { geraeusch('klick'); pruefungen(); return; }
   geraeusch('klick'); if (opt.schmal) klappeMenue(); l.reiter = w === 'fest' || w === 'sterne' ? 'reich' : 'erfolge'; if (w === 'sterne') waehleInsel(ohneStern(s)); Ui.male(s, l); document.querySelector('#inhalt ' + { fest: '.festland', sterne: '.seekarte', natur: '.naturbuch', erfolge: '.buchkarte' }[w])?.scrollIntoView({ block: w === 'fest' ? 'center' : 'start' });
 }
 function waehleBau(t: Typ | null): void {

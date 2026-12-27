@@ -15,6 +15,8 @@ export function rausch(x: number, y: number, saat: number): number {
   return (p + (q - p) * s) * (1 - t) + (r + (w - r) * s) * t;
 }
 export const stueckVon = (x: number, y: number): number => ((y / STK) | 0) * REIHE + ((x / STK) | 0);
+/** Die beiden Reihen vor dem Grenzmal */
+export const vorMal = (x: number, y: number): boolean => x >= 46 && x < 50 && y >= 49 && y < 51;
 export const ringVon = (p: number): number => Math.max(Math.abs((p % REIHE) - 4), Math.abs(((p / REIHE) | 0) - 4));
 export const nachbarn = (p: number): number[] => { const x = p % REIHE, y = (p / REIHE) | 0, l: number[] = []; if (x) l.push(p - 1); if (x < REIHE - 1) l.push(p + 1); if (y) l.push(p - REIHE); if (y < REIHE - 1) l.push(p + REIHE); return l; };
 

@@ -1,7 +1,7 @@
 // Die erste Insel erinnert sich: Nach einer Niederlage beginnt man auf derselben Insel, aber das Naturwesen hat sie verändert, und vom alten Dorf stehen noch Grundmauern.
 // Nichts davon meldet sich. Es verschiebt nur, wo welches Haus gut steht, und im Burghof zeigt eine Strohpuppe, gegen wen man übt
 import { ERSTE, GEGNER, WEHR } from './gegner.ts';
-import { B, BLUME, BUSCH, EICHE, FELS, GRAS, MITTE, REIHE, STK, TANNE, stueckVon, zufall } from './karte.ts';
+import { B, BLUME, BUSCH, EICHE, FELS, GRAS, MITTE, REIHE, STK, TANNE, stueckVon, vorMal, zufall } from './karte.ts';
 import type { Spiel, Stand } from './regeln.ts';
 
 /** nr: gegen wen die Insel verloren ging, der Reihe nach; mauern: Ecken der Häuser des letzten Dorfs */
@@ -27,7 +27,7 @@ export function legeSpuren(s: Spiel): void {
   spurorte(s).forEach(({ nr, x: X, y: Y }, i) => {
     for (let y = Y - 6; y <= Y + 6; y++) for (let x = X - 6; x <= X + 6; x++) {
       const k = y * B + x, z = zufall(x, y, s.z.saat + 401 + i * 7), n = natur[k]!, hier = daheim(x, y); if (boden[k] !== GRAS || s.inBurg(x, y) || s.imHof(x, y) || Math.hypot(x - X, y - Y) + zufall(x, y, 402) * 1.6 > WEITE) continue;
-      if (nr === 1) { if (n && n !== BLUME && z < (hier ? 0.6 : 0.92) && !(hier && (n === FELS ? uebrig(true) : n === BUSCH ? 9 : uebrig(false)) <= HAIN_MIND)) natur[k] = z < 0.12 ? BLUME : 0; } else if ((!n || n === BLUME) && z < (hier ? 0.15 : 0.3)) natur[k] = nr === 0 ? BUSCH : nr === 2 ? FELS : z < 0.09 ? TANNE : EICHE;
+      if (nr === 1) { if (n && n !== BLUME && z < (hier ? 0.6 : 0.92) && !(hier && (n === FELS ? uebrig(true) : n === BUSCH ? 9 : uebrig(false)) <= HAIN_MIND)) natur[k] = z < 0.12 ? BLUME : 0; } else if ((!n || n === BLUME) && z < (hier ? 0.15 : 0.3)) natur[k] = nr === 0 ? BUSCH : nr === 2 ? FELS : vorMal(x, y) ? n : z < 0.09 ? TANNE : EICHE;
     }
   });
 }

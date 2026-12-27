@@ -27,3 +27,6 @@ test('alte und beschädigte Spielstände werden heil', () => {
   const alt = JSON.parse(new Spiel(neuerStand(5)).speichere()); delete alt.spuren; assert.deepEqual(lade(JSON.stringify(alt))!.z.spuren, { nr: [], mauern: [] });
   assert.deepEqual(heileSpuren({ nr: [1, 'x', 17, -1, 3], mauern: [[1, 2], [3], [999, 1], null] }), { nr: [1, 3], mauern: [[1, 2]] }); assert.deepEqual(lade(JSON.stringify({ ...alt, spuren: 5 }))!.z.spuren.nr, []);
 });
+test('Auch der Alte Hain pflanzt vor das Grenzmal keinen Baum', () => {
+  for (let saat = 1; saat <= 60; saat++) { const z = neuerStand(saat); z.lauf = 2; z.spuren = { nr: [3], mauern: [] }; const s = new Spiel(z); for (let y = 49; y < 51; y++) for (let x = 46; x < 50; x++) assert.ok(![EICHE, TANNE].includes(s.karte.natur[y * B + x]!), `Saat ${saat}: Baum auf ${x}/${y}`); }
+});

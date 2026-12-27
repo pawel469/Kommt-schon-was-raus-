@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BEISTAND, auspacken, beistand, beistandZahl, bewohner, dank, halle, hallenZeit, koenigHilfe, leereHallen, ziehEin } from '../src/pixel/bekannte.ts';
 import { WAREN } from '../src/pixel/daten.ts';
 import { HEIMAT, PROVINZEN, festung, stuecke } from '../src/pixel/festland.ts';
+import { festTafel } from '../src/pixel/festtafel.ts';
 import { ANREISE, BLEIBT, GRUPPEN } from '../src/pixel/herberge.ts';
 import { INSELN } from '../src/pixel/reich.ts';
 import { Spiel, lade, neuerStand } from '../src/pixel/regeln.ts';
@@ -54,4 +55,8 @@ test('Bekannte: Speichern und Laden, alte Stände ohne Hallen, kaputte Hallen, u
 });
 test('Hilft jemand bei der Prüfung, nennt der Satz dieselbe Zahl wie der Zähler', () => {
   const s = dort([1, 3], []); PROVINZEN.forEach((q, p) => { if (!q.pruefung) return; assert.equal(s.pruefsatz(p), q.pruefung); if (q.ziel < 3) return; const n = q.ziel - 1; (s as { pruefziel: (p: number) => number }).pruefziel = () => n; const satz = s.pruefsatz(p); assert.notEqual(satz, q.pruefung, q.pruefung); assert.ok(satz.includes(String(n)) || satz.endsWith(' IV'), satz); delete (s as { pruefziel?: unknown }).pruefziel; });
+});
+test('Auch die kleine Tafel nennt die gesenkte Zahl', () => {
+  const stift: unknown = new Proxy(() => undefined, { get: (_, k) => (k === 'data' ? [] : stift), apply: () => stift, set: () => true }); (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => stift, toDataURL: () => '' }) }; // die Tafel malt einen Stern
+  const s = dort([7]); da(s, 7, 'grotte'); const h = festTafel(s), l = [6, 8].filter((p) => s.pruefsatz(p) !== PROVINZEN[p]!.pruefung); assert.ok(l.length); for (const p of l) { assert.ok(h.includes(s.pruefsatz(p) + '<'), h); assert.ok(!h.includes(PROVINZEN[p]!.pruefung + '<')); }
 });
