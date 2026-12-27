@@ -42,6 +42,7 @@ import { schlageAuf, waehle as waehleStueck } from './halle.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
 import { puppeBei } from './spurenbild.ts';
+import { besuchBei } from './besuchsbild.ts';
 import { faehrteBei } from './faehrtenbild.ts';
 import { gemerkteWirkung, merkeWirkung } from './ruinentafel.ts';
 import { ziehEin } from './bekannte.ts';
@@ -299,7 +300,7 @@ function greif(x: number, y: number, cx: number, cy: number, mehr = 0): boolean 
   const g = s.z.gast; if (g && gastVon(g.id)?.bitte.a === 'such' && Math.abs(m.x - g.x * F - 8) < 14 + mehr && Math.abs(m.y - g.y * F - 6) < 14 + mehr) { welt.spritz(g.x * F + 8, g.y * F + 4, ['#ffd048', '#ffffff'], 24, 1.2); s.finde(); male(); return true; } return false;
 }
 /** Beginnt zu sammeln, wenn hier etwas wächst */
-function pfluecke(x: number, y: number, weiter: boolean): boolean { const f = feld(x, y); if (l.bau || !f.ernte || hausBei(x, y) || ruineHier(x, y)) return false; sammle(f.x, f.y); halten = weiter; ernte = griff(); male(); return true; }
+function pfluecke(x: number, y: number, weiter: boolean): boolean { const f = feld(x, y), m = welt.welt(x, y); if (l.bau || !f.ernte || hausBei(x, y) || ruineHier(x, y) || besuchBei(s, m.x, m.y)) return false; sammle(f.x, f.y); halten = weiter; ernte = griff(); male(); return true; }
 
 // ---------- Finger und Stift ----------
 const rand = (): number => (14 * (devicePixelRatio || 1)) / welt.zoom, seitlich = (x: number, y: number): [number, number] => { const r = c.getBoundingClientRect(); return [x + r.left, y + r.top]; }; // eine Fingerkuppe liegt gern 14 Punkte daneben
@@ -328,7 +329,7 @@ c.addEventListener('pointerdown', (e) => {
 c.addEventListener('pointermove', (e) => {
   const [x, y] = ort(e); if (istFinger(e)) { finger.zieh(e.pointerId, x, y); return; } welt.maus = { x, y, da: true }; if (!amFinger()) welt.fest = null;
   if (zieh) { const dx = x - zieh.x, dy = y - zieh.y; if (Math.hypot(dx, dy) > 5) zieh.weit = true; if (zieh.weit) { const k = (devicePixelRatio || 1) / welt.zoom; welt.x = zieh.kx - dx * k; welt.y = zieh.ky - dy * k; c.classList.add('zieht'); } }
-  const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y) || ruineHier(x, y) || puppeBei(s, m.x, m.y) || !!faehrteBei(s, m.x, m.y)));
+  const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1; welt.land = !l.bau && p >= 0 && s.kaufbar(p) ? p : -1; c.classList.toggle('hand', !l.bau && (welt.land >= 0 || feld(x, y).ernte || !!hausBei(x, y) || ruineHier(x, y) || puppeBei(s, m.x, m.y) || !!faehrteBei(s, m.x, m.y) || !!besuchBei(s, m.x, m.y)));
 });
 const los = (e: PointerEvent): void => { if (istFinger(e)) { finger.hoch(e.pointerId, ...ort(e)); return; } schlagen = false;
   halten = false; c.classList.remove('zieht'); const z = zieh; zieh = null; if (!z || z.weit) return; if (z.taste) { waehleBau(null); return; }

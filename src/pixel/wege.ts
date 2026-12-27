@@ -11,7 +11,7 @@ const mitte = (k: number): [number, number] => { const x = k % B, y = (k / B) | 
 
 /** Kürzeste Wege vom Burgtor aus (Dijkstra mit Fächern je Weglänge), Wiese vor Wald vor Berg. Läuft nur, wenn sich das Dorf ändert */
 export function* wegenetz(s: Spiel): Generator<void, Glied[]> {
-  const mein = new Uint8Array(REIHE * REIHE); for (const p of s.z.land) mein[p] = 1; const { boden, natur } = s.karte, zu = new Uint8Array(B * B), zier = new Set(s.z.zier.da.map((q) => q.y * B + q.x));
+  const mein = new Uint8Array(REIHE * REIHE); for (const p of s.z.land) mein[p] = 1; const { boden, natur } = s.karte, zu = new Uint8Array(B * B), zier = new Set([...s.z.zier.da, ...s.z.besuch.da].map((q) => q.y * B + q.x));
   for (const h of s.z.haeuser) for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) zu[(h.y + v) * B + h.x + u] = 1;
   const geht = new Uint8Array(B * B), /* je Feld einmal nachgesehen, 1: ja, 2: nein */ frei = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < B && y < B && (geht[y * B + x] ||= !zu[y * B + x] && mein[stueckVon(x, y)] === 1 && boden[y * B + x]! > FLACH && !s.inBurg(x, y) ? 1 : 2) === 1;
   const weit = new Int32Array(B * B).fill(1e9), her = new Int32Array(B * B).fill(-1), fach: number[][] = [[]]; for (const x of [44, 45]) if (frei(x, 46)) { weit[46 * B + x] = 0; fach[0]!.push(46 * B + x); }

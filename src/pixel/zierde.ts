@@ -51,7 +51,7 @@ export function zierZeit(s: Spiel): void {
 
 // ---------- Wo steht was? ----------
 /** Freie Wiese nah an der Burg, nicht hinter einem Haus und nicht im Burghof, wo der Besuch steht */
-function geht(s: Spiel, x: number, y: number): boolean {
+export function geht(s: Spiel, x: number, y: number): boolean {
   if (x < 1 || y < 1 || x >= B - 1 || y >= B - 1 || !s.mein(x, y) || s.inBurg(x, y) || s.hausAuf(x, y) || s.hausAuf(x, y + 1) || s.hausAuf(x, y + 2) || s.inBurg(x, y + 1) || s.inBurg(x, y + 2)) return false;
   const k = y * B + x, n = s.karte.natur[k]; return s.karte.boden[k] === GRAS && (!n || n === BLUME) && !(x >= 41 && x <= 47 && y >= 46 && y <= 48);
 }
