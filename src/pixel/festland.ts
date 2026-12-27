@@ -35,7 +35,7 @@ export const neuerFeldzug = (): Feldzug => ({ frei: [HEIMAT], krieg: null, gerue
 export const BELAGERT = 150, AUSFALL = 12, WELT_MAL = 3, BESTEN = ['brand', 'flut', 'raub', 'plage', 'eis', 'drache'];
 export const SPRUECHE = ['„Wer wagt es? Verbrennt!“', '„Dann ertrinkt eben!“', '„Meine Räuber sind nie satt!“', '„Ihr habt noch Korn? Nicht mehr lange!“', '„Friert, bis ihr geht!“', '„Genug! Drache, zu mir!“'];
 /** So viel ist die Ausrüstung wert; jede genommene Festung macht die nächste stärker */
-export const KRIEG_WERT = 2.4e12, KRIEG_WACHS = 3.8, KOENIG_WERT = 2e17;
+export const KRIEG_WERT = 2.4e12, KRIEG_WACHS = 3.8, KOENIG_WERT = 5e16;
 export function kriegsPreis(waren: Ware[], wert: number): Menge { const m: Menge = {}; for (const w of waren) m[w] = (wert * (w === 'staerke' ? 0.1 : 1)) / WERT[w]; return m; }
 
 export const FESTLAND: Insel = {
