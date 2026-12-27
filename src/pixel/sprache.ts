@@ -1,13 +1,10 @@
 // Sprachen: Im Code stehen die Texte deutsch. Erst am Ausgang (Seitenleiste, Dialoge, Meldungen, Leinwand) werden sie übersetzt.
 // Die Tafeln in texte/ ordnen jedem deutschen Satz seine Übersetzung zu, {0}, {1} … sind Zahlen, Namen oder andere Teile.
 import { EINS, EINZELN, einzahl } from './einzahl.ts';
-import { EN } from './texte/en.ts';
-import { ES } from './texte/es.ts';
-import { FR } from './texte/fr.ts';
+import { tafelFuer } from './tafeln.ts';
 
 export type Sprache = 'de' | 'en' | 'es' | 'fr';
 export const SPRACHEN: [Sprache, string][] = [['de', 'Deutsch'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français']];
-const TAFELN: Record<Exclude<Sprache, 'de'>, Record<string, string>> = { en: EN, es: ES, fr: FR };
 const KURZ = ['Tsd.', 'Mio.', 'Mrd.', 'Bio.', 'Brd.', 'Trio.', 'Trd.', 'Quad.', 'Quadrd.', 'Quint.'];
 const EINHEIT: Record<Exclude<Sprache, 'de'>, string[]> = {
   en: ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No'], es: [' mil', ' M', ' mil M', ' B', ' mil B', ' T', ' mil T', ' C', ' mil C', ' Q'], fr: [' k', ' M', ' Md', ' Bn', ' Bd', ' Tn', ' Td', ' Qn', ' Qd', ' Qt'],
@@ -29,7 +26,7 @@ export function setzeTafel(t: Record<string, string>): void {
   for (const k in t) if (k.includes('{')) { const nr: number[] = [], re = k.split(/(\{\d+\})/).map((q) => { const m = /^\{(\d+)\}$/.exec(q); if (!m) return flucht(q); nr.push(+m[1]!); return '(.*?)'; }).join(''); const o = new Map(nr.map((n, i) => [n, i])); muster.push({ re: new RegExp(`^${re}$`), ziel: t[k]!.replace(/\{(\d+)\}/g, (_, n: string) => `{${o.get(+n) ?? 0}}`), fest: k.replace(/\{\d+\}/g, '').length }); }
   muster.sort((a, b) => b.fest - a.fest);
 }
-export function stelleSprache(s: Sprache): void { jetzt = s; setzeTafel(s === 'de' ? {} : TAFELN[s]); }
+export function stelleSprache(s: Sprache): void { jetzt = s; setzeTafel(s === 'de' ? {} : tafelFuer(s)); }
 /** Die Sprache des Browsers, wenn es sie gibt */
 export const wunschSprache = (l = typeof navigator === 'undefined' ? 'de' : navigator.language): Sprache => { const k = l.slice(0, 2).toLowerCase(); return SPRACHEN.find(([q]) => q === k)?.[0] ?? 'en'; };
 
