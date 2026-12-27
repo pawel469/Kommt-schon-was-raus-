@@ -21,9 +21,9 @@ Testspieler mit einem Zug alle fünf Sekunden, `node tests/pixel-reich.ts <Saat>
 
 | | Saat 1 | Saat 2 | Saat 3 |
 |---|---|---|---|
-| Ganze Reise mit Festland | 4,9 Stunden | 5,0 Stunden | 5,0 Stunden |
-| davon erste Insel | 56 min | 58 min | 45 min |
-| davon Festland | 41 min | 38 min | 45 min |
+| Ganze Reise mit Festland | 5,2 Stunden | 5,3 Stunden | 4,9 Stunden |
+| davon erste Insel | 58 min | 54 min | 50 min |
+| davon Festland | 44 min | 40 min | 41 min |
 
 Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde und ist viel schneller, das ist nicht vergleichbar.
 
@@ -40,10 +40,11 @@ Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde
 - **Die besondere Insel „Handarbeit“ bremst auf ein Drittel**, früher auf ein Viertel: Sie dauerte bis zu dreimal so lang wie die anderen.
 - **Taucher in der Herberge abgeschwächt:** Sie waren mit Abstand die beste Gruppe, die Wahl war keine mehr.
 - **Schatzkammer mit Leitplanke:** Trophäen dürfen die Reise höchstens 6 % kürzen und stärken auf der ersten Insel keinen Kampf.
-- **Drei Gegenmittel statt schnellem Tippen:** Großbrand, Sturmflut und Räuberheer fragen nach Ort, Zeit und dem Richtigen. Das ist auch mit dem Finger gut zu schaffen.
+- **Gegenmittel statt schnellem Tippen:** Jedes Unheil stellt eine andere kleine Frage: wohin, wann, wen, woher, wie viel, was. Das ist auch mit dem Finger gut zu schaffen.
 
 ## Offen
 
+- **Wackliger Test:** „Ein neues Haus wird bestaunt“ in `alltag.test.ts` fällt in etwa jedem zwanzigsten Lauf durch, weil er den Zufall nicht festhält.
 - Noch kein Mensch hat das Spiel ganz durchgespielt. Tempo und Schwierigkeit sind nur mit Testspielern gemessen.
 - Safari und ein echtes iPad sind ungeprüft. Der Fingertest läuft in Chromium, `tests/safari.test.ts` sucht nur nach zu neuen Befehlen.
 - Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen. Bei Zahl 1 kann eine Mehrzahl stehen.
