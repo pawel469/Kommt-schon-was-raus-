@@ -1,6 +1,6 @@
 # Arbeitsstand
 
-Stand: 26.12.2026. Die Regeln stehen in `SPIELKONZEPT.md`. Hier steht, was fertig, entschieden, offen und gemessen ist. Frühere Messreihen und Zwischenstände zeigt `git log -p docs/ARBEITSSTAND.md`.
+Stand: 27.12.2026. Die Regeln stehen in `SPIELKONZEPT.md`. Hier steht, was fertig, entschieden, offen und gemessen ist. Frühere Messreihen und Zwischenstände zeigt `git log -p docs/ARBEITSSTAND.md`.
 
 ## Heutiger Stand
 
@@ -21,9 +21,9 @@ Testspieler mit einem Zug alle fünf Sekunden, `node tests/pixel-reich.ts <Saat>
 
 | | Saat 1 | Saat 2 | Saat 3 |
 |---|---|---|---|
-| Ganze Reise mit Festland | 5,2 Stunden | 5,3 Stunden | 4,9 Stunden |
-| davon erste Insel | 58 min | 54 min | 50 min |
-| davon Festland | 44 min | 40 min | 41 min |
+| Ganze Reise mit Festland | 4,9 Stunden | 4,9 Stunden | 5,0 Stunden |
+| davon erste Insel | 53 min | 52 min | 51 min |
+| davon Festland | 36 min | 38 min | 36 min |
 
 Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde und ist viel schneller, das ist nicht vergleichbar.
 
@@ -44,6 +44,7 @@ Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde
 
 ## Offen
 
+- Herz der See streut je nach Karte stark, und zwischen zwei Neuigkeiten können dort gut acht Minuten liegen. Eine Schiffsladung Stahl verdeckt manchmal gute Planung.
 - **Wackliger Test:** „Ein neues Haus wird bestaunt“ in `alltag.test.ts` fällt in etwa jedem zwanzigsten Lauf durch, weil er den Zufall nicht festhält.
 - Noch kein Mensch hat das Spiel ganz durchgespielt. Tempo und Schwierigkeit sind nur mit Testspielern gemessen.
 - Safari und ein echtes iPad sind ungeprüft. Der Fingertest läuft in Chromium, `tests/safari.test.ts` sucht nur nach zu neuen Befehlen.
@@ -65,6 +66,8 @@ Messen, immer wenn sich Regeln oder Zahlen ändern:
 |---|---|
 | Ganze Reise | `node tests/pixel-reich.ts <Saat> 5`, Saaten 1, 2, 3 |
 | Die ersten Minuten | `node tests/pixel-anfang.ts <Saat> <Minuten>` |
+| Korallenring und Herz der See, achtsam gegen achtlos | `node tests/pixel-orte.ts` |
+| Abgeschnittene Bilder | `node tests/pixel-raender.mjs` |
 | Besondere Inseln | `node tests/pixel-inseln.ts <Saat>` |
 | Prüfungen, alle Völker | `node tests/pixel-pruefungen.ts tafel 2 45` |
 | Kartentisch, ganze Reisekarte | `node tests/pixel-kartentisch.ts reise 1` |
