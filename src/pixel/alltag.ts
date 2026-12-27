@@ -18,6 +18,8 @@ export interface Figur {
   was: Ware | null; ding: string; ph: number; links: boolean; da: number; eil: boolean; mit: Figur | null; redet: number; wache: boolean; hutlos: boolean; hund: Hund | null; regen: boolean; laterne: boolean;
 }
 interface Hund { x: number; y: number; spur: number[]; ph: number; links: boolean; farbe: number; sitzt: boolean }
+/** Wer bei Regen einen Schirm dabei hat. Er geht in Ruhe heim, die anderen laufen */
+export const mitSchirm = (f: Figur): boolean => (f.art === 'mann' || f.art === 'frau' || f.art === 'alt') && !f.wache && (f.n % 5 === 0 || f.n % 3 === 1);
 export interface Lage { finster: number; nass: number; angst: boolean; winter: boolean; wind: number; x0: number; y0: number; lb: number; lh: number }
 /** Was man in der Hand hat, wenn man zur Arbeit geht */
 export const WERKZEUG: Partial<Record<Typ, string>> = { holzfaeller: 'axt', saegewerk: 'axt', koehler: 'axt', steinbruch: 'hacke', kohlemine: 'hacke', erzmine: 'hacke', goldmine: 'hacke', kristallhuette: 'hacke', lehmgrube: 'schaufel', glashuette: 'schaufel', hof: 'sense', windmuehle: 'sense', schaeferei: 'stab', fischer: 'angel', taucher: 'eimer', badehaus: 'eimer', leuchtturm: 'angel', jagdhuette: 'bogen', kaserne: 'speer', schmelze: 'hammer', stahlwerk: 'hammer', runenschmiede: 'hammer', backhaus: 'korb', weberei: 'korb' };
@@ -177,7 +179,7 @@ export class Alltag {
   /** Schaut reihum bei jedem nach, ein paarmal je Sekunde: Ist es Zeit heimzugehen? Kommt jemand entgegen? */
   private pruefe(f: Figur, i: number): void {
     const L = this.L, S = this.std; f.regen = L.nass > 0.3 && f.ort !== 'drin'; f.laterne = L.finster > 0.45 && f.art !== 'kind' && (f.wache || f.n % 2 === 0); if (f.ort === 'drin') return; const hart = f.n % 5 === 0 && f.wohin === 'arbeit';
-    if (L.angst || (L.nass > 0.4 && !hart)) { if (f.wohin !== 'heim') this.heim(f, true); else if (!opt.ruhig) f.eil = true; return; }
+    if (L.angst || (L.nass > 0.4 && !hart)) { const eilt = L.angst || !mitSchirm(f); if (f.wohin !== 'heim') this.heim(f, eilt); else if (!opt.ruhig && eilt) f.eil = true; return; }
     if (!f.wache && f.wohin !== 'heim' && (S === 'nacht' || (S === 'abend' && zufall(f.n, 8, 1) * 13 < tagzeit(this.s.z.zeit) - 73))) { this.heim(f); return; }
     if (f.ort !== 'weg' || f.eil || f.redet !== 0 || f.wohin === 'hut' || f.art === 'kind') return;
     for (let j = 0; j < this.leute.length; j++) { const q = this.leute[j]!; if (j === i || q.ort !== 'weg' || q.eil || q.art === 'kind' || q.redet !== 0 || q.wohin === 'hut' || Math.abs(q.y - f.y) > 6) continue; const a = Math.abs(q.x - f.x); if (a < 11 || a > 19) continue;
