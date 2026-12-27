@@ -570,7 +570,7 @@ test('Hindernisse: eines der vier ersten Stücke ist versperrt, die richtigen H�
 test('Burg gibt vor, wie hoch Häuser wachsen, und das Grenzmal verlangt eine größere Burg', () => {
   const s = new Spiel(neuerStand(6)); for (const w of WAREN) s.z.w[w] = 1e30; const h = { id: 1, typ: 'haus' as const, x: 40, y: 40, st: 1 }; s.z.haeuser.push(h);
   assert.equal(s.werteAuf(h, BURG_DACH[0]! - 1), null); assert.match(s.werteAuf(h)!, /größeren Burg/); s.z.burg = 1; assert.equal(s.werteAuf(h), null); s.z.burg = 5; assert.equal(s.werteAuf(h, 90), null);
-  s.z.burg = 0; assert.match(s.baueMal()!, /braucht zuerst/); assert.equal(s.z.mal, 0); assert.equal(malBurg(s), 1); s.z.burg = 1; assert.equal(s.baueMal(), null);
+  s.z.burg = 0; assert.match(s.baueMal()!, /Baue vorher deine Burg aus/); assert.equal(s.z.mal, 0); assert.equal(malBurg(s), 1); s.z.burg = 1; assert.equal(s.baueMal(), null);
 });
 test('Ziele: drei stehen offen, jede Reihenfolge zählt, und jedes nur einmal', () => {
   const s = new Spiel(neuerStand(7)); assert.equal(s.offeneZiele().length, 3); const zwei = s.offeneZiele()[1]!, q = ZIELE[zwei]!; assert.equal(s.zielZahl(), 0);

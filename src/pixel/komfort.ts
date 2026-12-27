@@ -80,9 +80,11 @@ export function komfortTafel(s: Spiel, menge: number): string {
   return `<div class="mengenwahl" role="group" aria-label="Stufen je Klick"><span>Stufen je Klick</span>${([[1, '1'], [10, '10'], [0, 'Alles']] as const).map(([n, name]) => `<button data-menge="${n}" class="${menge === n ? 'an' : ''}" aria-pressed="${menge === n}">${name}</button>`).join('')}</div>`
     + `${l.length ? `<div class="karte bremse"><h3>Was gerade bremst</h3>${l.map((q) => `<div class="stockt">${bild(q.w)}<div><b>${WNAME[q.w]} fehlt</b><span>${q.wem.slice(0, 3).map((x) => `<button data-spring="${x.t}">${DEF[x.t].name} ${Math.round(x.a * 100)} %</button>`).join('')}</span></div>${q.quelle ? `<button class="knopf zwei" data-spring="${q.quelle}">${s.zahl(q.quelle) ? 'Zeigen' : 'Bauen'}: ${DEF[q.quelle].name}</button>` : ''}</div>`).join('')}${e.length > 3 ? `<p>Und ${e.length - 3} weitere Waren.</p>` : ''}</div>` : ''}`;
 }
+/** Sind alle Häuser dieser Art so hoch, wie es gerade geht? */
+export const stufenGrenze = (s: Spiel, t: Typ): boolean => s.zahl(t) > 0 && !OHNE_STUFEN.has(t) && !plane(s, t, 1);
 /** Der Knopf zum Aufwerten auf der Karte einer Gebäudeart */
 export function stufenKnopf(s: Spiel, t: Typ, menge: number): string {
-  if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höchste Stufe">Max.</button>`;
+  if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return s.burgBremst() ? `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höher geht es erst, wenn du die Burg ausbaust">Burg</button>` : `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höchste Stufe">Max.</button>`;
   return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${DEF[t].name}: ${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
 }
 /** Was der Knopf zum Aufwerten bringt und kostet */

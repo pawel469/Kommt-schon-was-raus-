@@ -16,7 +16,7 @@ export const kapitel = (ziel: number): number => { let k = 0; KAPITEL.forEach((q
 /** Was Marthe zu jedem Ziel sagt: erst das Warum, dann das Wie */
 export const LEHREN: string[] = [
   'Schön, dass du da bist! Ich bin Marthe. Alles fängt mit Holz an. Klick auf einen Baum oder halt ihn einfach gedrückt.',
-  'Selbst hacken macht müde. Ein Holzfäller arbeitet allein weiter, auch wenn du nur zuschaust. Je mehr Bäume um ihn stehen, desto mehr schafft er.',
+  'Selbst hacken macht müde. Ein Holzfäller arbeitet allein weiter. Noch ist er ungeübt, aber jedes Ziel steigert das Tempo aller Leute. Je mehr Bäume um ihn stehen, desto mehr schafft er.',
   'Fast jedes Haus braucht auch Stein. Ein Steinbruch gehört dicht an die Felsen. Bis er steht, kannst du auf Felsen klicken.',
   'Jedes Gebäude braucht Leute, und die brauchen ein Dach. Ist keiner mehr frei, hilft immer ein Wohnhaus.',
   'Aufwerten ist oft besser als neu bauen: Jede Stufe bringt mehr und braucht keine neuen Leute. Klick dazu ein Haus an.',
