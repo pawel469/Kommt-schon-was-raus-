@@ -17,7 +17,7 @@ import type { Menge, Typ, Ware } from './daten.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import type { Erfolg } from './erfolge.ts';
 import { eigenText, eigenbau, festRest, gabeDa, gabeVon, gabeWarten, lotsenlicht, volkskraft } from './volksgabe.ts';
-import { AUSBAU, FUNDE, FUND_PLUS, REISEN } from './hafen.ts';
+import { AUSBAU, FUNDE, FUND_PLUS, REISEN, fundAussicht } from './hafen.ts';
 import { reiterDa } from './reiter.ts';
 import type { Reiter } from './reiter.ts';
 import type { Haus, Spiel } from './regeln.ts';
@@ -60,6 +60,7 @@ import { boden, eigenbild, gastbild, gastkopf, marthe, marthekopf, reiterbild, s
 import { ideensinn, baumtext, ideenZahl } from './baumtafel.ts';
 import { baumOffen, ort } from './baumort.ts';
 import { albumTafel, albumZahl } from './album.ts';
+import { fehlendeFunde, leerregal } from './vitrine.ts';
 import { buchOffen } from './reisebuch.ts';
 import { buchkarte } from './reisebuchtafel.ts';
 import { RUINEN } from './ruine.ts';
@@ -249,10 +250,10 @@ function hafen(s: Spiel, farbe: string): string {
   const h = s.z.hafen, n = s.schiffe(), frei = n - h.fahrten.length, zu = REISEN.findIndex((_, i) => !s.reiseOffen(i)), fahrten = s.z.zaehl.fahrt ?? 0;
   let t = `<h2 class="kopf">Schiffe: ${frei} von ${n} frei</h2>` + (h.fahrten.length ? h.fahrten.map((f) => `<div class="karte klein-bild fahrt"><img src="${url(schiffbild(farbe, false, 0))}" alt=""><h3>${REISEN[f.ziel]!.name}<span>${uhr(Math.max(0, f.rest))}</span></h3><div class="balken"><i style="width:${Math.floor((1 - f.rest / f.ganz) * 100)}%"></i></div></div>`).join('') : s.z.zaehl.fahrt ? '' : '<p class="klein">Schick ein Schiff los. Es fährt auch weiter, wenn das Spiel zu ist.</p>');
   if (s.ausbau('lotse')) t += `<div class="knopfe" style="margin-bottom:10px"><button class="knopf zwei breit" data-tu="lotse">Lotse ist ${h.lotse ? 'an' : 'aus'}</button></div>`;
-  t += '<h2 class="kopf">Wohin?</h2>' + REISEN.map((r, i) => { if (!s.reiseOffen(i)) return i === zu ? `<div class="karte schmal zu"><h3>Unbekannte Gewässer</h3><p>Nach ${r.ab} Fahrten, bisher ${fahrten}</p></div>` : ''; const p = s.reisePreis(i); return `<div class="karte schmal"><h3>${r.name}<span>${uhr(s.reiseDauer(i))}</span></h3><p>${r.text}</p><p>Bringt ${perle()}<b>${s.reisePerlen(i)}</b> und Waren${h.funde.length < FUNDE.length ? `, Fundstück ${Math.round(r.fund * 100)} %` : ''}</p><div class="knopfe"><button class="knopf breit" data-fahrt="${i}" ${frei > 0 && s.reicht(p) ? '' : 'disabled'}>${frei > 0 ? 'Ablegen' : 'Kein Schiff frei'} ${frei > 0 ? preis(s, p) : ''}</button></div></div>`; }).join('');
+  t += '<h2 class="kopf">Wohin?</h2>' + REISEN.map((r, i) => { if (!s.reiseOffen(i)) return i === zu ? `<div class="karte schmal zu"><h3>Unbekannte Gewässer</h3><p>Nach ${r.ab} Fahrten, bisher ${fahrten}</p></div>` : ''; const p = s.reisePreis(i); return `<div class="karte schmal"><h3>${r.name}<span>${uhr(s.reiseDauer(i))}</span></h3><p>${r.text}</p><p>Bringt ${perle()}<b>${s.reisePerlen(i)}</b> und Waren${h.funde.length < FUNDE.length ? (fundAussicht(h, i) < 1 ? `, Fundstück ${Math.round(r.fund * 100)} %` : ', bestimmt ein Fundstück') : ''}</p><div class="knopfe"><button class="knopf breit" data-fahrt="${i}" ${frei > 0 && s.reicht(p) ? '' : 'disabled'}>${frei > 0 ? 'Ablegen' : 'Kein Schiff frei'} ${frei > 0 ? preis(s, p) : ''}</button></div></div>`; }).join('');
   t += `<h2 class="kopf">Werft (${kurz(h.perlen)} Perlen)</h2>` + AUSBAU.map((a) => { const k = s.ausbau(a.id), p = s.ausbauPreis(a.id), voll = k >= a.max; return `<div class="karte klein-bild${voll ? ' fertig' : ' kauf'}">${a.id === 'glanz' ? perle() : sinnbild(a.id)}<h3>${a.name}<span>${k ? (a.max === 1 ? 'da' : 'Stufe ' + k) : ''}</span></h3><p>${a.text}</p>${voll ? '' : `<div class="knopfe"><button class="knopf breit" data-werft="${a.id}" ${h.perlen >= p ? '' : 'disabled'}><i class="wort">Kaufen</i> <span class="preis">${perle()}${kurz(p)}</span></button></div>`}</div>`; }).join('');
   t += `<h2 class="kopf">Fundstücke: ${h.funde.length} von ${FUNDE.length}</h2><p class="klein">Jedes macht alles ${Math.round(FUND_PLUS * 100)} % schneller. Hast du alle, arbeitet alles noch einmal doppelt so schnell.</p>` + FUNDE.filter((f) => h.funde.includes(f.id)).map((f) => `<div class="karte klein-bild fertig"><img src="${url(fundbild(f.id))}" alt=""><h3>${f.name}</h3><p>${f.text}</p></div>`).join('');
-  const fern = FUNDE.filter((f) => !h.funde.includes(f.id)); if (fern.length) t += `<div class="karte fernregal"><h3>Noch nicht gefunden</h3><div>${fern.map((f) => `<i><img src="${url(fundbild(f.id))}" alt=""></i>`).join('')}</div></div>`; // nur Umrisse, ein Brett statt vieler leerer Zettel
+  t += leerregal('Noch nicht gefunden', 'Tippe auf einen leeren Platz', fehlendeFunde(s, (id) => url(fundbild(id)))); // ein Brett statt vieler leerer Zettel
   return t;
 }
 const lohnText = (m: Menge): string => Object.entries(m).map(([w, n]) => `<span class="preis">${bild(w as Ware)}+${kurz(n)}</span>`).join(' ');
@@ -324,7 +325,7 @@ function erfolge(s: Spiel): string {
     + (nah ? '<h2 class="kopf">Fast geschafft</h2>' + nah : '') + `<h2 class="kopf">Alle Abzeichen</h2>${wahl ? '' : '<p class="klein">Klick ein Abzeichen an, um mehr zu erfahren.</p>'}<div class="abzeichen">${wahl ? karte(wahl) : ''}<div class="regal">${ERFOLGE.map((e) => `<button data-erfolg="${e.id}" class="${da(e.id) ? 'da' : ''}${abzeichen === e.id ? ' an' : ''}" aria-label="${e.name}" aria-pressed="${abzeichen === e.id}">${eigenbild('erfolg', e.id, () => bild(e.bild))}</button>`).join('')}</div></div>`, v = s.z.freunde, album = albumZahl(), wesen = GEGNER.filter((g) => !/^rabea[12]$/.test(g.id));
   return (buchOffen(s) ? buchkarte(s) : '') + halle([...(v.da.length || v.neu ? [{ id: 'freunde' as const, name: 'Gefährten', n: v.da.length, m: GEFAEHRTEN.length, ruft: freundZahl(s), seite: () => gefaehrten(s) }] : []), { id: 'erfolge', name: 'Erfolge', n, m: ERFOLGE.length, seite: abz },
     { id: 'wesen', name: 'Wesen', n: wesen.filter((g) => s.z.wesen.includes(g.id)).length, m: wesen.length, seite: () => wesenbuch(s) }, { id: 'natur', name: 'Tiere', n: artenZahl(s), m: TIERE.length, seite: () => naturbuch(s) }, { id: 'gaeste', name: 'Gäste', n: s.z.gaeste.length, m: GAESTE.length, seite: () => gaestebuch(s) },
-    ...(s.z.ruinen.length ? [{ id: 'ruinen' as const, name: 'Ruinen', n: s.z.ruinen.length, m: RUINEN.length, seite: () => ruinenbuch(s) }] : []), ...(album ? [{ id: 'album' as const, name: 'Album', n: album, m: Infinity, seite: () => albumTafel() }] : [])]);
+    ...(s.z.ruinen.length ? [{ id: 'ruinen' as const, name: 'Ruinen', n: s.z.ruinen.length, m: RUINEN.length, seite: () => ruinenbuch(s) }] : []), ...(album ? [{ id: 'album' as const, name: 'Album', n: album, m: Infinity, seite: () => albumTafel(undefined, s) }] : [])]);
 }
 const tasten = (l: [string, string][]): string => `<dl class="tasten">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 /** Nur, was zum Gerät passt: am Finger die Gesten, sonst Maus und Tasten */

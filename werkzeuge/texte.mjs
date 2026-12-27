@@ -34,7 +34,7 @@ export function sammle() {
     }
   };
   const zerlege = (t, datei, html) => { for (const m of t.matchAll(/(?:title|aria-label|placeholder)="([^"]*)"/g)) nimm(m[1], datei, true); if (html || /<[a-z\/]/.test(t)) { for (const q of t.replace(/<!--.*?-->/g, '').replace(/^[^<]*>/, (g) => (/[="]/.test(g) ? '\u0002' : g)).split(/<[^<>]*(?:>|$)/)) nimm(q, datei, true); } else nimm(t, datei, false); };
-  for (const f of readdirSync('src/pixel').filter((q) => q.endsWith('.ts') && !['sprache.ts', 'musik.ts', 'baustil.ts'].includes(q)).sort()) {
+  for (const f of readdirSync('src/pixel').filter((q) => q.endsWith('.ts') && !['sprache.ts', 'musik.ts', 'baustil.ts', 'vitrinenbild.ts'].includes(q)).sort()) {
     for (const [text, html] of ketten(readFileSync('src/pixel/' + f, 'utf8'))) zerlege(text, f, html);
   }
   // Sätze, die erst im Spiel aus Teilen entstehen

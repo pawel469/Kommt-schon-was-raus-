@@ -6,7 +6,7 @@ import { drachenort, flamme } from './unheilbild.ts';
 
 const F = 16; type G = CanvasRenderingContext2D; type Leg = (y: number, f: () => void) => void;
 const da = new Map<string, HTMLCanvasElement>(), merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
-export const BRUNNEN = [[43.5, 48.7], [49.2, 48.9]] as const, ARMBRUST = [42.4, 47.4] as const;
+export const BRUNNEN = [[43.5, 48.7], [49.2, 47.9]] as const, ARMBRUST = [42.4, 47.4] as const;
 
 const brunnen = (n: number, winter: boolean): HTMLCanvasElement => merke('brunnen' + n + winter, () => {
   const m = new Maler(24, 30), s = n > 3 ? ['#e6e0d0', '#b8b0a4', '#8a8290'] : ['#c8c0b4', '#9a929a', '#6e6672']; m.ball(12, 23, 8, 4.5, s).ball(12, 21, 6, 2.6, ['#6cc8e8', '#3a94c8', '#2f78b4']).r(4, 23, 16, 1, s[2]!).r(8, 25, 1, 2, s[2]!).r(14, 25, 1, 2, s[2]!);

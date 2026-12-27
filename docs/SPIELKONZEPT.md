@@ -106,7 +106,7 @@ Sechs Inseln mit eigener Regel: ewiger Winter, höchstens neun Stücke Land, Hun
 
 ### Album
 
-Wer mit mindestens fünf Gebäuden aufbricht, behält ohne Meldung eine Ansichtskarte des Dorfs, je Ort eine, die neueste gilt. Ein selbst gewähltes Bild (Ruhige Ansicht) bleibt beim Aufbruch erhalten. Die Karten stehen auf der Seite „Erfolge“ und auf der Reichskarte und liegen im Browser neben dem Spielstand, nicht im Text zum Mitnehmen.
+Wer mit mindestens fünf Gebäuden aufbricht, behält ohne Meldung eine Ansichtskarte des Dorfs, je Ort eine, die neueste gilt. Ein selbst gewähltes Bild (Ruhige Ansicht) bleibt beim Aufbruch erhalten. Die Karten stehen auf der Seite „Erfolge“ und auf der Reichskarte und liegen im Browser neben dem Spielstand, nicht im Text zum Mitnehmen. Orte ohne Karte stehen darunter als leere Seiten.
 
 ## Die erste Insel
 
@@ -188,7 +188,7 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 
 ## Hafen und Kontor
 
-- **Hafen:** Er öffnet sich mit dem ersten vollendeten Grenzmal und bleibt für immer. Schiffe fahren zu fünf Zielen (2 Minuten bis 4 Stunden), auch wenn das Spiel zu ist und über einen Neuanfang hinweg. Sie bringen Waren, Perlen und Fundstücke. Perlen kaufen acht dauerhafte Vorteile.
+- **Hafen:** Er öffnet sich mit dem ersten vollendeten Grenzmal und bleibt für immer. Schiffe fahren zu fünf Zielen (2 Minuten bis 4 Stunden), auch wenn das Spiel zu ist und über einen Neuanfang hinweg. Sie bringen Waren, Perlen und Fundstücke. Perlen kaufen acht dauerhafte Vorteile. Reines Losglück entscheidet nicht über die Fundstücke: Haben die Fahrten seit dem letzten Fund zusammen die Aussicht auf zwei erreicht, bringt die nächste bestimmt eins (`fundAussicht` in `hafen.ts`), zum Beispiel spätestens die achte zur Nebelbank.
 - **Kontor:** Kunden wollen Waren und zahlen mit anderen Waren und Siegeln, drei Aufträge liegen zugleich aus. Siegel kaufen sechs dauerhafte Vorteile. Jeder Auftrag nennt einen kurzen Grund, ein Teil der Kunden gehört zur Insel, Stammkunden erinnern sich.
 
 ## Leute und Ereignisse
@@ -311,6 +311,7 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 - **Arbeit:** Häuser bewegen sich nur, wenn darin gearbeitet wird. Wer keine Zutaten hat, kaputt ist oder (Herberge) keine Gäste hat, steht still und raucht nicht (`hausarbeit.ts`).
 - **Dorfleben:** Jedes Haus hat passenden Kleinkram neben sich, dazu gibt es Gemüsebeete, Wäscheleinen, Marktstände und Pferche. Hunde, Katzen, Hühner und Schweine laufen frei. Beim Bauen macht alles Platz (`leben.ts`).
 - **Wetter im Bild:** Eine neue Jahreszeit breitet sich in neun Sekunden fleckig über das Land aus, vor dem Winter fallen schon ein paar Flocken. Im Regen wachsen Pfützen auf Wegen und Wiesen und trocknen danach in gut einer Minute, manche Leute gehen unter dem Schirm heim. An manchen Morgen liegt Nebel, im Herbst am häufigsten. Alles nur fürs Auge (`wetterbild.ts`).
+- **Fundstücke und Trophäen im Dorf:** Mit dem ersten Fundstück steht ein Schaukasten vor dem Grenzmal, auf dem Streifen, der ohnehin frei bleibt. Er hat zwölf Fächer, leere bleiben dunkel. Trophäen vom Sockel stehen auf Steinen an der Burgmauer. Antippen sagt in einem Satz, woher das Stück kommt, bei leeren Fächern gibt es nur einen Wink (`vitrine.ts`, `vitrinenbild.ts`). In den Tafeln liegt alles Fehlende auf einem Regal mit leeren Plätzen: Umriss und Wink, bei unbekannten Inseln nur ein Fragezeichen.
 - **Alltag:** Morgens geht es mit Werkzeug zur Arbeit, mittags auf den Platz, an den Markt oder den Brunnen, abends heim, nachts gehen nur ein bis drei Wachen mit Laterne. Bei Regen und Gefahr laufen alle heim. Alle gehen auf einem Wegenetz um Häuser, Wasser und Bäume herum (`alltag.ts`).
 - **Natur:** Bäume, Felsen, Büsche und Hürden gibt es in vielen Formen (`naturbild.ts`). Wege verbinden die Häuser (`wege.ts`), Boden, Ufer und Landesgrenzen laufen weich aus (`bodenbild.ts`). Alles Aufrechte wird nach dem Fuß geordnet, damit sich nichts falsch überdeckt.
 - **Kleine Auftritte:** Ein abgeernteter Baum kippt um und wächst federnd nach. Gekauftes Land hellt sich von der Mitte her auf. Ein angeklicktes Haus federt, ein abgerissenes sinkt in Staub zusammen.

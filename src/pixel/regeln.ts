@@ -14,7 +14,7 @@ import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUE
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BUSCH, EICHE, FELS, FLACH, GRAS, MITTE, SAND, TANNE, baueKarte, nachbarn, ringVon, stueckVon, zufall } from './karte.ts';
 import type { Karte } from './karte.ts';
-import { AUSBAU, FUNDE, FUND_PLUS, REISEN, neuerHafen } from './hafen.ts';
+import { AUSBAU, FUNDE, FUND_PLUS, REISEN, fundAussicht, neuerHafen } from './hafen.ts';
 import type { Hafen } from './hafen.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import { ausgang, besteller, merkeKunde, merkeWahl, naechsterFall } from './fallwahl.ts';
@@ -43,6 +43,7 @@ import { kette, mittel, reihe as trefferfolge, rundenZeit } from './gegenmittel.
 import { DAUER, HEILT, HILFT, UNHEIL, UNHEIL_PLUS, VORWARNUNG, roemisch, unheilVon } from './unheil.ts';
 import { auftragRuhe, fahrtMal, handMal, heilerSchatz, hiebMal, hirschMal, hirschRuhe, nachwuchs, neuerSchatz, perlenMal, schatzAlles, schatzTyp, segenDauer, segenRuhe, steht, traegerMal, trophaee, wachStunden, wuchtMal } from './trophaeen.ts';
 import type { Schatz } from './trophaeen.ts';
+import { imKasten } from './vitrine.ts';
 import { halte } from './reisebuch.ts';
 import type { Halt } from './reisebuch.ts';
 import { TIER_PLUS, artenZahl, tierZeit } from './tierbuch.ts';
@@ -90,7 +91,7 @@ export class Spiel {
   mein(x: number, y: number): boolean { return x >= 0 && y >= 0 && x < B && y < B && this.z.land.includes(stueckVon(x, y)); }
   hausAuf(x: number, y: number): Haus | undefined { return this.belegt.get(y * B + x); }
   /** Burg, daneben der Platz für das Grenzmal, und die alte Ruine */
-  inBurg(x: number, y: number): boolean { if (aufRuine(this.z, x, y) || aufStein(this, x, y)) return true; if (this.z.feld) { const p = provinzBei(x, y); if (p !== HEIMAT) { const f = festung(p); return x >= f.x - 2 && x < f.x + 2 && y >= f.y - 2 && y < f.y + 1; } } return (x >= 43 && x < 47 && y >= 43 && y < 46) || (x >= 47 && x < 49 && y >= 46 && y < 48); }
+  inBurg(x: number, y: number): boolean { if (aufRuine(this.z, x, y) || aufStein(this, x, y) || imKasten(this, x, y)) return true; if (this.z.feld) { const p = provinzBei(x, y); if (p !== HEIMAT) { const f = festung(p); return x >= f.x - 2 && x < f.x + 2 && y >= f.y - 2 && y < f.y + 1; } } return (x >= 43 && x < 47 && y >= 43 && y < 46) || (x >= 47 && x < 49 && y >= 46 && y < 48); }
   /** Der Burghof bleibt frei, damit man Burg und Wahrzeichen immer sieht */
   imHof(x: number, y: number): boolean { return (x >= 42 && x < 50 && y >= 46 && y < 49) || (x >= 47 && x < 49 && y >= 49 && y < 51); } // der Streifen vor dem Grenzmal bleibt frei, sonst verdeckt ein Haus seinen Fuß
   /** Nach jeder Veränderung: belegte Felder und Lagewerte neu bestimmen */
@@ -104,7 +105,7 @@ export class Spiel {
   /** Zählt dieses Feld für die Lage? */
   private zaehlt(l: string, a: number, b: number): boolean {
     const i = b * B + a, zu = this.belegt.has(i), na = zu ? 0 : this.karte.natur[i]!, bo = this.karte.boden[i]!;
-    return l === 'wald' ? na === EICHE || na === TANNE : l === 'fels' ? na === FELS : l === 'ader' ? na === ADER : l === 'wasser' ? bo <= FLACH : l === 'sand' ? bo === SAND && !zu : bo === GRAS && (na === 0 || na > ADER) && !zu && !this.inBurg(a, b);
+    return l === 'wald' ? na === EICHE || na === TANNE : l === 'fels' ? na === FELS : l === 'ader' ? na === ADER : l === 'wasser' ? bo <= FLACH : l === 'sand' ? bo === SAND && !zu : bo === GRAS && (na === 0 || na > ADER) && !zu && (!this.inBurg(a, b) || imKasten(this, a, b));
   }
   /** Wie gut passt der Platz? 1 ist ordentlich. merk: je Feld 1, wenn es zählt, 2, wenn nicht; lohnt sich, wenn viele Plätze auf einmal gefragt sind */
   lage(t: Typ, x: number, y: number, merk?: Uint8Array): number {
@@ -532,8 +533,8 @@ export class Spiel {
     } }
   }
   private kehreHeim(i: number): void {
-    const h = this.z.hafen, q = REISEN[i]!, offen = FUNDE.filter((f) => !h.funde.includes(f.id)), fund = offen.length && Math.random() < q.fund ? offen[(Math.random() * offen.length) | 0]! : null, n = this.reisePerlen(i);
-    this.plus1('fahrt'); this.hier1('fahrt'); h.perlen += n; h.perlenJe += n; this.gib(this.lohn(q.min * 20 * 2 ** this.ausbau('fracht'))); if (fund) h.funde.push(fund.id);
+    const h = this.z.hafen, q = REISEN[i]!, offen = FUNDE.filter((f) => !h.funde.includes(f.id)), fund = offen.length && Math.random() < fundAussicht(h, i) ? offen[(Math.random() * offen.length) | 0]! : null, n = this.reisePerlen(i);
+    this.plus1('fahrt'); this.hier1('fahrt'); h.perlen += n; h.perlenJe += n; this.gib(this.lohn(q.min * 20 * 2 ** this.ausbau('fracht'))); if (fund) { h.funde.push(fund.id); h.woher[fund.id] = i; h.pech = 0; } else if (offen.length) h.pech += q.fund;
     this.ereignis('heimkehr', { text: `Schiff zurück von: ${q.name}. ${n} Perlen` }); if (fund) this.ereignis('fund', { text: fund.name });
   }
   ausbauPreis(id: string): number { const a = AUSBAU.find((q) => q.id === id)!; return Math.ceil(a.preis * a.wachs ** this.ausbau(id)); }

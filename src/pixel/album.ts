@@ -3,6 +3,7 @@ import { AUFGABEN } from './daten.ts';
 import { inselVon } from './reich.ts';
 import type { Spiel } from './regeln.ts';
 import { dauer } from './teile.ts';
+import { fehlendeKarten, leerregal } from './vitrine.ts';
 
 export interface Ansicht { id: string; ort: string; zeit: number; haeuser: number; bild: string; /** selbst aufgenommen, in diesem Lauf: gilt auch beim Aufbruch noch */ selbst?: number }
 export const ALBUM_AB = 5; // Häuser: Ein leerer Strand ist keine Karte wert
@@ -30,5 +31,5 @@ export const zeigeAlbum = (l: Ansicht[]): void => { gezeigt = l; };
 export const damalsBild = (id: string): Ansicht | null => gezeigt.find((k) => k.id === id) ?? null;
 export const damals = (id: string): string => { const i = gezeigt.findIndex((k) => k.id === id); return i < 0 ? '' : `<button class="damals" data-ansicht="${i}" aria-label="Ansichtskarte"><img src="${gezeigt[i]!.bild}" alt=""></button>`; };
 export const albumZahl = (): number => gezeigt.length;
-export const albumTafel = (album = gezeigt): string => (album.length ? `<h2 class="kopf">Album</h2><div class="album">${album.map((k, i) => `<button data-ansicht="${i}"><img src="${k.bild}" alt=""><b>${k.ort}</b></button>`).join('')}</div>` : '');
+export const albumTafel = (album = gezeigt, s?: Spiel): string => (album.length ? `<h2 class="kopf">Album</h2><div class="album">${album.map((k, i) => `<button data-ansicht="${i}"><img src="${k.bild}" alt=""><b>${k.ort}</b></button>`).join('')}</div>` + (s ? leerregal('Leere Seiten', 'Wer mit fünf Gebäuden aufbricht, bekommt eine Karte vom Dorf', fehlendeKarten(s, (id) => album.some((k) => k.id === id)), 'ansichten') : '') : '');
 export const ansichtText = (k: Ansicht): string => `<div class="postkarte"><img src="${k.bild}" alt=""><b>${k.ort}</b><small>${zeile(k)}</small></div><div class="knopfe"><button class="knopf breit" data-w="ok">Zurück</button></div>`;

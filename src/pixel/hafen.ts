@@ -2,8 +2,8 @@
 import type { Ware } from './daten.ts';
 
 export interface Fahrt { ziel: number; rest: number; ganz: number }
-export interface Hafen { perlen: number; perlenJe: number; ausbau: Record<string, number>; funde: string[]; fahrten: Fahrt[]; lotse: boolean }
-export const neuerHafen = (): Hafen => ({ perlen: 0, perlenJe: 0, ausbau: {}, funde: [], fahrten: [], lotse: true });
+export interface Hafen { perlen: number; perlenJe: number; ausbau: Record<string, number>; funde: string[]; fahrten: Fahrt[]; lotse: boolean; /** Aussichten aller Fahrten seit dem letzten Fund, zusammengezählt */ pech: number; /** Von welchem Ziel ein Fundstück kam */ woher: Record<string, number> }
+export const neuerHafen = (): Hafen => ({ perlen: 0, perlenJe: 0, ausbau: {}, funde: [], fahrten: [], lotse: true, pech: 0, woher: {} });
 
 /** ab: so viele Fahrten müssen schon heimgekehrt sein; fund: Aussicht auf ein Fundstück */
 export interface Reiseziel { name: string; text: string; min: number; perlen: number; fund: number; ab: number; braucht: Ware[] }
@@ -14,6 +14,10 @@ export const REISEN: Reiseziel[] = [
   { name: 'Versunkene Stadt', text: 'Unter Wasser läuten noch Glocken', min: 60, perlen: 32, fund: 0.8, ab: 15, braucht: ['brot', 'brett', 'eisen'] },
   { name: 'Ende der Karte', text: 'Niemand weiß, was danach kommt', min: 240, perlen: 100, fund: 1, ab: 25, braucht: ['brot', 'brett', 'eisen', 'staerke'] },
 ];
+
+/** Hilfe gegen Pech: Wer schon Fahrten für zwei Fundstücke hinter sich hat und keins bekam, findet mit der nächsten bestimmt eins */
+export const PECH_AB = 2;
+export const fundAussicht = (h: Hafen, i: number): number => (h.funde.length >= FUNDE.length ? 0 : h.pech + REISEN[i]!.fund >= PECH_AB - 1e-9 ? 1 : REISEN[i]!.fund);
 
 export interface Ausbau { id: string; name: string; text: string; preis: number; wachs: number; max: number }
 export const AUSBAU: Ausbau[] = [
