@@ -1,6 +1,6 @@
 # Arbeitsstand
 
-Stand: 27.12.2026. Die Regeln stehen in `SPIELKONZEPT.md`. Hier steht, was fertig, entschieden, offen und gemessen ist. Frühere Messreihen und Zwischenstände zeigt `git log -p docs/ARBEITSSTAND.md`.
+Stand: 28.12.2026. Die Regeln stehen in `SPIELKONZEPT.md`. Hier steht, was fertig, entschieden, offen und gemessen ist. Frühere Messreihen und Zwischenstände zeigt `git log -p docs/ARBEITSSTAND.md`.
 
 ## Heutiger Stand
 
@@ -45,7 +45,6 @@ Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde
 ## Offen
 
 - Herz der See streut je nach Karte stark, und zwischen zwei Neuigkeiten können dort gut acht Minuten liegen. Eine Schiffsladung Stahl verdeckt manchmal gute Planung.
-- **Wackliger Test:** „Ein neues Haus wird bestaunt“ in `alltag.test.ts` fällt in etwa jedem zwanzigsten Lauf durch, weil er den Zufall nicht festhält.
 - Noch kein Mensch hat das Spiel ganz durchgespielt. Tempo und Schwierigkeit sind nur mit Testspielern gemessen.
 - Safari und ein echtes iPad sind ungeprüft. Der Fingertest läuft in Chromium, `tests/safari.test.ts` sucht nur nach zu neuen Befehlen.
 - Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen. Bei Zahl 1 kann eine Mehrzahl stehen.
