@@ -1,10 +1,14 @@
 // Der Alltag der Leute: Wege, Tagesablauf, Zahl der Leute und Worte
-import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test'; import assert from 'node:assert/strict';
 import { Alltag, gehnetz, route, stunde } from '../src/pixel/alltag.ts'; import type { Lage, Netz } from '../src/pixel/alltag.ts';
 import { DEF, WAREN } from '../src/pixel/daten.ts'; import type { Typ } from '../src/pixel/daten.ts';
 import { ABENDS, HUT, KINDER, REGEN, STAUNEN, WACHE, namen, satz, worte } from '../src/pixel/dorfworte.ts'; import type { Fall } from '../src/pixel/dorfworte.ts';
 import { B, EICHE, FLACH, TANNE } from '../src/pixel/karte.ts';
 import { Spiel, neuerStand } from '../src/pixel/regeln.ts';
+
+// Fester Würfel und feste Uhr: Wen es wohin zieht, wird gewürfelt, und das Wegenetz wächst je Schritt nur so lange, wie die echte Uhr erlaubt. Beides hinge sonst vom Glück und von der Last des Rechners ab
+const wuerfel = (n: number) => (): number => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+beforeEach(() => { Math.random = wuerfel(7); performance.now = () => 0; });
 
 const LAGE: Lage = { finster: 0, nass: 0, angst: false, winter: false, wind: 5, x0: 0, y0: 0, lb: B * 16, lh: B * 16 };
 const dorf = (saat: number, runden: number): Spiel => { const s = new Spiel(neuerStand(saat)); s.z.burg = 5; s.z.land = []; for (let y = 2; y < 7; y++) for (let x = 2; x < 7; x++) s.z.land.push(y * 9 + x); s.ordne(); for (let r = 0; r < runden; r++) for (const t of ['haus', 'holzfaeller', 'steinbruch', 'hof', 'backhaus', 'markt', 'fischer', 'haus', 'kaserne', 'traeger'] as Typ[]) { for (const w of WAREN) s.z.w[w] = 1e12; const o = s.besterPlatz(t); if (o) s.baue(t, o.x, o.y); } return s; };
@@ -25,6 +29,12 @@ test('Ein Weg führt nur über freie Felder und endet nie im Nichts', () => {
   for (let i = 0; i < 400; i++) { const a = l[(i * 7919) % l.length]!, b = l[(i * 104729 + 13) % l.length]!, w = route(n, a, b, n.px[a]!, n.py[a]!); if (!w) { assert.notEqual(n.teil[a], n.teil[b]); continue; } da++; let x = n.px[a]!, y = n.py[a]!; for (let j = 0; j < w.length; j += 2) { for (let q = 0; q <= 8; q++) { const u: number = x + ((w[j]! - x) * q) / 8, v: number = y + ((w[j + 1]! - y) * q) / 8, k: number = Math.floor(v / 16) * B + Math.floor(u / 16); assert.ok(n.tief[k], `${u},${v}`); } x = w[j]!; y = w[j + 1]!; } }
   assert.ok(da > 300, `${da}`);
 });
+test('An jedem Stamm geht es außen herum, egal von welcher Seite man kommt', () => {
+  const rund = [-1, 1, -B, B, -B - 1, 1 - B, B - 1, B + 1]; let da = 0; const quer: string[] = [];
+  for (const saat of [3, 9, 21]) { const n = netz(dorf(saat, 6)); for (let k = 0; k < B * B; k++) if (n.wald[k]) for (const p of rund) for (const q of rund) for (const [u, v] of [[2, 4], [14, 4], [2, 15], [14, 15]] as const) { const von = k + p, x0 = (von % B) * 16 + u, y0 = ((von / B) | 0) * 16 + v; if (p === q || !n.tief[von] || !n.tief[k + q]) continue; const w = route(n, von, k + q, x0, y0); if (!w) continue; da++;
+    let x = x0, y = y0; for (let j = 0; j < w.length; j += 2) { const zx: number = w[j]!, zy: number = w[j + 1]!; for (let i = 0; i <= 20; i++) { const a = x + ((zx - x) * i) / 20, b = y + ((zy - y) * i) / 20, f = Math.floor(b / 16) * B + Math.floor(a / 16), h = b - Math.floor(b / 16) * 16; if (n.wald[f] && Math.abs(a - (f % B) * 16 - 8) <= 2 && h >= 11 && h <= 15) { quer.push(`${saat}: ${x0},${y0} nach ${k + q} bei ${a.toFixed(1)},${b.toFixed(1)}`); break; } } x = zx; y = zy; } } }
+  assert.ok(da > 1000, `${da}`); assert.equal(quer.length, 0, `${quer.length} von ${da}, zuerst ${quer[0]}`);
+});
 test('Einen ganzen Tag lang läuft niemand durch Häuser, Burg, Wasser oder einen Stamm, und es sind nie mehr Leute als früher', () => {
   for (const saat of [3, 9, 21]) { const s = dorf(saat, 6), a = new Alltag(); uhr(s, 5); const vorher = JSON.stringify({ ...s.z, zeit: 0 }), z = s.z.haeuser.length, frueher = s.z.haeuser.reduce((q, h) => q + (z > 40 ? h.id % 2 : z > 24 || h.typ === 'haus' ? 1 : 2), 0); let meist = 0;
     lebe(s, a, 300, {}, () => { meist = Math.max(meist, a.sichtbar.length); for (const f of a.sichtbar) for (const p of f.hund ? [f, f.hund] : [f]) { const x = Math.floor(p.x / 16), y = Math.floor(p.y / 16), k = y * B + x, n = s.karte.natur[k]; assert.ok(!s.hausAuf(x, y) && !s.inBurg(x, y) && s.karte.boden[k]! > FLACH, `${saat}: ${f.ort} ${f.wohin} ${f.haus.typ} ${f.haus.x},${f.haus.y} bei ${p.x / 16},${p.y / 16} Boden ${s.karte.boden[k]} Haus ${!!s.hausAuf(x, y)} Hund ${p !== f} Weg ${f.weg.map((q) => (q / 16).toFixed(2))} ${f.i}`); if (n === EICHE || n === TANNE) assert.ok(Math.abs(p.x - x * 16 - 8) > 2 || p.y > y * 16 + 15 || p.y < y * 16 + 11, `Stamm ${p.x / 16},${p.y / 16} Hund ${p !== f} ${f.wohin} ${f.ort} Weg ${f.weg.map((q) => (q / 16).toFixed(2))} ${f.i}`); } });
@@ -37,6 +47,10 @@ test('Nachts ist nur die Wache unterwegs, bei Regen und Gefahr gehen alle hinein
 });
 test('Ein neues Haus wird bestaunt, höchstens von dreien', () => {
   const s = dorf(9, 5), a = new Alltag(); uhr(s, 20); lebe(s, a, 30); for (const w of WAREN) s.z.w[w] = 1e12; const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); const h = s.z.haeuser.at(-1)!; a.gebaut(h); let st = 0, da = 0; for (let i = 0; i < 400; i++) { s.z.zeit += 0.05; a.schritt(s, 0.05, [], () => false, 2, LAGE); const l = a.leute.filter((f) => f.wohin === 'staunen'); st = Math.max(st, l.length); da = Math.max(da, l.filter((f) => f.ort === 'dort').length); } assert.ok(st > 0 && st <= 3, `${st}`); assert.ok(da > 0);
+});
+test('Auch bei anderem Würfelglück kommt immer jemand beim neuen Haus an, und nie mehr als drei', () => {
+  for (let wurf = 1; wurf <= 10; wurf++) { Math.random = wuerfel(wurf); const s = dorf(9, 5), a = new Alltag(); uhr(s, 20); lebe(s, a, 30); for (const w of WAREN) s.z.w[w] = 1e12; const o = s.besterPlatz('haus')!; assert.equal(s.baue('haus', o.x, o.y), null); a.gebaut(s.z.haeuser.at(-1)!); let st = 0, da = 0;
+    for (let i = 0; i < 800; i++) { s.z.zeit += 0.05; a.schritt(s, 0.05, [], () => false, 2, LAGE); const l = a.leute.filter((f) => f.wohin === 'staunen'); st = Math.max(st, l.length); da = Math.max(da, l.filter((f) => f.ort === 'dort').length); } assert.ok(st > 0 && st <= 3, `Wurf ${wurf}: ${st} unterwegs`); assert.ok(da > 0, `Wurf ${wurf}: keiner kam an`); }
 });
 test('Worte passen zur Lage, jeder Beruf hat seinen Satz, Gedankenstriche gibt es nicht', () => {
   const q: Fall = { art: 'mann', typ: 'hof', std: 'arbeit', nass: false, winter: false, wache: false, wohin: 'gang' };

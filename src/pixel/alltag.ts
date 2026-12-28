@@ -54,9 +54,17 @@ export function frei(n: Netz, ax: number, ay: number, bx: number, by: number, ba
 const stamm = (k: number, ax: number, ay: number, bx: number, by: number): boolean => { const X = (k % B) * F + 8, Y = ((k / B) | 0) * F; for (let i = 0; i <= 16; i++) { const x = ax + ((bx - ax) * i) / 16, y = ay + ((by - ay) * i) / 16; if (Math.abs(x - X) < 3 && y > Y + 10 && y < Y + 16) return true; } return false; };
 /** Wo man an diesem Baum vorbeikommt: dahinter oder seitlich, je nachdem, was kürzer ist */
 const vorbei = (k: number, ax: number, ay: number, bx: number, by: number): [number, number] => { const X = (k % B) * F, Y = ((k / B) | 0) * F; let g = 1e9, p: [number, number] = [X + 8, Y + 5]; for (const [u, v] of [[8, 5], [1, 13], [15, 13]] as const) { const x = X + u, y = Y + v, w = Math.hypot(x - ax, y - ay) + Math.hypot(bx - x, by - y) + (stamm(k, ax, ay, x, y) || stamm(k, x, y, bx, by) ? 1e3 : 0); if (w < g) { g = w; p = [x, y]; } } return p; };
-/** Letzter Blick auf den fertigen Weg: Wo eine Strecke noch einen Stamm streift, kommt ein Punkt dazu */
+/** Das erste Baumfeld, durch dessen Stamm diese Strecke führt, sonst -1. Schaut jeden Schritt an, nicht nur Anfang und Ende */
+const stammAuf = (n: Netz, ax: number, ay: number, bx: number, by: number): number => { const l = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let i = 0; i <= l; i++) { const x = ax + ((bx - ax) * i) / (l || 1), y = ay + ((by - ay) * i) / (l || 1), k = Math.floor(y / F) * B + Math.floor(x / F); if (n.wald[k] && Math.abs(x - (k % B) * F - 8) < 3 && y - ((k / B) | 0) * F > 10) return k; } return -1; };
+/** Um diesen Stamm herum, mit einem Punkt oder zweien: Von einer Seite zur anderen reicht einer nicht immer. Gibt auch zurück, ob es ganz gelungen ist */
+function herum(n: Netz, k: number, ax: number, ay: number, bx: number, by: number): [number[], boolean] {
+  const X = (k % B) * F, Y = ((k / B) | 0) * F, hinten = [X + 8, Y + 5], links = [X + 1, Y + 13], rechts = [X + 15, Y + 13]; let g = 1e9, best: number[] = hinten;
+  for (const p of [hinten, links, rechts, [...links, ...hinten], [...rechts, ...hinten], [...hinten, ...links], [...hinten, ...rechts]]) { let w = 0, x = ax, y = ay; for (let i = 0; i <= p.length; i += 2) { const u = p[i] ?? bx, v = p[i + 1] ?? by; w += Math.hypot(u - x, v - y) + (stammAuf(n, x, y, u, v) >= 0 ? 1e4 : 0) + (frei(n, x, y, u, v, true) ? 0 : 1e3); x = u; y = v; } if (w < g) { g = w; best = p; } }
+  return [best, g < 1e4];
+}
+/** Letzter Blick auf den fertigen Weg: Wo eine Strecke noch einen Stamm streift, geht es außen herum */
 function umStaemme(n: Netz, w: number[], x: number, y: number): number[] {
-  for (let i = 0; i < w.length; i += 2) { const u = w[i]!, v = w[i + 1]!; for (const k of [Math.floor(y / F) * B + Math.floor(x / F), Math.floor(v / F) * B + Math.floor(u / F)]) if (n.wald[k] && stamm(k, x, y, u, v)) { w.splice(i, 0, ...vorbei(k, x, y, u, v)); i += 2; break; } x = u; y = v; } return w;
+  for (let i = 0, rest = 30; i < w.length; i += 2) { const k = rest > 0 ? stammAuf(n, x, y, w[i]!, w[i + 1]!) : -1; if (k >= 0) { rest--; const [p, gut] = herum(n, k, x, y, w[i]!, w[i + 1]!); w.splice(i, 0, ...p); if (gut) i += p.length; } x = w[i]!; y = w[i + 1]!; } return w;
 }
 /** Der Weg von Feld zu Feld als Punkte. Man geht rechts, damit sich Entgegenkommende nicht ineinander schieben; abseits der Wege wird abgekürzt */
 export function route(n: Netz, von: number, nach: number, x: number, y: number, spur = 2): number[] | null {
