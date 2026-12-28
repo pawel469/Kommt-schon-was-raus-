@@ -4490,4 +4490,6 @@ export const ES: Record<string, string> = {
   "Steht alles, gehört die Insel {0} zu deinem Reich.": "Cuando esté completo, la isla {0} será parte de tu reino.",
   "Nur das Volk {0} kann das bauen.": "Solo el pueblo {0} puede construirlo.",
   "Den anderen Völkern helfen die Rotbuchen: Holzfäller und Sägewerke schaffen drei Viertel mehr.": "Las Hayas Rojas ayudan a los demás pueblos: leñadores y serrerías rinden tres cuartos más.",
+  "Dank Blauwasser schaffen Märkte bei allen doppelt so viel.": "Gracias a las Aguas Azules, los mercados rinden el doble para todos.",
+  "Blauwasser hilft den anderen Völkern: Fischer schaffen dreimal so viel.": "Las Aguas Azules ayudan a los demás pueblos: los pescadores rinden el triple.",
 };

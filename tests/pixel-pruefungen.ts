@@ -10,15 +10,20 @@ function strebe(s: Spiel, id: string): void {
     const lang = (k: Menge): [number, Ware] => (Object.entries(k) as [Ware, number][]).map(([w, n]): [number, Ware] => [(n - s.z.w[w]) / Math.max(0.01, s.rate[w]), w]).sort((a, b) => b[0] - a[0])[0]!, f = FORSCHUNG.filter((q) => s.forschbar(q.id)).map((q) => lang(q.kosten)).sort((a, b) => a[0] - b[0])[0];
     const h = f && f[0] > 0 ? s.z.haeuser.filter((q) => DEF[q.typ].raus?.[f[1]]).sort((a, b) => a.st - b.st)[0] : null; if (h) s.werteAuf(h);
   }
-  if (id === 'kassen' && s.z.zeit > 120) { const h = s.z.haeuser.filter((q) => q.typ === 'haus').sort((a, b) => b.st - a.st)[0]; if (h) s.werteAuf(h); }
+  if (id === 'kassen' && s.z.zeit > 120) { // das höchste Haus zuerst, sonst den Betrieb, auf dessen Ware es am längsten wartet
+    const h = s.z.haeuser.filter((q) => q.typ === 'haus').sort((a, b) => b.st - a.st)[0]; if (h && s.werteAuf(h) && !spart(s, id)) { const w = (Object.entries(s.stufenPreis(h)) as [Ware, number][]).map(([w, n]): [number, Ware] => [(n - s.z.w[w]) / Math.max(0.01, s.rate[w]), w]).sort((a, b) => b[0] - a[0])[0]![1], b = s.z.haeuser.filter((q) => DEF[q.typ].raus?.[w]).sort((a, b) => a.st - b.st)[0]; if (b) s.werteAuf(b); }
+  }
 }
+/** Leere Kassen: Reicht es bei jetzigem Ertrag in gut einer Minute für die nächste Stufe, spart ein Mensch darauf. Sonst entschiede nur der Zufall, wann der goldene Hirsch kommt */
+const spart = (s: Spiel, id: string): boolean => { if (id !== 'kassen' || s.z.zeit <= 120) return false; const h = s.z.haeuser.filter((q) => q.typ === 'haus').sort((a, b) => b.st - a.st)[0]; return !!h && (Object.entries(s.stufenPreis(h)) as [Ware, number][]).every(([w, n]) => n - s.z.w[w] <= SPARZEIT * s.rate[w]); };
+const SPARZEIT = 60;
 /** Spielt eine Prüfung durch alle Ränge. Ergebnis: Minuten bis zu jedem bestandenen Rang */
 export function pruefe(id: string, volk: number, minuten: number, sag: (min: number, hat: number) => void = () => {}): { min: number[]; s: Spiel } {
   const s = new Spiel(neuerStand(5)), min: number[] = []; s.z.reich = ['bluete', 'wald', 'moor']; const g = trittAn(s, id, volk); if (g) throw new Error(g);
   meide.clear(); if (id === 'daecher') for (const t of ['hof', 'fischer', 'jagdhuette', 'traeger', 'markt'] as Typ[]) meide.add(t); // hier zählt nur der Weg zu den Brettern
   if (id === 'frost') meide.add('kaserne'); // Soldaten essen das Brot, das hier zählt
   for (let t = 1; t <= minuten * 60 && min.length < 3; t++) {
-    strebe(s, id); if (t % 2) zug(s, t < 600 ? 3 : 1); for (let i = 0; i < 2; i++) s.schritt(0.5); s.sekunde(); if (t % 120 === 0) sag(t / 60, pruefStand(s).hat);
+    strebe(s, id); /* mal schneller, mal langsamer: Im festen Takt spielten alle Saaten fast dasselbe Spiel */ if (Math.random() < 0.5 && !spart(s, id)) zug(s, t < 600 ? 3 : 1); for (let i = 0; i < 2; i++) s.schritt(0.5); s.sekunde(); if (t % 120 === 0) sag(t / 60, pruefStand(s).hat);
     if (s.z.pruef!.fertig) { min.push(Math.round(t / 6) / 10); naechsterRang(s); }
   }
   meide.clear(); return { min, s };

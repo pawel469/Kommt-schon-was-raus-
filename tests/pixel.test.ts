@@ -477,10 +477,12 @@ test('Prüfungen: alte Stände laden, unbekannte Prüfung führt heim', () => {
 test('Prüfungen: jede ist in allen drei Rängen schaffbar, und der Rang gilt daheim', () => {
   for (const p of PRUEFUNGEN) { const e = pruefe(p.id, 0, 90); assert.equal(e.min.length, 3, `${p.id}: ${e.min}`); assert.equal(e.s.z.pruef!.heim.pruefungen[p.id], 3); assert.equal(kehreZurueck(e.s), null); assert.equal(e.s.z.pruefungen[p.id], 3); assert.ok(trittAn(e.s, p.id, 0)); }
 });
-test('Drei Dächer: Rotbuchen helfen den anderen bei Holz und Brettern, nur dort, und bleiben selbst am schnellsten', () => {
+test('Prüfungen: Völker helfen einander nur dort, wo es steht, und niemand überholt das Volk, das es am besten kann', () => {
   const kraft = (v: number, id: string, t: Typ): number => { const s = reisend(); assert.equal(trittAn(s, id, v), null); return s.typKraft(t); };
-  for (const t of ['holzfaeller', 'saegewerk'] as Typ[]) for (const v of [1, 2, 3]) { const q = kraft(0, 'daecher', t) / kraft(v, 'daecher', t); assert.ok(q > 1 && q < 1.3, `${t} ${v}: ${q}`); assert.equal(kraft(0, 'land', t) / kraft(v, 'land', t), 2); }
+  for (const id of ['daecher', 'land', 'kassen', 'nacht']) for (const t of ['holzfaeller', 'saegewerk'] as Typ[]) for (const v of [1, 2, 3]) { const q = kraft(0, id, t) / kraft(v, id, t); assert.ok(q > 1 && q < 1.3, `${id} ${t} ${v}: ${q}`); assert.equal(kraft(0, 'jagd', t) / kraft(v, 'jagd', t), 2); }
+  for (const v of [0, 2, 3]) { assert.equal(kraft(1, 'nacht', 'markt'), kraft(v, 'nacht', 'markt')); assert.equal(kraft(1, 'land', 'markt'), 2 * kraft(v, 'land', 'markt')); const q = kraft(1, 'frost', 'fischer') / kraft(v, 'frost', 'fischer'); assert.ok(q > 1.3 && q < 1.4, `${v}: ${q}`); }
   assert.equal(kraft(1, 'daecher', 'steinbruch'), kraft(0, 'daecher', 'steinbruch'));
+  const s = reisend(), t = reisend(); s.z.stamm = 0; t.z.stamm = 1; assert.equal(s.typKraft('holzfaeller') / t.typKraft('holzfaeller'), 2); // auf der Reise gilt nur die eigene Stärke
 });
 test('Prüfungen: Sonderregeln gelten nur dort', () => {
   const in_ = (id: string): Spiel => { const s = reisend(); assert.equal(trittAn(s, id, 0), null); return s; };

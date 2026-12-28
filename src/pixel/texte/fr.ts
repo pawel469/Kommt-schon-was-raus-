@@ -4490,4 +4490,6 @@ export const FR: Record<string, string> = {
   "Steht alles, gehört die Insel {0} zu deinem Reich.": "Une fois tout bâti, cette île rejoint ton empire : {0}.",
   "Nur das Volk {0} kann das bauen.": "Un seul peuple sait bâtir ça : {0}.",
   "Den anderen Völkern helfen die Rotbuchen: Holzfäller und Sägewerke schaffen drei Viertel mehr.": "Les Hêtres Rouges aident les autres peuples : bûcherons et scieries produisent trois quarts de plus.",
+  "Dank Blauwasser schaffen Märkte bei allen doppelt so viel.": "Grâce aux Eaux Bleues, les marchés produisent le double pour tous.",
+  "Blauwasser hilft den anderen Völkern: Fischer schaffen dreimal so viel.": "Les Eaux Bleues aident les autres peuples : les pêcheurs produisent le triple.",
 };

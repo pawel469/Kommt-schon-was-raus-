@@ -287,7 +287,7 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 | Ohne Hände | kein Sammeln von Hand | 10, 13, 15 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
 | Ewiger Frost | immer Winter | 40.000, 200.000, 800.000 Nahrung | Frühling beginnt mit 60, 120, 180 s doppeltem Tempo |
 | Kleines Land | höchstens 9 Stücke Land | Platz für 350, 430, 480 Leute | 1, 2, 3 Stücke Land mehr am Start |
-| Drei Dächer | nur drei Gebäudearten; Holzfäller und Sägewerke schaffen für alle Völker außer den Rotbuchen drei Viertel mehr | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
+| Drei Dächer | nur drei Gebäudearten | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
 | Lange Nacht | voll arbeitet man nur im Licht | 10, 13, 15 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
 | Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 29, 32, 33 | 1, 2, 3 Aufträge mehr |
 | Wilde Jagd | Unheil achtmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |
@@ -296,7 +296,8 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 - Die Reise wird beim Antreten ganz weggelegt (`pruef.heim`) und beim Heimkehren wieder hervorgeholt. Daheim wird solange weitergearbeitet wie bei geschlossenem Spiel, kein Vorrat wird kleiner. Abbrechen kostet nichts.
 - Alle beginnen gleich stark, auf einer festen Insel je Prüfung. Kampf, Gäste, Aufträge, Erfolge und Neuanfang ruhen.
 - Ein bestandener Rang gilt sofort. Wer mag, spielt in derselben Partie für den nächsten weiter.
-- Dauer: Rang I etwa 5 bis 10 Minuten, II 8 bis 16, III 14 bis 25, je Volk höchstens etwa doppelt so lang wie beim schnellsten.
+- Völker helfen einander, damit keine Prüfung nur einem Volk liegt: In Drei Dächer, Kleines Land, Leere Kassen und Lange Nacht schaffen Holzfäller und Sägewerke aller Völker mindestens das 1,75-Fache (Rotbuchen weiter das Doppelte), in der Langen Nacht dazu alle Märkte das Doppelte wie bei Blauwasser, im Ewigen Frost alle Fischer mindestens das Dreifache (Blauwasser weiter das Vierfache). Das gilt nicht am Kartentisch und nicht auf der Reise.
+- Dauer: Rang I etwa 3 bis 8 Minuten, II 5 bis 14, III 8 bis 19. Das langsamste Volk braucht im Mittel höchstens etwa anderthalbmal so lang wie das schnellste.
 
 ## Kartentisch
 Nach dem ersten Weltreich steht im Reiter Reich ein Kartentisch, vorher ist davon nichts zu sehen. Man legt sich die nächste Insel selbst zurecht: je ein Kärtchen für Landschaft, Laune, Bewohner und Lohn, 34 gibt es, mit sieben fängt man an. Jedes hat einen Vorteil und einen Nachteil, und alle vier gelten zugleich. Die Landschaften sind die besonderen Inseln, die Launen und die Nachtwache sind Regeln der Prüfungen und Aufgaben, die Bewohner bringen Gebäude ihrer Insel mit und stellen den Wunsch, der die Fahrt beendet. So trifft zum Beispiel ewiger Winter auf Lava und eine Schneiderzunft.
