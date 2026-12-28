@@ -14,8 +14,8 @@ import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUE
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BUSCH, EICHE, FELS, FLACH, GRAS, MITTE, SAND, TANNE, baueKarte, nachbarn, ringVon, stueckVon, zufall } from './karte.ts';
 import type { Karte } from './karte.ts';
-import { AUSBAU, FUNDE, FUND_PLUS, REISEN, fundAussicht, neuerHafen } from './hafen.ts';
-import type { Hafen } from './hafen.ts';
+import { AUSBAU, BOOTE, FUNDE, FUND_PLUS, REISEN, fundAussicht, neuerHafen } from './hafen.ts';
+import type { Fahrt, Hafen } from './hafen.ts';
 import { ERFOLGE, ERFOLG_PLUS } from './erfolge.ts';
 import { ausgang, besteller, merkeKunde, merkeWahl, naechsterFall } from './fallwahl.ts';
 import { FAELLE, FALL_DAUER, KONTOR, KRONE_MAL, REICH_PLUS, STERN_PLUS, inselVon } from './reich.ts';
@@ -533,13 +533,15 @@ export class Spiel {
   private segle(dt: number): void {
     const h = this.z.hafen; if (!h.fahrten.length) return;
     for (const f of [...h.fahrten]) { f.rest -= dt; while (f.rest <= 0) {
-      this.kehreHeim(f.ziel); const p = this.reisePreis(f.ziel);
-      if (this.ausbau('lotse') && h.lotse && this.reicht(p)) { this.zahle(p); f.ganz = this.reiseDauer(f.ziel); f.rest += f.ganz; this.ereignis('ablegen'); } else { h.fahrten = h.fahrten.filter((q) => q !== f); break; }
-    } }
+      this.kehreHeim(f); const p = this.reisePreis(f.ziel);
+      if (this.ausbau('lotse') && h.lotse && this.reicht(p)) { this.zahle(p); f.ganz = this.reiseDauer(f.ziel); f.rest += f.ganz; f.boote = 0; this.ereignis('ablegen'); } else { h.fahrten = h.fahrten.filter((q) => q !== f); break; }
+    } if (this.da('herz')) this.loesche(f, Math.min(BOOTE, Math.floor((1 - f.rest / f.ganz) * BOOTE))); }
   }
-  private kehreHeim(i: number): void {
-    const h = this.z.hafen, q = REISEN[i]!, offen = FUNDE.filter((f) => !h.funde.includes(f.id)), fund = offen.length && Math.random() < fundAussicht(h, i) ? offen[(Math.random() * offen.length) | 0]! : null, n = this.reisePerlen(i);
-    this.plus1('fahrt'); this.hier1('fahrt'); h.perlen += n; h.perlenJe += n; this.gib(this.lohn(q.min * 20 * 2 ** this.ausbau('fracht'))); if (fund) { h.funde.push(fund.id); h.woher[fund.id] = i; h.pech = 0; } else if (offen.length) h.pech += q.fund;
+  /** Lädt eine Fahrt aus, bis so viele ihrer Boote da sind. Am Herz der See kommen sie schon unterwegs, sonst alle mit dem Schiff. Auf einen Schlag wäre es dort mehr, als das Dorf in einer halben Stunde schafft */
+  private loesche(f: Fahrt, bis: number): void { const n = bis - (f.boote ?? 0); if (n <= 0) return; f.boote = bis; this.gib(this.lohn((REISEN[f.ziel]!.min * 20 * 2 ** this.ausbau('fracht') * n) / BOOTE)); }
+  private kehreHeim(f: Fahrt): void {
+    const i = f.ziel, h = this.z.hafen, q = REISEN[i]!, offen = FUNDE.filter((f) => !h.funde.includes(f.id)), fund = offen.length && Math.random() < fundAussicht(h, i) ? offen[(Math.random() * offen.length) | 0]! : null, n = this.reisePerlen(i);
+    this.plus1('fahrt'); this.hier1('fahrt'); h.perlen += n; h.perlenJe += n; this.loesche(f, BOOTE); if (fund) { h.funde.push(fund.id); h.woher[fund.id] = i; h.pech = 0; } else if (offen.length) h.pech += q.fund;
     this.ereignis('heimkehr', { text: `Schiff zurück von: ${q.name}. ${n} Perlen` }); if (fund) this.ereignis('fund', { text: fund.name });
   }
   ausbauPreis(id: string): number { const a = AUSBAU.find((q) => q.id === id)!; return Math.ceil(a.preis * a.wachs ** this.ausbau(id)); }

@@ -186,7 +186,9 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 - Korallenring: Fischschwärme vor der Küste. Fischer höchstens vier Felder daneben fangen das Zehnfache, sonst nur das Übliche. Eine Lehmgrube so nah trübt das Wasser und vertreibt den Schwarm, bis sie wieder weg ist. Der Leuchtturm, das Wahrzeichen, braucht Nahrung und Ziegel: Welche Bucht wird wofür genutzt?
 - Herz der See: neun Steine, einer für jede Insel. Im Umkreis von vier Feldern schafft das Handwerk seiner Heimat das Vierfache und braucht dafür nicht mehr Zutaten. An einen Stein passen nur drei oder vier Häuser. Welches Land zuerst, und was kommt an den knappen Platz am Stein?
 
-**Tempo der Wahrzeichen:** Im Blütental wird jeder Abschnitt 16-mal so teuer wie der vorige, am Feuerberg 28-mal. So dauern beide nicht mehr viel länger als ihre Nachbarn.
+**Tempo der Wahrzeichen:** Im Blütental wird jeder Abschnitt 16-mal so teuer wie der vorige, am Feuerberg 28-mal. So dauern beide nicht mehr viel länger als ihre Nachbarn. Die Krone der See wird je Abschnitt 12-mal so teuer.
+
+**Schiffe am Herz der See:** Dort kommt die Ladung schon während der Fahrt an, verteilt auf 20 Boote, und nicht erst mit dem Schiff. Insgesamt ist es gleich viel. Auf einen Schlag brachte ein Schiff dort mehr, als das Dorf in einer halben Stunde schafft, und bezahlte oft allein den letzten Abschnitt. Wechselt man unterwegs die Insel, kommt der Rest wie überall mit dem Schiff.
 
 ## Hafen und Kontor
 

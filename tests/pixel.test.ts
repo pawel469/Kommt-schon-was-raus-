@@ -100,6 +100,17 @@ test('Leuchtfeuer erst nach dem Grenzmal, ohne Ende, und es bleibt auf der Insel
   const s = reich(); assert.notEqual(s.schuereFeuer(), null); while (s.malPreis()) assert.equal(mal(s), null); s.z.ruhm = 1e12; const g = s.global(), e = s.ertrag();
   for (let i = 1; i <= 9; i++) { for (const w of WAREN) s.z.w[w] = 1e30; assert.equal(s.schuereFeuer(), null); assert.equal(s.z.feuer, i); } assert.ok(Math.abs(s.global() / g - 1.25 ** 9) < 1e-6); assert.ok(s.ertrag() > e * 1.8); s.neuanfang(0, 4); assert.equal(s.z.feuer, 0); assert.equal(s.hafenOffen(), true);
 });
+test('Herz der See: Die Ladung kommt unterwegs in Booten, sonst erst mit dem Schiff, und nie doppelt', () => {
+  const fahrt = (insel: string, wechsel = insel): number[] => {
+    const s = reich(); s.z.insel = insel; s.z.hafen.lotse = false; const l: number[] = [], f = { ziel: 2, rest: 1200, ganz: 1200 }, lohn = s.lohn.bind(s); let fracht = false;
+    s.lohn = (sek) => { if (fracht) l.push(sek); return lohn(sek); }; s.z.hafen.fahrten = [f]; const segle = (dt: number): void => { fracht = true; (s as unknown as { segle(dt: number): void }).segle(dt); fracht = false; };
+    for (let i = 0; i < 1200; i++) { if (i === 600) s.z.insel = wechsel; segle(1); } assert.equal(s.z.hafen.fahrten.length, 0); return l;
+  };
+  const summe = (l: number[]): number => Math.round(l.reduce((a, b) => a + b, 0));
+  assert.equal(fahrt('').length, 1); assert.equal(fahrt('herz').length, 20); assert.ok(Math.max(...fahrt('herz')) <= 400 / 20 + 1e-9);
+  for (const [a, b] of [['', ''], ['herz', 'herz'], ['', 'herz'], ['herz', '']] as const) assert.equal(summe(fahrt(a, b)), 400, `${a} nach ${b}`);
+  const s = reich(); s.z.insel = 'herz'; s.z.hafen.lotse = false; s.z.hafen.fahrten = [{ ziel: 2, rest: 1200, ganz: 1200 }]; let n = 0; const lohn = s.lohn.bind(s); s.lohn = (sek) => { n += sek; return lohn(sek); }; (s as unknown as { segle(dt: number): void }).segle(9000); assert.equal(Math.round(n), 400, 'lange Pause');
+});
 test('Hafen: Schiffe fahren, kehren heim, auch über Neuanfang und Pause hinweg', () => {
   const s = reich(); assert.notEqual(s.schicke(0), null); s.z.siege = 1; assert.equal(s.schicke(0), null); assert.notEqual(s.schicke(0), null, 'nur ein Schiff'); spiele(s, 60); assert.equal(s.z.hafen.fahrten.length, 1);
   s.z.ruhm = 1e9; s.neuanfang(1, 8); assert.equal(s.z.hafen.fahrten.length, 1); spiele(s, 61); assert.equal(s.z.hafen.fahrten.length, 0); assert.equal(s.z.hafen.perlen, 2); assert.equal(s.z.zaehl.fahrt, 1); assert.notEqual(s.schicke(1), null, 'noch zu weit');

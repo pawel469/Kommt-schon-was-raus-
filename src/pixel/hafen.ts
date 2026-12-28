@@ -1,7 +1,7 @@
 // Der Hafen öffnet sich mit dem ersten vollendeten Grenzmal und bleibt über alle Inseln
 import type { Ware } from './daten.ts';
 
-export interface Fahrt { ziel: number; rest: number; ganz: number }
+export interface Fahrt { ziel: number; rest: number; ganz: number; /** Boote mit Ladung, die schon da sind */ boote?: number }
 export interface Hafen { perlen: number; perlenJe: number; ausbau: Record<string, number>; funde: string[]; fahrten: Fahrt[]; lotse: boolean; /** Aussichten aller Fahrten seit dem letzten Fund, zusammengezählt */ pech: number; /** Von welchem Ziel ein Fundstück kam */ woher: Record<string, number> }
 export const neuerHafen = (): Hafen => ({ perlen: 0, perlenJe: 0, ausbau: {}, funde: [], fahrten: [], lotse: true, pech: 0, woher: {} });
 
@@ -31,6 +31,8 @@ export const AUSBAU: Ausbau[] = [
   { id: 'kran', name: 'Hafenkran', text: 'Grenzmal und Leuchtfeuer kosten je Stufe ein Drittel weniger', preis: 18, wachs: 2.2, max: 5 },
 ];
 
+/** In so viele Boote verteilt sich eine Ladung am Herz der See */
+export const BOOTE = 20;
 export const FUND_PLUS = 0.1;
 export const FUNDE: { id: string; name: string; text: string }[] = [
   { id: 'flasche', name: 'Flaschenpost', text: '„Bitte wenden.“ Auf der Rückseite steht dasselbe.' },
