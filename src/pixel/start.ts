@@ -24,7 +24,7 @@ import { LEHRZIELE, kapitel, KAPITEL, tippsAn } from './lehre.ts';
 import { ansichtText, aufnahme, karte, zeigeAlbum, klebeEin, liesAlbum } from './album.ts'; import type { Ansicht } from './album.ts';
 import { PLAETZE, abbild, schau, schaudorf } from './titel.ts';
 import type { Seite } from './titel.ts';
-import { rundum, rueckeFrei, schauplatz } from './blickfeld.ts'; import type { Feld } from './landschild.ts';
+import { rundum, rueckeFrei, schauplatz } from './blickfeld.ts'; import type { Feld } from './landschild.ts'; import { Unheilfolge } from './unheilfolge.ts'; import { naheBei } from './fingertreffer.ts';
 import { antwort, griffBei, mittel, packHaus } from './gegenmittel.ts'; import type { Griff } from './gegenmittel.ts';
 import { dingBei, dingort, kampffeld, rabeaBei, wesenbild, wesenort } from './gegnerbild.ts';
 import type { Ding } from './gegner.ts';
@@ -231,6 +231,10 @@ function vorschlag(t: Typ): { x: number; y: number } | null {
 }
 /** Zeigt einen Ort so, dass keine Tafel darauf liegt. fern: Die Karte darf dafür kleiner werden */
 function zeigeFrei(f: Feld, fern = false): void { const d = devicePixelRatio || 1; rueckeFrei(welt, c.clientWidth * d, c.clientHeight * d, Ui.sperren, f, fern ? Math.min(welt.zoom, Math.ceil(1.5 * d)) : welt.zoom); }
+/** Nach „Hinsehen“ geht der Blick mit dem Unheil weiter, bis jemand die Karte selbst bewegt */
+const blickfolge = new Unheilfolge(), sekunde = (): number => performance.now() / 1000;
+function folgeUnheil(dt: number): void { const d = devicePixelRatio || 1; blickfolge.schritt(s, welt, { b: c.clientWidth * d, h: c.clientHeight * d, sperren: Ui.sperren, kleinst: Math.ceil(1.5 * d), belegt: !!zieh || finger.aktiv || halten || schlagen || !!l.bau || tasten.size > 0 || !!Ui.offenerDialog(), ruhig: ruht(), jetzt: sekunde() }, dt); }
+for (const a of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'resize']) addEventListener(a, () => blickfolge.stoere(welt, sekunde()), true); c.addEventListener('pointermove', () => blickfolge.warte(sekunde()));
 /** Ist im Bild kein Platz frei, gleitet die Karte zum besten auf eigenem Land. Eine Berührung hält sie an */
 let fahrt: { x: number; y: number } | null = null;
 function schlageVor(t: Typ): void { fahrt = null; const v = welt.fest = vorschlag(t); if (v) return; const o = s.besterPlatz(t); if (o) { welt.fest = { x: o.x, y: o.y }; fahrt = { x: (o.x + 1) * F, y: (o.y + 1) * F }; } }
@@ -317,9 +321,15 @@ const finger = new Finger({
     if (l.bau) { const m = welt.welt(x, y), bx = Math.floor(m.x / F - 0.5), by = Math.floor(m.y / F - 0.5), v = welt.fest; if (v && Math.abs(v.x - bx) < 2 && Math.abs(v.y - by) < 2) baueHier(v.x, v.y); else { welt.fest = { x: bx, y: by }; geraeusch('klick'); } return; }
     if (pfluecke(x, y, false)) return; const m = welt.welt(x, y), p = m.x >= 0 && m.y >= 0 && m.x < B * F && m.y < B * F ? stueckVon(Math.floor(m.x / F), Math.floor(m.y / F)) : -1;
     if (p >= 0 && s.kaufbar(p) && welt.land !== p && !hausBei(x, y) && !ruineHier(x, y) && !s.z.kampf?.tobt) { welt.land = p; geraeusch('klick'); return; } // erst den Preis zeigen, den man mit der Maus beim Darüberfahren sieht
-    welt.land = -1; tippe(x, y, cx, cy, false);
+    welt.land = -1; const n = knappDaneben(x, y); if (n) { welt.tippe(n.x, n.y); geraeusch('klick'); waehle(null); return; } tippe(x, y, cx, cy, false);
   },
 });
+/** Traf der Finger nichts Bestimmtes, gilt der Tipp dem Gast, dem Mitbringsel oder der Fährte gleich daneben. Haus, Mensch, Stein, Land und Festung gehen vor */
+function knappDaneben(x: number, y: number): { x: number; y: number } | null {
+  const m = welt.welt(x, y), fx = Math.floor(m.x / F), fy = Math.floor(m.y / F); if (s.z.kampf?.tobt || s.tobt() || hausBei(x, y) || ruineHier(x, y) || freundBei(s, m.x, m.y) || welt.alltag.bei(m.x, m.y) || steinspruch(s, m.x, m.y)) return null;
+  if (fx >= 0 && fy >= 0 && fx < B && fy < B && (s.kaufbar(stueckVon(fx, fy)) || (s.z.feld && provinzBei(fx, fy) !== HEIMAT))) return null;
+  const q = naheBei(s, m.x, m.y, s.inBurg(fx, fy) ? rand() / 2 : rand()), d = devicePixelRatio || 1; if (!q) return null; return { x: ((q.x - welt.x) * welt.zoom) / d + c.clientWidth / 2, y: ((q.y - welt.y) * welt.zoom) / d + c.clientHeight / 2 };
+}
 const bauleiste = new Bauleiste(document.getElementById('buehne')!, () => { const v = welt.fest; if (v) baueHier(v.x, v.y); }, () => waehleBau(null), sage);
 sprachWechsel = () => bauleiste.neu();
 function zeigeBauleiste(): void { const v = welt.fest, d = devicePixelRatio || 1, q = v && welt.schirm((v.x + 1) * F, (v.y + 2) * F + 6); bauleiste.zeige(!!l.bau && !seite && amFinger(), q ? { x: q.x / d, y: q.y / d } : null, !!v && !!l.bau && !s.baubar(l.bau, v.x, v.y)); }
@@ -482,7 +492,7 @@ document.addEventListener('click', (e) => {
   else if (d.ablehnen) { if (!nein(s.lehneAb(+d.ablehnen))) geraeusch('klick'); }
   else if (d.kontor) { if (!nein(s.kaufeKontor(d.kontor))) { geraeusch('kauf'); sichere(); } }
   else if (d.tu === 'helfe') helfe(e.clientX, e.clientY);
-  else if (d.tu === 'hinsehen') { const o = schauplatz(s); if (o) { zeigeFrei(o, true); geraeusch('klick'); male(); } }
+  else if (d.tu === 'hinsehen') { const o = schauplatz(s); if (o) { const nah = welt.zoom; zeigeFrei(o, true); blickfolge.beginne(s, welt, nah); geraeusch('klick'); male(); } }
   else if (d.tu === 'stuerme') stuerme(e.clientX, e.clientY);
   else if (d.tu === 'koenig') { if (!nein(s.ruesteKoenig())) sichere(); }
   else if (d.belagere) { if (!nein(s.belagere(+d.belagere))) sichere(); }
@@ -521,7 +531,7 @@ const willkommen = (danach: () => void = zeigeTitel): void => Ui.willkommen(s.z.
 function rahme(): void { welt.schau = true; const d = devicePixelRatio || 1; welt.zoom = Math.max(2, Math.min(6, Math.round((innerHeight * d) / 270))); welt.y = 44 * F; welt.x = 45 * F - (innerWidth * d * 0.17) / welt.zoom; }
 /** Die langsame Fahrt hinter dem Startmenü */
 function fahre(jetzt: number): void { rahme(); if (opt.ruhig) return; welt.x += Math.sin(jetzt / 9000) * 34; welt.y += Math.sin(jetzt / 13000) * 16; }
-function hinter(q: Spiel): void { schliesseBaum(); zoomVorher = 0; s = q; winter = s.winter(); l.wahl = l.bau = welt.bau = null; l.ruine = welt.ruine = false; welt.pfeil = null; welt.land = -1; welt.wechsle(s); rahme(); male(); }
+function hinter(q: Spiel): void { schliesseBaum(); zoomVorher = 0; blickfolge.vergiss(); s = q; winter = s.winter(); l.wahl = l.bau = welt.bau = null; l.ruine = welt.ruine = false; welt.pfeil = null; welt.land = -1; welt.wechsle(s); rahme(); male(); }
 /** Sichert und öffnet das Startmenü. Das Spiel ruht solange, die Zeit wird beim Weiterspielen nachgeholt */
 function zeigeTitel(trotzdem = false): void { if (!wacht()) return; if (!seite && s.z.haeuser.length + s.z.zeit > 0.5) { if (!leg(platz, s.speichere()) && !trotzdem) { Ui.frage('Der Browser kann gerade nicht speichern. Trotzdem ins Startmenü? Was du seit dem letzten Speichern geschafft hast, ist dann weg.', 'Trotzdem', () => zeigeTitel(true)); return; } schreib('grenzstein-platz', String(platz)); wache.geh(platz); } seite = 'start'; hinter(kulisse()); }
 function spiele(n: number): void { uebernimm(n, () => ladePlatz(n)); }
@@ -600,7 +610,7 @@ function bild(jetzt: number): void {
   if (seite && !steht) { steht = true; Ui.titel(seite, staende(), platz); return; } // erst das Menü, einen Augenblick später das Dorf dahinter
   if (seite) { zeigeBauleiste(); fahre(jetzt); welt.zeichne(Math.min(dt, 0.1)); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.titel(seite, staende(), platz); horche(0.25); } return; }
   if (baumOffen()) { maleBaum(s, jetzt / 1000, Math.min(dt, 0.1), opt.ruhig); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); Ui.maleBaumtafel(s); horche(0.25); } sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); } return; }
-  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; fahreHin(Math.min(dt, 0.1)); welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
+  schwungZeit(schwung, dt); zeigeSchwung(); feiere(Math.min(dt, 0.1)); kampfblick(); Ui.zaehle(s, dt); welt.sperren = Ui.sperren; fahreHin(Math.min(dt, 0.1)); folgeUnheil(Math.min(dt, 0.1)); welt.zeichne(Math.min(dt, 0.1)); spieleSzene(s, l.reiter, l.nacht, jetzt); uiUhr -= dt; if (uiUhr <= 0 || gleich) { gleich = false; uiUhr = 0.25; Ui.male(s, l); hilf(); landknopf(); horche(0.25); } zeigeBauleiste();
   if (s.winter() !== winter) { winter = s.winter(); geraeusch(winter ? 'frost' : 'tau'); if (winter) Ui.melde(s.mild() ? 'Der erste Schnee! Dieser Winter ist noch mild' : 'Der Winter ist da: Höfe und Fischer ruhen'); else if (!nurNotiz(s, 'tau')) Ui.melde('Es taut: Der Frühling kommt'); }
   sicherUhr += dt; if (sicherUhr > 10) { sicherUhr = 0; sichere(); }
   if (jetzt - luecke > 1000 && !eben(jetzt) && !zieh && !halten) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); // auf langsamen Geräten bleibt kein Bild aus, dann eben hier
