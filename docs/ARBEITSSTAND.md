@@ -47,10 +47,8 @@ Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde
 - Herz der See streut je nach Karte stark, und zwischen zwei Neuigkeiten können dort gut acht Minuten liegen. Eine Schiffsladung Stahl verdeckt manchmal gute Planung.
 - Noch kein Mensch hat das Spiel ganz durchgespielt. Tempo und Schwierigkeit sind nur mit Testspielern gemessen.
 - Safari und ein echtes iPad sind ungeprüft. Der Fingertest läuft in Chromium, `tests/safari.test.ts` sucht nur nach zu neuen Befehlen.
-- Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen. Bei Zahl 1 kann eine Mehrzahl stehen.
+- Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen.
 - Musik und Geräusche sind gerechnet und gemessen, aber noch von niemandem nach Gehör beurteilt.
-- Prüfung „Drei Dächer“: Rotbuchen sind etwa doppelt so schnell wie die anderen Völker.
-- Ruine im Steinmeer: Eine Wahl ist knapp 10 % besser als die andere, auf den übrigen Inseln sind es höchstens 5 %.
 - Nach dem Weltreich und allen Wünschen bleiben Kartentisch, Prüfungen, Naturbuch, endlose Stufen und die Wiederholung des Festlands. Mehr ist nicht geplant.
 
 ## Prüfen
