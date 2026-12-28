@@ -48,4 +48,4 @@ export function rufeGabe(s: Spiel, fertig: (m: Menge, orte: [number, number][]) 
   z.hier.gabeAb = z.zeit + GABE_PAUSE; z.zaehl.gabe = (z.zaehl.gabe ?? 0) + 1; s.gib(m); fertig(m, orte); return null;
 }
 /** Zusatz im Bauen-Reiter */
-export const eigenText = (t: Typ): string => { const v = DEF[t].volk; return v === undefined ? '' : ` <em class="eigen">Nur ${STAEMME[v]!.name} können das bauen. Es weckt eine Gabe, ${GABEN[v]!.name}: ${GABEN[v]!.text}</em>`; };
+export const eigenText = (t: Typ): string => { const v = DEF[t].volk; return v === undefined ? '' : ` <em class="eigen">Nur das Volk ${STAEMME[v]!.name} kann das bauen. Es weckt eine Gabe, ${GABEN[v]!.name}: ${GABEN[v]!.text}</em>`; };

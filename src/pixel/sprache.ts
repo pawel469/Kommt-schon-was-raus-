@@ -1,6 +1,6 @@
 // Sprachen: Im Code stehen die Texte deutsch. Erst am Ausgang (Seitenleiste, Dialoge, Meldungen, Leinwand) werden sie übersetzt.
 // Die Tafeln in texte/ ordnen jedem deutschen Satz seine Übersetzung zu, {0}, {1} … sind Zahlen, Namen oder andere Teile.
-import { EINS, EINZELN, einzahl } from './einzahl.ts';
+import { EINS, EINZELN, einzahl, istEins } from './einzahl.ts';
 import { tafelFuer } from './tafeln.ts';
 
 export type Sprache = 'de' | 'en' | 'es' | 'fr';
@@ -63,13 +63,13 @@ export function sage(text: string): string {
   if (LEER.test(text)) return jetzt === 'de' ? text : jetzt === 'en' ? text.replace(ZAHL, zahl).replace(/(\d) %/g, '$1%') : text.replace(ZAHL, zahl); const zahlen: string[] = [], k = text.replace(/\u00a0/g, ' ').replace(ZAHL, (z) => { zahlen.push(z); return String.fromCharCode(MARKE + zahlen.length - 1); }); if (zahlen.length > 250) return text;
   let r = merk.get(k); if (r === undefined) { r = teile(k, 0) ?? saetze(k).map((q) => teile(q, 0) ?? (fehlt.add(q.replace(/[\ue000-\ue0ff]/g, '#')), q)).join(' '); if (merk.size > 6000) merk.clear(); merk.set(k, r); }
   if (jetzt !== 'de') r = r.replace(/([\ue000-\ue0ff]) %/g, jetzt === 'en' ? '$1%' : '$1\u00a0%'); // das Prozentzeichen rutscht nie allein in die nächste Zeile
-  if (zahlen.includes('1')) r = einzahl(r.replace(/[\ue000-\ue0ff]/g, (c) => (zahlen[c.charCodeAt(0) - MARKE] === '1' ? EINS : c)), jetzt);
+  for (const e of new Set(zahlen)) if (istEins(e, jetzt)) r = einzahl(r.replace(/[\ue000-\ue0ff]/g, (c) => (zahlen[c.charCodeAt(0) - MARKE] === e ? EINS : c)), jetzt, e);
   return r.replace(/[\ue000-\ue0ff]/g, (c) => zahl(zahlen[c.charCodeAt(0) - MARKE]!));
 }
 const MERKMALE = ['title', 'aria-label', 'placeholder', 'alt'];
 /** Übersetzt alle Texte unter einem Knoten, was data-roh trägt, bleibt */
 export function uebersetze(w: ParentNode & Node): void {
-  if (jetzt === 'de' && !muster.length && !hatEins(w.textContent ?? '')) return;
-  const geh = (n: Node): void => { if (n.nodeType === 3) { const v = n.nodeValue!, r = sage(v); if (r !== v) n.nodeValue = r; return; } if (n.nodeType === 1) { const e = n as Element; if (e.nodeName === 'TEXTAREA' || e.hasAttribute('data-roh')) return; for (const a of MERKMALE) { const v = e.getAttribute(a); if (v) e.setAttribute(a, sage(v)); } } for (let c = n.firstChild; c; c = c.nextSibling) geh(c); };
+  if (jetzt === 'de' && !muster.length && !hatEins(w.textContent ?? '') && !w.querySelector(MERKMALE.map((a) => `[${a}*="1 "]`).join())) return;
+  const geh = (n: Node): void => { if (n.nodeType === 3) { const v = n.nodeValue!, vor = /^ \p{L}/u.test(v) ? n.previousSibling?.textContent?.trim().replace(/^\+/, '') : ''; let r = sage(v); if (istEins(vor, jetzt)) r = einzahl(EINS + r, jetzt, ''); if (r !== v) n.nodeValue = r; return; } if (n.nodeType === 1) { const e = n as Element; if (e.nodeName === 'TEXTAREA' || e.hasAttribute('data-roh')) return; for (const a of MERKMALE) { const v = e.getAttribute(a); if (v) e.setAttribute(a, sage(v)); } } for (let c = n.firstChild; c; c = c.nextSibling) geh(c); };
   geh(w);
 }

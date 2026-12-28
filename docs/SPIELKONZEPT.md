@@ -351,6 +351,7 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 ## Sprachen und Optionen
 
 - Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start gilt die Sprache des Browsers, sonst Englisch. Umschalten geht auch mitten im Spiel. Der Name Grenzstein bleibt überall gleich.
+- Sätze stehen im Code in der Mehrzahl. Bei 1 setzt `einzahl.ts` am fertigen Text die Einzahl, im Französischen bei allem unter 2, also auch bei 0. Eingesetzte Namen stehen ohne Artikel und ohne Zeitwort, etwa „Besiege zuerst: Frostwölfe“, damit Geschlecht und Zahl immer passen.
 - Optionen (Startmenü, Reiter „Mehr“ oder Taste O) gelten für alle Spielstände: Lautstärke gesamt, Musik, Geräusche, Natur und Arbeit, Ruhe im Hintergrund; Vollbild, Schriftgröße, ausgeschriebene Zahlen, weniger Bewegung, Wetter, Tag und Nacht, Zahlen über den Häusern; Nachfrage beim Abreißen, Marthes Tipps, Feste und Besuch normal oder selten (doppelte Pausen für Feste, Besuch, Hirsche, Begebenheiten und Unheil).
 
 ## Spielstände

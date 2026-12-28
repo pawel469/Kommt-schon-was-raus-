@@ -41,7 +41,7 @@ export function kriegTafel(s: Spiel): string {
 /** Was Rabea gerade treibt und was man dagegen tun kann */
 export function rabeaTafel(s: Spiel): string {
   const r = s.z.feld?.rabea; if (!r) return ''; const z = r.zug, b = r.besetzt; if (!z && !b) return ''; const p = PROVINZEN[z ? z.p : b!.p]!;
-  const [titel, text] = !z ? [`${p.name} ist besetzt`, 'Dort schafft alles nur die Hälfte. Vertreib ihre Leute!'] : z.art === 'ueberfall' ? [`Überfall: ${p.name}`, 'Gelingt er, ist die Provinz besetzt und schafft nur die Hälfte.'] : z.art === 'schanze' ? [`Schanzen vor der ${p.burg}`, 'Stehen sie, dauert die Belagerung dort viel länger.'] : ['Korbinian, der Rabe', 'Er schnappt sich gleich ein Achtel deiner Vorräte.'];
+  const [titel, text] = !z ? [`Besetzt: ${p.name}`, 'Dort schafft alles nur die Hälfte. Vertreib ihre Leute!'] : z.art === 'ueberfall' ? [`Überfall: ${p.name}`, 'Gelingt er, ist die Provinz besetzt und schafft nur die Hälfte.'] : z.art === 'schanze' ? [`Schanzen vor der ${p.burg}`, 'Stehen sie, dauert die Belagerung dort viel länger.'] : ['Korbinian, der Rabe', 'Er schnappt sich gleich ein Achtel deiner Vorräte.'];
   return `<div class="tafel rabea"><img class="wesen" src="${url(rabeakopf())}" alt=""><div><b>${titel}${z ? `<em>${uhr(Math.max(0, z.bis - s.z.zeit))}</em>` : ''}</b><span class="klein">${text}</span>${balken(z ? z.kraft : b!.kraft)}<div class="knopfe"><button class="knopf breit" data-tu="wehreab">${z?.art === 'rabe' ? 'Verscheuchen!' : 'Zurückdrängen!'}</button><button class="knopf zwei" data-tu="rabeahin">Hinschauen</button></div></div></div>`;
 }
 export function festTafel(s: Spiel): string {

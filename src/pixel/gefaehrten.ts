@@ -100,7 +100,7 @@ export const freundZahl = (s: Spiel): number => [...(s.z.freunde.neu ? [s.z.freu
 /** Erfüllt die Bitte. Reicht die Ware noch nicht, nimmt sie eine Anzahlung: so ist jede Bitte zu schaffen, auch wenn die Ware ständig gebraucht wird */
 export function erhoere(s: Spiel, id: string): Antwort {
   const q = wunschVon(s, id), v = s.z.freunde; if (!q) return 'Gerade gibt es keine Bitte'; const { w, b } = q;
-  if (b.w) { const rest = b.n - b.hat, lager = s.z.w[b.w], m = lager >= rest ? rest : Math.floor(lager / 2); if (m < 1) return `Dir fehlt ${WNAME[b.w]}`; s.z.w[b.w] -= m; b.hat += m; }
+  if (b.w) { const rest = b.n - b.hat, lager = s.z.w[b.w], m = lager >= rest ? rest : Math.floor(lager / 2); if (m < 1) return `Zu wenig ${WNAME[b.w]}`; s.z.w[b.w] -= m; b.hat += m; }
   if (hat(s, w, b) < b.n) return b.w ? null : 'Das ist noch nicht geschafft';
   const uhr = uhrzeit(s.z);
   if (v.neu?.id === id) { v.neu = null; v.ab = uhr + PAUSE_NEU; v.da.push({ id, kap: 0, ort: '', selbst: false, bitte: null, ab: uhr + PAUSE_KAPITEL / 2 }); setzeVonSelbst(s); s.ereignis('freundneu', { text: id }); return null; }

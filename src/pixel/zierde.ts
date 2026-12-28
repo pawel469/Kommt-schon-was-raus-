@@ -40,7 +40,7 @@ function fertig(s: Spiel): void {
   const v = s.z.zier, q = dorfwunsch(s)!, o = platz(s, v.da); s.gib(zierLohn(s)); v.da.push({ id: q.id, x: o?.[0] ?? -1, y: o?.[1] ?? -1 }); v.n = 0; v.ab = PAUSE;
   s.ereignis('zierde', { text: q.id, ...(o ? { x: o[0], y: o[1] } : {}) });
 }
-export function schenkeDorf(s: Spiel): Antwort { const q = dorfwunsch(s), v = s.z.zier; if (!q || q.wunsch.a !== 'gib') return 'Gerade gibt es keine Bitte'; const w = q.wunsch.w; if (s.z.w[w] < v.n) return `Dir fehlt ${WNAME[w]}`; s.z.w[w] -= v.n; fertig(s); return null; }
+export function schenkeDorf(s: Spiel): Antwort { const q = dorfwunsch(s), v = s.z.zier; if (!q || q.wunsch.a !== 'gib') return 'Gerade gibt es keine Bitte'; const w = q.wunsch.w; if (s.z.w[w] < v.n) return `Zu wenig ${WNAME[w]}`; s.z.w[w] -= v.n; fertig(s); return null; }
 /** Läuft einmal je Sekunde */
 export function zierZeit(s: Spiel): void {
   const z = s.z, v = z.zier; if (z.pruef) return; ordneZier(s); if (z.insel || v.da.length >= ZIERDEN.length || (z.lauf === 1 && z.ziel < ZIEL_AB)) return;

@@ -79,6 +79,7 @@ export const OHNE_WINTER = ['bluete', 'duenen', 'ring', 'feuer', 'grotte', 'herz
 export interface Rueckkehr { weg: number; sek: number; plus: Menge; perlen: number; funde: number; fahrten: number; erobert: number }
 export const CHRONIK = 40; // so viele Meldungen bleiben stehen
 const STILLE = 150; // Sekunden
+const imWeg = (nr: number): string => `Besiege zuerst: ${GEGNER[nr]!.name}`;
 export class Spiel {
   z: Stand; karte: Karte; rate: Record<Ware, number> = leer(); // Änderung je Sekunde, fürs Anzeigen
   last = new Map<number, number>(); // Auslastung je Haus 0..1
@@ -283,7 +284,7 @@ export class Spiel {
   private gegenRabea(d: number): void {
     const r = this.z.feld?.rabea; if (!r) return;
     if (r.zug) { r.zug.kraft -= d; if (r.zug.kraft > 0) return; r.zug = null; r.ab = this.z.zeit + 200 + Math.random() * 120; r.abgewehrt++; this.plus1('rabea'); this.gib(this.lohn(60)); this.rabeaSagt('rabeaweg', 'pech'); }
-    else if (r.besetzt && (r.besetzt.kraft -= d) <= 0) { const p = r.besetzt.p; r.besetzt = null; this.ordne(); this.ereignis('befreit', { ...festung(p), text: PROVINZEN[p]!.name + ' ist wieder frei!' }); }
+    else if (r.besetzt && (r.besetzt.kraft -= d) <= 0) { const p = r.besetzt.p; r.besetzt = null; this.ordne(); this.ereignis('befreit', { ...festung(p), text: `Wieder frei: ${PROVINZEN[p]!.name}` }); }
   }
   // ---------- Besuch am Burgtor ----------
   private neues = ''; private neuAb = 0;
@@ -396,7 +397,7 @@ export class Spiel {
   verschanzt(p: number): boolean { return !!this.z.feld?.rabea?.schanzen.includes(p); }
   wucht(): number { return ((1 + 0.1 * this.meister('kaserne')) * (this.z.zeit < this.z.segenBis ? 2 : 1) * (this.z.feld?.rabea?.freund ? FREUND : 1) * wuchtMal(this.z)) / (1 + 0.5 * this.z.weltreich); }
   belagere(p: number): Antwort {
-    const f = this.z.feld; if (!f || this.frei(p)) return 'Das gehört schon dir'; if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (f.krieg) return 'Eine Belagerung nach der anderen'; if (!this.angreifbar(p)) return 'Dorthin führt noch kein Weg'; if (!this.bestanden(p)) return 'Erst die Prüfung: ' + this.pruefsatz(p);
+    const f = this.z.feld; if (!f || this.frei(p)) return 'Das gehört schon dir'; if (this.z.kampf) return imWeg(this.z.kampf.nr); if (f.krieg) return 'Eine Belagerung nach der anderen'; if (!this.angreifbar(p)) return 'Dorthin führt noch kein Weg'; if (!this.bestanden(p)) return 'Erst die Prüfung: ' + this.pruefsatz(p);
     const m = this.kriegPreis(p); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); f.krieg = { p, rest: 1 - beistand(this.z, 'graben', p), naechster: this.z.zeit + 30, ausfall: null }; this.ereignis('belagerung', { ...festung(p), text: `Die Belagerung beginnt: ${PROVINZEN[p]!.burg}` }); return null;
   }
   /** Mit anpacken: rammen, oder den Ausfall zurückwerfen */
@@ -405,7 +406,7 @@ export class Spiel {
   koenigPreis(): Menge { return runde(kriegsPreis(['tuch', 'ziegel', 'glas', 'schmuck', 'stahl', 'kristall', 'staerke'], KOENIG_WERT * 50 ** this.z.weltreich * (1 - koenigHilfe(this.z)))); }
   koenigFehlt(): string[] { const l: string[] = [], n = 9 - (this.z.feld?.frei.length ?? 0); if (n) l.push(`${n} ${n === 1 ? 'Festung' : 'Festungen'}`); for (const u of UNHEIL) if (this.schutz(u.id) < u.stufen) l.push(`${u.schutz} auf voller Stufe`); return l; }
   ruesteKoenig(): Antwort {
-    const f = this.z.feld; if (!f || this.koenigDa()) return 'Er ist schon da'; if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (this.z.mal >= this.malStufen()) return 'Den Nebelkönig gibt es nicht mehr'; if (this.koenigFehlt().length) return 'Es fehlt noch: ' + this.koenigFehlt()[0]; if (this.z.unheil) return 'Eins nach dem anderen'; if (this.z.zeit < f.ab) return 'Deine Leute müssen kurz verschnaufen';
+    const f = this.z.feld; if (!f || this.koenigDa()) return 'Er ist schon da'; if (this.z.kampf) return imWeg(this.z.kampf.nr); if (this.z.mal >= this.malStufen()) return 'Den Nebelkönig gibt es nicht mehr'; if (this.koenigFehlt().length) return 'Es fehlt noch: ' + this.koenigFehlt()[0]; if (this.z.unheil) return 'Eins nach dem anderen'; if (this.z.zeit < f.ab) return 'Deine Leute müssen kurz verschnaufen';
     if (!f.geruestet) { const m = this.koenigPreis(); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); f.geruestet = true; } f.phase = 0; this.phase(8); return null;
   }
   private phase(warnung: number): void { const i = this.z.feld!.phase, id = BESTEN[i]!; this.weckeUnheil(id, warnung, unheilVon(id).stufen); this.ereignis('koenig', { text: 'Der Nebelkönig: ' + SPRUECHE[i]! }); }
@@ -472,7 +473,7 @@ export class Spiel {
   }
   kaufbar(p: number): boolean { return (!this.z.feld || provinzVon(p) === HEIMAT) && !this.z.land.includes(p) && !((this.hier('klein') || regelt(this, 'land')) && this.z.land.length >= 9) && nachbarn(p).some((q) => this.z.land.includes(q)); }
   kaufeLand(p: number): Antwort {
-    if (this.z.kampf) return GEGNER[this.z.kampf.nr]!.name + ' versperrt den Weg'; if (!this.kaufbar(p)) return 'Zu weit weg'; const m = this.landPreis(p), im = hindernis(this, p); if (im && im.hat < im.braucht) return im.q.haus ? `${im.q.name}: Bring deine ${im.q.wer} zusammen auf ${im.braucht} Stufen` : `${im.q.name}: Baue zuerst die Burg aus`;
+    if (this.z.kampf) return imWeg(this.z.kampf.nr); if (!this.kaufbar(p)) return 'Zu weit weg'; const m = this.landPreis(p), im = hindernis(this, p); if (im && im.hat < im.braucht) return im.q.haus ? `${im.q.name}: Bring deine ${im.q.wer} zusammen auf ${im.braucht} Stufen` : `${im.q.name}: Baue zuerst die Burg aus`;
     if (!this.reicht(m)) return m.staerke && this.z.w.staerke < m.staerke ? 'Das Land ist bewacht, du brauchst mehr Stärke' : 'Das reicht noch nicht';
     const weg = im ?? hindernis(this, p, true); // auch wer Offene Pfade hat, bekommt, was dahinter lag
     this.zahle(m); this.z.land.push(p); this.ordne(); if (weg) { this.gib(this.lohn(60)); this.ereignis('huerde', { x: (p % 9) * 10 + 5, y: ((p / 9) | 0) * 10 + 5, text: weg.q.weg }); }
@@ -503,7 +504,7 @@ export class Spiel {
   erforsche(id: string): Antwort { const f = FORSCHUNG.find((q) => q.id === id); if (!f || !this.forschbar(id)) return f && this.verwehrt(id) ? 'Du hast an dieser Weggabelung schon gewählt' : 'Noch nicht möglich'; const m = this.ideenPreis(id); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); this.z.forsch.push(id); if (id === 'ochsen') this.ordne(); return null; }
   malStufen(): number { return this.insel()?.stufen ?? GRENZMAL.length; }
   baueMal(): Antwort {
-    const m = this.malPreis(), z = this.z, q = this.insel(); if (z.kampf) return GEGNER[z.kampf.nr]!.name + ' versperrt den Weg'; if (z.feld && z.mal < this.malStufen()) return 'Der letzte Grenzstein wächst mit jeder Eroberung'; if (!m) return q ? 'Das Wahrzeichen steht' : 'Das Grenzmal steht'; if (z.burg < malBurg(this)) return `Baue vorher deine Burg aus. Nötig: ${BURG_NAMEN[malBurg(this)]}`; if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); z.mal++;
+    const m = this.malPreis(), z = this.z, q = this.insel(); if (z.kampf) return imWeg(z.kampf.nr); if (z.feld && z.mal < this.malStufen()) return 'Der letzte Grenzstein wächst mit jeder Eroberung'; if (!m) return q ? 'Das Wahrzeichen steht' : 'Das Grenzmal steht'; if (z.burg < malBurg(this)) return `Baue vorher deine Burg aus. Nötig: ${BURG_NAMEN[malBurg(this)]}`; if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); z.mal++;
     if (z.mal === this.malStufen()) { z.siege++; if (q && !this.angeschlossen(q.id)) { z.reich.push(q.id); z.steine += q.steine; z.steineJe += q.steine; if (q.id === 'herz') { z.krone = 1; this.ereignis('krone'); } else this.ereignis('angeschlossen'); } else this.ereignis('gewonnen'); }
     if (z.aufgabe && z.mal >= AUFGABE_MAL && !this.kann(z.aufgabe)) { z.geschafft.push(z.aufgabe); this.ereignis('aufgabe'); } return null;
   }

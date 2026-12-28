@@ -40,7 +40,7 @@ export function vorschau(s: Spiel, teile: [Haus, number][]): string {
   if (d.raus) {
     const [k0, k1] = messe(() => gruppe.reduce((a, q) => a + s.kraft(q), 0)), a = auslastung(s, t), knapp = a < 0.95, e0 = k0 * a, e1 = knapp ? e0 : k1, [r0, r1] = messe(() => gruppe.reduce((a, q) => a + s.kraft(q) / s.spart(q), 0));
     for (const w in d.raus) reihe(bild(w as Ware), WNAME[w as Ware], vonAuf(d.raus[w as Ware]! * e0, d.raus[w as Ware]! * e1)); for (const w in d.rein) reihe(bild(w as Ware), `braucht ${WNAME[w as Ware]}`, vonAuf(d.rein[w as Ware]! * r0 * s.bedarf(), d.rein[w as Ware]! * r1 * s.bedarf()));
-    z.push(knapp ? `<p class="rot">Es fehlt ${WNAME[knappste(s, t)!]}. Mehr Stufen helfen erst, wenn davon genug da ist.</p>` : '');
+    z.push(knapp ? `<p class="rot">Zu wenig ${WNAME[knappste(s, t)!]}. Mehr Stufen helfen erst, wenn davon genug da ist.</p>` : '');
     const m = MARKEN.find((q) => teile.some(([x, k]) => x.st < q && x.st + k >= q)); if (m) z.push(`<p>Stufe ${m} verdoppelt die Arbeit.</p>`);
   } else if (t === 'haus') { const [a, b] = messe(() => s.leute()); reihe(bild('leute'), 'Leute', vonAuf(a, b, String)); }
   else if (t === 'badehaus' || t === 'traeger') { const [a, b] = messe(() => (t === 'badehaus' ? gruppe.reduce((x, q) => x + q.st, 0) : 25 + h.st) * s.meisterKraft(t)); reihe('', t === 'badehaus' ? 'Alle Arbeit' : 'Häuser im Umkreis', vonAuf(a, b, prozent)); }
@@ -78,7 +78,7 @@ export function springZu(s: Spiel, t: Typ, wahl: Haus | null): Haus | null { if 
 export function komfortTafel(s: Spiel, menge: number): string {
   if (!komfortDa(s)) return ''; const e = engpaesse(s), l = e.slice(0, 3);
   return `<div class="mengenwahl" role="group" aria-label="Stufen je Klick"><span>Stufen je Klick</span>${([[1, '1'], [10, '10'], [0, 'Alles']] as const).map(([n, name]) => `<button data-menge="${n}" class="${menge === n ? 'an' : ''}" aria-pressed="${menge === n}">${name}</button>`).join('')}</div>`
-    + `${l.length ? `<div class="karte bremse"><h3>Was gerade bremst</h3>${l.map((q) => `<div class="stockt">${bild(q.w)}<div><b>${WNAME[q.w]} fehlt</b><span>${q.wem.slice(0, 3).map((x) => `<button data-spring="${x.t}">${DEF[x.t].name} ${Math.round(x.a * 100)} %</button>`).join('')}</span></div>${q.quelle ? `<button class="knopf zwei" data-spring="${q.quelle}">${s.zahl(q.quelle) ? 'Zeigen' : 'Bauen'}: ${DEF[q.quelle].name}</button>` : ''}</div>`).join('')}${e.length > 3 ? `<p>Und ${e.length - 3} weitere Waren.</p>` : ''}</div>` : ''}`;
+    + `${l.length ? `<div class="karte bremse"><h3>Was gerade bremst</h3>${l.map((q) => `<div class="stockt">${bild(q.w)}<div><b>Zu wenig ${WNAME[q.w]}</b><span>${q.wem.slice(0, 3).map((x) => `<button data-spring="${x.t}">${DEF[x.t].name} ${Math.round(x.a * 100)} %</button>`).join('')}</span></div>${q.quelle ? `<button class="knopf zwei" data-spring="${q.quelle}">${s.zahl(q.quelle) ? 'Zeigen' : 'Bauen'}: ${DEF[q.quelle].name}</button>` : ''}</div>`).join('')}${e.length > 3 ? `<p>Und ${e.length - 3} weitere Waren.</p>` : ''}</div>` : ''}`;
 }
 /** Sind alle Häuser dieser Art so hoch, wie es gerade geht? */
 export const stufenGrenze = (s: Spiel, t: Typ): boolean => s.zahl(t) > 0 && !OHNE_STUFEN.has(t) && !plane(s, t, 1);
