@@ -44,7 +44,7 @@ Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde
 
 ## Offen
 
-- Herz der See streut je nach Karte stark, und zwischen zwei Neuigkeiten können dort gut acht Minuten liegen. Eine Schiffsladung Stahl verdeckt manchmal gute Planung.
+- Herz der See dauert je nach Karte und Zufall verschieden lang, auch bei gleicher Spielweise. Kein Kartenmerkmal erklärt das, fünf Gegenversuche halfen nicht. Weiter einzugreifen träfe eher auch andere Inseln.
 - Noch kein Mensch hat das Spiel ganz durchgespielt. Tempo und Schwierigkeit sind nur mit Testspielern gemessen.
 - Safari und ein echtes iPad sind ungeprüft. Der Fingertest läuft in Chromium, `tests/safari.test.ts` sucht nur nach zu neuen Befehlen.
 - Die Übersetzungen hat noch niemand mit der jeweiligen Muttersprache gelesen.
