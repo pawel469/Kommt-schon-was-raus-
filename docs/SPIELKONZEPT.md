@@ -287,7 +287,7 @@ Ab drei Inseln im Reich gibt es im Reiter Reich und beim Neuanfang acht Prüfung
 | Ohne Hände | kein Sammeln von Hand | 10, 13, 15 Dinge erforschen | Lehrlinge sammeln alle 6, 4, 2 s |
 | Ewiger Frost | immer Winter | 40.000, 200.000, 800.000 Nahrung | Frühling beginnt mit 60, 120, 180 s doppeltem Tempo |
 | Kleines Land | höchstens 9 Stücke Land | Platz für 350, 430, 480 Leute | 1, 2, 3 Stücke Land mehr am Start |
-| Drei Dächer | nur drei Gebäudearten | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
+| Drei Dächer | nur drei Gebäudearten; Holzfäller und Sägewerke schaffen für alle Völker außer den Rotbuchen drei Viertel mehr | 20.000, 60.000, 180.000 Bretter | drei Häuser am Start auf Stufe 3, 6, 10 |
 | Lange Nacht | voll arbeitet man nur im Licht | 10, 13, 15 Stücke Land | Trägerhäuser reichen 8, 9,5, 11 Felder |
 | Leere Kassen | keine Märkte, keine Münzen | Wohnhaus auf Stufe 29, 32, 33 | 1, 2, 3 Aufträge mehr |
 | Wilde Jagd | Unheil achtmal so oft | 3, 5, 7 Siege | nach jedem Sieg 30, 60, 90 s doppeltes Tempo |

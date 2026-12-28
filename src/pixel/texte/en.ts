@@ -4489,4 +4489,5 @@ export const EN: Record<string, string> = {
   "Wieder frei: {0}": "Free again: {0}",
   "Steht alles, gehört die Insel {0} zu deinem Reich.": "Once it’s complete, {0} is part of your realm.",
   "Nur das Volk {0} kann das bauen.": "Only {0} can build this.",
+  "Den anderen Völkern helfen die Rotbuchen: Holzfäller und Sägewerke schaffen drei Viertel mehr.": "The Redbeeches help the other peoples: lumberjacks and sawmills make three quarters more.",
 };

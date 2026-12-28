@@ -10,7 +10,7 @@ import { GAESTE, GAST_PAUSE, GAST_PLUS, GAST_RUHE, gastVon } from './gast.ts';
 import type { Besuch } from './gast.ts';
 import { ETAPPEN, LEHRZIELE, RUFE, lehrgeld, lehrtempo } from './lehre.ts';
 import { BURG_DACH, BURG_DORF, hindernis, malBurg } from './huerden.ts';
-import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, OHNE_STUFEN, STAEMME, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
+import { BURG_NAMEN, AUFGABE_MAL, BURG, BURG_PLUS, DEF, ERBE, FEUER_ANTEIL, FEUER_PLUS, FEUER_STEIN, FEUER_WACHS, FORSCHUNG, GRENZMAL, JAHR, MARKEN, MEISTER_LEUTE, MEISTER_MAX, MEISTER_PLUS, MEISTER_START, MEISTER_STUFEN, NEU_WACHS, OHNE_STUFEN, STUFE_ANTEIL, STUFE_WACHS, TEMPO, TYPEN, WAREN, WERT, WINTER, ZIELE } from './daten.ts';
 import type { Bedingung, Menge, Typ, Ware } from './daten.ts';
 import { ADER, B, BERG, BUSCH, EICHE, FELS, FLACH, GRAS, MITTE, SAND, TANNE, baueKarte, nachbarn, ringVon, stueckVon, zufall } from './karte.ts';
 import type { Karte } from './karte.ts';
@@ -22,7 +22,7 @@ import { FAELLE, FALL_DAUER, KONTOR, KRONE_MAL, REICH_PLUS, STERN_PLUS, inselVon
 import type { Auftrag, Fall, Folge, Insel } from './reich.ts';
 import { lotsenlicht, volkskraft } from './volksgabe.ts';
 import { heile } from './heile.ts';
-import { HOCH, OFT, heilePruefung, licht, mehrAuftraege, pruefSekunde, regelt, schulStufen, siegesfest, startgabe, traegerWeit, verbot } from './pruefungen.ts';
+import { HOCH, OFT, heilePruefung, licht, mehrAuftraege, pruefSekunde, regelt, schulStufen, siegesfest, startgabe, traegerWeit, verbot, volksMal } from './pruefungen.ts';
 import type { Pruef } from './pruefungen.ts';
 import { heileTisch, neuerTisch, tischIdee, tischKraft } from './kartentisch.ts';
 import type { Tisch } from './kartentisch.ts';
@@ -580,7 +580,7 @@ export class Spiel {
   }
   stufenKraft(st: number): number { const da = STUFENKRAFT[st]; if (da !== undefined) return da; let k = st; for (const m of MARKEN) if (st >= m) k *= 2; if (st < 5000 && Number.isInteger(st)) STUFENKRAFT[st] = k; return k; }
   typKraft(t: Typ): number {
-    const w = DEF[t].wie ?? t; let k = (STAEMME[this.z.stamm]!.mal[w] ?? 1) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
+    const w = DEF[t].wie ?? t; let k = volksMal(this, w) * volkskraft(this, t); for (const f of FORSCHUNG) if (f.mal?.[w] && this.z.forsch.includes(f.id)) k *= f.mal[w]!;
     if (t === 'hof' && this.regen()) k *= 1.5; if (t === 'hof' || t === 'fischer') k *= winterkorn(this.z, OHNE_WINTER.includes(this.z.insel)); if (DEF[t].rein && wirkt(this.z, 'halb')) k *= 1.25; k *= this.schub(t) * this.meisterKraft(t) * schatzTyp(this, w) * festTyp(this.z, w) * tischKraft(this, t) * gastTyp(this.z, t);
     switch (this.z.insel) {
       case 'bluete': if (t === 'hof' || t === 'schaeferei') k *= 2; break; case 'wald': if (t === 'holzfaeller') k *= 2; break; case 'duenen': if (t === 'markt') k *= 3; else if (t === 'hof') k /= 2; break;

@@ -477,6 +477,11 @@ test('Prüfungen: alte Stände laden, unbekannte Prüfung führt heim', () => {
 test('Prüfungen: jede ist in allen drei Rängen schaffbar, und der Rang gilt daheim', () => {
   for (const p of PRUEFUNGEN) { const e = pruefe(p.id, 0, 90); assert.equal(e.min.length, 3, `${p.id}: ${e.min}`); assert.equal(e.s.z.pruef!.heim.pruefungen[p.id], 3); assert.equal(kehreZurueck(e.s), null); assert.equal(e.s.z.pruefungen[p.id], 3); assert.ok(trittAn(e.s, p.id, 0)); }
 });
+test('Drei Dächer: Rotbuchen helfen den anderen bei Holz und Brettern, nur dort, und bleiben selbst am schnellsten', () => {
+  const kraft = (v: number, id: string, t: Typ): number => { const s = reisend(); assert.equal(trittAn(s, id, v), null); return s.typKraft(t); };
+  for (const t of ['holzfaeller', 'saegewerk'] as Typ[]) for (const v of [1, 2, 3]) { const q = kraft(0, 'daecher', t) / kraft(v, 'daecher', t); assert.ok(q > 1 && q < 1.3, `${t} ${v}: ${q}`); assert.equal(kraft(0, 'land', t) / kraft(v, 'land', t), 2); }
+  assert.equal(kraft(1, 'daecher', 'steinbruch'), kraft(0, 'daecher', 'steinbruch'));
+});
 test('Prüfungen: Sonderregeln gelten nur dort', () => {
   const in_ = (id: string): Spiel => { const s = reisend(); assert.equal(trittAn(s, id, 0), null); return s; };
   assert.equal(in_('fuenfzehn').hoechstStufe(), 15); { const s = reisend(); s.z.burg = 5; assert.ok(s.hoechstStufe() > 15); } assert.ok(in_('frost').winter()); assert.equal(in_('kassen').bekannt('markt'), false);

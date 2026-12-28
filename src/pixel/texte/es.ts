@@ -4489,4 +4489,5 @@ export const ES: Record<string, string> = {
   "Wieder frei: {0}": "Vuelve a ser libre: {0}",
   "Steht alles, gehört die Insel {0} zu deinem Reich.": "Cuando esté completo, la isla {0} será parte de tu reino.",
   "Nur das Volk {0} kann das bauen.": "Solo el pueblo {0} puede construirlo.",
+  "Den anderen Völkern helfen die Rotbuchen: Holzfäller und Sägewerke schaffen drei Viertel mehr.": "Las Hayas Rojas ayudan a los demás pueblos: leñadores y serrerías rinden tres cuartos más.",
 };

@@ -4489,4 +4489,5 @@ export const FR: Record<string, string> = {
   "Wieder frei: {0}": "De nouveau libre : {0}",
   "Steht alles, gehört die Insel {0} zu deinem Reich.": "Une fois tout bâti, cette île rejoint ton empire : {0}.",
   "Nur das Volk {0} kann das bauen.": "Un seul peuple sait bâtir ça : {0}.",
+  "Den anderen Völkern helfen die Rotbuchen: Holzfäller und Sägewerke schaffen drei Viertel mehr.": "Les Hêtres Rouges aident les autres peuples : bûcherons et scieries produisent trois quarts de plus.",
 };
