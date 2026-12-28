@@ -21,9 +21,9 @@ Testspieler mit einem Zug alle fünf Sekunden, `node tests/pixel-reich.ts <Saat>
 
 | | Saat 1 | Saat 2 | Saat 3 |
 |---|---|---|---|
-| Ganze Reise mit Festland | 4,9 Stunden | 4,9 Stunden | 5,0 Stunden |
-| davon erste Insel | 53 min | 52 min | 51 min |
-| davon Festland | 36 min | 38 min | 36 min |
+| Ganze Reise mit Festland | 4,6 Stunden | 4,7 Stunden | 4,7 Stunden |
+| davon erste Insel | 54 min | 54 min | 45 min |
+| davon Festland | 36 min | 38 min | 39 min |
 
 Ziel sind mindestens vier Stunden. Ohne die 5 zieht der Testspieler jede Sekunde und ist viel schneller, das ist nicht vergleichbar.
 
