@@ -22,6 +22,9 @@ test('schnelles Tippen auf den Knopf bringt nichts, richtiges Zupacken halbiert 
     const b = dorf(id, 0); let griffe = 0; for (let t = 0; t < 60 && b.z.unheil; t++) { if (richtig(b)) griffe++; warte(b, 1); } assert.equal(griffe, 5, id); assert.equal(b.schaeden(), 5, id); assert.equal(b.z.unheil, null);
   }
 });
+test('ein bedrohtes Haus lässt sich nicht abreißen, die anderen schon', () => {
+  const s = dorf('brand', 0), bedroht = s.z.haeuser[0]!, andere = s.z.haeuser[15]!; assert.equal(typeof s.reisseAb(bedroht), 'string'); assert.ok(s.z.haeuser.includes(bedroht)); assert.equal(s.reisseAb(andere), null); s.z.unheil = null; assert.equal(s.reisseAb(bedroht), null);
+});
 test('was gerettet wurde, bleibt heil, und die Warnzeit reicht für zwei Runden', () => {
   for (const id of ARTEN) {
     const s = dorf(id), u = s.z.unheil!, gut = [...gruppe(u, 0), ...gruppe(u, 1)]; assert.ok(richtig(s)); assert.equal(dran(s), null); warte(s, HAND); assert.ok(richtig(s)); warte(s, HAND); assert.equal(dran(s), null, 'mehr geht vorher nicht'); assert.deepEqual(reihe(u).slice(-gut.length).sort(), [...gut].sort());

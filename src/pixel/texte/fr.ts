@@ -3280,6 +3280,7 @@ export const FR: Record<string, string> = {
   "Die Anreise dauert {0} s.": "Le voyage dure {0} s.",
   "Danach bleiben sie wenigstens {0} Minuten.": "Ensuite, ils restent au moins {0} minutes.",
   "Verabschieden": "Dire au revoir",
+  "Nicht, solange das Unheil hier wütet": "Pas tant que le fléau frappe ici",
   "Darin wohnt noch jemand": "Quelqu’un y habite encore",
   "Alle Betriebe brauchen nur noch die Hälfte an Zutaten und schaffen ein Viertel mehr": "Tous les ateliers n’utilisent que la moitié des ingrédients et produisent un quart de plus",
   "Hier und nebenan schafft alles {0} % mehr.": "Ici et à côté, tout produit {0} % de plus.",

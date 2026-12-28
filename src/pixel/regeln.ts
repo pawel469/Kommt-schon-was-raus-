@@ -464,6 +464,7 @@ export class Spiel {
   }
   werteAuf(h: Haus, n = 1): Antwort { if (OHNE_STUFEN.has(h.typ)) return 'Mehr geht hier nicht'; if (h.st + n > this.hoechstStufe(h)) return this.burgBremst(h) ? `Höher als Stufe ${this.hoechstStufe(h)} geht es erst mit einer größeren Burg` : `Der Boden trägt nur bis Stufe ${this.hoechstStufe(h)}`; const p = this.stufenPreis(h, n); if (n < 1 || !this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); h.st += n; if (h.typ === 'traeger') this.ordne(); this.lerne(h.typ, n); return null; }
   reisseAb(h: Haus): Antwort {
+    if (this.z.unheil?.ziele.includes(h.id)) return 'Nicht, solange das Unheil hier wütet'; // sonst wäre eine Runde des Gegenmittels nicht mehr zu schaffen
     if (h.typ === 'herberge' && this.z.quartier.wer) return 'Darin wohnt noch jemand';
     if (h.typ === 'haus' && this.arbeiter() > this.leute() - Math.ceil((3 + h.st) * this.meisterKraft('haus') * this.leuteKraft())) return 'Die Leute werden gebraucht';
     const k = Math.min(0.5, this.neuMal(), ...this.z.haeuser.map((q) => (q.typ === h.typ ? q.k ?? 1 : 1))); // der günstigste der Reihe zählt, sonst lohnte es sich, mit Gästen billig zu bauen und nach dem Abschied abzureißen

@@ -3280,6 +3280,7 @@ export const ES: Record<string, string> = {
   "Die Anreise dauert {0} s.": "El viaje dura {0} s.",
   "Danach bleiben sie wenigstens {0} Minuten.": "Después se quedan al menos {0} minutos.",
   "Verabschieden": "Despedir",
+  "Nicht, solange das Unheil hier wütet": "No mientras la calamidad azote este lugar",
   "Darin wohnt noch jemand": "Ahí dentro aún vive alguien",
   "Alle Betriebe brauchen nur noch die Hälfte an Zutaten und schaffen ein Viertel mehr": "Todos los talleres gastan solo la mitad de ingredientes y producen una cuarta parte más",
   "Hier und nebenan schafft alles {0} % mehr.": "Aquí y al lado, todo rinde un {0} % más.",

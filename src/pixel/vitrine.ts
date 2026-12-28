@@ -14,7 +14,7 @@ export const KASTEN = { x: 47, y: 49, b: 2, spalten: 4, zelle: 7, links: 47 * F 
 export const kastenDa = (s: Spiel): boolean => s.z.hafen.funde.length > 0 && !s.hausAuf(KASTEN.x, KASTEN.y) && !s.hausAuf(KASTEN.x + 1, KASTEN.y);
 export const imKasten = (s: Spiel, x: number, y: number): boolean => y === KASTEN.y && x >= KASTEN.x && x < KASTEN.x + KASTEN.b && kastenDa(s);
 /** Fußpunkte an der Mauer, links und rechts vom Tor */
-export const MAUERPLATZ = [[692, 742], [703, 742], [748, 742], [737, 742], [681, 742]] as const;
+export const MAUERPLATZ = [[696, 742], [707, 742], [744, 742], [733, 742], [685, 742]] as const;
 
 /** Von welcher Fahrt, in der Reihenfolge von REISEN */
 const FAHRT = ['Kam mit einem Schiff von der Sandbank', 'Kam mit einem Schiff von der Nebelbank', 'Kam mit einem Schiff aus der Korallenbucht', 'Kam mit einem Schiff aus der Versunkenen Stadt', 'Kam mit einem Schiff vom Ende der Karte'];

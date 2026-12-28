@@ -56,7 +56,7 @@ export const TEMPO = 0.3; // Grundtempo aller Arbeit
 export const MARKEN = [10, 20, 30, 40, 50, 75, 100, 150, 200]; // bei diesen Stufen verdoppelt sich die Leistung
 export const WUCHS = [3, 8, 15, 25, 40, 60]; // bei diesen Stufen wächst das Gebäude sichtbar
 export const wuchs = (st: number): number => WUCHS.filter((n) => st >= n).length;
-/** Wie dunkel ist es? 0 heißt Tag, 1 tiefe Nacht. Nur fürs Bild, zwei Nächte je Jahr */
+/** Wie dunkel ist es? 0 heißt Tag, 1 tiefe Nacht. Nur fürs Bild, alle fünf Minuten eine Nacht */
 /** Ein Tag samt Nacht in Sekunden. tagzeit läuft darin immer von 0 bis 120, dunkel wird es ab 78 */
 export const TAG = 300, tagzeit = (zeit: number): number => (((zeit + 25) % TAG) / TAG) * 120;
 export const nacht = (zeit: number): number => { const t = tagzeit(zeit); return t < 78 ? 0 : t < 88 ? (t - 78) / 10 : t < 110 ? 1 : (120 - t) / 10; };
