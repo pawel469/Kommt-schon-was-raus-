@@ -38,6 +38,9 @@ import { besuchBei, besuchSpricht, besuchslichter, legeBesuch } from './besuchsb
 import { legeRuine, ruinenlicht } from './ruinenbild.ts';
 import { faehrteBei, faehrteSpricht, maleFaehrten } from './faehrtenbild.ts';
 import { legePuppe, maleSpuren, puppeBei, puppeSpricht } from './spurenbild.ts';
+import { taut } from './eigenart-nord.ts';
+import { legeTau } from './eigenart-nordbild.ts';
+import { maleAdern } from './eigenart-steinbild.ts';
 import { legeOrte as legeEigenart, ortswort, zeigeReichweite } from './eigenartbild.ts';
 import { legeBekannte } from './bekanntenbild.ts';
 import { legeHerberge } from './herbergenbild.ts';
@@ -161,7 +164,7 @@ export class Bildwelt {
     g.putImageData(d, 0, 0); yield;
     // Blumen, Halme, Pilze und Steinchen gehören zum Boden und kosten später nichts mehr
     if (drin) {
-      const q = fest ? provinzBei((px + 0.5) * STK, (py + 0.5) * STK) : 0, f = alle[q]!, sicht = (x: number, y: number): number => (x < ox - R || y < oy - R || x >= ox + CP + R || y >= oy + CP + R ? -1 : at(x - ox, y - oy));
+      maleAdern(g, this.s, ox, oy, zeit === 3); const q = fest ? provinzBei((px + 0.5) * STK, (py + 0.5) * STK) : 0, f = alle[q]!, sicht = (x: number, y: number): number => (x < ox - R || y < oy - R || x >= ox + CP + R || y >= oy + CP + R ? -1 : at(x - ox, y - oy));
       const insel = this.s.z.insel === 'heim' ? '' : this.s.z.insel; const zu = (x: number, y: number): boolean => ortsfest(this.s, x, y); yield* legeOrte(g, this.s.karte, ox, oy, sa, insel, fest, zu, (x, y) => alle[fest ? provinzBei(x, y) : 0]!, sicht, CP); yield* legeFunde(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest, zu), (x, y) => { const i = fest ? provinzBei(x, y) : 0; return { id: art(i), q: alle[i]! }; }, sicht); yield* streue(g, this.s.karte, ox, oy, sa, ortfelder(this.s.karte, sa, insel, fest, zu), zeit, art(q), f.P.tupf[0]!, f.P.tupf[1]!, f.winter, f.Be, sicht);
     }
     this.grund.set(k, c);
@@ -204,7 +207,7 @@ export class Bildwelt {
         const x = (p % REIHE) * STK + i, y = ((p / REIHE) | 0) * STK + j, k = y * B + x, n = natur[k]!; if (!n || n === BLUME || bau(x, y) || sperre.some(([a, b, c, d]) => i >= a && i <= b && j >= c && j <= d)) continue;
         const l = bau(x - 1, y) || bau(x - 1, y - 1), r = bau(x + 1, y) || bau(x + 1, y - 1), klein = bau(x, y - 1) || (z.insel === 'wald' && bau(x, y - 2)) || zier.has(k - B) || zier.has(k - B - 1) || zier.has(k - B + 1) || sperre.some(([a, b, , d]) => i >= a && i <= b && j === d + 1);
         const id = z.feld ? this.provinz(x, y) : z.insel; let jx = l && r ? 0 : l ? 3 : r ? -3 : JX[k]!; if (n === FELS || n === ADER) { if (natur[k + 1] === FELS || natur[k + 1] === ADER) jx = Math.min(jx, -1); if (natur[k - 1] === FELS || natur[k - 1] === ADER) jx = Math.max(jx, 1); }
-        const hoch = !klein && !l && !r && (n === FELS || n === ADER) && !natur[k - B] && !bau(x, y - 1) && JX[k]! > 0 ? 4 : 0, /* Steine sollen nicht in Reihen liegen */ eng = klein ? 2 : bau(x, y - 2) || bau(x + 1, y - 2) || bau(x - 1, y - 2) ? 1 : 0, art = z.feld && id === 'nord' ? 3 : zeit, inselchen = id === 'heim' ? '' : id, war = this.pflanzen.get(k), q: Pflanze = { k, x, y, n, leer: s.leerBis(x, y), X: x * F + 8 + jx, Y: y * F + 16 + (klein ? 1 : JY[k]!) - hoch, p, klein: eng, gras: boden[k] === GRAS, zeit: art, insel: inselchen, bilder: war?.klein === eng && war.zeit === art && war.insel === inselchen ? war.bilder : [], vor: war?.klein === eng && war.insel === inselchen ? (war.zeit !== art ? war.bilder : war.vor) : undefined }; da.set(k, q); if (war && war.leer !== q.leer) kahl.add(p); merke(p, k, q.X, q.Y, eng); const reihe = beet.get(p); if (reihe) reihe.push(q); else beet.set(p, [q]); (hain[Math.floor((q.Y - 1) / F)] ??= []).push(q);
+        const hoch = !klein && !l && !r && (n === FELS || n === ADER) && !natur[k - B] && !bau(x, y - 1) && JX[k]! > 0 ? 4 : 0, /* Steine sollen nicht in Reihen liegen */ eng = klein ? 2 : bau(x, y - 2) || bau(x + 1, y - 2) || bau(x - 1, y - 2) ? 1 : 0, art = z.feld && id === 'nord' ? 3 : taut(s, x, y) ? 0 : zeit, inselchen = id === 'heim' ? '' : id, war = this.pflanzen.get(k), q: Pflanze = { k, x, y, n, leer: s.leerBis(x, y), X: x * F + 8 + jx, Y: y * F + 16 + (klein ? 1 : JY[k]!) - hoch, p, klein: eng, gras: boden[k] === GRAS, zeit: art, insel: inselchen, bilder: war?.klein === eng && war.zeit === art && war.insel === inselchen ? war.bilder : [], vor: war?.klein === eng && war.insel === inselchen ? (war.zeit !== art ? war.bilder : war.vor) : undefined }; da.set(k, q); if (war && war.leer !== q.leer) kahl.add(p); merke(p, k, q.X, q.Y, eng); const reihe = beet.get(p); if (reihe) reihe.push(q); else beet.set(p, [q]); (hain[Math.floor((q.Y - 1) / F)] ??= []).push(q);
       }
     }
     // Grenzpfähle: jeder nur einmal, und wo ein Baum davorstünde, rückt der Pfahl an der Grenze entlang
@@ -235,7 +238,7 @@ export class Bildwelt {
     for (const l of [this.auflagen, this.wege] as Map<number, HTMLCanvasElement | null>[]) for (const k of l.keys()) if (weiss(k) !== (zeit === 3) && (naechste < 0 || weiss(k) !== (naechste === 3))) { this.wirf(l, k); if (l === this.auflagen) this.faul.delete(k); }
     if (this.grund.size > max) { const l = [...this.grund.keys()].map((k) => { const [, p, q] = k.split(':'); return [weit(+p!, +q!), k] as const; }).sort((a, b) => b[0] - a[0]); for (const [, k] of l.slice(0, this.grund.size - max)) this.wirf(this.grund, k); }
     if (this.auflagen.size > max) { const l = [...this.auflagen.keys()].sort((a, b) => weit((b % 100) % REIHE, ((b % 100) / REIHE) | 0) - weit((a % 100) % REIHE, ((a % 100) / REIHE) | 0)); for (const k of l.slice(0, this.auflagen.size - max)) { this.wirf(this.auflagen, k); this.wirf(this.wege, k); this.faul.delete(k); } }
-    if (!this.umbau) raeumeNatur(this.s.z.feld ? [zeit, naechste, 3] : [zeit, naechste]);
+    if (!this.umbau) raeumeNatur(this.s.z.feld ? [zeit, naechste, 3] : this.s.z.insel === 'nord' ? [zeit, naechste, 0] : [zeit, naechste]);
   }
   /** Malt voraus, was gleich gebraucht wird: erst was sich im Dorf geändert hat, dann die Kacheln am Bildrand, vor dem Wechsel der Jahreszeit auch die neuen und dazu Bäume und Häuser. Höchstens zwei Millisekunden je Bild, damit nichts ruckelt */
   private bevorrate(zeit: Zeit, pa: number, pe: number, qa: number, qe: number, klar: (p: number, q: number) => boolean): void {
@@ -319,8 +322,8 @@ export class Bildwelt {
       const bis = ab + (this.grund.size ? (pause < 40 ? 8 : Math.max(8, Math.min(45, ruhig * Math.min(1, (l.length / alle) * 3)))) : 45); // Dauert ein Bild ohnehin lang, bekommt der fehlende Boden ebenso viel Zeit wie der Rest, sonst bliebe die Karte sekundenlang zu
       let geht = true; for (const [, p, q] of l.sort((a, b) => a[0] - b[0])) { if (geht) geht = this.fuelle(p, q, zeit, drinnen(p, q), bis); if (!geht && !(this.grund.has(zeit + ':' + p + ':' + q) && (!drinnen(p, q) || this.auflagen.has(q * REIHE + p + (winter ? 100 : 0))))) offen.add(q * 100 + p); } this.malAb = ab; this.malDauer = performance.now() - ab; }
     const heiter = (p: number, q: number): boolean => klar(p, q) && !offen.has(q * 100 + p);
-    for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) { if (!heiter(p, q)) continue; g.drawImage(this.grund.get(zeit + ':' + p + ':' + q)!, p * CP, q * CP); if (drinnen(p, q)) g.drawImage(this.auflagen.get(q * REIHE + p + (winter ? 100 : 0))!, p * CP, q * CP); }
-    const wa = this.wandel, weiss = (x: number, y: number): boolean => (wa.noch(x * F, y * F) ? wa.vor === 3 : winter); wa.schritt(zeit, dt, !offen.size); if (wa.an) for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) if (heiter(p, q)) wa.male(g, p, q, this.grund.get(wa.vor + ':' + p + ':' + q), drinnen(p, q) ? this.auflagen.get(q * REIHE + p + (wa.vor === 3 ? 100 : 0)) : null);
+    for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) { if (!heiter(p, q)) continue; const gr = this.grund.get(zeit + ':' + p + ':' + q)!; g.drawImage(gr, p * CP, q * CP); legeTau(g, s, p, q, gr); if (drinnen(p, q)) g.drawImage(this.auflagen.get(q * REIHE + p + (winter ? 100 : 0))!, p * CP, q * CP); }
+    const wa = this.wandel, weiss = (x: number, y: number): boolean => !taut(s, x, y) && (wa.noch(x * F, y * F) ? wa.vor === 3 : winter); wa.schritt(zeit, dt, !offen.size); if (wa.an) for (let q = qa; q <= qe; q++) for (let p = pa; p <= pe; p++) if (heiter(p, q)) wa.male(g, p, q, this.grund.get(wa.vor + ':' + p + ':' + q), drinnen(p, q) ? this.auflagen.get(q * REIHE + p + (wa.vor === 3 ? 100 : 0)) : null);
     const fern = (p: number): number => (meins.has(p) ? 0 : p === this.land ? 2 : 1), fernbei = (x: number, y: number): number => { const p = Math.floor(x / CP), q = Math.floor(y / CP); return drinnen(p, q) && rand1.has(q * REIHE + p) ? fern(q * REIHE + p) : 0; };
     const ax = Math.max(0, Math.floor(x0 / F) - 1), ex = Math.min(B - 1, Math.floor((x0 + lb) / F) + 1), ay = Math.max(0, Math.floor(y0 / F) - 1), ey = Math.min(B - 1, Math.floor((y0 + lh) / F) + 3);
     // Glitzern auf dem Wasser

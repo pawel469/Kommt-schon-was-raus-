@@ -33,6 +33,7 @@ import { besuchWartet, besuchZeit, besucheZiehenUm, heileBesuche, neueBesuche } 
 import { RUINE_PLUS, aufRuine, erbeRuine, heileRuine, heileRuinen, ordneRuine, ruinenZeit, wirkt } from './ruine.ts';
 import type { Ruine } from './ruine.ts';
 import { erbeSpuren, heileSpuren, legeSpuren, neueSpuren } from './spuren.ts'; import type { Spuren } from './spuren.ts';
+import { imWarmen } from './eigenart-nord.ts';
 import { aufHuegel, aufStein, ordneOrte, ortsKraft, zurueckhaltung } from './eigenart.ts';
 import { gastAlles, gastMal, gastPreis, gastTyp, heilesQuartier, herbergeBekannt, neuesQuartier } from './herberge.ts';
 import type { Quartier } from './herberge.ts';
@@ -169,7 +170,7 @@ export class Spiel {
   private warmBis = 0; // am Nordkap wird geheizt
   warm(): boolean { return !this.da('nord') || this.z.zeit < this.warmBis; }
   private heize(dt: number): void {
-    if (!this.da('nord')) return; let n = 0; for (const h of this.z.haeuser) if (h.typ !== 'holzfaeller' && DEF[h.typ].raus) n += this.stufenKraft(h.st); const brennt = n * 0.05 * this.global() * dt;
+    if (!this.da('nord')) return; let n = 0; for (const h of this.z.haeuser) if (h.typ !== 'holzfaeller' && DEF[h.typ].raus && !imWarmen(this, h.x, h.y)) n += this.stufenKraft(h.st); const brennt = n * 0.05 * this.global() * dt;
     if (this.z.zeit < 90) this.warmBis = 90; else if (this.z.w.holz > brennt) { this.z.w.holz -= brennt; this.warmBis = this.z.zeit + dt * 2; }
   }
   private pruefeWuensche(): void {
