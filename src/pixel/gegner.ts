@@ -3,6 +3,8 @@ import { LIST_ANGRIFFE } from './kriegslist.ts';
 import type { List, Plan, Schau } from './kriegslist.ts';
 import type { Spiel } from './regeln.ts';
 
+/** Die Wesen mit Artikel, für ganze Sätze (die Frostwölfe stehen als einzige in der Mehrzahl) */
+export const WER: Record<string, string> = { dornen: 'Das Dornenmaul', riese: 'Der Steinriese', hummel: 'Die Hummelkönigin', keiler: 'Der Rindenkeiler', krake: 'Die Moorkrake', wurm: 'Der Dünenwurm', baer: 'Der Gletscherbär', krabbe: 'Die Korallenkrabbe', schlange: 'Die Geröllschlange', molch: 'Der Glutmolch', spinne: 'Die Kristallspinne', wal: 'Der Uralte der Tiefe', vogel: 'Der Donnervogel' };
 /** Ein Angriff lässt Ziele auf der Karte erscheinen. Wer sie rechtzeitig wegklickt, bleibt verschont */
 export interface Angriff {
   bild: string; ruf: string; alle: number; zahl: number; schlaege: number; dauer: number; wo: 'burg' | 'feld' | 'wesen' | 'flug'; // schlaege: Klicks je Ziel; flug: kommt vom Wesen zur Burg geflogen

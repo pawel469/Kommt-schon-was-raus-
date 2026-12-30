@@ -438,6 +438,7 @@ export class Bildwelt {
     if (this.bau) zeigeReichweite(g, s, this.bau, (p) => meins.has(p) || rand1.has(p));
     if (this.bau && (this.fest || this.maus.da)) {
       const m = this.welt(this.maus.x, this.maus.y), bx = this.fest?.x ?? Math.floor(m.x / F - 0.5), by = this.fest?.y ?? Math.floor(m.y / F - 0.5), nein = s.baubar(this.bau, bx, by), b = Bi.hausbild(this.bau, farbe, winter, 0, wuchs(s.startStufe(this.bau)), variante(this.bau, s.z.nr + 1)); g.globalAlpha = 0.8; g.drawImage(b, bx * F - 1, (by + 2) * F + 1 - b.height); g.globalAlpha = 1; g.fillStyle = nein ? '#ff3a3a50' : '#7cff6a40'; g.fillRect(bx * F, by * F, 32, 32); g.strokeStyle = nein ? '#ff6a5a' : '#d8ffb0'; g.strokeRect(bx * F + 0.5, by * F + 0.5, 31, 31);
+      if (nein === 'Der Burghof bleibt frei') { g.fillStyle = '#ff3a3a38'; for (let y = by - 9; y < by + 9; y++) for (let x = bx - 9; x < bx + 9; x++) if (s.imHof(x, y)) g.fillRect(x * F, y * F, F, F); } // zeigt, wie weit der Hof reicht
       if (this.bau === 'traeger') { g.strokeStyle = '#fff2a8'; g.setLineDash([4, 3]); g.beginPath(); g.ellipse((bx + 1) * F, (by + 1) * F, traegerWeit(s.z) * F, traegerWeit(s.z) * F, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     }
     this.schreibe(dt, kauf, d); if (!offen.size && !baut) this.bevorrate(zeit, pa, pe, qa, qe, klar);

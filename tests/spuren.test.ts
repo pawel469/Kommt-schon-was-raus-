@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'; import { test } from 'node:test';
 import { B, BUSCH, EICHE, FELS, TANNE, MITTE, stueckVon } from '../src/pixel/karte.ts';
 import { Spiel, lade, neuerStand } from '../src/pixel/regeln.ts';
 import { RAT, bestWehr, heileSpuren, uebung } from '../src/pixel/spuren.ts';
+import { GEGNER, WER } from '../src/pixel/gegner.ts';
+import { sage, stelleSprache } from '../src/pixel/sprache.ts';
 
 /** Verliert auf der ersten Insel gegen Wesen nr */
 const verliere = (s: Spiel, nr: number): void => { s.brichAuf(); s.z.kampf = { nr, tobt: true, leben: 50, weg: 1, burg: 0, aus: true, dinge: [], naechst: 9, a: 0 }; assert.equal(s.nochmal(), null); };
@@ -29,4 +31,7 @@ test('alte und beschädigte Spielstände werden heil', () => {
 });
 test('Auch der Alte Hain pflanzt vor das Grenzmal keinen Baum', () => {
   for (let saat = 1; saat <= 60; saat++) { const z = neuerStand(saat); z.lauf = 2; z.spuren = { nr: [3], mauern: [] }; const s = new Spiel(z); for (let y = 49; y < 51; y++) for (let x = 46; x < 50; x++) assert.ok(![EICHE, TANNE].includes(s.karte.natur[y * B + x]!), `Saat ${saat}: Baum auf ${x}/${y}`); }
+});
+test('Niederlage: jedes Wesen steht mit Artikel im Satz, in jeder Sprache', () => {
+  for (const l of ['de', 'en', 'es', 'fr'] as const) { stelleSprache(l); for (const g of GEGNER) { if (g.id === 'woelfe') continue; const wer = WER[g.id] ?? g.name; assert.match(wer, /^(Der|Die|Das|Rabea) /); const t = sage(`${wer} hat die Burg überrannt.`); if (l !== 'de') assert.ok(!/ hat | überrannt/.test(t), `${l}: ${t}`); } } stelleSprache('de');
 });

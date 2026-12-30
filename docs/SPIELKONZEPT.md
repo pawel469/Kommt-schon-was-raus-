@@ -122,7 +122,7 @@ Wer mit mindestens fünf Gebäuden aufbricht, behält ohne Meldung eine Ansichts
 
 ## Naturwesen und Kampf
 
-- **Kein Überfall:** Ein Wesen lauert nur. Der Kampf beginnt mit „Stell dich!“, und die Tafel nennt vorher ehrlich die Aussichten. Wer das Spiel schließt, verliert nichts.
+- **Kein Überfall:** Ein Wesen lauert nur. Der Kampf beginnt mit „Stell dich!“, und die Tafel nennt vorher ehrlich die Aussichten. Stehen sie auf der ersten Insel schlecht, sagt sie auch, was hilft und dass eine Niederlage Grenzsteine bringt. Unter Zielen, denen das Wesen im Weg steht, steht „Besiege zuerst: …“. Wer das Spiel schließt, verliert nichts.
 - **Kampf:** Draufklicken oder die Maus halten, Leute und Bogenschützen helfen. Das Wesen läuft zum Tor und zerstört die Burg. Der Steinriese und alle späteren haben harte Haut, beim Hain wachsen die Wunden zu.
 - **Wehr:** Klingen, Bogenschützen und Mauern, gekauft mit Grenzsteinen am Erinnerungsbaum. Sie bleibt für immer.
 - **Angriffe:** Jeder Gegner greift anders an. Seine Ziele erscheinen mit einem Ring auf der Karte; wer sie anklickt, bevor die Zeit um ist, bleibt verschont. Der erste Angriff kommt nach sechs Sekunden. Klicks auf Ziele fehlen beim Zuschlagen, darum muss man abwägen.
