@@ -330,6 +330,7 @@ test('Neues Land geht auch ohne Markt: kein Festfahren in der Lehrzeit', () => {
 test('Zwischenrufe kommen einmal, ohne Einführung nie, und alte Stände werden nicht belehrt', () => {
   const s = new Spiel(neuerStand(1)); assert.equal(ruf(s), null); s.z.hirsch = { x: 45, y: 50 } as never; const r = ruf(s)!; assert.equal(r.id, 'hirsch'); s.z.lehre = false; assert.equal(ruf(s), null); s.z.lehre = true; s.z.gelernt.push('hirsch'); assert.equal(ruf(s), null); assert.equal(new Set(RUFE.map((q) => q.id)).size, RUFE.length);
   const alt = JSON.parse(s.speichere()); delete alt.gelernt; delete alt.lehre; alt.lauf = 3; const q = lade(JSON.stringify(alt))!; assert.ok(q.z.gelernt.includes('gesell') && q.z.gelernt.includes('erbe')); assert.equal(ruf(q), null);
+  const v = new Spiel(neuerStand(1)); v.z.zaehl.verloren = 1; assert.equal(ruf(v)?.id, 'verloren'); v.z.reich = ['bluete']; assert.notEqual(ruf(v)?.id, 'verloren'); // der Trost gehört nur zur ersten Insel
 });
 test('Startmenü: Kurzfassung der Spielstände, Kulisse und Texte', () => {
   const s = schaudorf(); assert.ok(s.z.haeuser.length >= 20); const e = schau(2, s.speichere())!; assert.equal(e.haeuser, s.z.haeuser.length); assert.equal(e.platz, 2); for (const t of [null, '', 'Unsinn', '{}']) assert.equal(schau(1, t), null);

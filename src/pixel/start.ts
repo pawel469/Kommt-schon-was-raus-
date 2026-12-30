@@ -596,7 +596,7 @@ function kampfblick(): void {
   welt.zoom = Math.max(1, Math.min(welt.zoom, Math.floor(Math.min(w / (q.r - q.l), (h - oben - unten) / (q.u - q.o))))); const z = welt.zoom, klemme = (v: number, a: number, b: number): number => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
   welt.x = klemme(welt.x, q.r - w / 2 / z, q.l + w / 2 / z); welt.y = klemme(welt.y, q.u - (h / 2 - unten) / z, q.o + (h / 2 - oben) / z);
 }
-function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.perlen) Ui.melde(`Schiffe sind zurück: +${r.perlen} Perlen`); male(); }
+function nachholen(weg: number): void { const r = holeBericht(s, weg), sieg = r.erobert >= 0 ? (): void => { waehleProvinz(-1); Ui.erobert(s, r.erobert); } : undefined; if (r.sek > 300) Ui.zurueck(s, r, sieg); else if (sieg) sieg(); else if (r.fahrten) Ui.melde(`Schiffe sind zurück: +${kurz(r.perlen)} Perlen`); male(); }
 let steht = false;
 function bild(jetzt: number): void {
   requestAnimationFrame(bild); richteSucher(jetzt); if (seite) { fahre(jetzt); welt.schwebe(); } if (!dran(jetzt, halten || schlagen || !!zieh || finger.aktiv || tasten.size > 0 || gleitet > 0 || !!fahrt || !!s.z.kampf?.tobt)) { luecke = jetzt; if (!seite && !baumOffen()) vormale(s, welt.zeit(), welt.bisWechsel(), jetzt); return; } let dt = (jetzt - vorher) / 1000; vorher = jetzt; wachUhr -= dt; if (wachUhr <= 0) { wachUhr = 1; wacht(); } if (dt > 30) { if (!seite) nachholen(dt); dt = 0; }
