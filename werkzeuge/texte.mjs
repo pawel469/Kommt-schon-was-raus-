@@ -14,7 +14,8 @@ export function ketten(q) {
       if (c === '/' && q[i + 1] === '*') { i = q.indexOf('*/', i) + 2; continue; }
       if (c === "'" || c === '"') { let t = ''; i++; while (q[i] !== c) { if (q[i] === '\\') { t += q[i + 1] === 'n' ? '\n' : q[i + 1] === 'u' ? '' : q[i + 1]; i += 2; } else t += q[i++]; } i++; const vor = q.slice(Math.max(0, i - t.length - 12), i - t.length - 2); if (!/from\s*$/.test(vor)) aus.push([t, false]); letztes = 'x'; continue; }
       if (c === '`') { i++; vorlage(); letztes = 'x'; continue; }
-      if (c === '/' && !/[\w)\]]/.test(letztes)) { i++; let k = false; while (q[i] !== '/' || k) { if (q[i] === '\\') i++; else if (q[i] === '[') k = true; else if (q[i] === ']') k = false; i++; } i++; while (/[a-z]/.test(q[i])) i++; letztes = 'x'; continue; }
+      if (c === '!' && /[\w)\]]/.test(letztes) && q[i + 1] !== '=') { i++; continue; } // „x[i]! / 2“: Das ! gehört zum Wert davor, danach wird geteilt
+      if (c === '/' && !/[\w)\]]/.test(letztes)) { i++; let k = false; while (q[i] !== '/' || k) { if (i >= q.length) throw new Error('Suchmuster ohne Ende'); if (q[i] === '\\') i++; else if (q[i] === '[') k = true; else if (q[i] === ']') k = false; i++; } i++; while (/[a-z]/.test(q[i])) i++; letztes = 'x'; continue; }
       if (c === '{') tiefe++; else if (c === '}') { if (!tiefe && ende) { i++; return; } tiefe--; }
       if (!/\s/.test(c)) letztes = c; i++;
     }
