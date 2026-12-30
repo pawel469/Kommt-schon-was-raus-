@@ -89,11 +89,11 @@ export class Alltag {
   /** Wer angetippt wurde, sagt kurz etwas */ spruch: { o: { x: number; y: number }; name: string; satz: string; ab: number } | null = null;
   vergiss(): void { this.leute = []; this.sichtbar = []; this.netz = this.bau = null; this.nr = -1; this.vergeben.clear(); this.besetzt = ''; this.blase = this.hut = this.spruch = null; }
 
-  /** Je Haus so viele wie immer, im großen Dorf nur aus jedem zweiten. Wer jemand ist, folgt fest aus Haus und Saat */
+  /** Je Haus so viele wie immer, im großen Dorf nur aus jedem zweiten, im ganz großen aus jedem dritten. Wer jemand ist, folgt fest aus Haus und Saat */
   private besetze(): void {
     const z = this.s.z, zahl = z.haeuser.length, k = zahl + '.' + z.nr + '.' + z.saat; if (k === this.besetzt) return; this.besetzt = k; const da = new Map<number, Figur[]>(); for (const f of this.leute) { const l = da.get(f.haus.id); if (l) l.push(f); else da.set(f.haus.id, [f]); }
     const alle: Figur[] = [], neu: Figur[] = []; for (const h of z.haeuser) {
-      const n = h.typ === 'steinkreis' ? 0 : zahl > 40 ? h.id % 2 : zahl > 24 || h.typ === 'haus' ? 1 : 2, l = da.get(h.id) ?? []; for (const f of l) f.haus = h;
+      const n = h.typ === 'steinkreis' ? 0 : zahl > 90 ? +(h.id % 3 === 0) : zahl > 40 ? h.id % 2 : zahl > 24 || h.typ === 'haus' ? 1 : 2, l = da.get(h.id) ?? []; for (const f of l) f.haus = h;
       while (l.length < n) { const q = zufall(h.id, l.length, z.saat % 9973), r = zufall(h.id, l.length + 7, z.saat % 9973), art: Art = h.typ === 'haus' && r < 0.34 ? 'kind' : h.typ === 'haus' && r > 0.76 ? 'alt' : q < 0.5 ? 'frau' : 'mann', f: Figur = { x: (h.x + 1) * F, y: (h.y + 2) * F + 4, haus: h, art, n: Math.floor(q * 9973), hut: BERUFE[h.typ][(r * BERUFE[h.typ].length) | 0]!, form: h.id % 4, ort: 'drin', wohin: 'heim', weg: [], i: 0, ruhe: r * 9, platz: -1, was: null, ding: '', ph: q * 9, links: false, da: 0, eil: false, mit: null, redet: 0, wache: false, hutlos: false, hund: null, regen: false, laterne: false }; l.push(f); neu.push(f); }
       for (const f of l.splice(n)) this.raeume(f); alle.push(...l);
     }

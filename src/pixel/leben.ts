@@ -8,6 +8,7 @@ import { B, BLUME, EICHE, FLACH, GRAS, SAND, TANNE, zufall } from './karte.ts';
 import * as L from './lebenbild.ts';
 import type { Aussehen, Haltung } from './lebenbild.ts';
 import { leinwand } from './bilder.ts';
+import { enge, mattbild, mattding } from './dichte.ts';
 import type { Zeit } from './bilder.ts';
 import { opt } from './optionen.ts';
 import { freierWeg } from './tierweg.ts';
@@ -16,7 +17,7 @@ import type { Spiel } from './regeln.ts';
 const F = 16; type G = CanvasRenderingContext2D; type Leg = (y: number, f: () => void) => void;
 /** Höchstens so viel von allem, damit es auch auf dem Tablet flüssig bleibt */
 const MAX = { ecken: 9, laternen: 12, leute: 16, tiere: 26, rauch: 90 };
-interface Ding { x: number; y: number; id: string; art: 'kram' | 'ecke'; n: number }
+interface Ding { x: number; y: number; id: string; art: 'kram' | 'ecke'; n: number; matt?: 0 | 1 }
 interface Fleck { x: number; y: number; b: number; h: number; art: number }
 export type Rolle = 'hacker' | 'schmied' | 'feger' | 'wache' | 'gaertner' | 'futter' | 'haendler' | 'schwatz' | 'angler' | 'sitz' | 'fang';
 /** Wer etwas tut. dreh: schaut nach links, ph: eigener Takt, nr: der wievielte in seiner Gruppe */
@@ -99,8 +100,9 @@ export class Leben {
     // An jedem Haus steht seitlich ein kleines Grüppchen, dazu bei manchem jemand, der zupackt
     for (const h of z.haeuser) {
       const q = h.x * 91 + h.y, n = wuchs(h.st), l = NEBEN[h.typ]; if (!l.length) continue; const liste = l[(zufall(q, sa, 31) * l.length) | 0]!, erst = zufall(q, sa, 32) < 0.5 ? -1 : 1; if (h.typ === 'haus' && z.haeuser.length > 8 && zufall(q, sa, 33) < 0.25) continue; // manche Tür bleibt leer
+      const e = enge(s, h.x + 1, h.y + 1); if (zufall(q, sa, 36) < e * 0.7) continue; // im Gedränge die meisten
       for (const [d, seite] of [[erst, true], [-erst, true], [erst, false], [-erst, false]] as const) { // am liebsten seitlich, sonst vorn an der Hausecke
-        const x = seite ? (d < 0 ? h.x - 1 : h.x + 2) : d < 0 ? h.x : h.x + 1, y = seite ? h.y + 1 : h.y + 2; if (!this.frei(x, y) || !this.offen(x, y, 2) || (!seite && pfadfeld[y * B + x + d])) continue; sperre(x, y); const mx = seite ? x * F + 8 : d < 0 ? h.x * F + 1 : (h.x + 2) * F - 1, my = seite ? (h.y + 2) * F - 3 : (h.y + 2) * F + 7, zahl = seite ? Math.min(liste.length, n > 0 ? 3 : 2) : Math.min(2, liste.length);
+        const x = seite ? (d < 0 ? h.x - 1 : h.x + 2) : d < 0 ? h.x : h.x + 1, y = seite ? h.y + 1 : h.y + 2; if (!this.frei(x, y) || !this.offen(x, y, 2) || (!seite && pfadfeld[y * B + x + d])) continue; sperre(x, y); const mx = seite ? x * F + 8 : d < 0 ? h.x * F + 1 : (h.x + 2) * F - 1, my = seite ? (h.y + 2) * F - 3 : (h.y + 2) * F + 7, zahl = Math.min(seite && n > 0 ? 3 : 2, liste.length, e > 0.5 ? 1 : 3);
         this.flecken.push({ x: mx - d, y: my, b: 26, h: 15, art: q % 3 });
         for (let i = 0; i < zahl; i++) { const id = liste[i]!; if (id === 'spaene') this.dinge.push({ x: mx - 1, y: my + 6, id, art: 'kram', n: 0 }); else this.dinge.push({ x: mx + (i === 0 ? -d * 2 : i === 1 ? d * 2 : -d * 5), y: my + (i === 0 ? -5 : i === 1 ? 3 : 5), id, art: 'kram', n: 0 }); }
         const tut: Rolle | '' = h.typ === 'holzfaeller' ? 'hacker' : ['schmelze', 'stahlwerk', 'runenschmiede'].includes(h.typ) ? 'schmied' : h.typ === 'kaserne' ? 'wache' : ''; if (tut && seite && this.frei(x + d, y)) { wer(tut, mx + d * 13, my + 4, d > 0, q); sperre(x + d, y); } break;
@@ -111,7 +113,7 @@ export class Leben {
     }
     // Laternen am Weg, mit Abstand
     const viel = z.haeuser.length < 3 ? 0 : Math.min(MAX.laternen, 1 + Math.ceil(z.haeuser.length / 2)); for (const [x, y] of pfad) { if (this.laternen.length >= viel) break; for (const d of zufall(x * 9 | 0, y * 9 | 0, sa) < 0.5 ? [-1, 1] : [1, -1]) { const a = Math.floor(x) + d, b = Math.floor(y); if (this.laternen.some(([u, v]) => Math.hypot(u - a * F - 8, v - b * F - 14) < 5.5 * F) || pfadfeld[b * B + a] || !this.frei(a, b) || !this.offen(a, b, 2)) continue; sperre(a, b); this.laternen.push([a * F + 8, b * F + 14]); this.dinge.push({ x: a * F + 8, y: b * F + 14, id: 'laterne', art: 'kram', n: 0 }); break; } }
-    this.tiere = neu;
+    this.tiere = neu; for (const d of this.dinge) if (d.id !== 'laterne') d.matt = mattding(s, d.x / F, d.y / F - 1);
   }
 
   // ---------- Zeitlauf, einmal je Bild vor allem anderen ----------
@@ -153,7 +155,7 @@ export class Leben {
   boden(g: G, winter: boolean, x0: number, y0: number, lb: number, lh: number): void { g.globalAlpha = 0.85; for (const f of this.flecken) if (f.x > x0 - 30 && f.x < x0 + lb + 30 && f.y > y0 - 20 && f.y < y0 + lh + 20) g.drawImage(L.erde(f.b, f.h, winter, f.art, this.s.z.feld ? '' : this.s.z.insel), Math.round(f.x - f.b / 2), Math.round(f.y - f.h / 2)); g.globalAlpha = 1; }
   lege(g: G, leg: Leg, x0: number, y0: number, lb: number, lh: number): void {
     const t = this.t, z = this.zeit, blass = this.bau ? 0.45 : 1, sicht = (x: number, y: number): boolean => x > x0 - 28 && x < x0 + lb + 28 && y > y0 - 4 && y < y0 + lh + 34;
-    for (const d of this.dinge) { if (!sicht(d.x, d.y) || (d.id === 'schneemann' && z !== 3)) continue; const n = d.id === 'waesche' ? d.n * 3 + (this.nass > 0.4 || z === 3 && this.finster > 0.5 ? 2 : opt.ruhig ? 0 : Math.floor(t * (0.8 + this.wind() * 0.1) + d.n) % 2) : d.n; leg(d.y / F, () => { const b = d.art === 'ecke' ? L.ecke(d.id, z, n) : L.kram(d.id, z); if (blass < 1) g.globalAlpha = blass; g.drawImage(b, Math.round(d.x) - (b.width >> 1), Math.round(d.y) - b.height + 3); if (blass < 1) g.globalAlpha = 1; if (d.id === 'feuer') this.flamme(g, Math.round(d.x), Math.round(d.y) - 7); }); }
+    for (const d of this.dinge) { if (!sicht(d.x, d.y) || (d.id === 'schneemann' && z !== 3)) continue; const n = d.id === 'waesche' ? d.n * 3 + (this.nass > 0.4 || z === 3 && this.finster > 0.5 ? 2 : opt.ruhig ? 0 : Math.floor(t * (0.8 + this.wind() * 0.1) + d.n) % 2) : d.n; leg(d.y / F, () => { const b = mattbild(d.art === 'ecke' ? L.ecke(d.id, z, n) : L.kram(d.id, z), d.matt ?? 0); if (blass < 1) g.globalAlpha = blass; g.drawImage(b, Math.round(d.x) - (b.width >> 1), Math.round(d.y) - b.height + 3); if (blass < 1) g.globalAlpha = 1; if (d.id === 'feuer') this.flamme(g, Math.round(d.x), Math.round(d.y) - 7); }); }
     for (const e of this.eier) if (sicht(e.x, e.y)) leg(e.y / F, () => { const b = L.kram('ei', 0); g.drawImage(b, Math.round(e.x) - 3, Math.round(e.y) - 7 - Math.round(Math.max(0, Math.sin((20 - e.t) * 8)) * Math.max(0, e.t - 18.8) * 5)); });
     if (this.da > 0.05) for (const m of this.leute) if (Math.abs(m.x - x0 - lb / 2) < lb / 2 + 60 && Math.abs(m.y - y0 - lh / 2) < lh / 2 + 50) this.mensch(g, leg, m);
     const schlaf = this.finster > 0.6; for (const q of this.tiere) {
@@ -222,7 +224,7 @@ export class Leben {
   /** Was nachts selbst leuchtet: Fenster werfen Licht vor die Tür, Laternen einen Kegel, das Feuer flackert */
   leuchte(g: G, x0: number, y0: number, lb: number, lh: number): void {
     const an = Math.max(0, (this.finster - 0.35) / 0.65) * (this.zeit === 3 ? 0.4 : 1); /* Schnee strahlt von selbst zurück */ if (!an) return; g.globalCompositeOperation = 'lighter'; const male = (b: HTMLCanvasElement, x: number, y: number, a: number): void => { if (x < x0 - 60 || x > x0 + lb + 60 || y < y0 - 40 || y > y0 + lh + 40) return; g.globalAlpha = Math.max(0, an * a); g.drawImage(b, Math.round(x - b.width / 2), Math.round(y - b.height / 2)); };
-    for (const h of this.s.z.haeuser) if (h.typ !== 'steinkreis') male(L.pfuetze(34, 12), (h.x + 1) * F, (h.y + 2) * F + 5, 0.34);
+    for (const h of this.s.z.haeuser) if (h.typ !== 'steinkreis') male(L.pfuetze(34, 12), (h.x + 1) * F, (h.y + 2) * F + 5, 0.34 * (1 - enge(this.s, h.x + 1, h.y + 1) * 0.6));
     for (const [x, y] of this.laternen) { male(L.pfuetze(38, 16), x, y, 0.42); male(L.pfuetze(16, 16, [255, 214, 120]), x, y - 19, 0.75); } for (const [x, y] of this.feuer) { const f = opt.ruhig ? 0 : Math.sin(this.t * 9) * 0.05 + Math.sin(this.t * 13.7) * 0.04; male(L.pfuetze(70, 36, [255, 130, 50]), x, y + 1, 0.4 + f); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
