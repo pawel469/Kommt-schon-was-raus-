@@ -102,7 +102,7 @@ export class Spiel {
     this.belegt.clear(); this.lagen.clear(); this.sparen.clear();
     for (const h of this.z.haeuser) for (let d = 0; d < 4; d++) this.belegt.set((h.y + (d >> 1)) * B + h.x + (d & 1), h);
     ordneRuine(this); ordneOrte(this);
-    for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h)); if (this.da('herz')) for (const h of this.z.haeuser) if (DEF[h.typ].rein) { const k = ortsKraft(this, h.typ, h.x, h.y); if (k > 1) this.sparen.set(h.id, k); }
+    for (const h of this.z.haeuser) this.lagen.set(h.id, this.lage(h.typ, h.x, h.y) * (1 + this.traegerBei(h.x, h.y)) * hausHilfe(this, h)); if (this.da('herz') || this.da('duenen')) for (const h of this.z.haeuser) if (DEF[h.typ].rein) { const k = ortsKraft(this, h.typ, h.x, h.y); if (k > 1) this.sparen.set(h.id, k); }
   }
   traegerBei(x: number, y: number): number { let s = 0; const weit = traegerWeit(this.z); for (const h of this.z.haeuser) if (h.typ === 'traeger' && Math.hypot(h.x - x, h.y - y) <= weit) s += (0.25 + h.st * 0.01) * this.meisterKraft('traeger'); return s * traegerMal(this.z); }
   /** Zählt dieses Feld für die Lage? */

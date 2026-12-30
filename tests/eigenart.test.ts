@@ -13,8 +13,8 @@ const stelle = (s: Spiel, typ: Typ, x: number, y: number, st = 1): Spiel['z']['h
 /** Ein Bauplatz, für den die Bedingung gilt */
 const platz = (s: Spiel, t: Typ, gut: (x: number, y: number) => boolean): [number, number] => { for (let y = 0; y < B - 1; y++) for (let x = 0; x < B - 1; x++) if (gut(x, y) && !s.baubar(t, x, y)) return [x, y]; throw new Error('kein Platz für ' + t); };
 
-test('Eigenart: Nur Moor, Korallenring und Herz der See haben besondere Orte, auf jeder Saat genug und immer dieselben', () => {
-  for (const q of INSELN) if (!['moor', 'ring', 'herz'].includes(q.id)) assert.equal(orte(auf(q.id)).length, 0, q.id); assert.equal(orte(auf('')).length, 0);
+test('Eigenart: Moor, Korallenring und Herz der See haben ihre besonderen Orte, auf jeder Saat genug und immer dieselben', () => {
+  for (const q of INSELN) if (!['moor', 'ring', 'herz', 'wald', 'duenen'].includes(q.id)) assert.equal(orte(auf(q.id)).length, 0, q.id); assert.equal(orte(auf('')).length, 0);
   for (let saat = 1; saat <= 40; saat++) {
     const m = orte(auf('moor', saat)), r = orte(auf('ring', saat)), s = auf('herz', saat), h = orte(s); assert.equal(m.length, HUEGEL, 'moor ' + saat); assert.ok(r.length >= 4, 'ring ' + saat + ': ' + r.length); assert.deepEqual(h.map((o) => o.id).sort(), STEINE.map((o) => o.id).sort(), 'herz ' + saat);
     assert.equal(new Set(h.map((o) => stueckVon(o.x, o.y))).size, 9); for (const o of h) { assert.ok(ringVon(stueckVon(o.x, o.y)) <= 2 && stueckVon(o.x, o.y) !== MITTE); assert.ok(s.karte.boden[o.y * B + o.x]! > FLACH); assert.notEqual(s.baubar('haus', o.x, o.y), null); }

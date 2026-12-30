@@ -8,6 +8,7 @@ import { INSELN } from './reich.ts';
 import type { Spiel } from './regeln.ts';
 import { legeQuellen, nordkreise, nordschild, nordwort, quellspruch } from './eigenart-nordbild.ts';
 import { adernumriss, aderschild, aderspruch, aderwort, legeAdernglanz } from './eigenart-steinbild.ts';
+import { landkreise, landname, landspruch, landwort, legeLandort } from './eigenartbild-land.ts';
 
 const F = 16, da = new Map<string, HTMLCanvasElement>(), merke = (k: string, neu: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) da.set(k, (c = neu())); return c; };
 /** Ein flacher Buckel mit steinernem Rand, darauf trockenes Gras. Im Winter liegt Schnee darauf */
@@ -31,22 +32,23 @@ const steinbild = (id: string, winter: boolean): HTMLCanvasElement => merke('s' 
   return m.rand().c;
 });
 /** Wie der besondere Ort heißt, der diesem Betrieb hier hilft */
-export const ortsname = (s: Spiel, t: Typ, x: number, y: number): string => (ortsKraft(s, t, x, y) <= 1 ? '' : s.z.insel === 'nord' ? 'Warmer Boden' : s.z.insel === 'stein' ? 'Goldader' : aufHuegel(s, x, y) ? 'Fester Hügel' : t === 'fischer' && s.z.insel === 'ring' ? 'Fischschwarm' : 'Inselstein');
+export const ortsname = (s: Spiel, t: Typ, x: number, y: number): string => (ortsKraft(s, t, x, y) <= 1 ? '' : s.z.insel === 'nord' ? 'Warmer Boden' : s.z.insel === 'stein' ? 'Goldader' : s.z.insel === 'wald' ? 'Urbaum' : s.z.insel === 'duenen' ? 'Karawane' : aufHuegel(s, x, y) ? 'Fester Hügel' : t === 'fischer' && s.z.insel === 'ring' ? 'Fischschwarm' : 'Inselstein');
 /** Beim Bauen steht das unter der Prozentzahl: ob der Platz an einem besonderen Ort liegt oder dort etwas verdirbt */
-export const ortswort = (s: Spiel, t: Typ, x: number, y: number): { text: string; gut: boolean } | null => { if (vertreibt(s, t, x, y)) return { text: 'Vertreibt die Fische', gut: false }; const a = aderwort(s, t, x, y); if (a) return a; const n = nordwort(s, t, x, y) || ortsname(s, t, x, y); return n ? { text: n, gut: true } : null; };
+export const ortswort = (s: Spiel, t: Typ, x: number, y: number): { text: string; gut: boolean } | null => { const w = landwort(orte(s), t, x, y); if (w) return w; if (vertreibt(s, t, x, y)) return { text: 'Vertreibt die Fische', gut: false }; const a = aderwort(s, t, x, y); if (a) return a; const n = nordwort(s, t, x, y) || ortsname(s, t, x, y); return n ? { text: n, gut: true } : null; };
 /** Wer einen Inselstein antippt, erfährt, wem er hilft */
 export function steinspruch(s: Spiel, wx: number, wy: number): string | null {
-  const o = orte(s).find((q) => q.art === 'stein' && s.mein(q.x, q.y) && Math.abs(wx - q.x * F - 8) < 11 && wy > q.y * F - 18 && wy < q.y * F + 16); if (!o) return quellspruch(s, wx, wy) ?? aderspruch(s, wx, wy);
+  const w = landspruch(s, orte(s), wx, wy); if (w) return w; const o = orte(s).find((q) => q.art === 'stein' && s.mein(q.x, q.y) && Math.abs(wx - q.x * F - 8) < 11 && wy > q.y * F - 18 && wy < q.y * F + 16); if (!o) return quellspruch(s, wx, wy) ?? aderspruch(s, wx, wy);
   return `Stein von: ${INSELN.find((q) => q.id === o.id)!.name}. Er hilft: ${STEINE.find((q) => q.id === o.id)!.hilft.map((t) => DEF[t].name).join(', ')}`;
 }
 /** Was auf dem Schild von neuem Land steht: Ein Stein oder ein Schwarm lohnt den Kauf */
-export function ortsschild(s: Spiel, p: number): string | null { const o = orte(s).find((q) => stueckVon(q.x, q.y) === p); return !o ? nordschild(s, p) ?? aderschild(s, p) : o.art === 'stein' ? `Stein für ${DEF[STEINE.find((q) => q.id === o.id)!.hilft[0]!].name}` : o.art === 'schwarm' ? 'Fischschwarm' : 'Fester Hügel'; }
+export function ortsschild(s: Spiel, p: number): string | null { const o = orte(s).find((q) => stueckVon(q.x, q.y) === p); return !o ? nordschild(s, p) ?? aderschild(s, p) : o.art === 'urbaum' || o.art === 'oase' ? landname(o) : o.art === 'stein' ? `Stein für ${DEF[STEINE.find((q) => q.id === o.id)!.hilft[0]!].name}` : o.art === 'schwarm' ? 'Fischschwarm' : 'Fester Hügel'; }
 export type Matt = (b: HTMLCanvasElement, p: number) => HTMLCanvasElement | null;
 /** Hügel und Schwärme liegen flach, ein Stein steht zwischen den Häusern. matt macht fremdes Land blasser und lässt weg, was man noch nicht sieht */
 export function legeOrte(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel, t: number, ruhig: boolean, winter: boolean, x0: number, y0: number, lb: number, lh: number, matt: Matt): void {
   legeQuellen(g, leg, s, t, ruhig, x0, y0, lb, lh, matt); legeAdernglanz(g, s, t, ruhig, x0, y0, lb, lh, (p) => s.z.land.includes(p));
   orte(s).forEach((o, i) => {
     const x = o.x * F, y = o.y * F; if (x < x0 - 80 || y < y0 - 80 || x > x0 + lb + 60 || y > y0 + lh + 60) return; const p = stueckVon(o.x, o.y);
+    if (o.art === 'urbaum' || o.art === 'oase') { legeLandort(g, leg, s, o, i, t, ruhig, winter, matt); return; }
     if (o.art === 'huegel') { const b = matt(huegelbild(i % 3, winter), p); if (b) g.drawImage(b, x - 4, y - 3); return; }
     if (o.art === 'stein') { const b = matt(steinbild(o.id, winter), p); if (b) leg(o.y, () => g.drawImage(b, x - 3, y + 15 - b.height)); return; }
     if (!matt(steinbild('ring', false), p)) return; const mx = x + 8, my = y + 8, u = ruhig ? i * 2 : t;
@@ -61,6 +63,6 @@ export function legeOrte(g: CanvasRenderingContext2D, leg: (y: number, f: () => 
 export function zeigeReichweite(g: CanvasRenderingContext2D, s: Spiel, t: Typ, sieht: (p: number) => boolean): void {
   const punkt = (x: number, y: number, f: string): void => { x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2; g.fillStyle = '#2a2233'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = f; g.fillRect(x - 1, y - 1, 2, 2); };
   for (const [x, y, weit, f] of nordkreise(s, t)) if (sieht(stueckVon(x, y))) for (let k = 0, n = Math.round(weit * 5) * 2; k < n; k++) punkt((x + Math.cos(k / n * Math.PI * 2) * weit) * F, (y + Math.sin(k / n * Math.PI * 2) * weit) * F, f); adernumriss(s, t, sieht, punkt);
-  for (const [o, weit] of betrifft(s, t)) { if (!sieht(stueckVon(o.x, o.y))) continue; const n = Math.round(weit * 5) * 2, hell = t === 'lehmgrube' && o.art === 'schwarm' ? '#ff9a8a' : '#fff6d0';
+  landkreise(g, orte(s), t, sieht); for (const [o, weit] of betrifft(s, t)) { if (!sieht(stueckVon(o.x, o.y))) continue; const n = Math.round(weit * 5) * 2, hell = t === 'lehmgrube' && o.art === 'schwarm' ? '#ff9a8a' : '#fff6d0';
     for (let k = 0; k < n; k++) { const w = k / n * Math.PI * 2, x = Math.round((o.x * F + 8 + Math.cos(w) * weit * F) / 2) * 2, y = Math.round((o.y * F + 8 + Math.sin(w) * weit * F) / 2) * 2; g.fillStyle = '#2a2233'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = hell; g.fillRect(x - 1, y - 1, 2, 2); } }
 }

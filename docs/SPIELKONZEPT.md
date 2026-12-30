@@ -170,9 +170,9 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 | Insel | Regel | erreichbar nach |
 |---|---|---|
 | Blütental | ewiger Frühling, Höfe und Schäfereien doppelt | sofort |
-| Riesenwald | Holzfäller doppelt, kein Berg | sofort |
+| Riesenwald | Holzfäller doppelt, kein Berg, vier Urbäume | sofort |
 | Nebelmoor | Gebäude nur bis Stufe 25, jedes weitere einer Art nur 1,5-mal so teuer | Riesenwald |
-| Goldene Dünen | kein Winter, Märkte dreifach, Höfe halb | Blütental |
+| Goldene Dünen | kein Winter, Märkte dreifach, Höfe halb, vier Oasen | Blütental |
 | Nordkap | immer Winter, alle Häuser verheizen Holz, ohne Holz nur halbe Arbeit | Blütental |
 | Korallenring | kein Winter, Land zum halben Preis, viele kleine Inseln | Nebelmoor |
 | Steinmeer | gebaut wird auch auf Fels, Steinbrüche und Minen dreifach | Goldene Dünen |
@@ -180,8 +180,11 @@ Ist der Alte Hain bezwungen und einmal neu angefangen, zeigt sich die Seekarte m
 | Kristallgrotte | immer dunkel, Höfe halb, der Segen wirkt sechsfach und kommt doppelt so oft | Korallenring und Steinmeer |
 | Herz der See | kein Winter, neun Inselsteine | alle neun |
 
-**Eigenart einzelner Inseln:** Sie liegt sichtbar auf der Karte und gilt nicht in Prüfungen oder am Kartentisch (`eigenart.ts`, für Nordkap und Steinmeer `eigenart-nord.ts` und `eigenart-stein.ts`). Beim Bauen zeigen gepunktete Kreise die Reichweite, und über dem Haus steht, ob es dort steht oder Fische vertreibt. Das Schild von neuem Land nennt Stein oder Schwarm, ein Tipp auf einen Stein nennt sein Handwerk. Gemessen (`tests/pixel-orte.ts`, drei Saaten, fünf Karten): Wer die Orte nutzt, braucht für den Korallenring rund 14 statt 18 Minuten, für das Herz der See rund 31 statt 38. Einzelne Karten streuen stark. Der umrandete Vorschlag vertreibt keine Fische und lässt Hügel, Quellen und Goldadern frei, entscheiden muss man selbst.
+**Eigenart einzelner Inseln:** Sie liegt sichtbar auf der Karte und gilt nicht in Prüfungen oder am Kartentisch (`eigenart.ts`, für Riesenwald und Dünen `eigenart-land.ts`, für Nordkap und Steinmeer `eigenart-nord.ts` und `eigenart-stein.ts`). Beim Bauen zeigen gepunktete Kreise die Reichweite, und über dem Haus steht, ob es dort steht oder Fische vertreibt. Das Schild von neuem Land nennt den Ort, ein Tipp auf einen Stein nennt sein Handwerk. Gemessen (`tests/pixel-orte.ts`, drei Saaten, fünf Karten): Wer die Orte nutzt, braucht für den Korallenring rund 14 statt 18 Minuten, für das Herz der See rund 31 statt 38. Einzelne Karten streuen stark. Der umrandete Vorschlag vertreibt keine Fische und meidet Hügel, Urbäume, Oasen, Quellen und Goldadern, entscheiden muss man selbst. Riesenwald und Dünen (sechs Saaten, zehn Karten): Wer plant, braucht rund 12 statt 14,5 und rund 15,5 statt 18,5 Minuten. Wer dem Vorschlag folgt, braucht so lange wie ohne diese Orte.
 
+- Riesenwald: vier Urbäume, einer nah am Startland. Solange im Schatten eines Urbaums (dreieinhalb Felder) kein Haus steht, schaffen Holzfäller, Köhlereien und Sägewerke am Rand (bis fünfeinhalb Felder) das Dreifache. Ein einziges Haus im Schatten, und er schläft, bis es weg ist. Was bleibt frei, und wer bekommt den Rand?
+- Goldene Dünen: vier Oasen, eine nah am Startland. Stehen an einer Oase (fünf Felder) vier Betriebe, die dort die einzigen ihrer Art sind, rastet eine Karawane. Dann schaffen alle Betriebe an dieser Oase das Vierfache und brauchen dafür nicht mehr Zutaten. Sind zwei gleich, zählt keiner von beiden. Mehr vom Gleichen lohnt sich darum erst, wenn vier einzelne übrig bleiben. Welche Mischung kommt ans Wasser?
+- Steht in einem alten Spielstand ein Haus mitten auf einem Urbaum oder einer Oase, fehlt dieser Ort, bis das Haus weg ist.
 - Nebelmoor: fünf feste Hügel. Auf jeden passt ein Haus, ein Betrieb schafft dort das Dreifache und darf über Stufe 25 wachsen. Wer bekommt den Platz?
 - Korallenring: Fischschwärme vor der Küste. Fischer höchstens vier Felder daneben fangen das Zehnfache, sonst nur das Übliche. Eine Lehmgrube so nah trübt das Wasser und vertreibt den Schwarm, bis sie wieder weg ist. Der Leuchtturm, das Wahrzeichen, braucht Nahrung und Ziegel: Welche Bucht wird wofür genutzt?
 - Herz der See: neun Steine, einer für jede Insel. Im Umkreis von vier Feldern schafft das Handwerk seiner Heimat das Vierfache und braucht dafür nicht mehr Zutaten. An einen Stein passen nur drei oder vier Häuser. Welches Land zuerst, und was kommt an den knappen Platz am Stein?
