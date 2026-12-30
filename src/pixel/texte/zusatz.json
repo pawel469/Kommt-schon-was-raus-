@@ -80,8 +80,6 @@
   "{0} hilft dort doppelt so gut.",
   "selten",
   "Reparieren",
-  ". Jede bezwungene Stufe macht alles {0} % schneller, bisher",
-  ". Jede bezwungene Stufe macht alles {0} % schneller.",
   ". Erbe, Hafen, Kontor und Reich behältst du.",
   "braucht {0}",
   "{0} I",
@@ -99,6 +97,13 @@
   "Gunda",
   "Fips",
   "Elsbeth",
-  "Ansgar"
+  "Ansgar",
+  "neue ab Stufe {0}",
+  "{0} ×{1} für {2} s",
+  "alles",
+  "knapp",
+  "{0} gespart.",
+  "alles {0} % schneller",
+  "Schiff zurück von: {0}"
  ]
 }

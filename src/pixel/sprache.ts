@@ -11,9 +11,9 @@ const EINHEIT: Record<Exclude<Sprache, 'de'>, string[]> = {
 };
 const ZAHL = /\d{1,3}(?:\.\d{3})+(?!\d)|\d{1,3}(?: \d{3})+(?!\d)|\d+(?:,\d+)?(?: (?:Tsd|Mio|Mrd|Bio|Brd|Trio|Trd|Quadrd|Quad|Quint)\.)?/g, MARKE = 0xe000;
 /** Satzgrenzen: nach . ! ? … vor einem neuen Satz. Ohne Rückschau im Muster, daran scheitert Safari vor iPadOS 16.4 schon beim Lesen des Programms */
-export const saetze = (t: string): string[] => t.replace(/([.!?…][“"]?) +(?=[A-ZÄÖÜ„{\ue000-\ue0ff])/g, '$1\0').split('\0');
+export const saetze = (t: string): string[] => t.replace(/([.!?…][“"]?) +(?=[A-ZÄÖÜ„{(+\ue000-\ue0ff])/g, '$1\0').split('\0');
 /** Dasselbe, die Lücken bleiben als eigene Stücke stehen */
-const mitLuecken = (t: string): string[] => t.replace(/([.!?…][“"]?)( +)(?=[A-ZÄÖÜ„\ue000-\ue0ff])/g, '$1\0$2\0').split('\0');
+const mitLuecken = (t: string): string[] => t.replace(/([.!?…][“"]?)( +)(?=[A-ZÄÖÜ„(+\ue000-\ue0ff])/g, '$1\0$2\0').split('\0');
 
 interface Muster { re: RegExp; ziel: string; fest: number }
 let jetzt: Sprache = 'de', tafel: Record<string, string> = {}, muster: Muster[] = []; const merk = new Map<string, string>();
@@ -45,7 +45,7 @@ function satz(t: string, tief = 0): string | null {
   return null;
 }
 /** Allgemeine Baumuster: „Name: Rest“ und „Rest (Zusatz)“ (1), Zahl oder Zeichen davor (2), Satzzeichen oder Stufe dahinter (3) */
-const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,40}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3], [/^(.+)( [IVX]+)$/, 3]];
+const FORMEN: [RegExp, 1 | 2 | 3][] = [[/^([^:]{2,60}:) (.+)$/, 1], [/^(.+) (\([^()]+\))$/, 1], [/^([(„»«+−×#\ue000-\ue0ff/ ]+)(.+)$/, 2], [/^(.+[.!?…])(“)$/, 3], [/^(.+?)([.:!?…,)“ ]+)$/, 3], [/^(.+)( [IVX]+)$/, 3]];
 const GAENSE: Record<Sprache, [string, string]> = { de: ['„', '“'], en: ['“', '”'], es: ['«', '»'], fr: ['«\u00a0', '\u00a0»'] };
 /** Anführungszeichen, die außen um einen Satz stehen, im Stil der Sprache. Im Französischen steht vor : ! ? ein geschütztes Leerzeichen */
 const gaense = (t: string): string => t.replace(/[„“]/g, (c) => GAENSE[jetzt][c === '„' ? 0 : 1]).replace(/^[:!?]/, jetzt === 'fr' ? '\u00a0$&' : '$&');

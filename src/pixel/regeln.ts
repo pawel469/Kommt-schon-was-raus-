@@ -257,7 +257,7 @@ export class Spiel {
   private merkeKampf(k: Kampf): void { const r = this.rivalin(); if (r) schauZu(r, k, this.wesenLeben(k.nr), this.burgMax()); }
   private kampfSieg(): void {
     this.merkeKampf(this.z.kampf!); const z = this.z, g = GEGNER[z.kampf!.nr]!; z.kampf = null; z.wacht++; z.steine += g.lohn; z.steineJe += g.lohn; this.plus1('wesen'); if (!z.wesen.includes(g.id)) { z.wesen.push(g.id); this.ereignis('trophaee', { text: trophaee(g.id)!.name }); } this.gib(this.lohn(120)); const letztes = !g.ort && z.wacht >= ERSTE; if (letztes) z.wegfrei = true;
-    if (g.id === 'rabea3') { const r = this.rivalin()!; r.freund = true; r.zug = r.besetzt = null; r.schanzen = []; this.ordne(); this.ereignis('freundin'); return; } this.ereignis(letztes ? 'wegfrei' : 'kampfsieg', { text: `${g.sieg}. +${g.lohn} Grenzstein${g.lohn > 1 ? 'e' : ''}` });
+    if (g.id === 'rabea3') { const r = this.rivalin()!; r.freund = true; r.zug = r.besetzt = null; r.schanzen = []; this.ordne(); this.ereignis('freundin'); return; } this.ereignis(letztes ? 'wegfrei' : 'kampfsieg', { text: siegsatz(g) });
   }
   /** Was nach einer Niederlage bleibt: je weiter man kam, desto mehr */
   trost(): number { const k = this.z.kampf; if (!k?.aus) return 0; return Math.ceil(GEGNER[k.nr]!.trost * (1 + 0.25 * (this.z.erbe.trost ?? 0)) * (0.5 + 0.5 * (1 - Math.max(0, k.leben) / this.wesenLeben(k.nr)))); }
@@ -691,7 +691,9 @@ export class Spiel {
 }
 
 /** Was eine Entscheidung brachte, in Klammern */
-function wirkung(e: Folge): string {
+/** Endet der Satz schon mit einer Rede, kommt kein Punkt mehr dazu */
+export const siegsatz = (g: { sieg: string; lohn: number }): string => `${g.sieg}${g.sieg.endsWith('“') ? '' : '.'} ` + `+${g.lohn} Grenzsteine`;
+export function wirkung(e: Folge): string {
   const t: string[] = []; if (e.gib) t.push('Waren'); if (e.schub) t.push(`${e.schub[0] === 'alles' ? 'alles' : DEF[e.schub[0]].name} ×${String(e.schub[1]).replace('.', ',')} für ${e.schub[2]} s`); if (e.perlen) t.push(`+${e.perlen} Perlen`); if (e.siegel) t.push(`+${e.siegel} Siegel`); if (e.leute) t.push(`+${e.leute} Leute`); return t.length ? ` (${t.join(', ')})` : '';
 }
 export function lade(text: string): Spiel | null {
@@ -706,6 +708,6 @@ export function neuerStand(saat: number): Stand {
 /** Große Zahlen kurz: 1,23 Mio. */
 const NAMEN = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Quadrd.', ' Quint.'];
 export function kurz(n: number): string {
-  if (!isFinite(n)) return '∞'; const a = Math.abs(n); if (a < 10 && a % 1 > 0.05) return n.toFixed(1).replace('.', ','); if (a < 10000) return String(Math.floor(n)); if (opt.lang && a < 1e12) return Math.floor(n).toLocaleString('de-DE');
-  const e = Math.min(NAMEN.length - 1, Math.floor(Math.log10(a) / 3)), q = n / 1000 ** e; return (Math.abs(q) < 10 ? q.toFixed(2) : Math.abs(q) < 100 ? q.toFixed(1) : q.toFixed(0)).replace('.', ',') + NAMEN[e];
+  if (!isFinite(n)) return '∞'; const a = Math.abs(n); if (a < 10 && a % 1 > 0.05) return n.toFixed(1).replace('.', ',').replace(',0', ''); if (a < 10000) return String(Math.floor(n)); if (opt.lang && a < 1e12) return Math.floor(n).toLocaleString('de-DE');
+  const e = Math.min(NAMEN.length - 1, Math.floor(Math.log10(a * 1.0005) / 3)), q = n / 1000 ** e; return (Math.abs(q) < 10 ? q.toFixed(2) : Math.abs(q) < 100 ? q.toFixed(1) : q.toFixed(0)).replace('.', ',') + NAMEN[e];
 }
