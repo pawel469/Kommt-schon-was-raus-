@@ -2,7 +2,7 @@
 import { volk } from './baustil.ts';
 import { LAUB, Maler, eiche, grenzbild, leinwand, tanne } from './bilder.ts';
 import type { Zeit } from './bilder.ts';
-import { beruhige } from './dichte.ts';
+import { STUFEN, beruhige } from './dichte.ts';
 import { FARBEN, gewaechs } from './fernbilder.ts';
 import { fremdform } from './fremdwuchs.ts';
 import { ADER, BUSCH, EICHE, FELS, TANNE, rausch, zufall } from './karte.ts';
@@ -11,15 +11,18 @@ type Ball = readonly [x: number, y: number, rx: number, ry: number, ton: 0 | 1 |
 /** Ein Bild auf einem Sammelblatt: Hunderte kleine Bilder liegen auf wenigen großen Flächen, das zeichnet sich schneller */
 export interface Fleck { c: HTMLCanvasElement; x: number; y: number; b: number; h: number; /** halbe Breite des Schattens */ r: number }
 const BLATT = 512;
-/** Je Jahreszeit eigene Blätter, dann lässt sich eine vergangene im Ganzen wegwerfen */
+/** Je Jahreszeit und Mattstufe eigene Blätter, dann lässt sich Vergangenes im Ganzen wegwerfen. Platz im Feld: Jahreszeit + 4 * Stufe */
 interface Mappe { da: Map<string, Fleck>; blaetter: HTMLCanvasElement[]; x: number; y: number; zeile: number }
-const mappen: (Mappe | undefined)[] = [], mappe = (zeit: Zeit): Mappe => (mappen[zeit] ??= { da: new Map(), blaetter: [], x: 0, y: 0, zeile: 0 });
-function lege(m: Mappe, b: HTMLCanvasElement, r: number): Fleck {
-  if (m.x + b.width > BLATT) { m.x = 0; m.y += m.zeile + 1; m.zeile = 0; } let c = m.blaetter.at(-1); if (!c || m.y + b.height > BLATT) { c = leinwand(BLATT, BLATT); m.blaetter.push(c); m.x = m.y = m.zeile = 0; }
-  c.getContext('2d')!.drawImage(b, m.x, m.y); const f = { c, x: m.x, y: m.y, b: b.width, h: b.height, r }; m.x += b.width + 1; m.zeile = Math.max(m.zeile, b.height); return f;
+const mappen: (Mappe | undefined)[] = [], mappe = (zeit: Zeit, stufe = 0): Mappe => (mappen[zeit + stufe * 4] ??= { da: new Map(), blaetter: [], x: 0, y: 0, zeile: 0 });
+function lege(m: Mappe, b: HTMLCanvasElement, r: number): Fleck { const f = platz(m, b.width, b.height, r); f.c.getContext('2d')!.drawImage(b, f.x, f.y); return f; }
+function platz(m: Mappe, b: number, h: number, r: number): Fleck {
+  if (m.x + b > BLATT) { m.x = 0; m.y += m.zeile + 1; m.zeile = 0; } let c = m.blaetter.at(-1); if (!c || m.y + h > BLATT) { c = leinwand(BLATT, BLATT); m.blaetter.push(c); m.x = m.y = m.zeile = 0; }
+  const f = { c, x: m.x, y: m.y, b, h, r }; m.x += b + 1; m.zeile = Math.max(m.zeile, h); return f;
 }
 /** Wirft die Bilder aller Jahreszeiten weg, die nicht genannt sind */
-export function raeumeNatur(bleibt: readonly number[]): void { mappen.forEach((m, i) => { if (!m || bleibt.includes(i)) return; for (const c of m.blaetter) c.width = c.height = 0; mappen[i] = undefined; }); }
+export function raeumeNatur(bleibt: readonly number[]): void { mappen.forEach((m, i) => { if (!m || bleibt.includes(i % 4)) return; for (const c of m.blaetter) c.width = c.height = 0; mappen[i] = undefined; }); }
+/** Wirft Zwischenstufen weg, die kein Gewächs mehr hat. Die Blätter bleiben heil, solange noch eines davon überblendet */
+export function raeumeStufen(da: ReadonlySet<number>): void { mappen.forEach((_, i) => { const n = i >> 2; if (n && n < STUFEN && !da.has(n)) mappen[i] = undefined; }); }
 /** Holt ein Bild vom Blatt zurück, um es weiter zu verwandeln */
 const hole = (f: Fleck): HTMLCanvasElement => { const c = leinwand(f.b, f.h); male(c.getContext('2d')!, f, 0, 0); return c; };
 export const male = (g: CanvasRenderingContext2D, f: Fleck, x: number, y: number): void => g.drawImage(f.c, f.x, f.y, f.b, f.h, x, y, f.b, f.h);
@@ -119,7 +122,7 @@ function strauch(zeit: Zeit, form: number, art: number, leer: boolean): HTMLCanv
 }
 
 // ---------- Auswahl ----------
-export interface Wahl { /** Platz nach hinten: 0 genug, 1 zwei Felder, 2 nur eins, dann die kleine Fassung */ klein: number; /** steht im Gras */ gras: boolean; leer: boolean; /** 0 nah, 1 fremdes Land, 2 fremdes Land unter der Maus */ fern: number; /** Der Wind drückt gerade */ wind: boolean; /** im dichten Dorf zurückgenommen, siehe dichte.ts */ matt?: 0 | 1 | 2 }
+export interface Wahl { /** Platz nach hinten: 0 genug, 1 zwei Felder, 2 nur eins, dann die kleine Fassung */ klein: number; /** steht im Gras */ gras: boolean; leer: boolean; /** 0 nah, 1 fremdes Land, 2 fremdes Land unter der Maus */ fern: number; /** Der Wind drückt gerade */ wind: boolean; /** im dichten Dorf zurückgenommen, siehe dichte.ts */ matt?: number }
 export const FERN = [0, 0.47, 0.19], FERNTON = '#1c2850', GRASTON: Record<Zeit, string[]> = { 0: ['#8ad45a', '#5da63e'], 1: ['#79c24c', '#4f9136'], 2: ['#b5b850', '#8a7f36'], 3: ['#ffffff', '#c3d5e8'] };
 const halme = (insel: string, zeit: Zeit): string[] => { const f = zeit === 3 ? undefined : FARBEN[insel]; return f ? [f.gras[1]!, f.tupf[1]!] : GRASTON[zeit]; };
 const wahl = (z: number, l: readonly number[]): number => { let q = z * l.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((q -= l[i]!) < 0) return i; return 0; };
@@ -132,7 +135,11 @@ export function naturbild(insel: string, n: number, x: number, y: number, saat: 
   let form = 0, neig = 0, tint = 0; const tot = baum(n) && !fremd && w.klein < 2 && g === 7;
   if (n === EICHE) form = wahl(z(3), w.klein ? [3, 0, 0, 2, 1.4, 2, 3] : [3, 2.5, 2, 2, 1.4, 2, 3]); else if (n === TANNE) form = wahl(z(3), w.klein ? [0, 2, 0, 0, 0, 3] : [2.5, 2, 1.5, 2.5, 1.6, 3]); else if (n === BUSCH) form = wahl(z(3), [2, 2, 1.4]); else form = wahl(z(3), w.klein > 1 ? [2, 2, 2, 2] : [2, 2, 2, 2, 1.3, 1.5]);
   if (baum(n) && w.klein < 2) { neig = [-2, -1, 0, 0, 1, 2][(z(4) * 6) | 0]!; tint = z(5) < 0.7 ? [1, 0, 2][hain]! : z(5) < 0.8 ? 3 : 0; } const blaetter = zeit === 0 && n === EICHE && art === 1 && z(6) < 0.35 ? 2 : art; // nicht jede dritte Eiche blüht rosa
-  const moos = gras && z(6) < 0.4, kern = [insel, n, winter && fremd ? 'w' : zeit, w.leer ? 'l' + v : fremd ? art + '.' + form2 : tot ? 't' + art : form + '.' + blaetter, w.klein > 1 ? 'k' : neig + '.' + tint, moos ? 'm' : '', gras ? v : '-'].join(), k = kern + w.fern + (w.wind ? 'w' : '') + (w.matt ? 'm' + w.matt : ''), blatt = mappe(zeit), schon = blatt.da.get(k); if (schon) return schon;
+  const moos = gras && z(6) < 0.4, kern = [insel, n, winter && fremd ? 'w' : zeit, w.leer ? 'l' + v : fremd ? art + '.' + form2 : tot ? 't' + art : form + '.' + blaetter, w.klein > 1 ? 'k' : neig + '.' + tint, moos ? 'm' : '', gras ? v : '-'].join(), k = kern + w.fern + (w.wind ? 'w' : '') + (w.matt ? 'm' + w.matt : ''), stufe = w.matt ?? 0, blatt = mappe(zeit, stufe), schon = blatt.da.get(k); if (schon) return schon;
+  if (stufe) { // eine Zwischenstufe mischt sich aus dem kräftigen und dem ganz matten Bild, beide liegen schon auf Blättern
+    const voll = naturbild(insel, n, x, y, saat, zeit, { ...w, matt: 0 }); let f: Fleck; if (stufe === STUFEN) { const b = hole(voll), c = beruhige(b, stufe); f = lege(blatt, c, voll.r); b.width = c.width = 0; }
+    else { const ganz = naturbild(insel, n, x, y, saat, zeit, { ...w, matt: STUFEN }); f = platz(blatt, voll.b, voll.h, voll.r); const g = f.c.getContext('2d')!; male(g, voll, f.x, f.y); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = stufe / STUFEN; male(g, ganz, f.x, f.y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } blatt.da.set(k, f); return f;
+  }
   const nackt = blatt.da.get(kern + '0'); let b = nackt && hole(nackt), r = 8, geteilt = false; const breit = (c: HTMLCanvasElement): number => Math.round(c.width * 0.36);
   if (!b) {
     if (w.leer) b = baum(n) ? stumpf(zeit, bio ? v : 0) : n === BUSCH ? (fremd ?? strauch(zeit, form, art, true)) : schotter(zeit, art), geteilt = !!fremd;
@@ -144,7 +151,7 @@ export function naturbild(insel: string, n: number, x: number, y: number, saat: 
     if (gras) b = fuss(b, halme(insel, zeit), v + form * 4, w.leer || !baum(n) ? b.width * 0.36 : 5), geteilt = false;
   }
   r = w.leer ? 6 : !fremd && w.klein < 2 && baum(n) && !tot ? (n === EICHE ? LAUBFORM[form]?.r ?? 9 : form === 4 ? 9 : NADELFORM[form]?.[6] ?? 8) : !fremd && (n === FELS || n === ADER) ? STEINFORM[form]!.r : tot ? 6 : insel === 'ring' || insel === 'duenen' || insel === 'herz' ? 8 : Math.min(13, breit(b));
-  let c = b; if (w.wind) c = neige(mitRand(b, 1), 1.4); if (w.fern) c = toene(c, FERNTON, FERN[w.fern]!); if (w.matt) c = beruhige(c, w.matt); const f = lege(blatt, c, r); blatt.da.set(k, f); if (c !== b) c.width = 0; if (!geteilt) b.width = 0; return f;
+  let c = b; if (w.wind) c = neige(mitRand(b, 1), 1.4); if (w.fern) c = toene(c, FERNTON, FERN[w.fern]!); const f = lege(blatt, c, r); blatt.da.set(k, f); if (c !== b) c.width = 0; if (!geteilt) b.width = 0; return f;
 }
 /** Schnee liegt obenauf */
 export function verschneit(b: HTMLCanvasElement, art: number): HTMLCanvasElement {

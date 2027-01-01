@@ -18,12 +18,12 @@ export function freundfigur(id: string, schritt: number): HTMLCanvasElement {
   m.g.drawImage(leutebild(q.sieht[2], q.sieht[4], q.sieht[5].includes('l'), 0, false, false), 0, 2); if (q.sieht[5].includes('b')) m.r(4, 9, 5, 2, q.sieht[1]); m.g.drawImage(hand.c, 10, 5 + schritt); gemalt.set(id + schritt, m.c); return m.c;
 }
 /** Wo steht wer? Fußpunkt in Pixeln */
-export function freundOrt(s: Spiel, ort: string): [number, number] | null { if (ort === 'neu') return [44.5 * F, 47.7 * F]; if (ort === 'burg') return [46.3 * F, 46.8 * F]; if (ort === 'schiff') return [43.3 * F, 47.4 * F]; const h = s.z.haeuser.find((q) => q.id === +ort); return h ? [h.x * F + 6, (h.y + 2) * F + 5] : null; }
+export function freundOrt(s: Spiel, ort: string): [number, number] | null { if (ort === 'neu') return [44.5 * F, 47.7 * F]; if (ort === 'burg') return [46.3 * F, 46.8 * F]; if (ort === 'schiff') return s.z.freunde.neu ? [675, 781] : [712, 757]; /* vor dem Tor, sonst stünde er hinter dem Brunnendach. Kommt jemand Neues, macht er Platz */ const h = s.z.haeuser.find((q) => q.id === +ort); return h ? [h.x * F + 6, (h.y + 2) * F + 5] : null; }
 const orte = (s: Spiel): { id: string; ort: string }[] => [...(s.z.freunde.neu ? [{ id: s.z.freunde.neu.id, ort: 'neu' }] : []), ...s.z.freunde.da.filter((f) => f.ort)];
 /** Wer steht unter der Maus und will etwas? */
 export const freundBei = (s: Spiel, x: number, y: number): string | undefined => orte(s).find((q) => { const o = freundOrt(s, q.ort); return o && Math.abs(x - o[0]) < 11 && y > o[1] - 28 && y < o[1] + 3 && (q.ort === 'neu' || q.ort === 'burg' || q.ort === 'schiff' || wunschWeit(s, q.id) >= 1); })?.id;
 export function legeFreunde(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel, t: number, farbe: string, winter: boolean, x0: number, y0: number, lb: number, lh: number): void {
-  if (freundIn(s, 'schiff')) leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(41.3 * F, 47.4 * F - 1, 24, 3); g.drawImage(bootbild(farbe, winter, false, 0), 41.2 * F, 47.4 * F - 21); });
+  if (freundIn(s, 'schiff') && !s.schutz('drache')) leg(47, () => { g.fillStyle = '#1a203040'; g.fillRect(672, 757, 24, 3); g.drawImage(bootbild(farbe, winter, false, 0), 670, 737); }); // wo später die Armbrust steht, ist für das Boot kein Platz mehr
   for (const { id, ort } of orte(s)) {
     const o = freundOrt(s, ort); if (!o || o[0] < x0 - 20 || o[0] > x0 + lb + 20 || o[1] < y0 - 5 || o[1] > y0 + lh + 30) continue; const [x, y] = [Math.round(o[0]), Math.round(o[1])], ruft = ort === 'neu' || (!!wunschVon(s, id) && wunschWeit(s, id) >= 1);
     leg(ort === 'neu' || ort === 'burg' || ort === 'schiff' ? y / F : y / F - 1, () => {

@@ -30,7 +30,9 @@ export function maleSpuren(g: CanvasRenderingContext2D, s: Spiel, winter: boolea
     const a = i / 7, seit = i % 2 ? 0.5 : -0.5, dx = 45 - o.x, dy = 45 - o.y, l = Math.hypot(dx, dy), x = o.x + dx * a * 0.8 - (dy / l) * seit, y = o.y + dy * a * 0.8 + (dx / l) * seit, fx = Math.floor(x + 0.5), fy = Math.floor(y + 0.5); if (sicht(fx, fy) && frei(fx, fy)) g.drawImage(abdruck(o.nr, winter), Math.round(x * F), Math.round(y * F)); }
 }
 const wege = new WeakMap<object, ReturnType<typeof spurorte>>();
-const PX = 43 * F + 1, PY = 48 * F + 3;
+/** Steht der Brunnen da, rückt sie nach rechts, sonst steckte sie hinter seinem Dach. Wartet dort Besuch, räumt man sie solange weg */
+const steht = (s: Spiel): boolean => uebung(s) >= 0 && !(s.schutz('brand') && s.z.gast);
+const puppenort = (s: Spiel): [number, number] => s.schutz('brand') ? [46 * F + 2, 48 * F + 6] : [43 * F + 1, 48 * F + 3];
 /** Stroh auf einem Pfahl, das Gesicht passt zum Wesen */
 const puppe = (nr: number): HTMLCanvasElement => hol(`p${nr}`, () => {
   const m = new Feld(26, 32), stroh = ['#ffe08a', '#e0ae4c', '#a8742c']; m.r(12, 14, 3, 17, '#8a5a34').r(12, 14, 1, 17, '#b07c4c');
@@ -41,7 +43,7 @@ const puppe = (nr: number): HTMLCanvasElement => hol(`p${nr}`, () => {
   else m.lage((k) => k.r(8, 6, 10, 7, '#7a5236').r(8, 6, 1, 7, '#a5703f').ball(13, 4, 9, 4, ['#9ad85c', '#4f9a3c', '#2f6a38']).r(10, 8, 2, 2, '#ffe08a').r(15, 8, 2, 2, '#ffe08a').r(12, 11, 3, 1, '#3a2530'));
   return m.linie(17, 19, 23, 13, '#6b4a3a').r(22, 11, 3, 2, '#d8432f');
 });
-export function legePuppe(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel): void { const nr = uebung(s); if (nr < 0) return; leg(PY / F, () => { g.fillStyle = '#1a203050'; g.fillRect(PX - 7, PY - 2, 16, 4); g.drawImage(puppe(nr), PX - 13, PY - 31); }); }
-export const puppeBei = (s: Spiel, x: number, y: number): boolean => uebung(s) >= 0 && Math.abs(x - PX) < 13 && y > PY - 32 && y < PY + 3;
+export function legePuppe(g: CanvasRenderingContext2D, leg: (y: number, f: () => void) => void, s: Spiel): void { const nr = uebung(s); if (!steht(s)) return; const [PX, PY] = puppenort(s); leg(PY / F, () => { g.fillStyle = '#1a203050'; g.fillRect(PX - 7, PY - 2, 16, 4); g.drawImage(puppe(nr), PX - 13, PY - 31); }); }
+export const puppeBei = (s: Spiel, x: number, y: number): boolean => { const [px, py] = puppenort(s); return steht(s) && Math.abs(x - px) < 13 && y > py - 32 && y < py + 3; };
 /** Antippen: Sie sagt, wie das Wesen kämpft und was hilft */
-export function puppeSpricht(s: Spiel, a: Alltag): void { a.spruch = { o: { x: PX, y: PY - 10 }, name: 'Strohpuppe', satz: RAT[uebung(s)]!, ab: a.t }; }
+export function puppeSpricht(s: Spiel, a: Alltag): void { const [x, y] = puppenort(s); a.spruch = { o: { x, y: y - 10 }, name: 'Strohpuppe', satz: RAT[uebung(s)]!, ab: a.t }; }
