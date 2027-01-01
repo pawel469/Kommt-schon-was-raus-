@@ -240,6 +240,8 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 
 **Land:** Kaufen lässt es sich nur in der Heimat. Alles andere wird erobert.
 
+**Ziel:** „Bereit zum Angriff“ heißt eine Festung erst, wenn Prüfung und Rüstung da sind. Sonst zeigen Bilder, welche Waren fehlen, und ein Balken, wie weit die knappste ist. Ebenso beim Nebelkönig. Wartet Rabea auf einen Kampf, steht der im Ziel zuerst. Solange der Feldzug läuft, liegt er unter „Reich“ ganz oben, darunter Kartentisch und Prüfungen. Nach dem Sieg ist es umgekehrt. Was der König ruft und der wievielte Angriff es ist, steht in der Tafel des Unheils selbst.
+
 **Belagerung:**
 
 - Angreifen lässt sich nur, was mit einer Seite an eine eigene Provinz grenzt. Die Ecken kommen also erst nach einer Nachbarin dran. Es läuft immer nur eine Belagerung.

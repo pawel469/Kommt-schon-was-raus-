@@ -1,5 +1,6 @@
 // Tafeln zum Unheil: Warnung und Abwehr über der Karte, Schutz im eigenen Reiter
 import { url } from './bilder.ts';
+import { koenigZeile } from './festtafel.ts';
 import { kurz } from './regeln.ts';
 import type { Spiel } from './regeln.ts';
 import { RUNDEN, blick, mittel, rat, runden } from './gegenmittel.ts';
@@ -15,8 +16,8 @@ export function unheilTafel(s: Spiel): string {
   const u = s.z.unheil, z = s.z; if (!u) { const n = s.schaeden(); if (!n) return ''; const p = s.flickPreis(), rest = Math.max(...Object.values(z.kaputt)) - z.zeit; return `<div class="tafel schaden"><b>${n === 1 ? 'Ein Haus ist' : n + ' Häuser sind'} beschädigt</b><div class="knopfe"><button class="knopf breit" data-tu="flicke" ${s.reicht(p) ? '' : 'disabled'}>Reparieren ${preis(s, p)}</button></div><span class="klein">Sonst heilt alles von allein in ${uhr(Math.max(0, rest))}</span>${balken(1 - rest / HEILT)}</div>`; }
   const d = unheilVon(u.id), hat = s.schutz(u.id), haelt = s.haelt(), kopf = `<b>${wappen(u.id)}${d.name}<!-- getrennt, damit der Name übersetzt wird --> ${roemisch(u.stufe)}<em>${uhr(Math.max(0, (s.tobt() ? u.bis : u.ab) - z.zeit))}</em></b>`, wehr = hat ? `${d.schutz} ${roemisch(hat)}` : `keine Abwehr (${d.schutz})`;
   const eigen = mittel(s), r = eigen && runden(u), rate = r ? `<span class="rat">${rat(s)}</span><span class="punkte">${Array.from({ length: RUNDEN }, (_, i) => `<i class="${r.gut.includes(i) ? 'da' : i < r.nr ? 'weg' : ''}"></i>`).join('')}</span>` : '', hin = r && blick(s) ? '<div class="knopfe"><button class="knopf breit" data-tu="hinsehen">Hinsehen</button></div>' : '';
-  if (!s.tobt()) return `<div class="tafel droht${haelt ? ' gut' : ''}">${kopf}<span>${d.kommt} …</span><span class="klein">${haelt ? `Dein Schutz reicht: ${wehr}` : `Dein Schutz reicht nicht: ${wehr}, nötig ist Stufe ${roemisch(u.stufe)}`}</span>${rate}${hin}</div>`;
-  return `<div class="tafel tobt${haelt ? ' gut' : ''}">${kopf}${rate}<span${r ? ' class="klein"' : ''}>${haelt ? (r ? 'Der Schutz hält! Mit deiner Hilfe geht es schneller' : 'Der Schutz hält! Jeder Handgriff hilft') : `Zu stark für euch! Schaden gemindert: ${Math.round(u.hilf * 50)} %`}</span>${r ? (haelt ? balken(1 - u.kraft) : '') + hin : `${balken(haelt ? 1 - u.kraft : u.hilf)}<div class="knopfe"><button class="knopf breit" data-tu="helfe">${d.helfen}</button></div>`}</div>`;
+  if (!s.tobt()) return `<div class="tafel droht${haelt ? ' gut' : ''}">${kopf}${koenigZeile(s) || `<span>${d.kommt} …</span>`}<span class="klein">${haelt ? `Dein Schutz reicht: ${wehr}` : `Dein Schutz reicht nicht: ${wehr}, nötig ist Stufe ${roemisch(u.stufe)}`}</span>${rate}${hin}</div>`;
+  return `<div class="tafel tobt${haelt ? ' gut' : ''}">${kopf}${koenigZeile(s)}${rate}<span${r ? ' class="klein"' : ''}>${haelt ? (r ? 'Der Schutz hält! Mit deiner Hilfe geht es schneller' : 'Der Schutz hält! Jeder Handgriff hilft') : `Zu stark für euch! Schaden gemindert: ${Math.round(u.hilf * 50)} %`}</span>${r ? (haelt ? balken(1 - u.kraft) : '') + hin : `${balken(haelt ? 1 - u.kraft : u.hilf)}<div class="knopfe"><button class="knopf breit" data-tu="helfe">${d.helfen}</button></div>`}</div>`;
 }
 function karte(s: Spiel, u: Unheil): string {
   if (!s.unheilOffen(u.id)) return `<div class="karte klein-bild zu"><img src="${url(unheilzeichen('zu'))}" alt=""><h3>???</h3><p>Etwas Großes schläft noch. Es erwacht, wenn du jedes andere Unheil einmal bezwungen hast.</p></div>`;
