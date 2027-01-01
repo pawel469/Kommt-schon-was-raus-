@@ -11,7 +11,8 @@ import { balken, bild } from './teile.ts';
 const prozent = (n: number): string => (Math.round(n * 1000) / 10).toString().replace('.', ',');
 function bitteText(s: Spiel, id: string, knopf: string): string {
   const q = wunschVon(s, id); if (!q) return ''; const [hat, n] = wunschStand(s, id), voll = wunschWeit(s, id) >= 1, w = q.b.w;
-  if (w) return `<div class="knopfe"><button class="knopf breit" data-freund="${id}" ${voll || s.z.w[w] >= 2 ? '' : 'disabled'}><span>${voll ? 'Schenken' : 'Anzahlen'}</span><span class="preis">${bild(w)}${kurz(n - hat)}</span></button></div>`;
+  const statt = w === 'holz' && q.w.a === 'gib' && q.w.w[0] !== 'holz' ? '<p class="klein">Holz geht auch.</p>' : ''; // die gewünschte Ware gibt es hier gerade nicht
+  if (w) return `${statt}<div class="knopfe"><button class="knopf breit" data-freund="${id}" ${voll || s.z.w[w] >= 2 ? '' : 'disabled'}><span>${voll ? 'Schenken' : 'Anzahlen'}</span><span class="preis">${bild(w)}${kurz(n - hat)}</span></button></div>`;
   return voll ? `<div class="knopfe"><button class="knopf breit" data-freund="${id}">${knopf}</button></div>` : `${balken(hat / n)}<p class="klein">${q.w.a === 'dienst' ? `Noch ${Math.ceil((n - hat) / 60)} Min.` : `${hat} von ${n}`}</p>`;
 }
 /** Steht unten rechts, solange jemand Neues wartet */

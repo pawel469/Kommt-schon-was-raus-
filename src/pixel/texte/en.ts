@@ -459,6 +459,7 @@ export const EN: Record<string, string> = {
   "Es fehlt noch: {0}.": "Still missing: {0}.",
   "Sechsmal Unheil in voller Stärke, dazwischen kaum Luft.": "Six calamities at full strength, with barely a breath in between.",
   "Pack kräftig mit an, sonst zieht er sich zurück und du fängst von vorn an!": "Lend a strong hand, or he will retreat and you’ll have to start over!",
+  "Holz geht auch.": "Wood will do, too.",
   "Verschnaufen: {0}": "Catching breath: {0}",
   "Noch einmal herausfordern": "Challenge again",
   "Rüsten und herausfordern {0}": "Prepare and challenge {0}",

@@ -459,6 +459,7 @@ export const ES: Record<string, string> = {
   "Es fehlt noch: {0}.": "Aún falta: {0}.",
   "Sechsmal Unheil in voller Stärke, dazwischen kaum Luft.": "Seis calamidades a plena fuerza, casi sin respiro.",
   "Pack kräftig mit an, sonst zieht er sich zurück und du fängst von vorn an!": "¡Arrima bien el hombro, o se retirará y tendrás que empezar de nuevo!",
+  "Holz geht auch.": "También vale madera.",
   "Verschnaufen: {0}": "Respiro: {0}",
   "Noch einmal herausfordern": "Desafiar otra vez",
   "Rüsten und herausfordern {0}": "Prepararse y desafiar {0}",

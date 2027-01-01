@@ -459,6 +459,7 @@ export const FR: Record<string, string> = {
   "Es fehlt noch: {0}.": "Il manque encore : {0}.",
   "Sechsmal Unheil in voller Stärke, dazwischen kaum Luft.": "Six fléaux à pleine force, à peine le temps de souffler.",
   "Pack kräftig mit an, sonst zieht er sich zurück und du fängst von vorn an!": "Mets-y du tien, sinon il se retire et tu recommences tout !",
+  "Holz geht auch.": "Du bois ira aussi.",
   "Verschnaufen: {0}": "Répit : {0}",
   "Noch einmal herausfordern": "Le défier à nouveau",
   "Rüsten und herausfordern {0}": "Se préparer et le défier {0}",
