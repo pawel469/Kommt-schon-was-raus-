@@ -55,3 +55,7 @@ test('kleine Dörfer, abgerissene Häuser, verpasste Runden und kaputte Spielst�
 test('das Unheil geht von einer Stelle aus: Es trifft Nachbarn, so viele wie früher', () => {
   const s = dorf('flut'); Object.assign(s.z, { unheil: null }); s.z.schutz.brand = 1; assert.equal(s.fordere('brand'), null); const u = s.z.unheil!, o = u.ziele.map((id) => s.z.haeuser.find((h) => h.id === id)!), weit = Math.max(...o.map((h) => Math.hypot(h.x - o[0]!.x, h.y - o[0]!.y))); assert.equal(u.ziele.length, 12); assert.equal(new Set(u.ziele).size, 12); for (const h of s.z.haeuser) if (!u.ziele.includes(h.id)) assert.ok(Math.hypot(h.x - o[0]!.x, h.y - o[0]!.y) >= weit - 1e-9);
 });
+test('beschädigte Häuser heilen von allein, auch solange ein Naturwesen im Weg steht', () => {
+  const s = dorf('brand', 0); s.z.unheil = null; s.z.kaputt = { [s.z.haeuser[0]!.id]: s.z.zeit + 10 }; s.z.kampf = { nr: 1, tobt: false, leben: 400, weg: 0, burg: 100, aus: false, dinge: [], naechst: 6, a: 0 } as never;
+  s.schritt(5); s.sekunde(); assert.equal(s.schaeden(), 1); s.schritt(6); s.sekunde(); assert.equal(s.schaeden(), 0); assert.ok(s.z.kampf, 'das Wesen wartet weiter');
+});

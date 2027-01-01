@@ -376,8 +376,10 @@ export class Spiel {
   schaeden(): number { return Object.keys(this.z.kaputt).length; }
   flickPreis(): Menge { return runde({ holz: Math.max(30, this.brutto('holz') * 15), stein: Math.max(20, this.brutto('stein') * 15) }); }
   flicke(): Antwort { const p = this.flickPreis(); if (!this.schaeden()) return 'Alles ist heil'; if (!this.reicht(p)) return 'Das reicht noch nicht'; this.zahle(p); this.z.kaputt = {}; return null; }
+  /** Was lange genug kaputt war, heilt von allein, auch solange ein Naturwesen im Weg steht */
+  private heilt(): void { const z = this.z; for (const id in z.kaputt) if (z.kaputt[id]! <= z.zeit || !z.haeuser.some((h) => h.id === +id)) delete z.kaputt[id]; }
   private losUnheil(): void {
-    const z = this.z; for (const id in z.kaputt) if (z.kaputt[id]! <= z.zeit || !z.haeuser.some((h) => h.id === +id)) delete z.kaputt[id];
+    const z = this.z;
     if (z.unheil || this.koenigDa() || z.zeit < z.unheilAb || (z.pruef ? !regelt(this, 'jagd') || z.haeuser.length < 6 : z.haeuser.length < 12 || !this.zahl('markt'))) return; const l = UNHEIL.filter((u) => u.id !== z.unheilWar && this.kannKommen(u.id)); if (l.length) this.weckeUnheil(l[(Math.random() * l.length) | 0]!.id, VORWARNUNG);
   }
 
@@ -627,7 +629,7 @@ export class Spiel {
       const p = z.land[(Math.random() * z.land.length) | 0]!, x = (p % 9) * 10 + 1 + ((Math.random() * 8) | 0), y = ((p / 9) | 0) * 10 + 1 + ((Math.random() * 8) | 0);
       if (this.karte.boden[y * B + x]! >= SAND && !this.hausAuf(x, y) && !this.inBurg(x, y)) { z.hirsch = { x, y, bis: z.zeit + (gabeVonFreund(z, 'alwin') ? 44 : 22) }; this.ereignis('hirsch', { x, y }); }
     }
-    if (z.kampf?.tobt) { if (z.fall) z.fall.bis++; } else if (!z.pruef) { this.losFall(); this.losGast(); } pruefSekunde(this); if (!z.pruef) freundeZeit(this); zierZeit(this); if (!this.fern) besuchZeit(this); ruinenZeit(this); festZeit(this); tierZeit(this); if (!z.kampf) this.losUnheil(); this.losKampf(); if (z.feld) { this.rabeaZieht(); this.gegenRabea(0.002 * this.meister('kaserne')); } if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
+    if (z.kampf?.tobt) { if (z.fall) z.fall.bis++; } else if (!z.pruef) { this.losFall(); this.losGast(); } pruefSekunde(this); if (!z.pruef) freundeZeit(this); zierZeit(this); if (!this.fern) besuchZeit(this); ruinenZeit(this); festZeit(this); tierZeit(this); this.heilt(); if (!z.kampf) this.losUnheil(); this.losKampf(); if (z.feld) { this.rabeaZieht(); this.gegenRabea(0.002 * this.meister('kaserne')); } if (z.schub.length) z.schub = z.schub.filter((q) => q.bis > z.zeit);
     if (this.zahl('markt') && !z.pruef && z.auftraege.length < this.auftragZahl() && z.zeit > z.auftragAb) { const a = this.neuerAuftrag(); if (a) { z.auftraege.push(a); z.auftragAb = z.zeit + 20; } }
     if (z.schreiber && this.kontor('schreiber')) { const i = z.auftraege.findIndex((a) => this.reicht(mal(a.will, 2))); if (i >= 0) { this.erfuelle(i); this.ereignis('geliefert'); } }
     const er = z.pruef ? undefined : ERFOLGE.find((q) => !z.erfolge.includes(q.id) && q.wert(this) >= q.n); if (er) { z.erfolge.push(er.id); this.ereignis('erfolg', { text: er.name }); } // einer je Sekunde, damit man jeden sieht
