@@ -4,6 +4,8 @@ import { tracht, volk } from './baustil.ts';
 import { mitSchirm } from './alltag.ts';
 import { Maler, kleinzeichen, leinwand, leutebild, ton } from './bilder.ts';
 import { blase, tierbild } from './lebenbild.ts';
+import { rueckeFrei } from './landschild.ts';
+import type { Feld } from './landschild.ts';
 import { hex } from './maler.ts';
 import { opt } from './optionen.ts';
 import { sage } from './sprache.ts';
@@ -71,10 +73,10 @@ export function legeAlltag(g: G, leg: (y: number, f: () => void) => void, a: All
 }
 /** Name und Satz über dem Kopf, in voller Auflösung auf der Schriftebene. Rückt am Rand nach innen */
 const DAUER = 4.2; const zeilen = new Map<string, string[]>();
-export function maleSpruch(g: G, a: Alltag, schirm: (x: number, y: number) => { x: number; y: number }, gr: number, zoom: number, breite: number): boolean {
+export function maleSpruch(g: G, a: Alltag, schirm: (x: number, y: number) => { x: number; y: number }, gr: number, zoom: number, breite: number, hoehe = Infinity, sperren: Feld[] = []): boolean {
   const q = a.spruch; if (!q) return false; const t = a.t - q.ab; if (t > DAUER) { a.spruch = null; return false; } const e = Math.max(2, Math.round(gr / 10)), s = Math.round(gr * 0.95), max = Math.min(gr * 13, breite - gr * 2); g.font = `${s}px Pixel, monospace`;
   const text = sage(q.satz), k = text + max; let l = zeilen.get(k); if (!l) { l = []; let z = ''; for (const w of text.split(' ')) { if (z && g.measureText(z + ' ' + w).width > max) { l.push(z); z = w; } else z = z ? z + ' ' + w : w; } l.push(z); zeilen.clear(); zeilen.set(k, l); }
-  const n = sage(q.name), b = Math.ceil(Math.max(g.measureText(n).width, ...l.map((z) => g.measureText(z).width)) / e) * e + e * 8, zh = Math.round(s * 1.1), h = Math.ceil((zh * (l.length + 1) + e * 3) / e) * e, m = schirm(q.o.x, q.o.y - 21), X2 = Math.round(Math.max(e * 2, Math.min(breite - b - e * 2, m.x - b / 2))), unten = m.y - h - e * 4 < e, Y2 = Math.round(unten ? m.y + 25 * zoom : m.y - h - e * 3), sp = Math.round(Math.max(X2 + e * 4, Math.min(X2 + b - e * 6, m.x - e)));
+  const n = sage(q.name), b = Math.ceil(Math.max(g.measureText(n).width, ...l.map((z) => g.measureText(z).width)) / e) * e + e * 8, zh = Math.round(s * 1.1), h = Math.ceil((zh * (l.length + 1) + e * 3) / e) * e, m = schirm(q.o.x, q.o.y - 21), X1 = Math.round(Math.max(e * 2, Math.min(breite - b - e * 2, m.x - b / 2))), tief = m.y - h - e * 4 < e, Y1 = Math.round(tief ? m.y + 25 * zoom : m.y - h - e * 3), frei = hoehe < Infinity ? rueckeFrei(X1 + b / 2, Y1 + h / 2, b / 2 + e, h / 2 + e, { l: 0, o: 20 * (devicePixelRatio || 1), r: breite, u: hoehe }, sperren) : null, X2 = frei ? Math.round(frei[0] - b / 2) : X1, Y2 = frei ? Math.round(frei[1] - h / 2) : Y1, unten = tief || X2 !== X1 || Y2 !== Y1 /* liegt dort eine Tafel, rückt der Spruch ohne Zipfel daneben */, sp = Math.round(Math.max(X2 + e * 4, Math.min(X2 + b - e * 6, m.x - e)));
   g.globalAlpha = Math.min(1, t * 8, (DAUER - t) * 4); const kasten = (x: number, y: number, u: number, v: number, f: string): void => { g.fillStyle = f; g.fillRect(x + e, y, u - e * 2, v); g.fillRect(x, y + e, u, v - e * 2); }; kasten(X2 - e, Y2 - e, b + e * 2, h + e * 2, '#2a1b26'); if (!unten) { g.fillRect(sp - e, Y2 + h, e * 4, e * 2); g.fillRect(sp, Y2 + h + e * 2, e * 2, e); } kasten(X2, Y2, b, h, '#fffaf0'); if (!unten) g.fillRect(sp, Y2 + h - e, e * 2, e * 3);
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#a5602c'; g.fillText(n, X2 + e * 4, Y2 + e * 2 + zh / 2); g.fillStyle = '#33222a'; l.forEach((z, i) => g.fillText(z, X2 + e * 4, Y2 + e * 2 + zh * (i + 1.5))); g.globalAlpha = 1; return true;
 }

@@ -331,7 +331,7 @@ function knappDaneben(x: number, y: number): { x: number; y: number } | null {
   const q = naheBei(s, m.x, m.y, s.inBurg(fx, fy) ? rand() / 2 : rand()), d = devicePixelRatio || 1; if (!q) return null; return { x: ((q.x - welt.x) * welt.zoom) / d + c.clientWidth / 2, y: ((q.y - welt.y) * welt.zoom) / d + c.clientHeight / 2 };
 }
 const bauleiste = new Bauleiste(document.getElementById('buehne')!, () => { const v = welt.fest; if (v) baueHier(v.x, v.y); }, () => waehleBau(null), sage);
-sprachWechsel = () => bauleiste.neu();
+sprachWechsel = () => { bauleiste.neu(); landknopf(); };
 function zeigeBauleiste(): void { const v = welt.fest, d = devicePixelRatio || 1, q = v && welt.schirm((v.x + 1) * F, (v.y + 2) * F + 6); bauleiste.zeige(!!l.bau && !seite && amFinger(), q ? { x: q.x / d, y: q.y / d } : null, !!v && !!l.bau && !s.baubar(l.bau, v.x, v.y)); }
 function baueHier(bx: number, by: number, nochEins = false): void { const t = l.bau!; if (nein(s.baue(t, bx, by))) return; geraeusch('bauen', 1, pan(bx) * 0.5); const h = s.z.haeuser[s.z.haeuser.length - 1]!; welt.gebaut(h); if (!nochEins || !s.reicht(s.preis(t)) || DEF[t].hoechstens) waehleBau(null); else if (welt.fest) schlageVor(t); male(); sichere(); }
 

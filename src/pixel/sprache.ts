@@ -53,7 +53,7 @@ const gaense = (t: string): string => t.replace(/[„“]/g, (c) => GAENSE[jetzt
 function teile(t: string, tief: number): string | null {
   const ganz = satz(t, tief); if (ganz !== null) return ganz;
   if (tief < 6) for (const [re, bau] of FORMEN) { const g = re.exec(t); if (!g) continue; const [x, y] = [g[1]!, g[2]!], r = bau === 1 ? teile(x, tief + 1) : gaense(x), q = bau === 2 || bau === 1 ? teile(y, tief + 1) : y; if (bau === 3) { const v = teile(x, tief + 1); if (v !== null) return v + gaense(y); continue; } if (r !== null && q !== null) return r + (bau === 1 ? ' ' : '') + q; }
-  for (const l of [mitLuecken(t), t.split(/(, | und | oder |: | \()/)]) { if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1))); if (r.every((x) => x !== null)) return r.join(''); }
+  for (const l of [mitLuecken(t), t.split(/(, | und | oder |: | \()/)]) { if (l.length < 2) continue; const r = l.map((x, i) => (i % 2 ? (tafel[x.trim()] ? x.replace(x.trim(), tafel[x.trim()]!) : x) : satz(x, tief + 1) ?? (/^[+−]/.test(x) ? teile(x, tief + 1) : null))); if (r.every((x) => x !== null)) return r.join(''); }
   return null;
 }
 const hatEins = (t: string): boolean => /(?:^|[^\d.,])1[ \u00a0]/.test(t);

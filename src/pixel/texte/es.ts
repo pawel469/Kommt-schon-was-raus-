@@ -4565,4 +4565,6 @@ export const ES: Record<string, string> = {
   "Bisher {0} von {1} Sternen.{2}": "Llevas {0} de {1} estrellas.{2}",
   "Damit kommt die Insel in dein Reich.": "Con él, la isla entra en tu reino.",
   ", die auch der Erinnerungsbaum braucht": ", que también necesita el Árbol de los recuerdos",
+  "Rüsten und herausfordern": "Prepararse y desafiar",
+  "Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel.": "Cuando queda colocada, se hace un breve silencio, y entonces responden las luces: el molino, el árbol vivienda, la torre de los faroles, la torre del sol, el palacio de hielo, el faro, el gigante, la fragua y la aguja cantarina.",
 };

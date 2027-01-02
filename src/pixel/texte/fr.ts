@@ -4565,4 +4565,6 @@ export const FR: Record<string, string> = {
   "Bisher {0} von {1} Sternen.{2}": "Jusqu’ici {0} étoiles sur {1}.{2}",
   "Damit kommt die Insel in dein Reich.": "Avec lui, l’île rejoint ton empire.",
   ", die auch der Erinnerungsbaum braucht": ", dont l’Arbre des souvenirs a aussi besoin",
+  "Rüsten und herausfordern": "Se préparer et le défier",
+  "Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel.": "Une fois la pierre posée, tout se tait un court instant, puis les lumières répondent : le moulin à vent, l’arbre-maison, la tour aux lanternes, la tour du soleil, le palais de glace, le phare, le géant, la forge et l’aiguille chantante.",
 };
