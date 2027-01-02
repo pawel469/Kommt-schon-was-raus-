@@ -229,6 +229,10 @@ test('mit genug Schutz hält jede Stufe, auch ohne Klicken; danach wird es schwe
   const s = reich(4); pflanze(s); s.z.steine = 1e9; assert.ok(s.kaufeSchutz('drache')); for (const u of UNHEIL) for (let st = 1; st <= u.stufen; st++) { assert.equal(s.unheilStufe(u.id), st); assert.equal(s.kaufeSchutz(u.id), null); const g = s.global() / (1 + 0.08 * s.siegeAlle()); rufe(s, u.id); spiele(s, 50); assert.equal(s.besiegt(u.id), st, u.id); assert.equal(s.schaeden(), 0); assert.ok(g > 0); }
   assert.equal(s.siegeAlle(), STUFEN_ALLE); assert.equal(STUFEN_ALLE, 28); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id));
 });
+test('Der Ertrag aller Waren in einem Gang stimmt mit dem Ertrag jeder einzelnen überein', () => {
+  const s = reich(); s.z.kaputt[s.z.haeuser[0]!.id] = 9; const alle = (s as unknown as { bruttoAlle(): Partial<Record<Ware, number>> }).bruttoAlle(); let n = 0;
+  for (const w of WAREN) { const e = s.brutto(w); if (e) n++; assert.ok(Math.abs((alle[w] ?? 0) - e) <= e * 1e-9, w); } assert.ok(n > 3);
+});
 test('Richtiges Anpacken und halber Schutz mildern den Schaden, nichts geht für immer verloren', () => {
   const s = reich(4); pflanze(s); s.z.lauf = 2; rufe(s, 'eis'); s.schritt(0.5); s.schritt(0.6); const voll = s.schaden(); for (let i = 0; i < 100; i++) s.helfe(); assert.equal(s.schaden(), voll); for (let i = 0; i < 80; i++) { packeAn(s); s.schritt(0.25); } assert.ok(s.schaden() < voll * 0.6); const n = s.z.haeuser.length, holz = s.z.w.kohle; spiele(s, 50); assert.equal(s.z.haeuser.length, n); assert.ok(s.z.w.kohle >= holz * 0.7);
   const weh = s.z.haeuser.find((h) => s.z.kaputt[h.id])!; assert.equal(s.kraft(weh), 0); for (let i = 0; i < 160; i++) { s.schritt(1); s.sekunde(); if (s.z.unheil) s.z.unheil = null; } assert.equal(s.z.kaputt[weh.id], undefined); assert.ok(s.kraft(weh) > 0); rufe(s, 'flut'); spiele(s, 50); assert.ok(s.schaeden()); assert.equal(s.flicke(), null); assert.equal(s.schaeden(), 0);
