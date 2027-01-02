@@ -491,10 +491,12 @@ export class Spiel {
   /** Beute im Wert von so vielen Sekunden Produktion, mindestens ein Grundstock */
   lohn(sek: number): Menge {
     sek *= this.anlauf();
-    const m: Menge = { holz: Math.max(30, this.brutto('holz') * sek), stein: Math.max(15, this.brutto('stein') * sek) };
-    for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = this.brutto(w) * sek * 0.6; if (q > 0) m[w] = q; }
+    const b = this.bruttoAlle(), m: Menge = { holz: Math.max(30, (b.holz ?? 0) * sek), stein: Math.max(15, (b.stein ?? 0) * sek) };
+    for (const w of WAREN) if (w !== 'holz' && w !== 'stein') { const q = (b[w] ?? 0) * sek * 0.6; if (q > 0) m[w] = q; }
     return m;
   }
+  /** brutto für alle Waren in einem Gang. Nach langer Abwesenheit löschen Schiffe Hunderte Ladungen, da zählt das */
+  private bruttoAlle(): Menge { const m: Menge = {}, tk = new Map<Typ, number>(); let g = -1; for (const h of this.z.haeuser) { const r = DEF[h.typ].raus; if (!r || this.z.kaputt[h.id]) continue; if (g < 0) g = this.global(); let k = tk.get(h.typ); if (k === undefined) tk.set(h.typ, (k = this.typKraft(h.typ))); const q = this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * k * g; for (const w in r) m[w as Ware] = (m[w as Ware] ?? 0) + r[w as Ware]! * q; } return m; }
   /** Um so viel weniger Zutaten braucht das Haus, gemessen an dem, was es schafft */
   spart(h: Haus): number { return this.sparen.get(h.id) ?? 1; }
   brutto(w: Ware): number { let s = 0, g = -1; const tk = new Map<Typ, number>(); for (const h of this.z.haeuser) { const r = DEF[h.typ].raus?.[w]; if (!r || this.z.kaputt[h.id]) continue; if (g < 0) g = this.global(); let k = tk.get(h.typ); if (k === undefined) tk.set(h.typ, (k = this.typKraft(h.typ))); s += r * (this.stufenKraft(h.st) * (this.lagen.get(h.id) ?? 1) * k * g); } return s; } // wie kraft, aber Gemeinsames nur einmal

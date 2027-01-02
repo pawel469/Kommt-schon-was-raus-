@@ -82,7 +82,9 @@ const hol = (n: number): string | null => (pruefen ? ablage.get(fach(n)) ?? null
 /** Das Album liegt neben dem Spielstand, damit der klein bleibt. Passt es nicht mehr in den Speicher, gilt es nur bis zum Schließen */
 let album: Ansicht[] = []; const albumfach = (n: number): string => fach(n) + '-album';
 const holAlbum = (n: number): void => { album = liesAlbum(pruefen ? ablage.get(albumfach(n)) ?? null : lies(albumfach(n))); zeigeAlbum(album); };
-function legeAlbum(l: Ansicht[], n = platz): void { if (n === platz) { album = l; zeigeAlbum(l); } if (pruefen) ablage.set(albumfach(n), JSON.stringify(l)); else if (l.length) schreib(albumfach(n), JSON.stringify(l)); else try { localStorage.removeItem(albumfach(n)); } catch { /* ohne Speicher */ } }
+/** Der Spielstand geht vor: Bliebe neben den Karten kein Platz mehr für ihn, bleibt im Speicher das alte Album */
+function klebeFest(k: string, text: string): void { const vor = lies(k); if (schreib(k, text) && schreib('grenzstein-probe', ' '.repeat(60000))) { localStorage.removeItem('grenzstein-probe'); return; } try { if (vor === null) localStorage.removeItem(k); else if (lies(k) !== vor) localStorage.setItem(k, vor); } catch { /* ohne Speicher */ } }
+function legeAlbum(l: Ansicht[], n = platz): void { if (n === platz) { album = l; zeigeAlbum(l); } if (pruefen) ablage.set(albumfach(n), JSON.stringify(l)); else if (l.length) klebeFest(albumfach(n), JSON.stringify(l)); else try { localStorage.removeItem(albumfach(n)); } catch { /* ohne Speicher */ } }
 const staende = (): ReturnType<typeof schau>[] => Array.from({ length: PLAETZE }, (_, i) => schau(i + 1, hol(i + 1)));
 /** Auf welchem Platz gespielt wird, und welche Seite des Startmenüs offen ist (null: es wird gespielt) */
 let platz = Math.max(1, Math.min(PLAETZE, +(lies('grenzstein-platz') ?? 1) || 1)), seite: Seite | null = 'start';

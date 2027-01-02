@@ -3,7 +3,7 @@ import { maleBurg, tracht, volk } from './baustil.ts';
 import type { Typ } from './daten.ts';
 import { TAKT, maleHaus } from './hausbilder.ts';
 import { zufall } from './karte.ts';
-import { Maler, RAND, hex, leinwand, ton } from './maler.ts';
+import { Maler, RAND, hex, leinwand, ton, vorrat } from './maler.ts';
 import { WARENBILD } from './warenbild.ts';
 import type { Zeichen } from './warenbild.ts';
 
@@ -12,6 +12,7 @@ export { Maler, leinwand, ton };
 // ---------- Warenzeichen, siehe warenbild.ts ----------
 const zwischen = new Map<string, HTMLCanvasElement>();
 const merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = zwischen.get(k); if (!c) zwischen.set(k, (c = f())); return c; };
+const haeuser = vorrat(700), leute = vorrat(700);
 const warenmaler = (w: Zeichen, klein: boolean): HTMLCanvasElement => { const [rand, farben, gross, mini] = WARENBILD[w], n = klein ? 10 : 16; return new Maler(n, n).karte(1, 1, klein ? mini : gross, farben).rand(rand).c; };
 export const zeichen = (w: Zeichen): HTMLCanvasElement => merke('w' + w, () => warenmaler(w, false));
 /** Eigene kleine Zeichnung für Träger auf der Karte und das Regal im Kontor */
@@ -43,7 +44,7 @@ export const tanne = (zeit: Zeit, art: number): HTMLCanvasElement => merke('t' +
 
 // ---------- Gebäude ----------
 /** Ein Gebäude, 34 breit; Grundfläche sind die unteren 32 × 32. gr ist die Wuchsstufe 0 bis 6, phase das Bild der Bewegung, art die Spielart (variante). Gezeichnet wird in hausbilder.ts */
-export const hausbild = (t: Typ, farbe: string, winter: boolean, phase = 0, gr = 0, art = 0): HTMLCanvasElement => { const n = phase % (TAKT[t]?.[0] ?? 1); return merke('h' + t + farbe + winter + n + '.' + gr + '.' + art, () => maleHaus(t, farbe, winter, n, gr, art)); };
+export const hausbild = (t: Typ, farbe: string, winter: boolean, phase = 0, gr = 0, art = 0): HTMLCanvasElement => { const n = phase % (TAKT[t]?.[0] ?? 1); return haeuser('h' + t + farbe + winter + n + '.' + gr + '.' + art, () => maleHaus(t, farbe, winter, n, gr, art)); };
 
 /** Die Burg in der Mitte, 68 breit, Grundfläche unten 64 × 48. stufe: 0 bis 5 */
 export const BURG_H = [58, 68, 76, 90, 102, 124];
@@ -57,7 +58,7 @@ export const malbild = (stufe: number, farbe: string, winter: boolean): HTMLCanv
 });
 
 // ---------- Leute und Tiere ----------
-export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: number, links: boolean, traegt: boolean, art = 0): HTMLCanvasElement => merke('l' + kleid + hut + frau + schritt + links + traegt + art, () => {
+export const leutebild = (kleid: string, hut: string, frau: boolean, schritt: number, links: boolean, traegt: boolean, art = 0): HTMLCanvasElement => leute('l' + kleid + hut + frau + schritt + links + traegt + art, () => {
   const m = new Maler(12, 17), H = '#f4c79a', u = schritt % 2;
   if (frau) m.r(3, 12, 6, 3, '#a8764e').r(3, 14, 6, 1, '#e2d6bc').p(4 + u, 15, '#4c2b20').p(7 - u, 15, '#4c2b20');
   else if (schritt === 0) m.r(4, 12, 1, 4, '#5a4636').r(7, 12, 1, 4, '#5a4636'); else m.r(3 + (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').r(7 - (schritt === 1 ? 0 : 1), 12, 2, 2, '#5a4636').p(schritt === 1 ? 3 : 5, 14, '#4c2b20').p(schritt === 1 ? 8 : 6, 14, '#4c2b20').p(schritt === 1 ? 3 : 5, 15, '#4c2b20');

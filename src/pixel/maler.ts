@@ -3,6 +3,8 @@ import { zufall } from './karte.ts';
 
 export const RAND = '#2a1b26';
 export const leinwand = (b: number, h: number): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
+/** Bildspeicher mit Obergrenze für Bilder in sehr vielen Spielarten: Sind halb Bilder neu dazugekommen, fällt weg, was seit dem letzten Mal niemand gebraucht hat. So wächst er auch über Stunden nicht weiter, und was zu sehen ist, bleibt */
+export const vorrat = (halb: number): ((k: string, f: () => HTMLCanvasElement) => HTMLCanvasElement) => { let jung = new Map<string, HTMLCanvasElement>(), alt = jung; return (k, f) => { let c = jung.get(k); if (c) return c; c = alt.get(k) ?? f(); if (jung.size >= halb) { alt = jung; jung = new Map(); } jung.set(k, c); return c; }; };
 export const hex = (f: string): [number, number, number] => [parseInt(f.slice(1, 3), 16), parseInt(f.slice(3, 5), 16), parseInt(f.slice(5, 7), 16)];
 export const ton = (f: string, k: number): string => '#' + hex(f).map((v) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))).toString(16).padStart(2, '0')).join('');
 

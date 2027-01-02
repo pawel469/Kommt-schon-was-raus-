@@ -372,3 +372,4 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 - Das Startmenü steht vor dem Titelbild über dem eigenen Dorf, beim ersten Mal über einem Schaudorf, und hat drei Plätze. Im Menü ruht das Spiel, die Zeit wird beim Weiterspielen nachgeholt.
 - Ein Spielstand lässt sich als Text mitnehmen. Was fehlt oder die falsche Form hat, fällt beim Laden auf die Vorgabe zurück (`heile.ts`). Alte Stände behalten, was sie schon erreicht haben.
 - Läuft ein Spielstand in zwei Fenstern, übernimmt das jüngere. Das ältere sichert vorher und hält an.
+- Wird der Speicher des Browsers knapp, geht der Spielstand dem Album vor: Eine neue Karte gilt dann nur bis zum Schließen.

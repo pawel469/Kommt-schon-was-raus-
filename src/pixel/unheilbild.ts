@@ -8,12 +8,14 @@ import { drachenziel, mittel } from './gegenmittel.ts';
 import { getroffen, maleGegenmittel, trift, wasser } from './gegenmittelbild.ts';
 
 const F = 16; type G = CanvasRenderingContext2D;
-const da = new Map<unknown, HTMLCanvasElement>(), merke = (k: unknown, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
+const da = new Map<string, HTMLCanvasElement>(), merke = (k: string, f: () => HTMLCanvasElement): HTMLCanvasElement => { let c = da.get(k); if (!c) { c = f(); da.set(k, c); } return c; };
+const russig = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>(); // hängt am Bild des Hauses und verschwindet mit ihm
 /** Dasselbe Haus, aber verrußt und mit Brettern vernagelt */
-export const kaputtbild = (b: HTMLCanvasElement): HTMLCanvasElement => merke(b, () => {
+export const kaputtbild = (b: HTMLCanvasElement): HTMLCanvasElement => { let c = russig.get(b); if (!c) russig.set(b, (c = verrusse(b))); return c; };
+const verrusse = (b: HTMLCanvasElement): HTMLCanvasElement => {
   const c = leinwand(b.width, b.height), g = c.getContext('2d')!, h = b.height; g.drawImage(b, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#2a1b2698'; g.fillRect(0, 0, b.width, h); g.fillStyle = '#1a1018'; for (let i = 0; i < 7; i++) g.fillRect((zufall(i, 1, 3) * 24 + 3) | 0, (h - 32 + zufall(i, 2, 3) * 18) | 0, 3 + (i % 3), 2 + (i % 2)); g.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 18; i++) for (const [x, y] of [[8 + i, h - 17 + (i >> 1)], [25 - i, h - 16 + (i >> 1)]] as const) { g.fillStyle = '#2a1b26'; g.fillRect(x, y - 1, 1, 5); g.fillStyle = '#c98a4a'; g.fillRect(x, y, 1, 3); g.fillStyle = '#e6bd7c'; g.fillRect(x, y, 1, 1); } return c;
-});
+};
 /** Der Drache von der Seite, die Flügel oben, in der Mitte oder unten */
 export const drachenbild = (takt: number, links = false): HTMLCanvasElement => merke('drache' + takt + links, () => {
   const m = new Maler(84, 62), leib = ['#e8604a', '#b8323a', '#742038'], bauch = '#f0c070', hoch = [-22, -8, 12][takt]!;

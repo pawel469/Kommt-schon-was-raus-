@@ -1,12 +1,14 @@
 // Kleinkram, Dorfleute und Tiere, die das Dorf bewohnt aussehen lassen. Jedes Bild wird einmal gemalt und dann gemerkt
 import { Maler, leinwand, ton } from './bilder.ts';
 import type { Zeit } from './bilder.ts';
+import { vorrat } from './maler.ts';
 import { zufall } from './karte.ts';
 import { erdton } from './wege.ts';
 
 type M = Maler; type Bild = HTMLCanvasElement;
 const H = '#c98a4a', B = '#94603f', D = '#5f3626', HH = '#e6b878', ST = ['#e4e0d4', '#b0aaa4', '#77727e'], SCHNEE = '#ffffff';
 const da = new Map<string, Bild>(); const merke = (k: string, f: () => Bild): Bild => { let c = da.get(k); if (!c) da.set(k, (c = f())); return c; };
+const leute = vorrat(700);
 const spiegle = (b: Bild): Bild => { const c = leinwand(b.width, b.height), q = c.getContext('2d')!; q.translate(b.width, 0); q.scale(-1, 1); q.drawImage(b, 0, 0); return c; };
 const strich = (m: M, x: number, y: number, u: number, v: number, f: string): void => { const n = Math.max(Math.abs(u - x), Math.abs(v - y)) || 1; for (let i = 0; i <= n; i++) m.p(Math.round(x + ((u - x) * i) / n), Math.round(y + ((v - y) * i) / n), f); };
 /** Schatten unten, dann das Bild; im Winter liegt auf jeder Spalte etwas Schnee */
@@ -106,7 +108,7 @@ const kopf = (m: M, a: Aussehen, x: number, y: number): void => {
   else m.r(x, y - 1, 5, 1, a.haut).r(x + 1, y + 3, 5, 2, a.haar).p(x + 5, y + 2, '#33222a').r(x, y, 1, 3, a.haar);
 };
 /** Ein Mensch, 24 breit und 24 hoch, der Fuß steht bei (11, 22). ding: was er in den Händen hat */
-export const mensch = (a: Aussehen, schluessel: string, h: Haltung, ding: string, links: boolean): Bild => merke('m' + schluessel + h + ding + links, () => {
+export const mensch = (a: Aussehen, schluessel: string, h: Haltung, ding: string, links: boolean): Bild => leute('m' + schluessel + h + ding + links, () => {
   const m = new Maler(24, 24), k = a.kleid, d = ton(k, 0.72), e = ton(k, 1.3), s = '#4c2b20', X = 8, sitzt = h === 'sitz', kl = a.kind ? 3 : 0, Y = 12 + kl + (sitzt ? 2 : 0) - (h === 'hoch' || h === 'reck' ? 0 : h === 'runter' ? -1 : 0), v = h === 'runter' ? 2 : h === 'feg' || h === 'feg2' ? 1 : 0;
   const L = 22 - (Y + 5) - 1, u = h === 'geh' ? 1 : h === 'geh2' ? 2 : 0; // Beine
   if (sitzt) m.r(X + 1, Y + 5, 7, 2, a.rock ? d : '#5a4636').r(X + 6, Y + 6, 2, 3, a.rock ? d : '#5a4636').r(X + 6, Y + 8, 3, 1, s);

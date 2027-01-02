@@ -6,12 +6,12 @@ import { Maler, kleinzeichen, leinwand, leutebild, ton } from './bilder.ts';
 import { blase, tierbild } from './lebenbild.ts';
 import { rueckeFrei } from './landschild.ts';
 import type { Feld } from './landschild.ts';
-import { hex } from './maler.ts';
+import { hex, vorrat } from './maler.ts';
 import { opt } from './optionen.ts';
 import { sage } from './sprache.ts';
 
 type Bild = HTMLCanvasElement; type G = CanvasRenderingContext2D; const F = 16, B = 26, H = 26, X = 7, Y = 8; // das Bild von leutebild sitzt darin bei X, Y, der Fuß bei (13, 24)
-const fach = new Map<string, Bild>(); const merke = (k: string, f: () => Bild): Bild => { let c = fach.get(k); if (!c) fach.set(k, (c = f())); return c; };
+const merke = vorrat(900);
 const HAUT = [['#f4c79a', '#d99e74'], ['#e8b48a', '#c48c62'], ['#c08458', '#9a6440'], ['#8f5f40', '#6e452e']], HOSE = [['#5a4636', '#a8764e'], ['#46525e', '#6f7f94'], ['#6a5038', '#8a6a9a']], HAAR = ['#7a4a28', '#c98a3c', '#3a2828', '#a5442c'], TUCH = ['#d8584a', '#ffd95c', '#8ac0e0', '#c8ee94', '#f4ead8'], GRAU = '#e4e0dc';
 /** Tauscht Farben aus, damit nicht alle dieselbe Haut, Hose und Haarfarbe haben */
 function faerbe(c: Bild, l: [string, string][]): Bild {
