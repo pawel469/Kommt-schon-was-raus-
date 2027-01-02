@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 // Regeln des Pixelspiels
 import { ALBUM_AB, albumTafel, aufnahme, karte, klebeEin, liesAlbum } from '../src/pixel/album.ts';
 import { CHRONIK } from '../src/pixel/regeln.ts';
@@ -230,7 +231,7 @@ test('mit genug Schutz hält jede Stufe, auch ohne Klicken; danach wird es schwe
   assert.equal(s.siegeAlle(), STUFEN_ALLE); assert.equal(STUFEN_ALLE, 28); for (const u of UNHEIL) assert.ok(s.kaufeSchutz(u.id));
 });
 test('Der Ertrag aller Waren in einem Gang stimmt mit dem Ertrag jeder einzelnen überein', () => {
-  const s = reich(); s.z.kaputt[s.z.haeuser[0]!.id] = 9; const alle = (s as unknown as { bruttoAlle(): Partial<Record<Ware, number>> }).bruttoAlle(); let n = 0;
+  const t = JSON.parse(readFileSync(new URL('staende.json', import.meta.url), 'utf8')) as Record<string, string>, s = lade(gunzipSync(Buffer.from(t['272']!, 'base64')).toString())!; s.z.kaputt[s.z.haeuser[0]!.id] = 9; const alle = (s as unknown as { bruttoAlle(): Partial<Record<Ware, number>> }).bruttoAlle(); let n = 0;
   for (const w of WAREN) { const e = s.brutto(w); if (e) n++; assert.ok(Math.abs((alle[w] ?? 0) - e) <= e * 1e-9, w); } assert.ok(n > 3);
 });
 test('Richtiges Anpacken und halber Schutz mildern den Schaden, nichts geht für immer verloren', () => {
