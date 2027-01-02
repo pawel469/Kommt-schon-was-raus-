@@ -30,9 +30,9 @@ export const festung = (i: number): { x: number; y: number } => ({ x: (i % 3) * 
 export const neben = (a: number, b: number): boolean => Math.abs((a % 3) - (b % 3)) + Math.abs(((a / 3) | 0) - ((b / 3) | 0)) === 1;
 
 /** Feldzug dieses Durchlaufs. rest: was von der Mauer noch steht, 1 bis 0; ausfall: die Belagerten machen einen Ausfall */
-export interface Feldzug { frei: number[]; krieg: { p: number; rest: number; naechster: number; ausfall: { bis: number; kraft: number } | null } | null; geruestet: boolean; phase: number; ab: number; rabea?: Rivalin; /** Wer in den eroberten Festungen wohnt */ halle?: Bewohner[] }
+export interface Feldzug { frei: number[]; krieg: { p: number; rest: number; naechster: number; /** ab wann der Rammbock wieder zustoßen kann */ ramme?: number; ausfall: { bis: number; kraft: number } | null } | null; geruestet: boolean; phase: number; ab: number; rabea?: Rivalin; /** Wer in den eroberten Festungen wohnt */ halle?: Bewohner[] }
 export const neuerFeldzug = (): Feldzug => ({ frei: [HEIMAT], krieg: null, geruestet: false, phase: -1, ab: 0 });
-export const BELAGERT = 150, AUSFALL = 12, WELT_MAL = 3, BESTEN = ['brand', 'flut', 'raub', 'plage', 'eis', 'drache'];
+export const BELAGERT = 150, AUSFALL = 12, STOSS = 0.06, AUSHOLEN = 9, WELT_MAL = 3, BESTEN = ['brand', 'flut', 'raub', 'plage', 'eis', 'drache'];
 export const SPRUECHE = ['„Wer wagt es? Verbrennt!“', '„Dann ertrinkt eben!“', '„Meine Räuber sind nie satt!“', '„Ihr habt noch Korn? Nicht mehr lange!“', '„Friert, bis ihr geht!“', '„Genug! Drache, zu mir!“'];
 /** So viel ist die Ausrüstung wert; jede genommene Festung macht die nächste stärker */
 export const KRIEG_WERT = 2.4e12, KRIEG_WACHS = 3.8, KOENIG_WERT = 5e16;

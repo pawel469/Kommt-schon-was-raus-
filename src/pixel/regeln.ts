@@ -1,7 +1,7 @@
 // Die Spielregeln ohne Bild und Ton. Zustand ist reines JSON, die Karte entsteht aus der Saat neu.
 import { gemach, opt } from './optionen.ts';
 import { beistand, hallenZeit, koenigHilfe, provinzPlus, ruestungMit } from './bekannte.ts';
-import { AUSFALL, BELAGERT, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
+import { AUSFALL, BELAGERT, AUSHOLEN, BESTEN, FESTLAND, HEIMAT, KOENIG_WERT, KRIEG_WACHS, KRIEG_WERT, PROVINZEN, SPRUECHE, STOSS, WELT_MAL, festung, kriegsPreis, neben, neuerFeldzug, provinzBei, provinzVon, stuecke } from './festland.ts';
 import type { Feldzug } from './festland.ts';
 import { BEUTE, DIEB, ERSTE, FREUND, GEGNER, RABEA_SAGT, RUHE, SCHANZE, WEHR, WEHR_PLUS, WESEN_PLUS, ZUG_ZEIT, klingeKraft, neueRivalin, turmKraft, wallKraft, wesenVon } from './gegner.ts';
 import type { Ding, Gegner, Kampf, Rivalin, Zug } from './gegner.ts';
@@ -281,7 +281,7 @@ export class Spiel {
   }
   private rabeaSagt(ereignis: string, art: keyof typeof RABEA_SAGT): void { const f = this.z.feld, p = f?.rabea?.zug?.p, spaet = !this.z.wacht ? null : art !== 'schanze' ? SPAETER[art] : p !== undefined && this.bestanden(p) ? SPAETER.geprueft : null, l = spaet ?? RABEA_SAGT[art]; this.ereignis(ereignis, { text: 'Rabea: ' + l[(Math.random() * l.length) | 0]! }); }
   /** Gegen ihren Zug oder ihre Besatzung anklicken. Geübte Kasernen helfen von allein */
-  wehreAb(n = 1): void { this.gegenRabea(0.05 * n); }
+  wehreAb(n = 1): void { this.gegenRabea(0.1 * n); }
   private gegenRabea(d: number): void {
     const r = this.z.feld?.rabea; if (!r) return;
     if (r.zug) { r.zug.kraft -= d; if (r.zug.kraft > 0) return; r.zug = null; r.ab = this.z.zeit + 200 + Math.random() * 120; r.abgewehrt++; this.plus1('rabea'); this.gib(this.lohn(60)); this.rabeaSagt('rabeaweg', 'pech'); }
@@ -403,8 +403,10 @@ export class Spiel {
     const f = this.z.feld; if (!f || this.frei(p)) return 'Das gehört schon dir'; if (this.z.kampf) return imWeg(this.z.kampf.nr); if (f.krieg) return 'Eine Belagerung nach der anderen'; if (!this.angreifbar(p)) return 'Dorthin führt noch kein Weg'; if (!this.bestanden(p)) return 'Erst die Prüfung: ' + this.pruefsatz(p);
     const m = this.kriegPreis(p); if (!this.reicht(m)) return 'Das reicht noch nicht'; this.zahle(m); f.krieg = { p, rest: 1 - beistand(this.z, 'graben', p), naechster: this.z.zeit + 30, ausfall: null }; this.ereignis('belagerung', { ...festung(p), text: `Die Belagerung beginnt: ${PROVINZEN[p]!.burg}` }); return null;
   }
-  /** Mit anpacken: rammen, oder den Ausfall zurückwerfen */
-  stuerme(n = 1): void { const k = this.z.feld?.krieg; if (!k) return; if (k.ausfall) k.ausfall.kraft = Math.max(0, k.ausfall.kraft - 0.07 * n); else k.rest = Math.max(0, k.rest - 0.004 * n); }
+  /** Mit anpacken: den Ausfall zurückwerfen, oder ein Stoß mit dem Rammbock. Der ist schwer und muss danach neu ausholen. Falsch: Es ging nicht */
+  stuerme(n = 1): boolean { const k = this.z.feld?.krieg; if (!k) return false; if (k.ausfall) k.ausfall.kraft = Math.max(0, k.ausfall.kraft - 0.07 * n); else { if (this.ausholen() > 0) return false; k.rest = Math.max(0, k.rest - STOSS); k.ramme = this.z.zeit + AUSHOLEN; } return true; }
+  /** So viele Sekunden, bis der Rammbock wieder zustoßen kann */
+  ausholen(): number { return Math.min(AUSHOLEN, Math.max(0, (this.z.feld?.krieg?.ramme ?? 0) - this.z.zeit)); }
   koenigDa(): boolean { return (this.z.feld?.phase ?? -1) >= 0 && this.z.mal < this.malStufen(); }
   koenigPreis(): Menge { return runde(kriegsPreis(['tuch', 'ziegel', 'glas', 'schmuck', 'stahl', 'kristall', 'staerke'], KOENIG_WERT * 50 ** this.z.weltreich * (1 - koenigHilfe(this.z)))); }
   koenigFehlt(): string[] { const l: string[] = [], n = 9 - (this.z.feld?.frei.length ?? 0); if (n) l.push(`${n} ${n === 1 ? 'Festung' : 'Festungen'}`); for (const u of UNHEIL) if (this.schutz(u.id) < u.stufen) l.push(`${u.schutz} auf voller Stufe`); return l; }

@@ -87,10 +87,11 @@ export function stufenKnopf(s: Spiel, t: Typ, menge: number): string {
   if (!s.zahl(t) || OHNE_STUFEN.has(t)) return ''; const p = plane(s, t, komfortDa(s) ? menge : 1); if (!p) return s.burgBremst() ? `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höher geht es erst, wenn du die Burg ausbaust">Burg</button>` : `<button class="knopf zwei hoch" disabled aria-label="${DEF[t].name}: Höchste Stufe">Max.</button>`;
   return `<button class="knopf zwei hoch" data-stufe="${t}" aria-label="${DEF[t].name}: ${p.zahl === 1 ? `Stufe ${p.teile[0]![0].st + 1}` : `+${p.zahl} Stufen`}" ${p.geht ? '' : 'disabled'}><i></i>${p.zahl === 1 ? p.teile[0]![0].st + 1 : '+' + kurz(p.zahl)}</button>`;
 }
+const HALTEN = '<small>Gedrückt halten wertet weiter auf</small>';
 /** Was der Knopf zum Aufwerten bringt und kostet */
-export function stufenTipp(s: Spiel, t: Typ, menge: number): string { const p = plane(s, t, komfortDa(s) ? menge : 1); return p ? vorschau(s, p.teile) + `<div class="kosten">${preis(s, p.preis)}</div>` : ''; }
+export function stufenTipp(s: Spiel, t: Typ, menge: number): string { const p = plane(s, t, komfortDa(s) ? menge : 1); return p ? vorschau(s, p.teile) + `<div class="kosten">${preis(s, p.preis)}</div>${menge && p.geht ? HALTEN : ''}` : ''; }
 /** Worüber steht die Maus gerade? */
 export function tippFuer(s: Spiel, wahl: Haus | null, menge: number): { ort: DOMRect; text: string; links: boolean } | null {
   const b = document.querySelector<HTMLElement>('[data-stufe]:hover, #haus [data-auf]:hover, [data-stufe]:focus-visible, #haus [data-auf]:focus-visible'); if (!b) return null; const t = b.dataset.stufe as Typ | undefined, n = +(b.dataset.auf ?? 0);
-  const text = t ? stufenTipp(s, t, menge) : wahl && wahl.st + n <= s.hoechstStufe(wahl) ? vorschau(s, [[wahl, n]]) + `<div class="kosten">${preis(s, s.stufenPreis(wahl, n))}</div>` : ''; return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
+  const text = t ? stufenTipp(s, t, menge) : wahl && wahl.st + n <= s.hoechstStufe(wahl) ? vorschau(s, [[wahl, n]]) + `<div class="kosten">${preis(s, s.stufenPreis(wahl, n))}</div>${n === 1 || n === 10 ? HALTEN : ''}` : ''; return text ? { ort: (t ? b : b.closest('.tafel')!).getBoundingClientRect(), text, links: !!t } : null;
 }

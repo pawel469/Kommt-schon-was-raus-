@@ -4567,4 +4567,9 @@ export const FR: Record<string, string> = {
   ", die auch der Erinnerungsbaum braucht": ", dont l’Arbre des souvenirs a aussi besoin",
   "Rüsten und herausfordern": "Se préparer et le défier",
   "Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel.": "Une fois la pierre posée, tout se tait un court instant, puis les lumières répondent : le moulin à vent, l’arbre-maison, la tour aux lanternes, la tour du soleil, le palais de glace, le phare, le géant, la forge et l’aiguille chantante.",
+  "Du kannst auch gedrückt halten": "Tu peux aussi maintenir appuyé",
+  "Ausholen: {0} s": "Prise d’élan : {0} s",
+  "Gedrückt halten wertet weiter auf": "Maintiens appuyé pour continuer à améliorer",
+  "Daran hängt gerade das meiste": "C’est ce qui manque le plus en ce moment",
+  "Halte den Pfeil gedrückt, dann baue ich weiter.": "Garde la flèche appuyée, et je continue.",
 };

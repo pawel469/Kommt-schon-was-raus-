@@ -246,9 +246,9 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 
 - Angreifen lässt sich nur, was mit einer Seite an eine eigene Provinz grenzt. Die Ecken kommen also erst nach einer Nachbarin dran. Es läuft immer nur eine Belagerung.
 - Nötig sind die bestandene Prüfung und die Rüstung. Die erste Festung kostet je Ware einen Wert von 2,4 Billionen, bei Stärke ein Zehntel davon. Jede weitere kostet 3,8-mal so viel wie die vorige, egal in welcher Reihenfolge.
-- Die Mauer fällt nach 150 Sekunden von selbst. Jeder Rammstoß nimmt 0,4 % der Mauer, ein Klick auf die Festung zählt doppelt.
+- Die Mauer fällt nach 150 Sekunden von selbst. Jeder Stoß mit dem Rammbock nimmt 6 % der Mauer, danach holt er 9 Sekunden lang aus. Ein Klick auf die Festung stößt genauso. So sind es je Belagerung rund 6 Klicks statt rund 90, bei fast gleicher Dauer.
 - Jeder Rang Meisterschaft der Kasernen macht die Belagerung 10 % schneller, der Segen verdoppelt das Tempo, solange er wirkt.
-- **Ausfall:** Der erste kommt nach 30 Sekunden, jeder weitere 35 bis 55 Sekunden nach dem Beginn des vorigen. Er dauert höchstens 12 Sekunden, solange ruht die Belagerung. Jeder Klick wirft ihn um 7 % zurück. Gelingt das nicht, wächst die Mauer um 20 % nach.
+- **Ausfall:** Der erste kommt nach 30 Sekunden, jeder weitere 35 bis 55 Sekunden nach dem Beginn des vorigen. Er dauert höchstens 12 Sekunden, solange ruht die Belagerung. Jeder Klick wirft ihn um 7 % zurück, auf der Festung um 14 %. Gelingt das nicht, wächst die Mauer um 20 % nach.
 - Die Wehrmauern gegen Räuber helfen mit: Je Stufe wehren sie in den 12 Sekunden 24 % des Ausfalls ab. Auf Stufe V schaffen sie es allein. Während der Abwesenheit wehren die Leute jeden Ausfall selbst ab.
 - Eine Belagerung geht nie verloren, sie dauert nur länger.
 - **Lohn je Festung:** alle neun Stücke der Provinz, Waren und Grenzsteine: 500 für die erste, 1000 für die zweite, bis 4000 für die achte.
@@ -261,7 +261,7 @@ Meisterschaft und Schutz bringt man mit. Segen, Begebenheiten, Schiffsreisen, Hi
 - **Überfall:** Gelingt er, ist eine eroberte Provinz besetzt. Alles dort schafft nur die Hälfte, bis man ihre Leute vertreibt.
 - **Schanzen:** Gelingt der Bau, läuft die Belagerung dieser Festung nur mit 60 % Tempo.
 - **Korbinian, der Rabe:** Gelingt es ihm, sind 12 % der Vorräte weg.
-- Jeder Klick wirft einen Zug um 5 % zurück, geübte Kasernen helfen je Rang 0,2 % je Sekunde. Eine Abwehr bringt Waren. Wer nicht da ist, wird verschont.
+- Jeder Klick wirft einen Zug um 10 % zurück, gedrückt halten schafft alle 0,6 Sekunden so viel, geübte Kasernen helfen je Rang 0,2 % je Sekunde. Eine Abwehr bringt Waren. Wer nicht da ist, wird verschont.
 - Dreimal fordert sie zum Kampf, nach der dritten, sechsten und achten Festung, jedes Mal mit einem Angriff mehr: Raben, Brandpfeile, Sturmangriff. Nach der fünften kommt der **Donnervogel**, das Naturwesen des Festlands, mit Blitzen. Solange einer lauert, ruht der Feldzug.
 - **Kriegslisten:** Beim ersten Kampf und beim Donnervogel schaut Rabea nur zu. In ihrem zweiten und dritten Kampf bringt sie je eine List mit, die auf deine stärkste Gewohnheit antwortet, im dritten immer eine neue. Vor dem Kampf steht da, was sie gesehen hat und was sie mitbringt, nach einer Niederlage auch das Gegenmittel. Bis du gewinnst, bleibt die List dieselbe. Regeln in `kriegslist.ts`.
   - Viel von Hand geschlagen: Sie hebt für sechs Sekunden einen Schild. Jeder Schlag darauf kostet die eigene Burg 4 %. Mittel: warten, bis er sinkt.
@@ -342,8 +342,9 @@ Anders als Prüfungen gibt es keine Ränge und keine festgelegte Regel, und ande
 - **Eine offene Tafel:** Neben dem Ziel ist höchstens eine Tafel offen, alles andere hängt als Fähnchen am Rand. Ging eine Tafel von allein auf und eilt nicht, wird sie nach 20 Sekunden selbst zum Fähnchen, außer die Maus liegt darauf (`faehnchen.ts`).
 - **Meldungen:** Höchstens zwei zugleich. Die letzten 40 stehen als Chronik auf der Seite „Mehr“. Neue Meisterränge, heimkehrende Schiffe, neue Trophäen und wartende Gefährten stehen nur dort, ab der zweiten Insel auch Schatztruhen, Dörfer, geräumte Hürden und das Tauwetter (`ruhe.ts`).
 - **Zahl am Reiter:** Sie zählt nur, was seit dem letzten Blick auf die Seite dazugekommen ist und sich dort gleich erledigen lässt. Gaben am Erinnerungsbaum zählen darum nicht mit.
-- **Waren** stehen oben in Gruppen (Baustoffe, Essen, Stoffe, Metall, Schätze, Heer, Erbe), am Anfang bis zu vier einzeln. Genaue Menge und Rate klappen auf, ein Klick hält sie offen. Sinkt eine Ware, steht das rot an ihrer Gruppe.
+- **Waren** stehen oben in Gruppen (Baustoffe, Essen, Stoffe, Metall, Schätze, Heer, Erbe), am Anfang bis zu vier einzeln. Genaue Menge und Rate klappen auf, ein Klick hält sie offen. Sinkt eine Ware, steht das rot an ihrer Gruppe. Die Ware, an der die meisten Vorhaben hängen, rückt in ihrer Gruppe nach vorn und trägt einen gelben Strich. Der Platz wechselt erst, wenn das zwölf Sekunden so bleibt (`knapp.ts`).
 - **Schilder:** Die Karte bleibt frei von Preisen. Ein Holzschild erscheint nur am Stück unter Maus oder Finger und dort, wohin der Hilfspfeil weist. Der Fahnenknopf oder die Taste L zeigt alle auf einmal. Bei Hürden steht auf dem Schild, was fehlt (`landschild.ts`).
+- **Gedrückt halten** (`halten.ts`): Aufwerten (1 und 10 Stufen), Rabea zurückdrängen (auch auf der Karte), einen Ausfall zurückwerfen und beim Nebelkönig anpacken geht weiter, solange man hält und etwas zu tun ist. Der Takt ist so schnell wie fleißiges Klicken, nicht schneller. „Alles“ und der Rammbock wiederholen sich nicht.
 - **Aufwerten:** Man wählt 1, 10 oder alle Stufen. Sie gehen an die niedrigsten Häuser der Art, die Karte zeigt vorher, was es bringt. „Was gerade bremst“ nennt fehlende Waren und führt zum passenden Haus.
 - **Zeichen:** Ideen, Erbe, Werft, Kontor und Erfolge haben eigene Zeichen (`sinnzeichen.ts`). Waren stehen nur dort, wo wirklich Waren gemeint sind.
 - **Ruhige Ansicht:** Taste F oder „Dorf in Ruhe ansehen“ blendet alle Menüs aus. Der Sucher in der Mitte zeigt, was als Ansichtskarte ins Album kommt. Ein Angriff holt die Menüs zurück.

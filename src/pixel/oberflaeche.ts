@@ -4,6 +4,7 @@ import { tierbild } from './tierbild.ts';
 import { BURG_DACH, BURG_DORF, malBurg } from './huerden.ts';
 import { erobertText, feldzugZahl, festlandbild, kriegTafel, rabeaTafel } from './festtafel.ts';
 import { PROVINZEN } from './festland.ts';
+import { knappZuerst } from './knapp.ts';
 import { ZIERDEN, dorfwunsch, zierLohn, zierStand } from './zierde.ts';
 import { zierdenbild } from './zierdenbild.ts';
 import { ETAPPEN, KAPITEL, LEHREN, LEHRZIELE, kapitel, lehrtempo, ruf, tippsAn } from './lehre.ts';
@@ -132,7 +133,7 @@ function vorrat(s: Spiel): string[] {
   if (da.length <= LOSE) return da.map((w) => einzeln(bild(w), kurz(zeigt(s, w)), `<small class="null">${WNAME[w]}</small>${Math.abs(s.rate[w]) < 0.05 ? '' : rate(w)}`, WNAME[w], w)).concat(leute, bleibt.map(([i, n, m]) => einzeln(i, m, `<small class="null">${n}</small>`, n)));
   // In der Leiste stehen so viele Mengen, wie der Platz erlaubt (stil.css), alle zusammen klappen darunter auf
   const gruppe = (name: string, knopf: string, zeilen: string, sinkt = false): string => `<div class="gruppe${offeneGruppe === name ? ' offen' : ''}${sinkt ? ' sinkt' : ''}"><button class="ware" data-gruppe="${name}" aria-label="${name}" aria-expanded="${offeneGruppe === name}">${knopf}</button><div class="mengen"><h3>${name}</h3>${zeilen}</div></div>`;
-  return [...GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, hat.map((w) => `<span class="${weniger(w) ? 'minus' : ''}" data-ware="${w}">${bild(w)}<b>${kurz(zeigt(s, w))}</b></span>`).join(''), hat.map((w) => `<div>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }),
+  return [...GRUPPEN.map(([name, l]) => { const hat = l.filter((w) => da.includes(w)), { waren: vorn, knapp } = knappZuerst(s, name, hat), weniger = (w: Ware): boolean => s.rate[w] < -0.05; return hat.length ? gruppe(name, vorn.map((w) => `<span class="${weniger(w) ? 'minus' : ''}${w === knapp ? ' knapp' : ''}" data-ware="${w}">${bild(w)}<b>${kurz(zeigt(s, w))}</b></span>`).join(''), hat.map((w) => `<div${w === knapp ? ' class="knapp" title="Daran hängt gerade das meiste"' : ''}>${bild(w)}<span>${WNAME[w]}</span><b>${kurz(z.w[w])}</b>${rate(w)}</div>`).join(''), hat.some(weniger)) : ''; }),
     leute, (bleibt.length ? gruppe('Erbe', bleibt.map(([i, , m]) => `<span>${i}<b>${m}</b></span>`).join(''), bleibt.map(([i, n, m]) => `<div>${i}<span>${n}</span><b>${m}</b></div>`).join('') + `<p>${z.pruef ? 'Gilt nur hier' : 'Bleibt für immer'}</p>`) : '')];
 }
 export function male(s: Spiel, l: Lage): void {

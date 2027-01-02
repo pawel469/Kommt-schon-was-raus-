@@ -1,7 +1,7 @@
 // Verbindet Regeln, Bild, Ton und Eingabe
 import { trageEin } from './tierbuch.ts';
 import { waehleProvinz } from './festtafel.ts';
-import { HEIMAT, PROVINZEN, festung, provinzBei } from './festland.ts';
+import { STOSS, HEIMAT, PROVINZEN, festung, provinzBei } from './festland.ts';
 import { geraeusch, laut, musikLage, pausiere, stelle, umgebung, wecke } from './klang.ts';
 import type { Laut } from './klang.ts';
 import { freue, spieleSzene, tapeziere } from './szenen.ts';
@@ -40,6 +40,7 @@ import { erhoere, weiseZu } from './gefaehrten.ts';
 import { schenkeDorf, zierdeVon } from './zierde.ts';
 import { freundBei } from './gefaehrtenbild.ts';
 import { schlageAuf, waehle as waehleStueck } from './halle.ts';
+import { Halter, SCHLAG, richteHalten, stufentakt } from './halten.ts';
 import { ruineMein, setzeInstand, waehleWirkung } from './ruine.ts';
 import { ruineBei } from './ruinenbild.ts';
 import { steinspruch } from './eigenartbild.ts';
@@ -261,7 +262,7 @@ function gabe(): void {
 function werteArtAuf(t: Typ): void {
   const p = plane(s, t, komfortDa(s) ? opt.menge : 1); if (!p) { nein('Mehr geht hier nicht'); return; } if (!p.geht) { nein('Das reicht noch nicht'); return; } if (p.teile.length === 1) { werteAuf(p.teile[0]![0], p.teile[0]![1]); return; }
   let neu = 0; for (const [h, n] of p.teile) { const w = wuchs(h.st); if (s.werteAuf(h, n)) continue; if (wuchs(h.st) > w) neu++; welt.gebaut(h); welt.sage((h.x + 1) * F, (h.y - 1) * F, 'Stufe ' + h.st, undefined, '#ffe07a', true); }
-  geraeusch(neu ? 'wachsen' : 'stufe', 1, 0, p.teile[0]![0].st); Ui.melde(`${DEF[t].name}: ${p.zahl} Stufen auf ${p.teile.length} Häuser verteilt`); male();
+  geraeusch(neu ? 'wachsen' : 'stufe', 1, 0, p.teile[0]![0].st); if (!halter.lief) Ui.melde(`${DEF[t].name}: ${p.zahl} Stufen auf ${p.teile.length} Häuser verteilt`); male();
 }
 /** Wählt ein Haus und rückt es in die Mitte */
 function zeigeHaus(h: Haus): void { waehle(h); welt.x = (h.x + 1) * F; welt.y = (h.y + 1) * F; geraeusch('klick'); }
@@ -305,7 +306,7 @@ function greif(x: number, y: number, cx: number, cy: number, mehr = 0): boolean 
   const q = s.z.tier; if (q && !l.bau && Math.abs(m.x - q.x * F - 8) < 12 + mehr && Math.abs(m.y - q.y * F - 5) < 12 + mehr) { const r = trageEin(s)!, X = q.x * F + 8, Y = q.y * F; geraeusch(r.neu ? 'erfolg' : 'fund', r.neu ? 1 : 0.8); welt.spritz(X, Y, ['#fff2a8', '#8fdc7a', '#ffffff'], r.neu ? 26 : 12, 1.1); welt.sage(X, Y - 12, r.tier.name, undefined, '#fff2a8', r.neu); if (r.neu) Ui.melde(`Neu im Naturbuch: ${r.tier.name}`); else Object.entries(r.lohn).slice(0, 3).forEach(([w, n], i) => welt.sage(X, Y - 24 - i * 12, '+' + kurz(n), zeichen(w as Ware), '#ffe07a')); male(); return true; }
   const ding = s.z.kampf?.tobt ? dingBei(s, m.x, m.y) ?? (mehr ? dingBei(s, m.x, m.y, mehr) : undefined) : undefined; if (ding) { triff(ding); return true; }
   const griffe = l.bau ? null : griffBei(s, m.x, m.y, mehr); if (griffe) { packe(griffe.x, griffe.y, griffe.tu()); return true; }
-  if (!l.bau && rabeaBei(s, m.x, m.y)) { wehreAb(cx, cy); return true; }
+  if (!l.bau && rabeaBei(s, m.x, m.y)) { wehreAb(cx, cy); halter.beginne(nochRabea, () => SCHLAG * 2); return true; }
   if (s.z.kampf && !l.bau) { const o = wesenort(s), b = wesenbild(s.z.kampf.nr, 0); if (Math.abs(m.x - o.x) < b.width * 0.5 + 14 + mehr && m.y > o.y - b.height - 8 - mehr && m.y < o.y + 14 + mehr) { if (s.z.kampf.tobt) { schlagen = true; schlage(cx, cy); } else Ui.melde('Es lauert nur. Oben kannst du dich ihm stellen'); return true; } }
   const g = s.z.gast; if (g && gastVon(g.id)?.bitte.a === 'such' && Math.abs(m.x - g.x * F - 8) < 14 + mehr && Math.abs(m.y - g.y * F - 6) < 14 + mehr) { welt.spritz(g.x * F + 8, g.y * F + 4, ['#ffd048', '#ffffff'], 24, 1.2); s.finde(); male(); return true; } return false;
 }
@@ -316,7 +317,7 @@ function pfluecke(x: number, y: number, weiter: boolean): boolean { const f = fe
 const rand = (): number => (14 * (devicePixelRatio || 1)) / welt.zoom, seitlich = (x: number, y: number): [number, number] => { const r = c.getBoundingClientRect(); return [x + r.left, y + r.top]; }; // eine Fingerkuppe liegt gern 14 Punkte daneben
 const finger = new Finger({
   schlag: (x, y) => !!s.z.kampf?.tobt && greif(x, y, ...seitlich(x, y), rand()),
-  halte: (x, y) => { welt.maus = { x, y, da: false }; return pfluecke(x, y, true); }, streiche: (x, y) => { welt.maus = { x, y, da: false }; }, los: () => { halten = schlagen = false; },
+  halte: (x, y) => { welt.maus = { x, y, da: false }; const m = welt.welt(x, y); if (!l.bau && rabeaBei(s, m.x, m.y) && nochRabea()) { halter.beginne(nochRabea, () => SCHLAG * 2, SCHLAG * 2); return true; } return pfluecke(x, y, true); }, streiche: (x, y) => { welt.maus = { x, y, da: false }; }, los: () => { halten = schlagen = false; halter.los(); },
   kamera: () => welt, welt: (x, y) => welt.welt(x, y), stelle: (wx, wy, x, y, zoom) => { const k = (devicePixelRatio || 1) / zoom; welt.zoom = zoom; welt.x = wx - (x - c.clientWidth / 2) * k; welt.y = wy - (y - c.clientHeight / 2) * k; },
   tipp: (x, y) => {
     const [cx, cy] = seitlich(x, y); if (greif(x, y, cx, cy, l.bau ? 0 : rand())) { schlagen = false; return; }
@@ -362,7 +363,7 @@ function tippe(x: number, y: number, cx: number, cy: number, nochEins: boolean):
   if (ruineHier(x, y)) { zeigeRuine(); return; }
   const amStein = welt.welt(x, y), stein = steinspruch(s, amStein.x, amStein.y); if (stein && !hausBei(x, y)) { geraeusch('klick'); Ui.melde(stein); return; }
   if (fx >= 0 && fy >= 0 && fx < B && fy < B) { const p = stueckVon(fx, fy); if (s.kaufbar(p) && !schautZu) { if (nein(s.kaufeLand(p))) return; welt.wecke(p); geraeusch('land'); welt.spritz(((p % 9) + 0.5) * STK * F, (((p / 9) | 0) + 0.5) * STK * F, ['#7cc850', '#fff2a8', '#ffffff'], 40, 1.8); welt.land = -1; male(); sichere(); return; } }
-  if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(cx, cy, 2); return; } waehleProvinz(q); zeigeReiter('reich'); geraeusch('klick'); male(); return; } }
+  if (s.z.feld && fx >= 0 && fy >= 0 && fx < B && fy < B) { const q = provinzBei(fx, fy), o = festung(q); if (q !== HEIMAT && (s.frei(q) || s.angreifbar(q)) && Math.abs(m.x / F - o.x) < 3.4 && m.y / F > o.y - 5.6 && m.y / F < o.y + 5) { if (s.z.feld.krieg?.p === q) { stuerme(cx, cy, s.z.feld.krieg.ausfall ? 2 : 1); return; } waehleProvinz(q); zeigeReiter('reich'); geraeusch('klick'); male(); return; } }
   if (!s.z.kampf && m.x / F >= 43 && m.x / F < 47 && m.y / F >= 41 && m.y / F < 46) { zeigeReiter('bauen'); geraeusch('klick'); waehle(null); return; }
   waehle(null);
 }
@@ -394,7 +395,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => tasten.delete(e.code)); 
 /** Im Hintergrund oder beim Drehen hört man Loslassen nicht mehr: Dann gilt alles als losgelassen */
-const lassLos = (): void => { tasten.clear(); halten = schlagen = false; zieh = null; c.classList.remove('zieht'); finger.weg(); };
+const lassLos = (): void => { tasten.clear(); halten = schlagen = false; zieh = null; c.classList.remove('zieht'); finger.weg(); halter.los(); };
 addEventListener('blur', lassLos); document.addEventListener('visibilitychange', () => { if (document.hidden) lassLos(); });
 /** Kleine Funken unter der Maus, wenn man etwas kauft */
 function spruehe(x: number, y: number): void { if (ruht()) return; for (let i = 0; i < 9; i++) { const f = document.createElement('i'), w = Math.random() * 6.3, k = 24 + Math.random() * 34; f.className = 'funke'; f.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd048', '#fff2a8', '#ffffff', '#7cc24a'][i % 4]};--dx:${Math.cos(w) * k}px;--dy:${Math.sin(w) * k - 14}px`; document.body.append(f); setTimeout(() => f.remove(), 480); } }
@@ -407,7 +408,19 @@ function wehreAb(x: number, y: number): void { s.wehreAb(); geraeusch('helfen', 
 function helfe(x: number, y: number, n = 1): void { s.helfe(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
 /** Ein überlegter Griff gegen das Unheil. Was daraus wurde, steht kurz an Ort und Stelle */
 function packe(x: number, y: number, g: Griff | null): void { if (!g) return; const gut = g === 'gut'; if (gut) geraeusch('ziel', 0.6); else geraeusch('klick', 0.6); welt.sage(x, y, sage(antwort(s, g)), undefined, gut ? '#c8f08a' : '#ffd8b0', true); if (gut) welt.spritz(x, y, ['#fff2a8', '#9adcff', '#ffffff'], 16, 1); male(); }
-function stuerme(x: number, y: number, n = 1): void { s.stuerme(n); geraeusch('helfen', 0.6); if (x) spruehe(x, y); male(); }
+function stuerme(x: number, y: number, n = 1): void {
+  const k = s.z.feld?.krieg, ramme = k && !k.ausfall; if (!s.stuerme(n)) return; geraeusch('helfen', ramme ? 1 : 0.6); if (x) spruehe(x, y);
+  if (ramme) { const o = festung(k.p); welt.stoss(2); welt.sage(o.x * F, (o.y - 2) * F, `-${Math.round(STOSS * 100)} %`, undefined, '#ff9a8a', true); welt.spritz(o.x * F, (o.y + 2) * F, ['#dcd8cc', '#8f8790', '#a5683a'], 20, 1.2); } male();
+}
+/** Gedrückt halten: wertet weiter auf oder packt weiter mit an, bis es nichts mehr zu tun gibt. Der Rammbock gehört nicht dazu, jeder Stoß ist ein eigener Klick */
+const halter = new Halter(), darf = (): boolean => !seite && !Ui.offenerDialog(), nochRabea = (): boolean => { const r = s.z.feld?.rabea; if (!darf() || !r?.zug && !r?.besetzt) return false; wehreAb(0, 0); return true; };
+richteHalten(halter, (d) => {
+  if (d.tu === 'wehreab') return { tu: nochRabea, takt: () => SCHLAG * 2 };
+  if (d.tu === 'helfe') return { tu: () => darf() && s.tobt() && !mittel(s) && (helfe(0, 0), true), takt: () => SCHLAG };
+  if (d.tu === 'stuerme') { const a = s.z.feld?.krieg?.ausfall; return a ? { tu: () => darf() && s.z.feld?.krieg?.ausfall === a && a.kraft > 0 && (stuerme(0, 0), true), takt: () => SCHLAG } : null; }
+  const t = d.stufe as Typ | undefined, h = l.wahl, n = +(d.auf ?? 0); if (t) return opt.menge || !komfortDa(s) ? { tu: () => darf() && !!plane(s, t, komfortDa(s) ? opt.menge : 1)?.geht && (werteArtAuf(t), true), takt: stufentakt } : null;
+  return h && n ? { tu: () => darf() && l.wahl === h && h.st + n <= s.hoechstStufe(h) && s.reicht(s.stufenPreis(h, n)) && (werteAuf(h, n), true), takt: stufentakt } : null;
+});
 function wunschBau(t: Typ): void { if (l.bau === t) { waehleBau(null); return; } if (nein(verbot(s, t))) return; if (s.arbeiter() + DEF[t].leute > s.leute()) { nein('Dir fehlen Leute: Baue ein Wohnhaus'); return; } if (DEF[t].hoechstens && s.zahl(t) >= DEF[t].hoechstens!) { nein(DEF[t].hoechstens! > 1 ? `Mehr als ${DEF[t].hoechstens} braucht dein Land nicht` : 'Davon gibt es nur eines'); return; } if (!s.reicht(s.preis(t))) { nein('Das reicht noch nicht'); return; } geraeusch('klick'); waehleBau(t); if (!s.besterPlatz(t)) Ui.melde(DEF[t].boden === 'berg' ? 'Du hast noch keinen Berg: Kaufe Land mit Fels' : DEF[t].lage === 'wasser' ? 'Du hast noch kein Ufer: Kaufe Land am Wasser' : 'Kein Platz mehr: Kaufe neues Land', true); }
 
 // ---------- Dorffest ----------

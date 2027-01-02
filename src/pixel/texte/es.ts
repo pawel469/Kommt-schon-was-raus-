@@ -4567,4 +4567,9 @@ export const ES: Record<string, string> = {
   ", die auch der Erinnerungsbaum braucht": ", que también necesita el Árbol de los recuerdos",
   "Rüsten und herausfordern": "Prepararse y desafiar",
   "Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel.": "Cuando queda colocada, se hace un breve silencio, y entonces responden las luces: el molino, el árbol vivienda, la torre de los faroles, la torre del sol, el palacio de hielo, el faro, el gigante, la fragua y la aguja cantarina.",
+  "Du kannst auch gedrückt halten": "También puedes mantener pulsado",
+  "Ausholen: {0} s": "Tomando impulso: {0} s",
+  "Gedrückt halten wertet weiter auf": "Mantén pulsado para seguir mejorando",
+  "Daran hängt gerade das meiste": "Es lo que más falta hace ahora",
+  "Halte den Pfeil gedrückt, dann baue ich weiter.": "Mantén pulsada la flecha y sigo construyendo.",
 };

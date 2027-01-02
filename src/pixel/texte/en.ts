@@ -4567,4 +4567,9 @@ export const EN: Record<string, string> = {
   ", die auch der Erinnerungsbaum braucht": ", which the Tree of Memories needs too",
   "Rüsten und herausfordern": "Prepare and challenge",
   "Als er sitzt, wird es kurz ganz still, dann antworten die Lichter: die Windmühle, der Wohnbaum, der Laternenturm, der Sonnenturm, der Eispalast, der Leuchtturm, der Riese, die Esse und die singende Nadel.": "Once it is set, all goes quiet for a moment, then the lights answer: the windmill, the Dwelling Tree, the Lantern Tower, the Sun Tower, the Ice Palace, the lighthouse, the colossus, the forge and the Singing Needle.",
+  "Du kannst auch gedrückt halten": "You can also press and hold",
+  "Ausholen: {0} s": "Winding up: {0} s",
+  "Gedrückt halten wertet weiter auf": "Press and hold to keep upgrading",
+  "Daran hängt gerade das meiste": "Most things are waiting for this",
+  "Halte den Pfeil gedrückt, dann baue ich weiter.": "Hold down the arrow, and I’ll keep building.",
 };
